@@ -1,20 +1,24 @@
-
 {
   "name": "T&C News Hub",
   "short_name": "T&C News",
-  "description": "Real-time national and regional news, live updates, and curated feeds.",
+  "description": "Real-time regional, national, and world news, official government press releases, live TV, weather & flight radar, and public safety alerts.",
+  "lang": "en-IN",
+  "dir": "ltr",
   "start_url": "/news/",
   "scope": "/news/",
   "id": "com.tastyandcomfort.newshub",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
-  "orientation": "portrait-primary",
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  },
+  "orientation": "any",
   "background_color": "#000000",
   "theme_color": "#000000",
   "categories": ["news", "magazines", "sports", "utilities"],
   "icons": [
     {
-      "src": "https://tastyandcomfort.github.io/news/android-chrome.v1-192x192.png?v=1.1",  
+      "src": "https://tastyandcomfort.github.io/news/android-chrome.v1-192x192.png?v=1.1",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
