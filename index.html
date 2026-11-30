@@ -443,7 +443,7 @@
           <span class="flex items-center gap-1.5"><i class="fa-solid fa-dollar-sign text-amber-500"></i> USD/INR: <b style="color: var(--text-main);" id="ticker-usdinr">Loading...</b></span>
           <span class="flex items-center gap-1.5 text-red-500"><i class="fa-solid fa-wave-square text-[11px]"></i><span data-i18n="usgsQuakes">USGS Quakes</span>: <b style="color: var(--text-main);" id="ticker-quake-count">Fetching...</b></span>
           <span class="flex items-center gap-1.5 text-green-500 cursor-pointer" onclick="openCricketModal()" title="Click to view live commentary">
-            <i id="ticker-sports-icon" class="fa-solid fa-baseball-bat-ball text-[11px]"></i><span id="ticker-sports-label" class="font-bold">Live Cricket:</span> <b style="color: var(--text-main);" id="ticker-cricket">Connecting...</b>
+            <i id="ticker-sports-icon" class="fa-solid fa-baseball-bat-ball text-[11px]"></i><span id="ticker-sports-label" class="font-bold">Live:</span> <b style="color: var(--text-main);" id="ticker-cricket">Connecting...</b>
             <button onclick="event.stopPropagation(); fetchLiveCricketTicker()" class="p-1 rounded-lg transition-all ml-1" style="background-color: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color);" title="Refresh Score"><i id="cricket-refresh-icon" class="fa-solid fa-arrows-rotate text-[10px]"></i></button>
           </span>
         </div>
@@ -662,7 +662,7 @@
               </div>
             </div>
 
-            <div id="text-view" class="p-6 rounded-xl text-center text-xs" style="background-color: var(--bg-sub); color: var(--text-sub); border: 1px solid var(--border-color);" data-i18n="selectChannelPrompt">Select any live broadcast channel above to watch the stream.</div>
+            <div id="text-view" class="p-6 rounded-xl text-center text-xs" style="background-color: var(--bg-sub); color: var(--text-sub); border: 1px solid var(--border-color);" data-i18n="selectChannelPrompt">Select any live broadcast channel above to watch the youtube stream.</div>
             <div id="file-view" class="relative w-full aspect-video rounded-2xl overflow-hidden shadow-2xl" style="display:none; border: 1px solid var(--border-color);"><div class="tc-subtle-watermark">T&amp;C News</div><video id="file-video-player" class="w-full h-full object-contain" controls preload="auto" playsinline webkit-playsinline><source src="videos/sample-video.mp4" type="video/mp4">Your browser does not support video playback.</video></div>
           </div>
 
@@ -696,7 +696,7 @@
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 rounded-xl" style="background-color: var(--bg-sub); border: 1px solid var(--border-color);">
               <div><p class="text-[10px] uppercase font-bold" style="color: var(--text-sub);">ISS Altitude</p><p class="text-sm font-extrabold text-blue-500" id="osint-iss-alt">Fetching...</p></div>
               <div><p class="text-[10px] uppercase font-bold" style="color: var(--text-sub);">ISS Velocity</p><p class="text-sm font-extrabold text-green-500" id="osint-iss-spd">Fetching...</p></div>
-              <div><p class="text-[10px] uppercase font-bold" style="color: var(--text-sub);">Space Crew Active</p><p class="text-sm font-extrabold text-amber-500" id="osint-iss-crew">Fetching...</p></div>
+              <div><p class="text-[10px] uppercase font-bold" style="color: var(--text-sub);">Space Crew Active</p><p class="text-sm font-extrabold text-amber-500" id="osint-iss-crew">Offline</p></div>
               <div><p class="text-[10px] uppercase font-bold" style="color: var(--text-sub);">USGS M4.5+ Earthquakes</p><p class="text-sm font-extrabold text-red-500" id="osint-quake-count">Fetching...</p></div>
             </div>
           </div>
