@@ -182,7 +182,7 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-3 mb-3" style="border-color: var(--border-color);">
               <div class="flex items-center gap-2 flex-wrap">
                 <i class="fa-solid fa-file-shield text-amber-500 text-sm"></i>
-                <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-500">T&amp;C News | Official Bulletins</h2>
+                <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-500">T&amp;C News | Bulletins</h2>
                 <span id="bulletin-count-pill" class="text-[10px] bg-amber-500/10 text-amber-500 border border-amber-500/25 px-2 py-0.5 rounded-full font-bold">Latest</span>
               </div>
               <button onclick="openBulletinArchive()" class="self-start sm:self-auto px-3 py-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold shadow-sm transition-all flex items-center gap-1.5">
