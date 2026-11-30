@@ -1,0 +1,35 @@
+# Ignore GitHub Pages website files & heavy media (Vercel only runs /api/)
+videos/
+Bulletin-files/
+press-release/
+festival - App iCons/
+festival-themes/
+.github/
+.well-known/
+
+*.html
+*.css
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.ico
+*.mp4
+*.pdf
+*.mjs
+
+tc-addons.js
+sw.js
+firebase-messaging-sw.js
+sync-jobs.js
+send-developer-broadcast.js
+send-iss.js
+send-notification.js
+send-weather.js
+
+bulletins.json
+press-releases.json
+wanted-data.json
+manifest.json
+README.md
