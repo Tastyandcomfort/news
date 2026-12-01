@@ -1488,20 +1488,6 @@
     } else {
       lastPressSyncAt = 0;
     }
-  };
-
- const origChangeLanguage = window.changeLanguage;
-  window.changeLanguage = function (langCode) {
-    if (typeof origChangeLanguage === 'function') origChangeLanguage(langCode);
-    window.fetchPinnedWorldNews();
-    window.refreshLiveFlashTicker();
-    fetchLiveWantedExtras();
-    const pressView = document.getElementById('view-press');
-    if (pressInitialized && pressView && !pressView.classList.contains('hidden')) {
-      window.manualPressSync();
-    } else {
-      lastPressSyncAt = 0;
-    }
     const shortsView = document.getElementById('view-shorts');
     if (shortsInitialized && shortsView && !shortsView.classList.contains('hidden')) {
       window.fetchShortsFeed(true);
@@ -1509,7 +1495,7 @@
       lastShortsSyncAt = 0;
     }
   };
-
+  
   const origManualRefresh = window.manualHubRefresh;
   window.manualHubRefresh = async function () {
     if (typeof origManualRefresh === 'function') await origManualRefresh();
