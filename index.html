@@ -1574,6 +1574,7 @@
     };
     firebase.initializeApp(firebaseConfig);
     const messaging = firebase.messaging(), db = firebase.firestore();
+    db.settings({ experimentalForceLongPolling: true });
 
     async function initPushRegistration() {
       if (!('Notification' in window) || !('serviceWorker' in navigator)) return;
