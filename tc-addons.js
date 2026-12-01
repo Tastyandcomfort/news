@@ -1477,7 +1477,7 @@
     await Promise.allSettled(tasks);
   };
 
-  // 7. LIVE TRAFFIC, DEVICE FINGERPRINT & FEATURE TIMELINE TRACKER (Firestore + 7d TTL)
+  // 7. LIVE TRAFFIC, DEVICE FINGERPRINT & FEATURE TIMELINE TRACKER (Direct REST + 7d TTL, No WebChannel/QUIC Errors)
   function getIstDayKey(offsetDays = 0) {
     const d = new Date(Date.now() + 5.5 * 3600 * 1000 + offsetDays * 86400000);
     return d.toISOString().slice(0, 10);
@@ -1526,15 +1526,14 @@
       else deviceName = `${isMobile ? 'Mobile' : 'Desktop'} • ${browser}`;
     }
 
-    return {
-      deviceName,
-      deviceType: isMobile ? 'mobile' : 'desktop',
-      screenSize
-    };
+    return { deviceName, deviceType: isMobile ? 'mobile' : 'desktop', screenSize };
   }
 
   function initLiveTrafficTracker() {
-    if (typeof db === 'undefined' || typeof firebase === 'undefined') return;
+    const FS_KEY = 'AIzaSyAOn8eFL_CMGuYVeEa9hfpdkHRxZpjacqU';
+    const FS_DOC_PATH = 'projects/news-61e62/databases/(default)/documents';
+    const FS_BASE = `https://firestore.googleapis.com/v1/${FS_DOC_PATH}`;
+
     try {
       let sid = sessionStorage.getItem('tc_session_id');
       if (!sid) {
@@ -1552,12 +1551,20 @@
       const isNewDailyVisit = localStorage.getItem('tc_last_visit_day') !== todayKey;
       if (isNewDailyVisit) localStorage.setItem('tc_last_visit_day', todayKey);
 
-      const dailyPayload = {
-        pageviews: firebase.firestore.FieldValue.increment(1),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      };
-      if (isNewDailyVisit) dailyPayload.visits = firebase.firestore.FieldValue.increment(1);
-      db.collection('traffic_daily').doc(todayKey).set(dailyPayload, { merge: true }).catch(() => {});
+      // Atomic daily visit & pageview increment via REST
+      const fieldTransforms = [
+        { fieldPath: 'pageviews', increment: { integerValue: '1' } },
+        { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }
+      ];
+      if (isNewDailyVisit) fieldTransforms.push({ fieldPath: 'visits', increment: { integerValue: '1' } });
+
+      fetch(`${FS_BASE}:commit?key=${FS_KEY}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          writes: [{ transform: { document: `${FS_DOC_PATH}/traffic_daily/${todayKey}`, fieldTransforms } }]
+        })
+      }).catch(() => {});
 
       let deviceMeta = {
         deviceName: /iPhone/i.test(navigator.userAgent) ? 'Apple iPhone' : (/Android/i.test(navigator.userAgent) ? 'Android Device' : 'Desktop Browser'),
@@ -1575,23 +1582,29 @@
       let writeTimer = null;
       const flushSession = (isClosing = false) => {
         const nowMs = Math.floor(Date.now());
-        const expireAt = firebase.firestore.Timestamp.fromMillis(nowMs + 7 * 86400000);
-        const doc = {
-          dayKey: getIstDayKey(0),
-          startedAtMs,
-          lastSeenMs: nowMs,
-          expireAt,
-          device: deviceMeta.deviceType,
-          deviceName: deviceMeta.deviceName,
-          screen: deviceMeta.screenSize,
-          lang: (typeof currentLanguage !== 'undefined' ? currentLanguage : 'en').toUpperCase(),
-          currentTab,
-          lastAction: actions.length ? actions[actions.length - 1].label : 'Opened Website',
-          isOnline: !isClosing,
-          actionsJson: JSON.stringify(actions.slice(-25))
+        const expireIso = new Date(nowMs + 7 * 86400000).toISOString();
+        const fields = {
+          dayKey: { stringValue: getIstDayKey(0) },
+          startedAtMs: { integerValue: String(startedAtMs) },
+          lastSeenMs: { integerValue: String(nowMs) },
+          expireAt: { timestampValue: expireIso },
+          device: { stringValue: deviceMeta.deviceType },
+          deviceName: { stringValue: deviceMeta.deviceName },
+          screen: { stringValue: deviceMeta.screenSize },
+          lang: { stringValue: (typeof currentLanguage !== 'undefined' ? currentLanguage : 'en').toUpperCase() },
+          currentTab: { stringValue: currentTab },
+          lastAction: { stringValue: actions.length ? actions[actions.length - 1].label : 'Opened Website' },
+          isOnline: { booleanValue: !isClosing },
+          actionsJson: { stringValue: JSON.stringify(actions.slice(-25)) }
         };
-        if (isClosing) doc.closedAtMs = nowMs;
-        db.collection('active_sessions').doc(sid).set(doc, { merge: true }).catch(() => {});
+        if (isClosing) fields.closedAtMs = { integerValue: String(nowMs) };
+
+        fetch(`${FS_BASE}/active_sessions/${encodeURIComponent(sid)}?key=${FS_KEY}`, {
+          method: 'PATCH',
+          keepalive: true,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fields })
+        }).catch(() => {});
       };
 
       const logActivity = (label, tabName = null, immediate = false) => {
@@ -1612,7 +1625,6 @@
         }
       };
 
-      // Hook into existing site tabs & features
       const wrapFn = (fnName, handler) => {
         const orig = window[fnName];
         if (typeof orig !== 'function') return;
@@ -1651,7 +1663,8 @@
       });
       window.addEventListener('pagehide', () => flushSession(true));
     } catch {}
-  }  
+  }
+  
 
   document.addEventListener('DOMContentLoaded', () => {
     injectAddonUI();
