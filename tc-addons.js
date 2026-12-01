@@ -100,7 +100,28 @@
       .flash-ticker-viewport:hover .flash-ticker-track { animation-play-state: paused !important; }
     }
     .flash-ticker-track.ticker-paused { animation-play-state: paused !important; }
+    .shorts-viewport {
+      height: calc(100dvh - 260px);
+      min-height: 450px;
+      max-height: 670px;
+      overflow-y: auto;
+      scroll-snap-type: y mandatory;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .shorts-viewport::-webkit-scrollbar { display: none; }
+    .short-card {
+      height: 100%;
+      min-height: 450px;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
   `;
+  
   document.head.appendChild(addonStyle);
 
   function injectAddonUI() {
@@ -1469,14 +1490,35 @@
     }
   };
 
+ const origChangeLanguage = window.changeLanguage;
+  window.changeLanguage = function (langCode) {
+    if (typeof origChangeLanguage === 'function') origChangeLanguage(langCode);
+    window.fetchPinnedWorldNews();
+    window.refreshLiveFlashTicker();
+    fetchLiveWantedExtras();
+    const pressView = document.getElementById('view-press');
+    if (pressInitialized && pressView && !pressView.classList.contains('hidden')) {
+      window.manualPressSync();
+    } else {
+      lastPressSyncAt = 0;
+    }
+    const shortsView = document.getElementById('view-shorts');
+    if (shortsInitialized && shortsView && !shortsView.classList.contains('hidden')) {
+      window.fetchShortsFeed(true);
+    } else {
+      lastShortsSyncAt = 0;
+    }
+  };
+
   const origManualRefresh = window.manualHubRefresh;
   window.manualHubRefresh = async function () {
     if (typeof origManualRefresh === 'function') await origManualRefresh();
     const tasks = [window.fetchBulletins(), window.refreshLiveFlashTicker(), fetchLiveWantedExtras()];
     if (pressInitialized) tasks.push(window.manualPressSync());
+    if (shortsInitialized) tasks.push(window.fetchShortsFeed(true));
     await Promise.allSettled(tasks);
   };
-
+    
   // 7. LIVE TRAFFIC, DEVICE FINGERPRINT & FEATURE TIMELINE TRACKER (Direct REST + 7d TTL, No WebChannel/QUIC Errors)
   function getIstDayKey(offsetDays = 0) {
     const d = new Date(Date.now() + 5.5 * 3600 * 1000 + offsetDays * 86400000);
@@ -1634,8 +1676,9 @@
         };
       };
 
-      const tabLabels = { news: 'Headlines', press: 'Press Releases', wanted: 'Most Wanted', video: 'TV & Media', osint: 'Radar', jobs: 'Find Jobs' };
+      const tabLabels = { news: 'Headlines', shorts: 'News', press: 'Press Releases', wanted: 'Most Wanted', video: 'TV & Media', osint: 'Radar', jobs: 'Find Jobs' };
       wrapFn('switchMainTab', (tab) => logActivity(`Opened ${tabLabels[tab] || tab}`, tabLabels[tab] || tab));
+      wrapFn('selectShortsCategory', (cat) => logActivity(`News Swipe: ${cat}`, 'News'));
       wrapFn('setNewsScope', (scope) => logActivity(`Headlines Scope: ${scope}`, 'Headlines'));
       wrapFn('selectPressCategory', (cat) => logActivity(`Press Category: ${cat}`, 'Press Releases'));
       wrapFn('setWantedFilter', (ag) => logActivity(`Wanted Filter: ${ag}`, 'Most Wanted'));
@@ -1666,6 +1709,255 @@
   }
   
 
+  // 8. WAY2NEWS-STYLE VERTICAL SWIPE NEWS ENGINE (Live RSS + Bulletins + Press + WhatsApp Share)
+  let shortsInitialized = false;
+  let lastShortsSyncAt = 0;
+  let currentShortsCategory = 'all';
+  let shortsCardsData = [];
+
+  function truncateShortSummary(text, maxChars = 300) {
+    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return '';
+    return clean.length > maxChars ? clean.slice(0, maxChars - 3).trim() + '...' : clean;
+  }
+
+  function updateShortsCounter() {
+    const vp = document.getElementById('shorts-swipe-viewport');
+    const pill = document.getElementById('shorts-counter-pill');
+    if (!vp || !pill) return;
+    const total = shortsCardsData.length;
+    if (!total) { pill.textContent = '0 / 0'; return; }
+    const h = vp.clientHeight || 1;
+    const idx = Math.min(total, Math.max(1, Math.round(vp.scrollTop / h) + 1));
+    pill.textContent = `${idx} / ${total}`;
+  }
+
+  window.stepShortCard = function (delta) {
+    const vp = document.getElementById('shorts-swipe-viewport');
+    if (!vp) return;
+    vp.scrollBy({ top: delta * vp.clientHeight, behavior: 'smooth' });
+  };
+
+  window.whatsappShareCardById = function (id) {
+    const story = window.tcNewsRegistry[id];
+    if (!story) return;
+    const token = encodeStoryPayload({
+      t: String(story.title || '').slice(0, 180),
+      d: String(story.summary || '').slice(0, 260),
+      u: story.link || 'https://tastyandcomfort.github.io/news/',
+      s: story.source || 'T&C News Hub',
+      c: story.scope || 'NEWS',
+      p: story.time || ''
+    });
+    const shareUrl = `https://tastyandcomfort.github.io/news/?story=${token}`;
+    const snippet = truncateShortSummary(story.summary, 140);
+    const msg = `*${story.title}*\n\n${snippet}\n\nRead live on T&C News Hub:\n${shareUrl}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+  };
+
+  window.initOrRefreshShortsTab = async function () {
+    const needsSync = !shortsInitialized || !lastShortsSyncAt || (Date.now() - lastShortsSyncAt >= AUTO_SYNC_MS);
+    if (!shortsInitialized) {
+      shortsInitialized = true;
+      const vp = document.getElementById('shorts-swipe-viewport');
+      if (vp) vp.addEventListener('scroll', updateShortsCounter, { passive: true });
+    }
+    if (needsSync) await window.fetchShortsFeed(true);
+  };
+
+  window.selectShortsCategory = function (cat, btnEl) {
+    currentShortsCategory = cat;
+    document.querySelectorAll('#shorts-category-pills .choice-pill').forEach(b => b.classList.remove('selected'));
+    if (btnEl) btnEl.classList.add('selected');
+    window.fetchShortsFeed(true);
+  };
+
+  window.fetchShortsFeed = async function () {
+    const vp = document.getElementById('shorts-swipe-viewport');
+    const icon = document.getElementById('shorts-refresh-icon');
+    const pill = document.getElementById('shorts-counter-pill');
+    if (!vp) return;
+
+    const lang = typeof currentLanguage !== 'undefined' ? currentLanguage : 'en';
+    if (icon) icon.classList.add('fa-spin');
+    if (pill) pill.textContent = 'Syncing...';
+    vp.innerHTML = '<div class="p-10 text-center text-xs" style="color: var(--text-sub);"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Loading live swipe cards...</div>';
+
+    const fetchScopeCards = async (scopeKey, label, gradCss) => {
+      try {
+        const res = await fetch(`${GOV_API_BASE}/api/news?scope=${scopeKey}&_ts=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return [];
+        const xml = new DOMParser().parseFromString(await res.text(), 'text/xml');
+        const items = Array.from(xml.querySelectorAll('item')).slice(0, 12);
+        return items.map(it => {
+          const meta = extractRssMeta(it, label);
+          return {
+            scope: label,
+            gradCss,
+            source: meta.sourceName,
+            title: meta.rawTitle,
+            summary: meta.cleanDesc,
+            time: meta.formattedTime,
+            link: meta.link,
+            image: meta.image
+          };
+        });
+      } catch { return []; }
+    };
+
+    const fetchBulletinCards = async () => {
+      try {
+        const res = await fetch(`./bulletins.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return [];
+        const raw = await res.json();
+        const arr = Array.isArray(raw) ? raw : (Array.isArray(raw?.bulletins) ? raw.bulletins : []);
+        return arr.slice(0, 8).map(b => ({
+          scope: 'BULLETIN',
+          gradCss: 'linear-gradient(135deg, #d97706, #92400e)',
+          source: 'T&C Official Bulletin',
+          title: b.title,
+          summary: (b.paragraphs || []).join(' ') || b.closingNote || b.title,
+          time: b.dateText || b.dateBadge || 'Official Bulletin',
+          link: `https://tastyandcomfort.github.io/news/?bulletin=${encodeURIComponent(b.id)}`,
+          image: '',
+          bulletinId: b.id
+        }));
+      } catch { return []; }
+    };
+
+    const fetchPressCards = async () => {
+      try {
+        const res = await fetch(`${GOV_API_BASE}/api/gov?source=pib,ed_press,cbi&regid=3&lang=${encodeURIComponent(lang)}&_ts=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return [];
+        const d = await res.json();
+        const combined = [
+          ...(d?.sources?.pib?.items || []).slice(0, 8),
+          ...(d?.sources?.ed_press?.items || []).slice(0, 6),
+          ...(d?.sources?.cbi?.items || []).slice(0, 6)
+        ];
+        return combined.map(it => ({
+          scope: it.agency || 'OFFICIAL',
+          gradCss: 'linear-gradient(135deg, #1d4ed8, #0f172a)',
+          source: it.verifiedBy || it.department,
+          title: it.title,
+          summary: it.summary || it.title,
+          time: it.publishedAt ? formatPrettyDate(it.publishedAt) : (it.dateText || 'Official Release'),
+          link: it.link,
+          pageUrl: it.link,
+          image: it.image || '',
+          isOfficialDoc: true
+        }));
+      } catch { return []; }
+    };
+
+    let rawList = [];
+    if (currentShortsCategory === 'local') rawList = await fetchScopeCards('local', 'TELANGANA', 'linear-gradient(135deg, #0284c7, #0f172a)');
+    else if (currentShortsCategory === 'national') rawList = await fetchScopeCards('national', 'INDIA', 'linear-gradient(135deg, #ea580c, #431407)');
+    else if (currentShortsCategory === 'world') rawList = await fetchScopeCards('world', 'WORLD', 'linear-gradient(135deg, #059669, #022c22)');
+    else if (currentShortsCategory === 'bulletins') rawList = await fetchBulletinCards();
+    else if (currentShortsCategory === 'press') rawList = await fetchPressCards();
+    else {
+      const [loc, nat, wld, bul] = await Promise.all([
+        fetchScopeCards('local', 'TELANGANA', 'linear-gradient(135deg, #0284c7, #0f172a)'),
+        fetchScopeCards('national', 'INDIA', 'linear-gradient(135deg, #ea580c, #431407)'),
+        fetchScopeCards('world', 'WORLD', 'linear-gradient(135deg, #059669, #022c22)'),
+        fetchBulletinCards()
+      ]);
+      const maxLen = Math.max(loc.length, nat.length, wld.length, bul.length);
+      for (let i = 0; i < maxLen; i++) {
+        if (loc[i]) rawList.push(loc[i]);
+        if (nat[i]) rawList.push(nat[i]);
+        if (wld[i]) rawList.push(wld[i]);
+        if (i < 3 && bul[i]) rawList.push(bul[i]);
+      }
+      rawList = rawList.slice(0, 30);
+    }
+
+    const translated = await Promise.all(rawList.map(async (c) => {
+      const title = await smartTranslate(c.title, lang);
+      const rawBrief = c.summary && c.summary.toLowerCase() !== c.title.toLowerCase()
+        ? c.summary
+        : `Live bulletin from ${c.source}. Tap "Read Full" below for complete details or forward directly on WhatsApp.`;
+      const summary = await smartTranslate(truncateShortSummary(rawBrief, 310), lang);
+      const storyId = registerNewsStory({
+        scope: c.scope,
+        source: c.source,
+        title,
+        summary,
+        time: c.time,
+        link: c.link,
+        pageUrl: c.pageUrl || c.link,
+        image: c.image,
+        isOfficialDoc: !!c.isOfficialDoc
+      });
+      return { ...c, title, summary, storyId };
+    }));
+
+    shortsCardsData = translated;
+    lastShortsSyncAt = Date.now();
+    if (icon) icon.classList.remove('fa-spin');
+
+    if (translated.length === 0) {
+      vp.innerHTML = '<div class="p-8 text-center text-xs" style="color: var(--text-sub);">No live news cards available right now. Tap Refresh to try again.</div>';
+      updateShortsCounter();
+      return;
+    }
+
+    vp.innerHTML = translated.map((c, idx) => {
+      const heroHtml = c.image
+        ? `<div class="relative w-full h-44 sm:h-56 overflow-hidden flex-shrink-0" style="background:${c.gradCss};">
+             <img src="${escapeHtml(c.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" class="w-full h-full object-cover">
+             <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-black/65 backdrop-blur-md text-white text-[10px] font-black tracking-wider uppercase border border-white/15">${escapeHtml(c.scope)}</span>
+             <span class="absolute bottom-2.5 right-3 px-2 py-0.5 rounded-md bg-black/60 text-white/90 text-[10px] font-semibold">T&amp;C News Hub</span>
+           </div>`
+        : `<div class="relative w-full h-36 sm:h-44 overflow-hidden flex-shrink-0 flex flex-col items-center justify-center p-4 text-center" style="background:${c.gradCss};">
+             <span class="px-2.5 py-1 rounded-lg bg-white/15 text-white text-[10px] font-black tracking-widest uppercase mb-2">${escapeHtml(c.scope)}</span>
+             <div class="text-white/90 text-xs font-extrabold tracking-wide">${escapeHtml(c.source)}</div>
+             <div class="text-white/60 text-[10px] mt-1">T&amp;C News Hub • Live Brief</div>
+           </div>`;
+
+      const readClick = c.bulletinId
+        ? `openBulletinById('${escapeHtml(c.bulletinId)}')`
+        : `openNewsReaderById('${escapeHtml(c.storyId)}')`;
+
+      return `
+        <article class="short-card" style="background-color: var(--bg-card);">
+          <div>
+            ${heroHtml}
+            <div class="p-4 sm:p-5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2 text-[10.5px]" style="color: var(--text-sub);">
+                <span class="font-bold text-blue-500 truncate">${escapeHtml(c.source)}</span>
+                <span class="whitespace-nowrap"><i class="fa-regular fa-clock mr-1"></i>${escapeHtml(c.time)}</span>
+              </div>
+              <h3 onclick="${readClick}" class="text-base sm:text-lg font-extrabold leading-snug cursor-pointer hover:text-blue-500 transition-colors line-clamp-3" style="color: var(--text-main);">${escapeHtml(c.title)}</h3>
+              <p class="text-xs sm:text-[13px] leading-relaxed line-clamp-5" style="color: var(--text-sub);">${escapeHtml(c.summary)}</p>
+            </div>
+          </div>
+
+          <div class="px-4 sm:px-5 py-3 border-t flex items-center justify-between gap-2 flex-wrap" style="border-color: var(--border-color); background-color: var(--bg-sub);">
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="whatsappShareCardById('${escapeHtml(c.storyId)}')" class="px-3 py-1.5 rounded-xl bg-green-600 hover:bg-green-500 text-white text-[11px] font-bold shadow-sm transition-all flex items-center gap-1.5">
+                <i class="fa-brands fa-whatsapp text-xs"></i> <span>WhatsApp</span>
+              </button>
+              <button type="button" onclick="shareNewsCardById('${escapeHtml(c.storyId)}', this)" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-all flex items-center gap-1" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);" title="Copy / Share link">
+                <i class="fa-solid fa-share-nodes text-blue-500 text-[10px]"></i>
+              </button>
+            </div>
+            <div class="flex items-center gap-2">
+              ${idx === 0 ? `<span class="text-[10px] font-semibold hidden sm:inline" style="color: var(--text-sub);">Swipe up ↓</span>` : ''}
+              <button type="button" onclick="${readClick}" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold shadow-sm transition-all">Read Full</button>
+              <a href="${escapeHtml(c.link)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold border" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">Source ↗</a>
+            </div>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    vp.scrollTop = 0;
+    updateShortsCounter();
+  };
+  
+  
   document.addEventListener('DOMContentLoaded', () => {
     injectAddonUI();
     initLiveTrafficTracker();
