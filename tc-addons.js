@@ -496,7 +496,7 @@
     const originLink = document.getElementById('reader-modal-origin-link');
     originLink.href = story.link || 'https://tastyandcomfort.github.io/news/';
     const originBtnText = originLink.querySelector('span');
-    if (originBtnText) originBtnText.textContent = story.isPdf ? 'Open Official PDF' : `Verified: ${story.source || 'Original'}`;
+    if (originBtnText) originBtnText.textContent = story.isPdf ? 'Open Official PDF' : `${story.source || 'Original'}`;
 
     const imgEl = document.getElementById('reader-modal-img');
     if (story.image && story.image.startsWith('http')) { imgEl.src = story.image; imgEl.classList.remove('hidden'); }
