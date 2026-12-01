@@ -1126,6 +1126,10 @@
         document.getElementById('tr-yest-views').textContent = `${yestStats.pageviews.toLocaleString('en-IN')} pageviews`;
         document.getElementById('tr-status').textContent = 'Live';
         document.getElementById('tr-status').style.color = 'var(--green)';
+        const trSub = document.querySelector('#traffic-strip .kpi-card:last-child .kpi-sub');
+        if (trSub) {
+          trSub.textContent = `Auto 60s • Updated ${new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+        }
       } catch (err) {
         document.getElementById('tr-status').textContent = 'Rules Needed';
         document.getElementById('tr-status').style.color = 'var(--amber)';
@@ -1177,13 +1181,35 @@
       if (e.key === 'Escape') closeInspector();
     });
 
+    let lastTrafficSyncAt = 0;
+    let isTrafficSyncing = false;
+
+    async function refreshTrafficOnly() {
+      if (isTrafficSyncing || document.visibilityState === 'hidden') return;
+      isTrafficSyncing = true;
+      try {
+        await fetchTrafficStats();
+        lastTrafficSyncAt = Date.now();
+      } finally {
+        isTrafficSyncing = false;
+      }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
       updateThemeBtnLabel();
       runAllLiveChecks();
+      lastTrafficSyncAt = Date.now();
+
       setInterval(runAllLiveChecks, AUTO_SYNC_MS);
+      setInterval(refreshTrafficOnly, 60000);
+
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && lastSyncAt && Date.now() - lastSyncAt >= AUTO_SYNC_MS) {
-          runAllLiveChecks();
+        if (document.visibilityState === 'visible') {
+          if (lastSyncAt && Date.now() - lastSyncAt >= AUTO_SYNC_MS) {
+            runAllLiveChecks();
+          } else if (Date.now() - lastTrafficSyncAt >= 15000) {
+            refreshTrafficOnly();
+          }
         }
       });
     });
