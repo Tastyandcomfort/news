@@ -336,6 +336,24 @@
       </div>
     </div>
     
+   <!-- LIVE & RECENT VISITOR DEVICES -->
+    <div class="sec-card" id="visitors-card">
+      <div class="sec-head" style="flex-wrap:wrap;gap:10px;">
+        <span>VISITOR DEVICES &amp; FEATURE USAGE</span>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+          <button class="fpill active" id="vfilter-today" onclick="setVisitorFilter('TODAY', this)">Today (All)</button>
+          <button class="fpill" id="vfilter-online" onclick="setVisitorFilter('ONLINE', this)">Online Now</button>
+          <button class="fpill" id="vfilter-24h" onclick="setVisitorFilter('24H', this)">Last 24h</button>
+        </div>
+      </div>
+      <div style="padding:10px 14px;border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px;align-items:center;" id="tab-popularity-bar">
+        <span style="font-size:11px;color:var(--dim);">Loading tab popularity...</span>
+      </div>
+      <div class="sec-body" id="visitor-devices-list" style="max-height:340px;overflow-y:auto;">
+        <div style="padding:12px 10px;font-size:12px;color:var(--dim);">Loading visitor devices...</div>
+      </div>
+    </div>
+    
     
     <!-- FILTER & QUICK REPAIR LINKS -->
     <div class="filter-row">
@@ -1077,6 +1095,133 @@
       return new Date(Date.now() + 5.5 * 3600 * 1000 + offsetDays * 86400000).toISOString().slice(0, 10);
     }
 
+    let allRecentSessions = [];
+    let currentVisitorFilter = 'TODAY';
+    const VISITOR_MAP = new Map();
+
+    function setVisitorFilter(mode, btnEl) {
+      currentVisitorFilter = mode;
+      document.querySelectorAll('#visitors-card .fpill').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      renderVisitorDevices();
+    }
+
+    function formatAgo(ms) {
+      const diffSec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+      if (diffSec < 60) return `${diffSec}s ago`;
+      const mins = Math.floor(diffSec / 60);
+      if (mins < 60) return `${mins}m ago`;
+      const hrs = Math.floor(mins / 60);
+      return `${hrs}h ${mins % 60}m ago`;
+    }
+
+    function renderVisitorDevices() {
+      const listEl = document.getElementById('visitor-devices-list');
+      const popEl = document.getElementById('tab-popularity-bar');
+      if (!listEl || !popEl) return;
+
+      const now = Date.now();
+      const todayKey = istDayKey(0);
+
+      const filtered = allRecentSessions.filter(s => {
+        if (currentVisitorFilter === 'ONLINE') return (now - s.lastSeenMs) <= 180000 && s.isOnline !== false;
+        if (currentVisitorFilter === 'TODAY') return s.dayKey === todayKey;
+        return true;
+      });
+
+      // Tab popularity across filtered sessions
+      const tabCounts = {};
+      filtered.forEach(s => {
+        const seenInSession = new Set([s.currentTab || 'Headlines']);
+        s.actions.forEach(a => { if (a.tab) seenInSession.add(a.tab); });
+        seenInSession.forEach(t => { tabCounts[t] = (tabCounts[t] || 0) + 1; });
+      });
+
+      const tabEntries = Object.entries(tabCounts).sort((a, b) => b[1] - a[1]);
+      popEl.innerHTML = tabEntries.length > 0
+        ? `<span style="font-size:10.5px;font-weight:800;color:var(--muted);margin-right:4px;">MOST VIEWED:</span>` +
+          tabEntries.map(([tab, cnt]) =>
+            `<span style="padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:var(--sub-box);border:1px solid var(--border);color:var(--text-mid);">${escHtml(tab)}: ${cnt}</span>`
+          ).join('')
+        : `<span style="font-size:11px;color:var(--dim);">No visitor activity recorded in this window yet.</span>`;
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div style="padding:14px 10px;font-size:12px;color:var(--dim);">No devices found for this filter.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(s => {
+        const isLive = (now - s.lastSeenMs) <= 180000 && s.isOnline !== false;
+        const dotCls = isLive ? 'dot-OK' : 'dot-PENDING';
+        const statusText = isLive ? 'Online now' : `Left ${formatAgo(s.lastSeenMs)}`;
+        const statusCls = isLive ? 'var(--green)' : 'var(--dim)';
+        return `
+          <div class="item-row" onclick="openVisitorModal('${escHtml(s.id)}')">
+            <div class="item-left" style="min-width:0;">
+              <span class="dot ${dotCls}"></span>
+              <div style="min-width:0;">
+                <div class="item-name">${escHtml(s.deviceName)} <span style="font-weight:500;color:var(--dim);font-size:11px;">(${escHtml(s.screen || '')} • ${escHtml(s.lang || 'EN')})</span></div>
+                <div style="font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                  Tab: <strong>${escHtml(s.currentTab)}</strong> • ${escHtml(s.lastAction)}
+                </div>
+              </div>
+            </div>
+            <div style="text-align:right;flex-shrink:0;">
+              <div style="font-size:11px;font-weight:800;color:${statusCls};">${statusText}</div>
+              <div style="font-size:10.5px;color:var(--dim);margin-top:2px;">${s.actions.length} actions</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openVisitorModal(sessionId) {
+      const s = VISITOR_MAP.get(sessionId);
+      if (!s) return;
+
+      const isLive = (Date.now() - s.lastSeenMs) <= 180000 && s.isOnline !== false;
+      const badge = document.getElementById('ins-badge');
+      badge.className = `badge ${isLive ? 'badge-LIVE' : 'badge-NOTICE'}`;
+      badge.textContent = isLive ? 'ONLINE' : 'CLOSED';
+
+      document.getElementById('ins-title').textContent = s.deviceName;
+      const startStr = s.startedAtMs ? new Date(s.startedAtMs).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }) : '--';
+      const lastStr = new Date(s.lastSeenMs).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
+      const durMin = s.startedAtMs ? Math.max(0, Math.round((s.lastSeenMs - s.startedAtMs) / 60000)) : 0;
+      document.getElementById('ins-sub').textContent = `${s.deviceType.toUpperCase()} • ${s.screen} • Lang ${s.lang} • Stayed ${durMin}m`;
+
+      document.getElementById('ins-detail').textContent =
+        `Session ID: ${s.id} | First Opened: ${startStr} IST | Last Seen: ${lastStr} IST | Last Tab: ${s.currentTab}`;
+
+      document.getElementById('ins-repair').innerHTML =
+        `<strong>Auto-Cleanup:</strong> This session auto-deletes after 7 days via Firestore TTL.`;
+
+      const samplesBox = document.getElementById('ins-samples');
+      samplesBox.innerHTML = s.actions.length > 0
+        ? s.actions.slice().reverse().map((a, idx) => `
+            <div class="sample-card">
+              <div class="sample-title">${s.actions.length - idx}. ${escHtml(a.label)}</div>
+              <div class="sample-meta">${escHtml(a.time)} IST • Tab: ${escHtml(a.tab || 'General')}</div>
+            </div>
+          `).join('')
+        : `<div class="sample-card" style="color:var(--dim);font-size:12px;">No actions logged in this session.</div>`;
+
+      document.getElementById('ins-open-url').style.display = 'none';
+      document.getElementById('ins-recheck-btn').style.display = 'none';
+      document.getElementById('ins-edit-repo').style.display = 'none';
+      document.getElementById('ins-copy-btn').style.display = 'none';
+      document.getElementById('inspector-modal').classList.remove('hidden');
+    }
+
+    // Restore modal footer buttons when opening a normal API source
+    const _origOpenInspector = openInspector;
+    openInspector = function (id) {
+      document.getElementById('ins-recheck-btn').style.display = 'inline-flex';
+      document.getElementById('ins-edit-repo').style.display = 'inline-flex';
+      document.getElementById('ins-copy-btn').style.display = 'inline-flex';
+      _origOpenInspector(id);
+    };
+
     async function fetchTrafficStats() {
       const readDocCount = async (dayKey) => {
         const res = await fetch(`${FS_BASE}/traffic_daily/${dayKey}?key=${FS_KEY}`, { cache: 'no-store' });
@@ -1090,8 +1235,9 @@
       };
 
       try {
-        const cutoffMs = Math.floor(Date.now() - 180000);
-        const [activeRes, todayStats, yestStats] = await Promise.all([
+        const now = Date.now();
+        const cutoff24h = Math.floor(now - 86400000);
+        const [sessRes, todayStats, yestStats] = await Promise.all([
           fetch(`${FS_BASE}:runQuery?key=${FS_KEY}`, {
             method: 'POST',
             cache: 'no-store',
@@ -1103,9 +1249,11 @@
                   fieldFilter: {
                     field: { fieldPath: 'lastSeenMs' },
                     op: 'GREATER_THAN_OR_EQUAL',
-                    value: { integerValue: String(cutoffMs) }
+                    value: { integerValue: String(cutoff24h) }
                   }
-                }
+                },
+                orderBy: [{ field: { fieldPath: 'lastSeenMs' }, direction: 'DESCENDING' }],
+                limit: 100
               }
             })
           }),
@@ -1113,12 +1261,39 @@
           readDocCount(istDayKey(-1))
         ]);
 
-        if (!activeRes.ok) throw new Error(`HTTP ${activeRes.status}`);
-        const rows = (await activeRes.json()).filter(r => r.document);
-        const mobile = rows.filter(r => r.document.fields?.device?.stringValue === 'mobile').length;
-        const desktop = rows.length - mobile;
+        if (!sessRes.ok) throw new Error(`HTTP ${sessRes.status}`);
+        const rawDocs = (await sessRes.json()).filter(r => r.document);
 
-        document.getElementById('tr-active').textContent = String(rows.length);
+        VISITOR_MAP.clear();
+        allRecentSessions = rawDocs.map(r => {
+          const doc = r.document;
+          const f = doc.fields || {};
+          const id = doc.name.split('/').pop();
+          let actions = [];
+          try { actions = JSON.parse(f.actionsJson?.stringValue || '[]'); } catch {}
+          const obj = {
+            id,
+            dayKey: f.dayKey?.stringValue || istDayKey(0),
+            startedAtMs: Number(f.startedAtMs?.integerValue || f.startedAtMs?.doubleValue || 0),
+            lastSeenMs: Number(f.lastSeenMs?.integerValue || f.lastSeenMs?.doubleValue || 0),
+            deviceType: f.device?.stringValue || 'desktop',
+            deviceName: f.deviceName?.stringValue || (f.device?.stringValue === 'mobile' ? 'Mobile Device' : 'Desktop Browser'),
+            screen: f.screen?.stringValue || '',
+            lang: f.lang?.stringValue || 'EN',
+            currentTab: f.currentTab?.stringValue || 'Headlines',
+            lastAction: f.lastAction?.stringValue || 'Opened Website',
+            isOnline: f.isOnline?.booleanValue !== false,
+            actions: Array.isArray(actions) ? actions : []
+          };
+          VISITOR_MAP.set(id, obj);
+          return obj;
+        });
+
+        const onlineList = allRecentSessions.filter(s => (now - s.lastSeenMs) <= 180000 && s.isOnline !== false);
+        const mobile = onlineList.filter(s => s.deviceType === 'mobile').length;
+        const desktop = onlineList.length - mobile;
+
+        document.getElementById('tr-active').textContent = String(onlineList.length);
         document.getElementById('tr-active-sub').textContent = `${mobile} mobile • ${desktop} desktop (last 3m)`;
         document.getElementById('tr-today-visits').textContent = todayStats.visits.toLocaleString('en-IN');
         document.getElementById('tr-today-views').textContent = `${todayStats.pageviews.toLocaleString('en-IN')} pageviews today`;
@@ -1130,12 +1305,15 @@
         if (trSub) {
           trSub.textContent = `Auto 60s • Updated ${new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
         }
+
+        renderVisitorDevices();
       } catch (err) {
-        document.getElementById('tr-status').textContent = 'Rules Needed';
+        document.getElementById('tr-status').textContent = err.message.includes('403') ? 'Rules Needed' : 'Sync Error';
         document.getElementById('tr-status').style.color = 'var(--amber)';
         document.getElementById('tr-active-sub').textContent = err.message;
       }
     }
+    
         let syncSpinTimer = null;
 
     async function runAllLiveChecks() {
