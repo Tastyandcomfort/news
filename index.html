@@ -549,31 +549,28 @@
         </section>
 
         <!-- TAB 1B: NEWS (WAY2NEWS-STYLE VERTICAL SWIPE) -->
-        <section id="view-shorts" class="hidden flex-col gap-4">
-          <div class="apple-card p-3 sm:p-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b mb-3" style="border-color: var(--border-color);">
-              <div class="flex items-center gap-2">
-                <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center text-sm font-bold border border-amber-500/20"><i class="fa-solid fa-bolt"></i></div>
-                <div>
-                  <h2 class="text-sm font-extrabold" style="color: var(--text-main);">T&amp;C Quick News</h2>
-                  <p class="text-[10px]" style="color: var(--text-sub);">Swipe up/down for live short news cards • Tap any card to read or share</p>
-                </div>
+        <section id="view-shorts" class="hidden flex-col gap-3">
+          <div class="apple-card p-2.5 sm:p-3.5">
+            <div class="flex items-center justify-between gap-2 pb-2 border-b mb-2" style="border-color: var(--border-color);">
+              <div class="flex items-center gap-2 min-w-0">
+                <div class="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center text-xs font-bold border border-amber-500/20 flex-shrink-0"><i class="fa-solid fa-bolt"></i></div>
+                <h2 class="text-xs sm:text-sm font-extrabold truncate" style="color: var(--text-main);">T&amp;C Quick News</h2>
               </div>
-              <div class="flex items-center gap-2 self-start sm:self-auto">
-                <span id="shorts-counter-pill" class="text-[11px] bg-blue-500/10 text-blue-500 border border-blue-500/30 px-2.5 py-1 rounded-full font-bold">0 / 0</span>
-                <button type="button" onclick="fetchShortsFeed(true)" class="px-2.5 py-1 rounded-xl text-[11px] font-bold border flex items-center gap-1.5" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);" title="Refresh live cards">
+              <div class="flex items-center gap-1.5 flex-shrink-0">
+                <span id="shorts-counter-pill" class="text-[10.5px] bg-blue-500/10 text-blue-500 border border-blue-500/30 px-2 py-0.5 rounded-full font-bold">0 / 0</span>
+                <button type="button" onclick="fetchShortsFeed(true)" class="px-2.5 py-1 rounded-lg text-[10.5px] font-bold border flex items-center gap-1" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);" title="Refresh live cards">
                   <i id="shorts-refresh-icon" class="fa-solid fa-arrows-rotate text-blue-500 text-[10px]"></i> <span>Refresh</span>
                 </button>
               </div>
             </div>
 
-            <div id="shorts-category-pills" class="flex items-center gap-2 overflow-x-auto desktop-scrollbar pb-2 mb-3" style="-webkit-overflow-scrolling: touch;">
-              <button type="button" onclick="selectShortsCategory('all', this)" class="choice-pill selected">All Live</button>
-              <button type="button" onclick="selectShortsCategory('local', this)" class="choice-pill">Telangana</button>
-              <button type="button" onclick="selectShortsCategory('national', this)" class="choice-pill">India</button>
-              <button type="button" onclick="selectShortsCategory('world', this)" class="choice-pill">World</button>
-              <button type="button" onclick="selectShortsCategory('bulletins', this)" class="choice-pill">Bulletins</button>
-              <button type="button" onclick="selectShortsCategory('press', this)" class="choice-pill">Govt Press</button>
+            <div id="shorts-category-pills" class="flex items-center gap-1.5 overflow-x-auto desktop-scrollbar pb-1.5 mb-2" style="-webkit-overflow-scrolling: touch;">
+              <button type="button" onclick="selectShortsCategory('all', this)" class="choice-pill selected" style="padding:4px 11px;font-size:11px;">All Live</button>
+              <button type="button" onclick="selectShortsCategory('local', this)" class="choice-pill" style="padding:4px 11px;font-size:11px;">Telangana</button>
+              <button type="button" onclick="selectShortsCategory('national', this)" class="choice-pill" style="padding:4px 11px;font-size:11px;">India</button>
+              <button type="button" onclick="selectShortsCategory('world', this)" class="choice-pill" style="padding:4px 11px;font-size:11px;">World</button>
+              <button type="button" onclick="selectShortsCategory('bulletins', this)" class="choice-pill" style="padding:4px 11px;font-size:11px;">Bulletins</button>
+              <button type="button" onclick="selectShortsCategory('press', this)" class="choice-pill" style="padding:4px 11px;font-size:11px;">Govt Press</button>
             </div>
 
             <div class="relative">
@@ -581,8 +578,8 @@
                 <div class="p-8 text-center text-xs" style="color: var(--text-sub);"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Loading live swipe cards...</div>
               </div>
               <div class="hidden sm:flex flex-col gap-2 absolute right-3 top-1/2 -translate-y-1/2 z-20">
-                <button type="button" onclick="stepShortCard(-1)" class="w-9 h-9 rounded-full apple-card flex items-center justify-center text-xs hover:text-blue-500 transition-all shadow-lg" title="Previous story"><i class="fa-solid fa-chevron-up"></i></button>
-                <button type="button" onclick="stepShortCard(1)" class="w-9 h-9 rounded-full apple-card flex items-center justify-center text-xs hover:text-blue-500 transition-all shadow-lg" title="Next story"><i class="fa-solid fa-chevron-down"></i></button>
+                <button type="button" onclick="stepShortCard(-1)" class="w-8 h-8 rounded-full apple-card flex items-center justify-center text-xs hover:text-blue-500 transition-all shadow-lg" title="Previous story"><i class="fa-solid fa-chevron-up"></i></button>
+                <button type="button" onclick="stepShortCard(1)" class="w-8 h-8 rounded-full apple-card flex items-center justify-center text-xs hover:text-blue-500 transition-all shadow-lg" title="Next story"><i class="fa-solid fa-chevron-down"></i></button>
               </div>
             </div>
           </div>
