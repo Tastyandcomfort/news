@@ -1654,12 +1654,12 @@
       });
 
       setInterval(() => {
-        if (document.visibilityState === 'visible') flushSession(false);
-      }, 120000);
+        const playingMedia = typeof isVideoPlaying !== 'undefined' && isVideoPlaying;
+        if (document.visibilityState === 'visible' || playingMedia) flushSession(false);
+      }, 90000);
 
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') flushSession(false);
-        else flushSession(true);
       });
       window.addEventListener('pagehide', () => flushSession(true));
     } catch {}
