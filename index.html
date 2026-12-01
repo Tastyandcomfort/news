@@ -6,6 +6,16 @@
   <title>T&amp;C News Hub</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
+  <!-- WhatsApp / Social Rich Link Preview -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://tastyandcomfort.github.io/news/">
+  <meta property="og:title" content="T&amp;C News Hub — Live Telangana, India, World &amp; Official Releases">
+  <meta property="og:description" content="Fast swipeable news cards, live Telangana &amp; India headlines, official govt Press Releases, Most Wanted alerts, Live TV &amp; Weather Radar.">
+  <meta property="og:image" content="https://tastyandcomfort.github.io/news/icon-v2-192.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="T&amp;C News Hub — Live News &amp; Official Alerts">
+  <meta name="twitter:description" content="Fast swipeable short news cards, live Telangana &amp; India headlines, and verified govt releases.">
+  <meta name="twitter:image" content="https://tastyandcomfort.github.io/news/icon-v2-192.png">
 
   <!-- PWA Settings -->
   <link rel="manifest" href="/news/manifest.json">
@@ -427,6 +437,7 @@
       <div class="max-w-3xl mx-auto mt-2.5 px-1 sm:px-2">
         <nav class="flex items-center gap-1 p-1 rounded-xl w-full justify-start sm:justify-center overflow-x-auto no-scrollbar shadow-sm" style="background-color: var(--bg-sub); border: 1px solid var(--border-color); -webkit-overflow-scrolling: touch;">
           <button id="tab-btn-news" onclick="switchMainTab('news')" class="tab-btn active-tab sm:flex-1 px-3 sm:px-2 py-1.5 rounded-lg text-xs font-semibold transition-all text-center"><i class="fa-solid fa-newspaper mr-1"></i><span data-i18n="headlines">Headlines</span></button>
+          <button id="tab-btn-shorts" onclick="switchMainTab('shorts')" class="tab-btn sm:flex-1 px-3 sm:px-2 py-1.5 rounded-lg text-xs font-semibold transition-all text-center" style="color: var(--text-sub);"><i class="fa-solid fa-bolt text-amber-500 mr-1"></i><span data-i18n="newsShorts">News</span></button>
           <button id="tab-btn-press" onclick="switchMainTab('press')" class="tab-btn sm:flex-1 px-3 sm:px-2 py-1.5 rounded-lg text-xs font-semibold transition-all text-center" style="color: var(--text-sub);"><i class="fa-solid fa-landmark mr-1"></i><span data-i18n="pressReleases">Press Releases</span></button>
           <button id="tab-btn-wanted" onclick="switchMainTab('wanted')" class="tab-btn sm:flex-1 px-3 sm:px-2 py-1.5 rounded-lg text-xs font-semibold transition-all text-center inline-flex items-center justify-center gap-1.5" style="color: var(--text-sub);"><i class="fa-solid fa-shield-halved text-red-500 text-[11px]"></i><span data-i18n="mostWanted">Most Wanted</span></button>
           <button id="tab-btn-video" onclick="switchMainTab('video')" class="tab-btn sm:flex-1 px-3 sm:px-2 py-1.5 rounded-lg text-xs font-semibold transition-all text-center" style="color: var(--text-sub);"><i class="fa-solid fa-tv mr-1"></i><span data-i18n="tvMedia">TV &amp; Media</span></button>
@@ -536,6 +547,47 @@
             <div id="news-feed-container" class="space-y-3 max-h-[600px] overflow-y-auto pr-1"><div class="text-center py-10 text-xs" style="color: var(--text-sub);" data-i18n="queryingRss">Querying real-time RSS API...</div></div>
           </div>
         </section>
+
+        <!-- TAB 1B: NEWS (WAY2NEWS-STYLE VERTICAL SWIPE) -->
+        <section id="view-shorts" class="hidden flex-col gap-4">
+          <div class="apple-card p-3 sm:p-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b mb-3" style="border-color: var(--border-color);">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center text-sm font-bold border border-amber-500/20"><i class="fa-solid fa-bolt"></i></div>
+                <div>
+                  <h2 class="text-sm font-extrabold" style="color: var(--text-main);">T&amp;C Quick News</h2>
+                  <p class="text-[10px]" style="color: var(--text-sub);">Swipe up/down for live short news cards • Tap any card to read or share</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 self-start sm:self-auto">
+                <span id="shorts-counter-pill" class="text-[11px] bg-blue-500/10 text-blue-500 border border-blue-500/30 px-2.5 py-1 rounded-full font-bold">0 / 0</span>
+                <button type="button" onclick="fetchShortsFeed(true)" class="px-2.5 py-1 rounded-xl text-[11px] font-bold border flex items-center gap-1.5" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);" title="Refresh live cards">
+                  <i id="shorts-refresh-icon" class="fa-solid fa-arrows-rotate text-blue-500 text-[10px]"></i> <span>Refresh</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="shorts-category-pills" class="flex items-center gap-2 overflow-x-auto desktop-scrollbar pb-2 mb-3" style="-webkit-overflow-scrolling: touch;">
+              <button type="button" onclick="selectShortsCategory('all', this)" class="choice-pill selected">All Live</button>
+              <button type="button" onclick="selectShortsCategory('local', this)" class="choice-pill">Telangana</button>
+              <button type="button" onclick="selectShortsCategory('national', this)" class="choice-pill">India</button>
+              <button type="button" onclick="selectShortsCategory('world', this)" class="choice-pill">World</button>
+              <button type="button" onclick="selectShortsCategory('bulletins', this)" class="choice-pill">Bulletins</button>
+              <button type="button" onclick="selectShortsCategory('press', this)" class="choice-pill">Govt Press</button>
+            </div>
+
+            <div class="relative">
+              <div id="shorts-swipe-viewport" class="shorts-viewport rounded-2xl border" style="border-color: var(--border-color); background-color: var(--bg-sub);">
+                <div class="p-8 text-center text-xs" style="color: var(--text-sub);"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Loading live swipe cards...</div>
+              </div>
+              <div class="hidden sm:flex flex-col gap-2 absolute right-3 top-1/2 -translate-y-1/2 z-20">
+                <button type="button" onclick="stepShortCard(-1)" class="w-9 h-9 rounded-full apple-card flex items-center justify-center text-xs hover:text-blue-500 transition-all shadow-lg" title="Previous story"><i class="fa-solid fa-chevron-up"></i></button>
+                <button type="button" onclick="stepShortCard(1)" class="w-9 h-9 rounded-full apple-card flex items-center justify-center text-xs hover:text-blue-500 transition-all shadow-lg" title="Next story"><i class="fa-solid fa-chevron-down"></i></button>
+              </div>
+            </div>
+          </div>
+        </section>
+        
 
         <!-- TAB 2: PRESS RELEASES -->
         <section id="view-press" class="hidden flex-col gap-6">
@@ -950,16 +1002,20 @@
 
     function switchMainTab(tab) {
       document.getElementById('view-news').classList.add('hidden');
+      document.getElementById('view-shorts').classList.add('hidden');
+      document.getElementById('view-shorts').classList.remove('flex');
       document.getElementById('view-press').classList.add('hidden');
       document.getElementById('view-press').classList.remove('flex');
       document.getElementById('view-wanted').classList.add('hidden');
       document.getElementById('view-osint').classList.add('hidden');
       document.getElementById('view-jobs').classList.add('hidden');
-      const btnNews = document.getElementById('tab-btn-news'), btnPress = document.getElementById('tab-btn-press'), btnWanted = document.getElementById('tab-btn-wanted'), btnVideo = document.getElementById('tab-btn-video'), btnOsint = document.getElementById('tab-btn-osint'), btnJobs = document.getElementById('tab-btn-jobs');
-      [btnNews, btnPress, btnWanted, btnVideo, btnOsint, btnJobs].forEach(b => { b.classList.remove('active-tab', 'active-tab-red'); b.style.backgroundColor = 'transparent'; b.style.color = 'var(--text-sub)'; b.style.boxShadow = 'none'; });
+      const btnNews = document.getElementById('tab-btn-news'), btnShorts = document.getElementById('tab-btn-shorts'), btnPress = document.getElementById('tab-btn-press'), btnWanted = document.getElementById('tab-btn-wanted'), btnVideo = document.getElementById('tab-btn-video'), btnOsint = document.getElementById('tab-btn-osint'), btnJobs = document.getElementById('tab-btn-jobs');
+      [btnNews, btnShorts, btnPress, btnWanted, btnVideo, btnOsint, btnJobs].forEach(b => { b.classList.remove('active-tab', 'active-tab-red'); b.style.backgroundColor = 'transparent'; b.style.color = 'var(--text-sub)'; b.style.boxShadow = 'none'; });
 
       let activeBtn = btnNews;
       if (tab === 'news') { document.getElementById('view-news').classList.remove('hidden'); activeBtn = btnNews; }
+      else if (tab === 'shorts') { const vs = document.getElementById('view-shorts'); vs.classList.remove('hidden'); vs.classList.add('flex'); activeBtn = btnShorts; window.scrollTo({ top: 0, behavior: 'smooth' }); if (typeof window.initOrRefreshShortsTab === 'function') window.initOrRefreshShortsTab(); }
+        
       else if (tab === 'press') { const vp = document.getElementById('view-press'); vp.classList.remove('hidden'); vp.classList.add('flex'); activeBtn = btnPress; window.scrollTo({ top: 0, behavior: 'smooth' }); if (typeof window.initOrRefreshPressTab === 'function') window.initOrRefreshPressTab(); }
       else if (tab === 'wanted') { document.getElementById('view-wanted').classList.remove('hidden'); activeBtn = btnWanted; window.scrollTo({ top: 0, behavior: 'smooth' }); }
       else if (tab === 'video') { activeBtn = btnVideo; }
