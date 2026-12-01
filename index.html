@@ -561,6 +561,9 @@
                 <button type="button" onclick="fetchShortsFeed(true)" class="px-2.5 py-1 rounded-lg text-[10.5px] font-bold border flex items-center gap-1" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);" title="Refresh live cards">
                   <i id="shorts-refresh-icon" class="fa-solid fa-arrows-rotate text-blue-500 text-[10px]"></i> <span>Refresh</span>
                 </button>
+                <button type="button" id="shorts-focus-btn" onclick="toggleShortsFocusMode()" class="px-2.5 py-1 rounded-lg text-[10.5px] font-bold border flex items-center gap-1" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);" title="Expand News view (keeps menu, hides ticker &amp; sidebar)">
+                  <i id="shorts-focus-icon" class="fa-solid fa-expand text-blue-500 text-[10px]"></i> <span id="shorts-focus-label">Expand</span>
+                </button>
               </div>
             </div>
 
