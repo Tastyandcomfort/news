@@ -1477,10 +1477,60 @@
     await Promise.allSettled(tasks);
   };
 
-  // 7. LIVE TRAFFIC & ACTIVE PRESENCE TRACKER (Firestore)
+  // 7. LIVE TRAFFIC, DEVICE FINGERPRINT & FEATURE TIMELINE TRACKER (Firestore + 7d TTL)
   function getIstDayKey(offsetDays = 0) {
     const d = new Date(Date.now() + 5.5 * 3600 * 1000 + offsetDays * 86400000);
     return d.toISOString().slice(0, 10);
+  }
+
+  async function detectVisitorDevice() {
+    const ua = navigator.userAgent || '';
+    const isMobile = /Mobile|Android|iPhone|iPad/i.test(ua);
+    const screenSize = `${window.screen?.width || 0}x${window.screen?.height || 0}`;
+
+    let browser = 'Browser';
+    if (/EdgA?|Edge/i.test(ua)) browser = 'Edge';
+    else if (/SamsungBrowser/i.test(ua)) browser = 'Samsung Internet';
+    else if (/OPR|Opera/i.test(ua)) browser = 'Opera';
+    else if (/CriOS|Chrome/i.test(ua) && !/Edg/i.test(ua)) browser = 'Chrome';
+    else if (/FxiOS|Firefox/i.test(ua)) browser = 'Firefox';
+    else if (/Safari/i.test(ua) && !/Chrome/i.test(ua)) browser = 'Safari';
+
+    let deviceName = '';
+    try {
+      if (navigator.userAgentData && typeof navigator.userAgentData.getHighEntropyValues === 'function') {
+        const hints = await navigator.userAgentData.getHighEntropyValues(['model', 'platform', 'platformVersion']);
+        const plat = hints.platform || '';
+        const model = (hints.model || '').trim();
+        if (model) {
+          deviceName = `${plat ? plat + ' • ' : ''}${model} • ${browser}`;
+        } else if (plat === 'Windows') {
+          const major = parseInt((hints.platformVersion || '0').split('.')[0], 10);
+          deviceName = `${major >= 13 ? 'Windows 11' : 'Windows'} • ${browser}`;
+        } else if (plat) {
+          deviceName = `${plat} • ${browser}`;
+        }
+      }
+    } catch {}
+
+    if (!deviceName) {
+      if (/iPhone/i.test(ua)) deviceName = `Apple iPhone • ${browser}`;
+      else if (/iPad/i.test(ua)) deviceName = `Apple iPad • ${browser}`;
+      else if (/Macintosh|Mac OS X/i.test(ua)) deviceName = `Apple Mac • ${browser}`;
+      else if (/Android/i.test(ua)) {
+        const m = ua.match(/Android\s*([\d.]+);\s*([^;)]+)/i);
+        const rawModel = m?.[2] && !/^K$/i.test(m[2].trim()) ? m[2].trim() : `Android ${m?.[1] || ''}`.trim();
+        deviceName = `${rawModel} • ${browser}`;
+      } else if (/Windows/i.test(ua)) deviceName = `Windows PC • ${browser}`;
+      else if (/Linux/i.test(ua)) deviceName = `Linux PC • ${browser}`;
+      else deviceName = `${isMobile ? 'Mobile' : 'Desktop'} • ${browser}`;
+    }
+
+    return {
+      deviceName,
+      deviceType: isMobile ? 'mobile' : 'desktop',
+      screenSize
+    };
   }
 
   function initLiveTrafficTracker() {
@@ -1490,6 +1540,12 @@
       if (!sid) {
         sid = 's_' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
         sessionStorage.setItem('tc_session_id', sid);
+      }
+
+      let startedAtMs = Number(sessionStorage.getItem('tc_session_start') || 0);
+      if (!startedAtMs) {
+        startedAtMs = Math.floor(Date.now());
+        sessionStorage.setItem('tc_session_start', String(startedAtMs));
       }
 
       const todayKey = getIstDayKey(0);
@@ -1503,23 +1559,100 @@
       if (isNewDailyVisit) dailyPayload.visits = firebase.firestore.FieldValue.increment(1);
       db.collection('traffic_daily').doc(todayKey).set(dailyPayload, { merge: true }).catch(() => {});
 
-      const deviceType = /Mobile|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'mobile' : 'desktop';
-      const sendHeartbeat = () => {
-        if (document.visibilityState === 'hidden') return;
-        db.collection('active_sessions').doc(sid).set({
-          lastSeenMs: Math.floor(Date.now()),
-          device: deviceType
-        }, { merge: true }).catch(() => {});
+      let deviceMeta = {
+        deviceName: /iPhone/i.test(navigator.userAgent) ? 'Apple iPhone' : (/Android/i.test(navigator.userAgent) ? 'Android Device' : 'Desktop Browser'),
+        deviceType: /Mobile|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'mobile' : 'desktop',
+        screenSize: `${window.screen?.width || 0}x${window.screen?.height || 0}`
       };
 
-      sendHeartbeat();
-      setInterval(sendHeartbeat, 120000);
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') sendHeartbeat();
+      let currentTab = 'Headlines';
+      let actions = [];
+      try {
+        actions = JSON.parse(sessionStorage.getItem('tc_session_actions') || '[]');
+        if (!Array.isArray(actions)) actions = [];
+      } catch { actions = []; }
+
+      let writeTimer = null;
+      const flushSession = (isClosing = false) => {
+        const nowMs = Math.floor(Date.now());
+        const expireAt = firebase.firestore.Timestamp.fromMillis(nowMs + 7 * 86400000);
+        const doc = {
+          dayKey: getIstDayKey(0),
+          startedAtMs,
+          lastSeenMs: nowMs,
+          expireAt,
+          device: deviceMeta.deviceType,
+          deviceName: deviceMeta.deviceName,
+          screen: deviceMeta.screenSize,
+          lang: (typeof currentLanguage !== 'undefined' ? currentLanguage : 'en').toUpperCase(),
+          currentTab,
+          lastAction: actions.length ? actions[actions.length - 1].label : 'Opened Website',
+          isOnline: !isClosing,
+          actionsJson: JSON.stringify(actions.slice(-25))
+        };
+        if (isClosing) doc.closedAtMs = nowMs;
+        db.collection('active_sessions').doc(sid).set(doc, { merge: true }).catch(() => {});
+      };
+
+      const logActivity = (label, tabName = null, immediate = false) => {
+        if (tabName) currentTab = tabName;
+        const timeStr = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
+        const cleanLabel = String(label || '').slice(0, 90);
+        const prev = actions[actions.length - 1];
+        if (!prev || prev.label !== cleanLabel) {
+          actions.push({ time: timeStr, tab: currentTab, label: cleanLabel });
+          if (actions.length > 25) actions = actions.slice(-25);
+          try { sessionStorage.setItem('tc_session_actions', JSON.stringify(actions)); } catch {}
+        }
+        if (immediate) {
+          if (writeTimer) { clearTimeout(writeTimer); writeTimer = null; }
+          flushSession(false);
+        } else if (!writeTimer) {
+          writeTimer = setTimeout(() => { writeTimer = null; flushSession(false); }, 2500);
+        }
+      };
+
+      // Hook into existing site tabs & features
+      const wrapFn = (fnName, handler) => {
+        const orig = window[fnName];
+        if (typeof orig !== 'function') return;
+        window[fnName] = function (...args) {
+          try { handler(...args); } catch {}
+          return orig.apply(this, args);
+        };
+      };
+
+      const tabLabels = { news: 'Headlines', press: 'Press Releases', wanted: 'Most Wanted', video: 'TV & Media', osint: 'Radar', jobs: 'Find Jobs' };
+      wrapFn('switchMainTab', (tab) => logActivity(`Opened ${tabLabels[tab] || tab}`, tabLabels[tab] || tab));
+      wrapFn('setNewsScope', (scope) => logActivity(`Headlines Scope: ${scope}`, 'Headlines'));
+      wrapFn('selectPressCategory', (cat) => logActivity(`Press Category: ${cat}`, 'Press Releases'));
+      wrapFn('setWantedFilter', (ag) => logActivity(`Wanted Filter: ${ag}`, 'Most Wanted'));
+      wrapFn('setMode', (mode) => logActivity(`TV Channel: ${mode}`, 'TV & Media'));
+      wrapFn('switchRadarMap', (mode) => logActivity(`Radar Mode: ${mode}`, 'Radar'));
+      wrapFn('filterJobs', (sec) => logActivity(`Jobs Filter: ${sec}`, 'Find Jobs'));
+      wrapFn('openBulletinById', (id) => logActivity(`Read Bulletin (${id})`));
+      wrapFn('openWantedDossier', () => logActivity('Opened Wanted Dossier', 'Most Wanted'));
+      wrapFn('openNewsReader', (st) => logActivity(`Read: ${String(st?.title || 'Story').slice(0, 55)}`));
+      wrapFn('changeLanguage', (lang) => logActivity(`Language: ${String(lang).toUpperCase()}`));
+
+      detectVisitorDevice().then((meta) => {
+        deviceMeta = meta;
+        if (actions.length === 0) logActivity('Opened Website', 'Headlines', true);
+        else flushSession(false);
       });
+
+      setInterval(() => {
+        if (document.visibilityState === 'visible') flushSession(false);
+      }, 120000);
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') flushSession(false);
+        else flushSession(true);
+      });
+      window.addEventListener('pagehide', () => flushSession(true));
     } catch {}
-  }
-  
+  }  
+
   document.addEventListener('DOMContentLoaded', () => {
     injectAddonUI();
     initLiveTrafficTracker();
