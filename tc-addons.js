@@ -101,11 +101,12 @@
     }
     .flash-ticker-track.ticker-paused { animation-play-state: paused !important; }
     .shorts-viewport {
-      height: 460px;
+      height: 540px;
       overflow-y: auto;
       scroll-snap-type: y mandatory;
       scroll-behavior: smooth;
       overscroll-behavior: contain;
+      touch-action: pan-y;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
     }
@@ -121,26 +122,51 @@
     .short-media-slot {
       position: relative;
       width: 100%;
-      height: 42%;
-      min-height: 145px;
-      max-height: 230px;
+      height: 44%;
+      min-height: 165px;
+      max-height: 270px;
       flex-shrink: 0;
       overflow: hidden;
     }
     .short-body-slot {
       flex: 1 1 auto;
       min-height: 0;
-      overflow-y: auto;
-      padding: 12px 16px;
+      overflow: hidden;
+      padding: 14px 18px;
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
     .short-foot-slot {
       flex-shrink: 0;
-      padding: 10px 14px;
+      padding: 10px 16px;
       border-top: 1px solid var(--border-color);
       background-color: var(--bg-sub);
+    }
+    @keyframes tcEndBounce {
+      0%, 100% { transform: translateY(0); }
+      40% { transform: translateY(-10px); }
+      75% { transform: translateY(3px); }
+    }
+    .shorts-end-bounce { animation: tcEndBounce 0.38s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+    /* OPTION B FOCUS MODE: Keep header + tab menu, hide ticker + flash bar + right sidebar */
+    body.tc-shorts-focus > div.sticky > div:nth-child(2),
+    body.tc-shorts-focus > div.sticky > div:nth-child(3) {
+      display: none !important;
+    }
+    body.tc-shorts-focus main {
+      padding-top: 10px !important;
+      padding-bottom: 12px !important;
+    }
+    body.tc-shorts-focus main > div.grid > div:last-child {
+      display: none !important;
+    }
+    body.tc-shorts-focus main > div.grid > div:first-child {
+      grid-column: span 12 / span 12 !important;
+      max-width: 780px;
+      width: 100%;
+      margin: 0 auto;
     }
   `;
   
@@ -1761,13 +1787,16 @@
   }
   
 
-  // 8. WAY2NEWS-STYLE VERTICAL SWIPE NEWS ENGINE (Live RSS + Videos/Pics + Topic Artwork + WhatsApp Share)
+  // 8. WAY2NEWS-STYLE VERTICAL SWIPE NEWS ENGINE (50 Live Cards + 90%+ Real/Topic Pics + Option B Focus + End-of-Feed)
   let shortsInitialized = false;
   let lastShortsSyncAt = 0;
   let currentShortsCategory = 'all';
   let shortsCardsData = [];
+  let isShortsFocusMode = false;
+  let shortsWheelLock = false;
+  const topicPhotoCache = {};
 
-  function truncateShortSummary(text, maxChars = 550) {
+  function truncateShortSummary(text, maxChars = 420) {
     const clean = String(text || '').replace(/\s+/g, ' ').trim();
     if (!clean) return '';
     return clean.length > maxChars ? clean.slice(0, maxChars - 3).trim() + '...' : clean;
@@ -1777,35 +1806,93 @@
     const vp = document.getElementById('shorts-swipe-viewport');
     const sec = document.getElementById('view-shorts');
     if (!vp || !sec || sec.classList.contains('hidden')) return;
+    const isMobile = window.innerWidth < 768;
     const rect = vp.getBoundingClientRect();
-    const avail = Math.floor(window.innerHeight - rect.top - 16);
-    vp.style.height = `${Math.max(360, Math.min(640, avail))}px`;
+    const avail = Math.floor(window.innerHeight - rect.top - (isMobile ? 12 : 20));
+    if (isShortsFocusMode) {
+      vp.style.height = `${Math.max(420, Math.min(720, avail))}px`;
+    } else if (isMobile) {
+      vp.style.height = `${Math.max(390, Math.min(620, avail))}px`;
+    } else {
+      vp.style.height = `${Math.max(520, Math.min(620, avail > 520 ? avail : 550))}px`;
+    }
   }
 
-  function buildTopicVisualArtwork(card) {
-    const text = `${card.scope || ''} ${card.title || ''} ${card.summary || ''} ${card.source || ''}`.toLowerCase();
-    let theme = { label: card.scope || 'NEWS', grad: card.gradCss || 'linear-gradient(135deg, #0284c7, #0f172a)', icon: 'fa-newspaper', accent: 'rgba(255,255,255,0.16)' };
-
-    if (/\b(cricket|ipl|bcci|t20|odi|test match|football|fifa|olympic|hockey|tennis|kohli|rohit|sports)\b/i.test(text)) {
-      theme = { label: 'SPORTS', grad: 'linear-gradient(135deg, #15803d, #052e16)', icon: 'fa-trophy', accent: 'rgba(74,222,128,0.22)' };
-    } else if (/\b(isro|nasa|spacex|rocket|satellite|moon|mars|orbit|launch|space)\b/i.test(text)) {
-      theme = { label: 'SPACE & SCIENCE', grad: 'linear-gradient(135deg, #1e1b4b, #0f172a)', icon: 'fa-rocket', accent: 'rgba(56,189,248,0.22)' };
-    } else if (/\b(supreme court|high court|judge|justice|verdict|bail|petition|cji|tribunal|legal|law)\b/i.test(text)) {
-      theme = { label: 'COURTS & LAW', grad: 'linear-gradient(135deg, #312e81, #0f172a)', icon: 'fa-scale-balanced', accent: 'rgba(165,180,252,0.22)' };
-    } else if (/\b(parliament|lok sabha|rajya sabha|bill|minister|cabinet|pm modi|modi|election|eci|cm |revanth)\b/i.test(text)) {
-      theme = { label: 'GOVT & POLICY', grad: 'linear-gradient(135deg, #9a3412, #431407)', icon: 'fa-landmark', accent: 'rgba(251,146,60,0.22)' };
-    } else if (/\b(rain|cyclone|weather|imd|flood|heatwave|storm|monsoon|temperature)\b/i.test(text)) {
-      theme = { label: 'WEATHER ALERT', grad: 'linear-gradient(135deg, #0369a1, #082f49)', icon: 'fa-cloud-sun-rain', accent: 'rgba(125,211,252,0.22)' };
-    } else if (/\b(rupee|dollar|rbi|sensex|nifty|stock|market|bank|inflation|economy|budget|tax|gst|gold)\b/i.test(text)) {
-      theme = { label: 'MARKETS & ECONOMY', grad: 'linear-gradient(135deg, #b45309, #451a03)', icon: 'fa-chart-line', accent: 'rgba(251,191,36,0.22)' };
-    } else if (/\b(police|arrest|cbi|ed |nia|crime|investigation|raid|cyber|fraud|passport)\b/i.test(text)) {
-      theme = { label: 'ENFORCEMENT & CIVIC', grad: 'linear-gradient(135deg, #991b1b, #450a0a)', icon: 'fa-shield-halved', accent: 'rgba(248,113,113,0.22)' };
-    } else if (/\b(hyderabad|telangana|warangal|karimnagar|khammam|nizamabad|secunderabad)\b/i.test(text)) {
-      theme = { label: 'TELANGANA', grad: 'linear-gradient(135deg, #0284c7, #0c4a6e)', icon: 'fa-location-dot', accent: 'rgba(56,189,248,0.22)' };
-    } else if (/\b(us|iran|gaza|israel|ukraine|russia|china|un |global|trump|europe|world)\b/i.test(text)) {
-      theme = { label: 'WORLD AFFAIRS', grad: 'linear-gradient(135deg, #047857, #022c22)', icon: 'fa-earth-americas', accent: 'rgba(52,211,153,0.22)' };
+  window.setShortsFocusMode = function (enabled) {
+    isShortsFocusMode = Boolean(enabled);
+    document.body.classList.toggle('tc-shorts-focus', isShortsFocusMode);
+    const btn = document.getElementById('shorts-focus-btn');
+    const icon = document.getElementById('shorts-focus-icon');
+    const lbl = document.getElementById('shorts-focus-label');
+    if (btn) {
+      btn.style.backgroundColor = isShortsFocusMode ? '#0071e3' : 'var(--bg-sub)';
+      btn.style.color = isShortsFocusMode ? '#ffffff' : 'var(--text-main)';
+      btn.style.borderColor = isShortsFocusMode ? '#0071e3' : 'var(--border-color)';
     }
+    if (icon) icon.className = isShortsFocusMode ? 'fa-solid fa-compress text-[10px]' : 'fa-solid fa-expand text-blue-500 text-[10px]';
+    if (lbl) lbl.textContent = isShortsFocusMode ? 'Exit' : 'Expand';
+    requestAnimationFrame(sizeShortsViewport);
+  };
 
+  window.toggleShortsFocusMode = function () {
+    window.setShortsFocusMode(!isShortsFocusMode);
+  };
+
+  function detectCardTopic(card) {
+    const text = `${card.scope || ''} ${card.title || ''} ${card.summary || ''} ${card.source || ''}`.toLowerCase();
+    if (/\b(cricket|ipl|bcci|t20|odi|test match|football|fifa|olympic|hockey|tennis|kohli|rohit|sports)\b/i.test(text)) {
+      return { wiki: 'Cricket', label: 'SPORTS', grad: 'linear-gradient(135deg, #15803d, #052e16)', icon: 'fa-trophy', accent: 'rgba(74,222,128,0.22)' };
+    }
+    if (/\b(isro|nasa|spacex|rocket|satellite|moon|mars|orbit|launch|space)\b/i.test(text)) {
+      return { wiki: 'Indian_Space_Research_Organisation', label: 'SPACE & SCIENCE', grad: 'linear-gradient(135deg, #1e1b4b, #0f172a)', icon: 'fa-rocket', accent: 'rgba(56,189,248,0.22)' };
+    }
+    if (/\b(supreme court|high court|judge|justice|verdict|bail|petition|cji|tribunal|legal|law)\b/i.test(text)) {
+      return { wiki: 'Supreme_Court_of_India', label: 'COURTS & LAW', grad: 'linear-gradient(135deg, #312e81, #0f172a)', icon: 'fa-scale-balanced', accent: 'rgba(165,180,252,0.22)' };
+    }
+    if (/\b(parliament|lok sabha|rajya sabha|sansad|bill|minister|cabinet|pm modi|modi)\b/i.test(text)) {
+      return { wiki: 'Parliament_of_India', label: 'PARLIAMENT & GOVT', grad: 'linear-gradient(135deg, #9a3412, #431407)', icon: 'fa-landmark', accent: 'rgba(251,146,60,0.22)' };
+    }
+    if (/\b(election|eci|ballot|voter|poll)\b/i.test(text)) {
+      return { wiki: 'Election_Commission_of_India', label: 'ELECTIONS', grad: 'linear-gradient(135deg, #0e7490, #083344)', icon: 'fa-check-to-slot', accent: 'rgba(34,211,238,0.22)' };
+    }
+    if (/\b(rain|cyclone|weather|imd|flood|heatwave|storm|monsoon|temperature)\b/i.test(text)) {
+      return { wiki: 'Monsoon', label: 'WEATHER ALERT', grad: 'linear-gradient(135deg, #0369a1, #082f49)', icon: 'fa-cloud-sun-rain', accent: 'rgba(125,211,252,0.22)' };
+    }
+    if (/\b(rupee|dollar|rbi|sensex|nifty|stock|market|bank|inflation|economy|budget|tax|gst|gold)\b/i.test(text)) {
+      return { wiki: 'Reserve_Bank_of_India', label: 'MARKETS & ECONOMY', grad: 'linear-gradient(135deg, #b45309, #451a03)', icon: 'fa-chart-line', accent: 'rgba(251,191,36,0.22)' };
+    }
+    if (/\b(police|arrest|cbi|ed |nia|crime|investigation|raid|cyber|fraud|passport)\b/i.test(text)) {
+      return { wiki: 'Indian_Police_Service', label: 'ENFORCEMENT & CIVIC', grad: 'linear-gradient(135deg, #991b1b, #450a0a)', icon: 'fa-shield-halved', accent: 'rgba(248,113,113,0.22)' };
+    }
+    if (/\b(hyderabad|secunderabad)\b/i.test(text)) {
+      return { wiki: 'Hyderabad', label: 'HYDERABAD', grad: 'linear-gradient(135deg, #0284c7, #0c4a6e)', icon: 'fa-location-dot', accent: 'rgba(56,189,248,0.22)' };
+    }
+    if (/\b(telangana|warangal|karimnagar|khammam|nizamabad|revanth)\b/i.test(text) || card.scope === 'TELANGANA') {
+      return { wiki: 'Telangana', label: 'TELANGANA', grad: 'linear-gradient(135deg, #0284c7, #0c4a6e)', icon: 'fa-location-dot', accent: 'rgba(56,189,248,0.22)' };
+    }
+    if (/\b(us|iran|gaza|israel|ukraine|russia|china|un |global|trump|europe|world)\b/i.test(text) || card.scope === 'WORLD') {
+      return { wiki: 'United_Nations', label: 'WORLD AFFAIRS', grad: 'linear-gradient(135deg, #047857, #022c22)', icon: 'fa-earth-americas', accent: 'rgba(52,211,153,0.22)' };
+    }
+    return { wiki: 'New_Delhi', label: card.scope || 'INDIA', grad: card.gradCss || 'linear-gradient(135deg, #ea580c, #431407)', icon: 'fa-newspaper', accent: 'rgba(255,255,255,0.18)' };
+  }
+
+  async function resolveTopicPhotoUrl(wikiTitle) {
+    if (!wikiTitle) return '';
+    if (topicPhotoCache[wikiTitle] !== undefined) return topicPhotoCache[wikiTitle];
+    try {
+      const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wikiTitle)}`);
+      if (!res.ok) { topicPhotoCache[wikiTitle] = ''; return ''; }
+      const d = await res.json();
+      const src = d?.thumbnail?.source || d?.originalimage?.source || '';
+      topicPhotoCache[wikiTitle] = src;
+      return src;
+    } catch {
+      topicPhotoCache[wikiTitle] = '';
+      return '';
+    }
+  }
+
+  function buildTopicVisualArtwork(card, theme) {
     return `
       <div class="w-full h-full relative flex flex-col items-center justify-center p-4 text-center overflow-hidden" style="background:${theme.grad};">
         <svg class="absolute inset-0 w-full h-full opacity-20 pointer-events-none" viewBox="0 0 400 200" preserveAspectRatio="none">
@@ -1829,14 +1916,49 @@
     const total = shortsCardsData.length;
     if (!total) { pill.textContent = '0 / 0'; return; }
     const h = vp.clientHeight || 1;
-    const idx = Math.min(total, Math.max(1, Math.round(vp.scrollTop / h) + 1));
-    pill.textContent = `${idx} / ${total}`;
+    const idx = Math.min(total + 1, Math.max(1, Math.round(vp.scrollTop / h) + 1));
+
+    if (idx > total) {
+      pill.textContent = `Caught Up (${total})`;
+      pill.className = 'text-[10.5px] bg-green-500/15 text-green-500 border border-green-500/30 px-2 py-0.5 rounded-full font-bold';
+    } else if (idx === total) {
+      pill.textContent = `${total} / ${total} • Last`;
+      pill.className = 'text-[10.5px] bg-amber-500/15 text-amber-500 border border-amber-500/30 px-2 py-0.5 rounded-full font-bold';
+    } else {
+      pill.textContent = `${idx} / ${total}`;
+      pill.className = 'text-[10.5px] bg-blue-500/10 text-blue-500 border border-blue-500/30 px-2 py-0.5 rounded-full font-bold';
+    }
   }
 
   window.stepShortCard = function (delta) {
     const vp = document.getElementById('shorts-swipe-viewport');
     if (!vp) return;
-    vp.scrollBy({ top: delta * vp.clientHeight, behavior: 'smooth' });
+    const h = vp.clientHeight || 1;
+    const maxTop = vp.scrollHeight - h;
+    if (delta > 0 && vp.scrollTop >= maxTop - 10) {
+      const endCard = vp.querySelector('#shorts-end-card');
+      if (endCard) {
+        endCard.classList.remove('shorts-end-bounce');
+        void endCard.offsetWidth;
+        endCard.classList.add('shorts-end-bounce');
+      }
+      return;
+    }
+    const targetIdx = Math.max(0, Math.round(vp.scrollTop / h) + delta);
+    vp.scrollTo({ top: targetIdx * h, behavior: 'smooth' });
+  };
+
+  window.scrollShortsToTop = function () {
+    const vp = document.getElementById('shorts-swipe-viewport');
+    if (vp) vp.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  window.nextShortsCategory = function () {
+    const order = ['all', 'local', 'national', 'world', 'bulletins', 'press'];
+    const nextIdx = (order.indexOf(currentShortsCategory) + 1) % order.length;
+    const nextCat = order[nextIdx];
+    const btns = Array.from(document.querySelectorAll('#shorts-category-pills .choice-pill'));
+    window.selectShortsCategory(nextCat, btns[nextIdx] || null);
   };
 
   window.whatsappShareCardById = function (id) {
@@ -1862,11 +1984,39 @@
     if (!shortsInitialized) {
       shortsInitialized = true;
       const vp = document.getElementById('shorts-swipe-viewport');
-      if (vp) vp.addEventListener('scroll', updateShortsCounter, { passive: true });
+      if (vp) {
+        vp.addEventListener('scroll', updateShortsCounter, { passive: true });
+        vp.addEventListener('wheel', (e) => {
+          if (Math.abs(e.deltaY) < 10) return;
+          e.preventDefault();
+          if (shortsWheelLock) return;
+          shortsWheelLock = true;
+          window.stepShortCard(e.deltaY > 0 ? 1 : -1);
+          setTimeout(() => { shortsWheelLock = false; }, 340);
+        }, { passive: false });
+      }
       window.addEventListener('resize', sizeShortsViewport);
+      document.addEventListener('keydown', (e) => {
+        const sec = document.getElementById('view-shorts');
+        if (!sec || sec.classList.contains('hidden')) return;
+        const tag = (document.activeElement?.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        if (e.key === 'Escape' && isShortsFocusMode) window.setShortsFocusMode(false);
+        else if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); window.stepShortCard(1); }
+        else if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); window.stepShortCard(-1); }
+      });
     }
     if (needsSync) await window.fetchShortsFeed(true);
   };
+
+  // Auto-exit Focus Mode if user switches to another tab
+  const _origSwitchForFocus = window.switchMainTab;
+  if (typeof _origSwitchForFocus === 'function') {
+    window.switchMainTab = function (tab) {
+      if (tab !== 'shorts' && isShortsFocusMode) window.setShortsFocusMode(false);
+      return _origSwitchForFocus.apply(this, arguments);
+    };
+  }
 
   window.selectShortsCategory = function (cat, btnEl) {
     currentShortsCategory = cat;
@@ -1885,28 +2035,24 @@
     const lang = typeof currentLanguage !== 'undefined' ? currentLanguage : 'en';
     if (icon) icon.classList.add('fa-spin');
     if (pill) pill.textContent = 'Syncing...';
-    vp.innerHTML = '<div class="p-10 text-center text-xs" style="color: var(--text-sub);"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Loading live swipe cards...</div>';
+    vp.innerHTML = '<div class="p-10 text-center text-xs" style="color: var(--text-sub);"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Loading 50 live swipe cards...</div>';
 
-    const fetchScopeCards = async (scopeKey, label, gradCss) => {
+    const fetchScopeCards = async (scopeKey, label, gradCss, maxTake = 30) => {
       try {
         const res = await fetch(`${GOV_API_BASE}/api/news?scope=${scopeKey}&_ts=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) return [];
         const xml = new DOMParser().parseFromString(await res.text(), 'text/xml');
-        const items = Array.from(xml.querySelectorAll('item')).slice(0, 12);
-        return items.map(it => {
+        const items = Array.from(xml.querySelectorAll('item')).map(it => {
           const meta = extractRssMeta(it, label);
           return {
-            scope: label,
-            gradCss,
-            source: meta.sourceName,
-            title: meta.rawTitle,
-            summary: meta.cleanDesc,
-            time: meta.formattedTime,
-            link: meta.link,
-            image: meta.image,
-            videoUrl: meta.videoUrl || ''
+            scope: label, gradCss, source: meta.sourceName, title: meta.rawTitle,
+            summary: meta.cleanDesc, time: meta.formattedTime, link: meta.link,
+            image: meta.image, videoUrl: meta.videoUrl || ''
           };
         });
+        // Put items that already carry real photos/videos first, then the rest
+        items.sort((a, b) => ((b.image || b.videoUrl) ? 1 : 0) - ((a.image || a.videoUrl) ? 1 : 0));
+        return items.slice(0, maxTake);
       } catch { return []; }
     };
 
@@ -1916,88 +2062,85 @@
         if (!res.ok) return [];
         const raw = await res.json();
         const arr = Array.isArray(raw) ? raw : (Array.isArray(raw?.bulletins) ? raw.bulletins : []);
-        return arr.slice(0, 8).map(b => ({
-          scope: 'BULLETIN',
-          gradCss: 'linear-gradient(135deg, #d97706, #92400e)',
-          source: 'T&C Official Bulletin',
-          title: b.title,
+        return arr.slice(0, 12).map(b => ({
+          scope: 'BULLETIN', gradCss: 'linear-gradient(135deg, #d97706, #92400e)',
+          source: 'T&C Official Bulletin', title: b.title,
           summary: (b.paragraphs || []).join(' ') || b.closingNote || b.title,
           time: b.dateText || b.dateBadge || 'Official Bulletin',
           link: `https://tastyandcomfort.github.io/news/?bulletin=${encodeURIComponent(b.id)}`,
-          image: '',
-          videoUrl: '',
-          bulletinId: b.id
+          image: '', videoUrl: '', bulletinId: b.id
         }));
       } catch { return []; }
     };
 
     const fetchPressCards = async () => {
       try {
-        const res = await fetch(`${GOV_API_BASE}/api/gov?source=pib,ed_press,cbi&regid=3&lang=${encodeURIComponent(lang)}&_ts=${Date.now()}`, { cache: 'no-store' });
+        const res = await fetch(`${GOV_API_BASE}/api/gov?source=pib,ed_press,cbi,space&regid=3&lang=${encodeURIComponent(lang)}&_ts=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) return [];
         const d = await res.json();
         const combined = [
-          ...(d?.sources?.pib?.items || []).slice(0, 8),
-          ...(d?.sources?.ed_press?.items || []).slice(0, 6),
-          ...(d?.sources?.cbi?.items || []).slice(0, 6)
+          ...(d?.sources?.pib?.items || []).slice(0, 18),
+          ...(d?.sources?.nasa?.items || []).slice(0, 10),
+          ...(d?.sources?.isro?.items || []).slice(0, 8),
+          ...(d?.sources?.ed_press?.items || []).slice(0, 8),
+          ...(d?.sources?.cbi?.items || []).slice(0, 8)
         ];
-        return combined.map(it => ({
-          scope: it.agency || 'OFFICIAL',
-          gradCss: 'linear-gradient(135deg, #1d4ed8, #0f172a)',
-          source: it.verifiedBy || it.department,
-          title: it.title,
-          summary: it.summary || it.title,
+        return combined.slice(0, 50).map(it => ({
+          scope: it.agency || 'OFFICIAL', gradCss: 'linear-gradient(135deg, #1d4ed8, #0f172a)',
+          source: it.verifiedBy || it.department, title: it.title, summary: it.summary || it.title,
           time: it.publishedAt ? formatPrettyDate(it.publishedAt) : (it.dateText || 'Official Release'),
-          link: it.link,
-          pageUrl: it.link,
-          image: it.image || '',
-          videoUrl: '',
-          isOfficialDoc: true
+          link: it.link, pageUrl: it.link, image: it.image || '', videoUrl: '', isOfficialDoc: true
         }));
       } catch { return []; }
     };
 
     let rawList = [];
-    if (currentShortsCategory === 'local') rawList = await fetchScopeCards('local', 'TELANGANA', 'linear-gradient(135deg, #0284c7, #0f172a)');
-    else if (currentShortsCategory === 'national') rawList = await fetchScopeCards('national', 'INDIA', 'linear-gradient(135deg, #ea580c, #431407)');
-    else if (currentShortsCategory === 'world') rawList = await fetchScopeCards('world', 'WORLD', 'linear-gradient(135deg, #059669, #022c22)');
+    if (currentShortsCategory === 'local') rawList = await fetchScopeCards('local', 'TELANGANA', 'linear-gradient(135deg, #0284c7, #0f172a)', 50);
+    else if (currentShortsCategory === 'national') rawList = await fetchScopeCards('national', 'INDIA', 'linear-gradient(135deg, #ea580c, #431407)', 50);
+    else if (currentShortsCategory === 'world') rawList = await fetchScopeCards('world', 'WORLD', 'linear-gradient(135deg, #059669, #022c22)', 50);
     else if (currentShortsCategory === 'bulletins') rawList = await fetchBulletinCards();
     else if (currentShortsCategory === 'press') rawList = await fetchPressCards();
     else {
       const [loc, nat, wld, bul] = await Promise.all([
-        fetchScopeCards('local', 'TELANGANA', 'linear-gradient(135deg, #0284c7, #0f172a)'),
-        fetchScopeCards('national', 'INDIA', 'linear-gradient(135deg, #ea580c, #431407)'),
-        fetchScopeCards('world', 'WORLD', 'linear-gradient(135deg, #059669, #022c22)'),
+        fetchScopeCards('local', 'TELANGANA', 'linear-gradient(135deg, #0284c7, #0f172a)', 20),
+        fetchScopeCards('national', 'INDIA', 'linear-gradient(135deg, #ea580c, #431407)', 18),
+        fetchScopeCards('world', 'WORLD', 'linear-gradient(135deg, #059669, #022c22)', 22),
         fetchBulletinCards()
       ]);
       const maxLen = Math.max(loc.length, nat.length, wld.length, bul.length);
       for (let i = 0; i < maxLen; i++) {
+        if (wld[i]) rawList.push(wld[i]);
         if (loc[i]) rawList.push(loc[i]);
         if (nat[i]) rawList.push(nat[i]);
-        if (wld[i]) rawList.push(wld[i]);
-        if (i < 3 && bul[i]) rawList.push(bul[i]);
+        if (i < 4 && bul[i]) rawList.push(bul[i]);
       }
-      rawList = rawList.slice(0, 30);
+      rawList = rawList.slice(0, 50);
     }
 
-    const translated = await Promise.all(rawList.map(async (c) => {
+    // Resolve relevant topic photos once per unique topic for cards without RSS photos
+    const cardsWithTopics = rawList.map(c => ({ ...c, theme: detectCardTopic(c) }));
+    const neededWikiTopics = [...new Set(cardsWithTopics.filter(c => !c.image && !c.videoUrl).map(c => c.theme.wiki))];
+    await Promise.allSettled(neededWikiTopics.map(w => resolveTopicPhotoUrl(w)));
+
+    const translated = await Promise.all(cardsWithTopics.map(async (c) => {
       const title = await smartTranslate(c.title, lang);
       const rawBrief = c.summary && c.summary.toLowerCase() !== c.title.toLowerCase()
         ? c.summary
-        : `Reported by ${c.source} (${c.time}). Tap "Read Full" below to read the full story, view source updates, or share directly on WhatsApp.`;
-      const summary = await smartTranslate(truncateShortSummary(rawBrief, 550), lang);
+        : `Reported by ${c.source} (${c.time}). Tap "Read Full" below to read the complete release or forward on WhatsApp.`;
+      const summary = await smartTranslate(truncateShortSummary(rawBrief, 420), lang);
+
+      let finalImage = c.image;
+      let isTopicPhoto = false;
+      if (!finalImage && !c.videoUrl && topicPhotoCache[c.theme.wiki]) {
+        finalImage = topicPhotoCache[c.theme.wiki];
+        isTopicPhoto = true;
+      }
+
       const storyId = registerNewsStory({
-        scope: c.scope,
-        source: c.source,
-        title,
-        summary,
-        time: c.time,
-        link: c.link,
-        pageUrl: c.pageUrl || c.link,
-        image: c.image,
-        isOfficialDoc: !!c.isOfficialDoc
+        scope: c.scope, source: c.source, title, summary, time: c.time,
+        link: c.link, pageUrl: c.pageUrl || c.link, image: finalImage || '', isOfficialDoc: !!c.isOfficialDoc
       });
-      return { ...c, title, summary, storyId };
+      return { ...c, title, summary, image: finalImage, isTopicPhoto, storyId };
     }));
 
     shortsCardsData = translated;
@@ -2010,8 +2153,10 @@
       return;
     }
 
-    vp.innerHTML = translated.map((c, idx) => {
-      const topicArtHtml = buildTopicVisualArtwork(c);
+    const totalCards = translated.length;
+    const cardsHtml = translated.map((c, idx) => {
+      const topicArtHtml = buildTopicVisualArtwork(c, c.theme);
+      const isLast = idx === totalCards - 1;
       let mediaHtml = '';
 
       if (c.videoUrl && c.videoUrl.includes('youtube.com/embed/')) {
@@ -2028,10 +2173,11 @@
           </div>`;
       } else if (c.image) {
         mediaHtml = `
-          <div class="short-media-slot" style="background:${c.gradCss};">
+          <div class="short-media-slot" style="background:${c.theme.grad};">
             <img src="${escapeHtml(c.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" class="w-full h-full object-cover">
             <div style="display:none;" class="w-full h-full">${topicArtHtml}</div>
             <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-lg bg-black/65 backdrop-blur-md text-white text-[9.5px] font-black tracking-wider uppercase border border-white/15 pointer-events-none">${escapeHtml(c.scope)}</span>
+            ${c.isTopicPhoto ? `<span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/55 text-white/90 text-[9px] font-semibold pointer-events-none">${escapeHtml(c.theme.label)}</span>` : ''}
             <span class="absolute bottom-2 right-2.5 px-2 py-0.5 rounded-md bg-black/60 text-white/90 text-[9.5px] font-semibold pointer-events-none">T&amp;C News Hub</span>
           </div>`;
       } else {
@@ -2048,7 +2194,10 @@
           <div class="short-body-slot">
             <div class="flex items-center justify-between gap-2 text-[10.5px]" style="color: var(--text-sub);">
               <span class="font-bold text-blue-500 truncate">${escapeHtml(c.source)}</span>
-              <span class="whitespace-nowrap"><i class="fa-regular fa-clock mr-1"></i>${escapeHtml(c.time)}</span>
+              <div class="flex items-center gap-2 flex-shrink-0">
+                ${isLast ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500 border border-amber-500/30 text-[9px] font-black uppercase">Last Card</span>` : ''}
+                <span class="whitespace-nowrap"><i class="fa-regular fa-clock mr-1"></i>${escapeHtml(c.time)}</span>
+              </div>
             </div>
             <h3 onclick="${readClick}" class="text-[15px] sm:text-lg font-extrabold leading-snug cursor-pointer hover:text-blue-500 transition-colors" style="color: var(--text-main);">${escapeHtml(c.title)}</h3>
             <p class="text-[13px] sm:text-sm leading-relaxed" style="color: var(--text-sub);">${escapeHtml(c.summary)}</p>
@@ -2064,7 +2213,7 @@
               </button>
             </div>
             <div class="flex items-center gap-2">
-              ${idx === 0 ? `<span class="text-[10px] font-semibold hidden sm:inline" style="color: var(--text-sub);">Swipe up ↓</span>` : ''}
+              ${isLast ? `<span class="text-[10px] font-bold text-amber-500 hidden sm:inline">Swipe up for summary ↓</span>` : (idx === 0 ? `<span class="text-[10px] font-semibold hidden sm:inline" style="color: var(--text-sub);">Swipe up ↓</span>` : '')}
               <button type="button" onclick="${readClick}" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold shadow-sm transition-all">Read Full</button>
               <a href="${escapeHtml(c.link)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold border" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">Source ↗</a>
             </div>
@@ -2073,6 +2222,33 @@
       `;
     }).join('');
 
+    const endCardHtml = `
+      <article id="shorts-end-card" class="short-card items-center justify-center p-6 text-center" style="background-color: var(--bg-card);">
+        <div class="max-w-sm mx-auto space-y-4">
+          <div class="w-16 h-16 mx-auto rounded-3xl bg-green-500/15 text-green-500 border border-green-500/30 flex items-center justify-center text-2xl shadow-lg">
+            <i class="fa-solid fa-circle-check"></i>
+          </div>
+          <div class="space-y-1.5">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-500 border border-amber-500/30 text-[10px] font-black tracking-wider uppercase">End of Live Feed</span>
+            <h3 class="text-lg font-extrabold" style="color: var(--text-main);">You&apos;re All Caught Up!</h3>
+            <p class="text-xs leading-relaxed" style="color: var(--text-sub);">You reached the end of all <b>${totalCards}</b> live stories in this category.</p>
+          </div>
+          <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+            <button type="button" onclick="scrollShortsToTop()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md transition-all flex items-center gap-1.5">
+              <i class="fa-solid fa-arrow-up text-[10px]"></i> Back to Story #1
+            </button>
+            <button type="button" onclick="fetchShortsFeed(true)" class="px-4 py-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
+              <i class="fa-solid fa-arrows-rotate text-blue-500 text-[10px]"></i> Check Newer
+            </button>
+            <button type="button" onclick="nextShortsCategory()" class="px-4 py-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
+              <span>Next Category</span> <i class="fa-solid fa-arrow-right text-amber-500 text-[10px]"></i>
+            </button>
+          </div>
+        </div>
+      </article>
+    `;
+
+    vp.innerHTML = cardsHtml + endCardHtml;
     vp.scrollTop = 0;
     sizeShortsViewport();
     updateShortsCounter();
