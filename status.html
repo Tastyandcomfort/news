@@ -508,8 +508,10 @@
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       const t0 = performance.now();
       try {
-        const sep = url.includes('?') ? '&' : '?';
-        const res = await fetch(`${url}${sep}_ts=${Date.now()}`, {
+        const targetUrl = url.includes('firestore.googleapis.com')
+          ? url
+          : `${url}${url.includes('?') ? '&' : '?'}_ts=${Date.now()}`;
+        const res = await fetch(targetUrl, {
           cache: 'no-store',
           headers,
           signal: controller.signal
@@ -1077,7 +1079,7 @@
 
     async function fetchTrafficStats() {
       const readDocCount = async (dayKey) => {
-        const res = await fetch(`${FS_BASE}/traffic_daily/${dayKey}?key=${FS_KEY}&_ts=${Date.now()}`, { cache: 'no-store' });
+        const res = await fetch(`${FS_BASE}/traffic_daily/${dayKey}?key=${FS_KEY}`, { cache: 'no-store' });
         if (res.status === 404) return { visits: 0, pageviews: 0 };
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const d = await res.json();
