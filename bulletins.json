@@ -1,6 +1,33 @@
 [
 
     {
+    "id": "2026-12-01-PASSPORT MELA",
+    "dateBadge": "01 DEC 26",
+    "city": "HYDERABAD",
+    "category": "HYDERABAD PASSPORT MELA",
+    "title": "PASSPORT MELA ON 12 DEC 2026",
+    "dateText": "01 December 2026",
+    "paragraphs": [
+      "The Regional Passport Office (RPO), Hyderabad, is scheduled to conduct its third Passport Mela of 2026 on 12 December 2026, releasing 4,400 appointment slots across Passport Seva Kendras (PSKs) and Post Office Passport Seva Kendras (POPSKs) in Telangana.",
+      "Special mela drives expand weekend appointment capacity for residents seeking fresh passports, reissues, or Police Clearance Certificates (PCC). Slot release timings, participating centres, and eligible application categories are managed directly on the official Passport Seva system.",
+      "IMPORTANT:  Book appointments strictly through the official Passport Seva portal (passportindia.gov.in) or the mPassport Seva app. Do not pay middlemen or agents claiming guaranteed slots, and verify live centre availability before visiting."
+    ],
+    "checklistTitle": "APPLICANT PREPARATION CHECKLIST",
+    "checklist": [
+      "Book Only via Official Channels: Register, fill your application, and schedule your 12 December slot exclusively on passportindia.gov.in or mPassport Seva.",
+      "Check Centre & Category Rules: Confirm whether your chosen PSK or POPSK covers normal applications, renewals, or PCC under the mela schedule.",
+      "Carry Originals & Copies: Bring your printed appointment receipt/SMS, original identity/address/date-of-birth documents, and self-attested photocopies with matching details.",
+      "Arrive Early & Avoid Unverified Links: Reach your allotted centre ahead of your reporting slot and ignore lookalike booking websites or payment requests."
+    ],
+    
+    "closingNote": " We do not encourage panic. We encourage awareness. Special passport drives help reduce waiting times when applicants book through official channels and arrive with complete, matching documentation.",
+    "disclaimer": "This is an independent public-awareness publication by T&C News. It is not an official Ministry of External Affairs, RPO Hyderabad, or government notification. Applicants are advised to check exact slot timings and instructions on passportindia.gov.in.",
+    "pdfUrl": "T&C News Bulletin - Hyderabad Passport Mela.pdf"
+  },
+
+
+
+    {
     "id": "2026-11-26-constitutional-representation",
     "dateBadge": "26 NOV 26",
     "city": "INDIA",
