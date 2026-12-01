@@ -101,24 +101,46 @@
     }
     .flash-ticker-track.ticker-paused { animation-play-state: paused !important; }
     .shorts-viewport {
-      height: calc(100dvh - 260px);
-      min-height: 450px;
-      max-height: 670px;
+      height: 460px;
       overflow-y: auto;
       scroll-snap-type: y mandatory;
       scroll-behavior: smooth;
+      overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
     }
     .shorts-viewport::-webkit-scrollbar { display: none; }
     .short-card {
       height: 100%;
-      min-height: 450px;
       scroll-snap-align: start;
       scroll-snap-stop: always;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      overflow: hidden;
+    }
+    .short-media-slot {
+      position: relative;
+      width: 100%;
+      height: 42%;
+      min-height: 145px;
+      max-height: 230px;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .short-body-slot {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .short-foot-slot {
+      flex-shrink: 0;
+      padding: 10px 14px;
+      border-top: 1px solid var(--border-color);
+      background-color: var(--bg-sub);
     }
   `;
   
@@ -460,6 +482,9 @@
     const link = item.querySelector('link')?.textContent?.trim() || '#';
     const pubDateStr = item.querySelector('pubDate')?.textContent || '';
     const rawDesc = item.querySelector('description')?.textContent || '';
+    const encodedEl = item.getElementsByTagNameNS('*', 'encoded')[0] || item.getElementsByTagName('content:encoded')[0];
+    const rawContent = encodedEl?.textContent || '';
+    const combinedHtml = `${rawDesc} ${rawContent}`;
     const explicitSource = item.querySelector('source')?.textContent?.trim() || '';
 
     let sourceName = explicitSource || 'Official Feed';
@@ -476,18 +501,59 @@
     else if (link.includes('news.google')) sourceName = 'Google News';
 
     const formattedTime = pubDateStr ? formatPrettyDate(pubDateStr) : 'Live Feed';
-    const imgMatch = rawDesc.match(/<img[^>]+src=["']([^"']+)["']/i);
-    const mediaEl = item.getElementsByTagName('media:content')[0] || item.getElementsByTagName('media:thumbnail')[0] || item.querySelector('enclosure');
-    let image = mediaEl?.getAttribute('url') || imgMatch?.[1] || '';
-    if (image && image.startsWith('http://')) image = image.replace(/^http:\/\//i, 'https://');
+
+    // Check for real video enclosure or YouTube link
+    const encEl = item.querySelector('enclosure[url]');
+    const encUrl = encEl?.getAttribute('url') || '';
+    const encType = (encEl?.getAttribute('type') || '').toLowerCase();
+    let videoUrl = '';
+    if (encUrl && (encType.startsWith('video/') || /\.(mp4|webm|m3u8)(\?|$)/i.test(encUrl))) {
+      videoUrl = encUrl.replace(/^http:\/\//i, 'https://');
+    } else {
+      const ytMatch = `${link} ${combinedHtml}`.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
+      if (ytMatch?.[1]) videoUrl = `https://www.youtube.com/embed/${ytMatch[1]}?playsinline=1`;
+    }
+
+    // Check all possible real image tags (namespace-safe) & skip 1x1 tracking pixels
+    const mediaNodes = [
+      ...Array.from(item.getElementsByTagNameNS('*', 'content')),
+      ...Array.from(item.getElementsByTagNameNS('*', 'thumbnail')),
+      ...Array.from(item.getElementsByTagName('media:content')),
+      ...Array.from(item.getElementsByTagName('media:thumbnail'))
+    ];
+    let image = '';
+    for (const mn of mediaNodes) {
+      const u = mn?.getAttribute('url') || '';
+      const mType = (mn?.getAttribute('type') || '').toLowerCase();
+      if (u && (!mType || mType.startsWith('image/'))) { image = u; break; }
+    }
+    if (!image && encUrl && (encType.startsWith('image/') || /\.(jpg|jpeg|png|webp|avif)(\?|$)/i.test(encUrl))) {
+      image = encUrl;
+    }
+    if (!image) {
+      const imgMatch = combinedHtml.match(/<img[^>]+(?:src|data-src)=["']([^"']+)["']/i);
+      if (imgMatch?.[1]) image = imgMatch[1];
+    }
+    if (!image && videoUrl.includes('youtube.com/embed/')) {
+      const vidId = videoUrl.split('/embed/')[1]?.split('?')[0];
+      if (vidId) image = `https://i.ytimg.com/vi/${vidId}/hqdefault.jpg`;
+    }
+    if (image) {
+      image = image.trim();
+      if (image.startsWith('//')) image = 'https:' + image;
+      else if (image.startsWith('http://')) image = image.replace(/^http:\/\//i, 'https://');
+      if (!/^https:\/\//i.test(image) || /(?:1x1|pixel|feedburner|scorecardresearch|doubleclick|blank\.gif)/i.test(image)) {
+        image = '';
+      }
+    }
 
     const cleanDesc = rawDesc
       .replace(/<[^>]+>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&')
       .replace(/&quot;/gi, '"').replace(/&#039;|&apos;/gi, "'").replace(/\s+/g, ' ').trim();
 
-    return { rawTitle, link, sourceName, formattedTime, cleanDesc, image, scope: scopeLabel };
+    return { rawTitle, link, sourceName, formattedTime, cleanDesc, image, videoUrl, scope: scopeLabel };
   }
-
+  
   function registerNewsStory(story) {
     const id = 'st_' + Math.random().toString(36).slice(2, 10);
     window.tcNewsRegistry[id] = story;
@@ -1695,16 +1761,65 @@
   }
   
 
-  // 8. WAY2NEWS-STYLE VERTICAL SWIPE NEWS ENGINE (Live RSS + Bulletins + Press + WhatsApp Share)
+  // 8. WAY2NEWS-STYLE VERTICAL SWIPE NEWS ENGINE (Live RSS + Videos/Pics + Topic Artwork + WhatsApp Share)
   let shortsInitialized = false;
   let lastShortsSyncAt = 0;
   let currentShortsCategory = 'all';
   let shortsCardsData = [];
 
-  function truncateShortSummary(text, maxChars = 300) {
+  function truncateShortSummary(text, maxChars = 550) {
     const clean = String(text || '').replace(/\s+/g, ' ').trim();
     if (!clean) return '';
     return clean.length > maxChars ? clean.slice(0, maxChars - 3).trim() + '...' : clean;
+  }
+
+  function sizeShortsViewport() {
+    const vp = document.getElementById('shorts-swipe-viewport');
+    const sec = document.getElementById('view-shorts');
+    if (!vp || !sec || sec.classList.contains('hidden')) return;
+    const rect = vp.getBoundingClientRect();
+    const avail = Math.floor(window.innerHeight - rect.top - 16);
+    vp.style.height = `${Math.max(360, Math.min(640, avail))}px`;
+  }
+
+  function buildTopicVisualArtwork(card) {
+    const text = `${card.scope || ''} ${card.title || ''} ${card.summary || ''} ${card.source || ''}`.toLowerCase();
+    let theme = { label: card.scope || 'NEWS', grad: card.gradCss || 'linear-gradient(135deg, #0284c7, #0f172a)', icon: 'fa-newspaper', accent: 'rgba(255,255,255,0.16)' };
+
+    if (/\b(cricket|ipl|bcci|t20|odi|test match|football|fifa|olympic|hockey|tennis|kohli|rohit|sports)\b/i.test(text)) {
+      theme = { label: 'SPORTS', grad: 'linear-gradient(135deg, #15803d, #052e16)', icon: 'fa-trophy', accent: 'rgba(74,222,128,0.22)' };
+    } else if (/\b(isro|nasa|spacex|rocket|satellite|moon|mars|orbit|launch|space)\b/i.test(text)) {
+      theme = { label: 'SPACE & SCIENCE', grad: 'linear-gradient(135deg, #1e1b4b, #0f172a)', icon: 'fa-rocket', accent: 'rgba(56,189,248,0.22)' };
+    } else if (/\b(supreme court|high court|judge|justice|verdict|bail|petition|cji|tribunal|legal|law)\b/i.test(text)) {
+      theme = { label: 'COURTS & LAW', grad: 'linear-gradient(135deg, #312e81, #0f172a)', icon: 'fa-scale-balanced', accent: 'rgba(165,180,252,0.22)' };
+    } else if (/\b(parliament|lok sabha|rajya sabha|bill|minister|cabinet|pm modi|modi|election|eci|cm |revanth)\b/i.test(text)) {
+      theme = { label: 'GOVT & POLICY', grad: 'linear-gradient(135deg, #9a3412, #431407)', icon: 'fa-landmark', accent: 'rgba(251,146,60,0.22)' };
+    } else if (/\b(rain|cyclone|weather|imd|flood|heatwave|storm|monsoon|temperature)\b/i.test(text)) {
+      theme = { label: 'WEATHER ALERT', grad: 'linear-gradient(135deg, #0369a1, #082f49)', icon: 'fa-cloud-sun-rain', accent: 'rgba(125,211,252,0.22)' };
+    } else if (/\b(rupee|dollar|rbi|sensex|nifty|stock|market|bank|inflation|economy|budget|tax|gst|gold)\b/i.test(text)) {
+      theme = { label: 'MARKETS & ECONOMY', grad: 'linear-gradient(135deg, #b45309, #451a03)', icon: 'fa-chart-line', accent: 'rgba(251,191,36,0.22)' };
+    } else if (/\b(police|arrest|cbi|ed |nia|crime|investigation|raid|cyber|fraud|passport)\b/i.test(text)) {
+      theme = { label: 'ENFORCEMENT & CIVIC', grad: 'linear-gradient(135deg, #991b1b, #450a0a)', icon: 'fa-shield-halved', accent: 'rgba(248,113,113,0.22)' };
+    } else if (/\b(hyderabad|telangana|warangal|karimnagar|khammam|nizamabad|secunderabad)\b/i.test(text)) {
+      theme = { label: 'TELANGANA', grad: 'linear-gradient(135deg, #0284c7, #0c4a6e)', icon: 'fa-location-dot', accent: 'rgba(56,189,248,0.22)' };
+    } else if (/\b(us|iran|gaza|israel|ukraine|russia|china|un |global|trump|europe|world)\b/i.test(text)) {
+      theme = { label: 'WORLD AFFAIRS', grad: 'linear-gradient(135deg, #047857, #022c22)', icon: 'fa-earth-americas', accent: 'rgba(52,211,153,0.22)' };
+    }
+
+    return `
+      <div class="w-full h-full relative flex flex-col items-center justify-center p-4 text-center overflow-hidden" style="background:${theme.grad};">
+        <svg class="absolute inset-0 w-full h-full opacity-20 pointer-events-none" viewBox="0 0 400 200" preserveAspectRatio="none">
+          <circle cx="340" cy="40" r="90" fill="white" fill-opacity="0.18"/>
+          <circle cx="60" cy="170" r="110" fill="white" fill-opacity="0.12"/>
+          <path d="M0 155 Q120 115 240 150 T400 135 L400 200 L0 200 Z" fill="white" fill-opacity="0.14"/>
+        </svg>
+        <div class="relative z-10 w-12 h-12 rounded-2xl flex items-center justify-center text-white text-xl mb-2 border border-white/25 shadow-lg" style="background:${theme.accent};">
+          <i class="fa-solid ${theme.icon}"></i>
+        </div>
+        <span class="relative z-10 px-2.5 py-0.5 rounded-full bg-black/30 text-white text-[10px] font-black tracking-widest uppercase border border-white/20">${escapeHtml(card.scope)} • ${escapeHtml(theme.label)}</span>
+        <div class="relative z-10 text-white/85 text-[11px] font-bold mt-1.5 truncate max-w-[90%]">${escapeHtml(card.source)}</div>
+      </div>
+    `;
   }
 
   function updateShortsCounter() {
@@ -1736,17 +1851,19 @@
       p: story.time || ''
     });
     const shareUrl = `https://tastyandcomfort.github.io/news/?story=${token}`;
-    const snippet = truncateShortSummary(story.summary, 140);
+    const snippet = truncateShortSummary(story.summary, 160);
     const msg = `*${story.title}*\n\n${snippet}\n\nRead live on T&C News Hub:\n${shareUrl}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
   };
 
   window.initOrRefreshShortsTab = async function () {
+    requestAnimationFrame(sizeShortsViewport);
     const needsSync = !shortsInitialized || !lastShortsSyncAt || (Date.now() - lastShortsSyncAt >= AUTO_SYNC_MS);
     if (!shortsInitialized) {
       shortsInitialized = true;
       const vp = document.getElementById('shorts-swipe-viewport');
       if (vp) vp.addEventListener('scroll', updateShortsCounter, { passive: true });
+      window.addEventListener('resize', sizeShortsViewport);
     }
     if (needsSync) await window.fetchShortsFeed(true);
   };
@@ -1764,6 +1881,7 @@
     const pill = document.getElementById('shorts-counter-pill');
     if (!vp) return;
 
+    requestAnimationFrame(sizeShortsViewport);
     const lang = typeof currentLanguage !== 'undefined' ? currentLanguage : 'en';
     if (icon) icon.classList.add('fa-spin');
     if (pill) pill.textContent = 'Syncing...';
@@ -1785,7 +1903,8 @@
             summary: meta.cleanDesc,
             time: meta.formattedTime,
             link: meta.link,
-            image: meta.image
+            image: meta.image,
+            videoUrl: meta.videoUrl || ''
           };
         });
       } catch { return []; }
@@ -1806,6 +1925,7 @@
           time: b.dateText || b.dateBadge || 'Official Bulletin',
           link: `https://tastyandcomfort.github.io/news/?bulletin=${encodeURIComponent(b.id)}`,
           image: '',
+          videoUrl: '',
           bulletinId: b.id
         }));
       } catch { return []; }
@@ -1831,6 +1951,7 @@
           link: it.link,
           pageUrl: it.link,
           image: it.image || '',
+          videoUrl: '',
           isOfficialDoc: true
         }));
       } catch { return []; }
@@ -1863,8 +1984,8 @@
       const title = await smartTranslate(c.title, lang);
       const rawBrief = c.summary && c.summary.toLowerCase() !== c.title.toLowerCase()
         ? c.summary
-        : `Live bulletin from ${c.source}. Tap "Read Full" below for complete details or forward directly on WhatsApp.`;
-      const summary = await smartTranslate(truncateShortSummary(rawBrief, 310), lang);
+        : `Reported by ${c.source} (${c.time}). Tap "Read Full" below to read the full story, view source updates, or share directly on WhatsApp.`;
+      const summary = await smartTranslate(truncateShortSummary(rawBrief, 550), lang);
       const storyId = registerNewsStory({
         scope: c.scope,
         source: c.source,
@@ -1890,17 +2011,32 @@
     }
 
     vp.innerHTML = translated.map((c, idx) => {
-      const heroHtml = c.image
-        ? `<div class="relative w-full h-44 sm:h-56 overflow-hidden flex-shrink-0" style="background:${c.gradCss};">
-             <img src="${escapeHtml(c.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" class="w-full h-full object-cover">
-             <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-black/65 backdrop-blur-md text-white text-[10px] font-black tracking-wider uppercase border border-white/15">${escapeHtml(c.scope)}</span>
-             <span class="absolute bottom-2.5 right-3 px-2 py-0.5 rounded-md bg-black/60 text-white/90 text-[10px] font-semibold">T&amp;C News Hub</span>
-           </div>`
-        : `<div class="relative w-full h-36 sm:h-44 overflow-hidden flex-shrink-0 flex flex-col items-center justify-center p-4 text-center" style="background:${c.gradCss};">
-             <span class="px-2.5 py-1 rounded-lg bg-white/15 text-white text-[10px] font-black tracking-widest uppercase mb-2">${escapeHtml(c.scope)}</span>
-             <div class="text-white/90 text-xs font-extrabold tracking-wide">${escapeHtml(c.source)}</div>
-             <div class="text-white/60 text-[10px] mt-1">T&amp;C News Hub • Live Brief</div>
-           </div>`;
+      const topicArtHtml = buildTopicVisualArtwork(c);
+      let mediaHtml = '';
+
+      if (c.videoUrl && c.videoUrl.includes('youtube.com/embed/')) {
+        mediaHtml = `
+          <div class="short-media-slot bg-black">
+            <iframe src="${escapeHtml(c.videoUrl)}" class="w-full h-full border-0" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+            <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-red-600 text-white text-[9.5px] font-black uppercase pointer-events-none">VIDEO • ${escapeHtml(c.scope)}</span>
+          </div>`;
+      } else if (c.videoUrl) {
+        mediaHtml = `
+          <div class="short-media-slot bg-black">
+            <video src="${escapeHtml(c.videoUrl)}" poster="${escapeHtml(c.image || '')}" controls playsinline preload="metadata" class="w-full h-full object-cover"></video>
+            <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-red-600 text-white text-[9.5px] font-black uppercase pointer-events-none">VIDEO • ${escapeHtml(c.scope)}</span>
+          </div>`;
+      } else if (c.image) {
+        mediaHtml = `
+          <div class="short-media-slot" style="background:${c.gradCss};">
+            <img src="${escapeHtml(c.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" class="w-full h-full object-cover">
+            <div style="display:none;" class="w-full h-full">${topicArtHtml}</div>
+            <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-lg bg-black/65 backdrop-blur-md text-white text-[9.5px] font-black tracking-wider uppercase border border-white/15 pointer-events-none">${escapeHtml(c.scope)}</span>
+            <span class="absolute bottom-2 right-2.5 px-2 py-0.5 rounded-md bg-black/60 text-white/90 text-[9.5px] font-semibold pointer-events-none">T&amp;C News Hub</span>
+          </div>`;
+      } else {
+        mediaHtml = `<div class="short-media-slot">${topicArtHtml}</div>`;
+      }
 
       const readClick = c.bulletinId
         ? `openBulletinById('${escapeHtml(c.bulletinId)}')`
@@ -1908,19 +2044,17 @@
 
       return `
         <article class="short-card" style="background-color: var(--bg-card);">
-          <div>
-            ${heroHtml}
-            <div class="p-4 sm:p-5 space-y-2.5">
-              <div class="flex items-center justify-between gap-2 text-[10.5px]" style="color: var(--text-sub);">
-                <span class="font-bold text-blue-500 truncate">${escapeHtml(c.source)}</span>
-                <span class="whitespace-nowrap"><i class="fa-regular fa-clock mr-1"></i>${escapeHtml(c.time)}</span>
-              </div>
-              <h3 onclick="${readClick}" class="text-base sm:text-lg font-extrabold leading-snug cursor-pointer hover:text-blue-500 transition-colors line-clamp-3" style="color: var(--text-main);">${escapeHtml(c.title)}</h3>
-              <p class="text-xs sm:text-[13px] leading-relaxed line-clamp-5" style="color: var(--text-sub);">${escapeHtml(c.summary)}</p>
+          ${mediaHtml}
+          <div class="short-body-slot">
+            <div class="flex items-center justify-between gap-2 text-[10.5px]" style="color: var(--text-sub);">
+              <span class="font-bold text-blue-500 truncate">${escapeHtml(c.source)}</span>
+              <span class="whitespace-nowrap"><i class="fa-regular fa-clock mr-1"></i>${escapeHtml(c.time)}</span>
             </div>
+            <h3 onclick="${readClick}" class="text-[15px] sm:text-lg font-extrabold leading-snug cursor-pointer hover:text-blue-500 transition-colors" style="color: var(--text-main);">${escapeHtml(c.title)}</h3>
+            <p class="text-[13px] sm:text-sm leading-relaxed" style="color: var(--text-sub);">${escapeHtml(c.summary)}</p>
           </div>
 
-          <div class="px-4 sm:px-5 py-3 border-t flex items-center justify-between gap-2 flex-wrap" style="border-color: var(--border-color); background-color: var(--bg-sub);">
+          <div class="short-foot-slot flex items-center justify-between gap-2 flex-wrap">
             <div class="flex items-center gap-2">
               <button type="button" onclick="whatsappShareCardById('${escapeHtml(c.storyId)}')" class="px-3 py-1.5 rounded-xl bg-green-600 hover:bg-green-500 text-white text-[11px] font-bold shadow-sm transition-all flex items-center gap-1.5">
                 <i class="fa-brands fa-whatsapp text-xs"></i> <span>WhatsApp</span>
@@ -1940,6 +2074,7 @@
     }).join('');
 
     vp.scrollTop = 0;
+    sizeShortsViewport();
     updateShortsCounter();
   };
   
