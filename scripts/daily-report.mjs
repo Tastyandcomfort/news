@@ -74,6 +74,52 @@ function row(name, status, metric, detail = '', count = 0, ms = 0, verifyUrl = '
   return { name, status, metric, detail, count, ms, verifyUrl };
 }
 
+const FS_KEY = 'AIzaSyAOn8eFL_CMGuYVeEa9hfpdkHRxZpjacqU';
+const FS_BASE = 'https://firestore.googleapis.com/v1/projects/news-61e62/databases/(default)/documents';
+
+async function cleanupOldSessions(daysToKeep = 7) {
+  try {
+    const cutoffMs = Math.floor(Date.now() - daysToKeep * 86400000);
+    const qRes = await fetch(`${FS_BASE}:runQuery?key=${FS_KEY}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: 'active_sessions' }],
+          select: { fields: [] },
+          where: {
+            fieldFilter: {
+              field: { fieldPath: 'lastSeenMs' },
+              op: 'LESS_THAN',
+              value: { integerValue: String(cutoffMs) }
+            }
+          },
+          limit: 400
+        }
+      })
+    });
+    if (!qRes.ok) return 0;
+    const rows = await qRes.json();
+    const writes = rows
+      .filter(r => r.document?.name)
+      .map(r => ({ delete: r.document.name }));
+
+    if (writes.length === 0) return 0;
+
+    const delRes = await fetch(`${FS_BASE}:commit?key=${FS_KEY}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ writes })
+    });
+    if (!delRes.ok) return 0;
+    console.log(`Auto-cleaned ${writes.length} expired active_sessions (older than ${daysToKeep}d).`);
+    return writes.length;
+  } catch (err) {
+    console.warn('Session cleanup skipped:', err.message);
+    return 0;
+  }
+}
+
 async function runAllChecks() {
   const sections = [];
 
@@ -675,6 +721,7 @@ async function main() {
     timeStyle: 'short'
   });
 
+  await cleanupOldSessions(7);
   const sections = await runAllChecks();
   const stats = summarize(sections);
   const textReport = buildPlainText(sections, stats, istNow);
