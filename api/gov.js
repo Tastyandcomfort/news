@@ -1272,6 +1272,124 @@ async function readOfficialDocument(rawUrl) {
   }
 }
 
+function mapCorporateCategory(text) {
+  const t = String(text || '').toLowerCase();
+  if (/forced resignation|coerced resignation/i.test(t)) return 'Forced Resignation';
+  if (/wrongful termination|unfair dismissal|illegal termination|layoff|sacked|fired/i.test(t)) return 'Wrongful Termination';
+  if (/whistleblower/i.test(t)) return 'Whistleblower Suppression';
+  if (/retaliation|retaliatory|harassment/i.test(t)) return 'Retaliation';
+  if (/provident fund|epfo|pf |unpaid dues|gratuity|unpaid wages|salary/i.test(t)) return 'Unpaid Dues / PF Breach';
+  return 'Regulatory / Statutory Violation';
+}
+
+async function fetchCorporateLiveSearch(rawQuery) {
+  const q = String(rawQuery || '').replace(/["<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+  if (q.length < 2) return { ok: false, count: 0, query: q, items: [], error: 'Enter at least 2 characters' };
+
+  const gUrl1 = `https://news.google.com/rss/search?q=${encodeURIComponent(`"${q}" (termination OR resignation OR whistleblower OR retaliation OR tribunal OR lawsuit OR SEBI OR penalty OR PF OR layoff)`)}&hl=en-IN&gl=IN&ceid=IN:en`;
+  const gUrl2 = `https://news.google.com/rss/search?q=${encodeURIComponent(`"${q}" (court OR order OR compliance OR violation OR dispute)`)}&hl=en-IN&gl=IN&ceid=IN:en`;
+
+  const [g1, g2, sebiXml, secXml] = await Promise.allSettled([
+    fetchText(gUrl1, {}, 10000),
+    fetchText(gUrl2, {}, 10000),
+    fetchText('https://www.sebi.gov.in/sebirss.xml', {}, 9000),
+    fetchText('https://www.sec.gov/enforcement-litigation/litigation-releases/rss', {
+      'User-Agent': 'T&C-News-Hub/1.0 (muralimanohar.in@gmail.com)',
+      'Accept': 'application/rss+xml, application/xml, text/xml, */*'
+    }, 9000)
+  ]);
+
+  const items = [];
+  const seenUrls = new Set();
+  const seenTitles = new Set();
+  const qLower = q.toLowerCase();
+
+  const pushUnique = (entry) => {
+    const u = String(entry.source_url || '').trim().toLowerCase();
+    const t = String(entry.unlawful_act || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+    if ((u && seenUrls.has(u)) || (t && seenTitles.has(t))) return;
+    if (u) seenUrls.add(u);
+    if (t) seenTitles.add(t);
+    items.push({ id: `LIVE-${items.length + 1}`, ...entry });
+  };
+
+  if (sebiXml.status === 'fulfilled') {
+    for (const it of parseRssItems(sebiXml.value)) {
+      if (!`${it.title} ${it.description}`.toLowerCase().includes(qLower)) continue;
+      const isOrder = /\b(order|adjudication|settlement|penalty|directions)\b/i.test(`${it.title} ${it.description}`);
+      pushUnique({
+        company_name: q,
+        employee_name: 'N/A (Corporate / Regulatory)',
+        case_date: (it.publishedAt || new Date().toISOString()).slice(0, 10),
+        category: 'Regulatory / Statutory Violation',
+        verification_status: isOrder ? 'VERIFIED ORDER' : 'OFFICIAL FILING',
+        record_stage: 'Regulatory Notice / Order',
+        unlawful_act: it.title,
+        summary: it.description || it.title,
+        source_name: 'SEBI Official',
+        source_url: it.link,
+        pdf_url: /\.pdf$/i.test(it.link) ? it.link : '',
+        company_response: 'Official Regulatory Record'
+      });
+    }
+  }
+
+  if (secXml.status === 'fulfilled') {
+    for (const it of parseRssItems(secXml.value)) {
+      if (!`${it.title} ${it.description}`.toLowerCase().includes(qLower)) continue;
+      const isOrder = /\b(judgment|order|penalty|settlement)\b/i.test(`${it.title} ${it.description}`);
+      pushUnique({
+        company_name: q,
+        employee_name: 'N/A (Corporate / Regulatory)',
+        case_date: (it.publishedAt || new Date().toISOString()).slice(0, 10),
+        category: 'Regulatory / Statutory Violation',
+        verification_status: isOrder ? 'VERIFIED ORDER' : 'OFFICIAL FILING',
+        record_stage: 'Court / Tribunal Order',
+        unlawful_act: it.title,
+        summary: it.description || it.title,
+        source_name: 'U.S. SEC Litigation Releases',
+        source_url: it.link,
+        pdf_url: /\.pdf$/i.test(it.link) ? it.link : '',
+        company_response: 'Official SEC Litigation Release'
+      });
+    }
+  }
+
+  for (const gRes of [g1, g2]) {
+    if (gRes.status !== 'fulfilled') continue;
+    for (const it of parseRssItems(gRes.value).slice(0, 15)) {
+      if (!`${it.title} ${it.description}`.toLowerCase().includes(qLower)) continue;
+      const parts = it.title.split(/\s+-\s+/);
+      const publisher = parts.length > 1 ? parts.pop().trim() : 'News Wire';
+      const cleanTitle = parts.join(' - ').trim() || it.title;
+      const isCourt = /\b(court|tribunal|judge|lawsuit|nlrb|order|verdict|ruling|sebi|penalty)\b/i.test(`${cleanTitle} ${it.description}`);
+      pushUnique({
+        company_name: q,
+        employee_name: 'Reported Claimant / Corporate Matter',
+        case_date: (it.publishedAt || new Date().toISOString()).slice(0, 10),
+        category: mapCorporateCategory(`${cleanTitle} ${it.description}`),
+        verification_status: 'REPORTED ALLEGATION',
+        record_stage: isCourt ? 'Active Docket / Cause List' : 'Employee Document / Pre-Filing Record',
+        unlawful_act: cleanTitle,
+        summary: it.description && it.description !== cleanTitle ? it.description : `${cleanTitle} (Reported by ${publisher}).`,
+        source_name: publisher,
+        source_url: it.link,
+        pdf_url: '',
+        company_response: 'Pending / Right-of-reply open'
+      });
+    }
+  }
+
+  items.sort((a, b) => String(b.case_date).localeCompare(String(a.case_date)));
+  return {
+    ok: items.length > 0,
+    count: items.length,
+    query: q,
+    items: items.slice(0, 25),
+    error: items.length ? null : `No live regulatory or news records matched "${q}"`
+  };
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET');
@@ -1287,6 +1405,9 @@ export default async function handler(req, res) {
 
   if (sources.has('read_article') && req.query.url) {
     return res.status(200).json(await readOfficialDocument(String(req.query.url)));
+  }
+  if (sources.has('corporate_search')) {
+    return res.status(200).json({ updatedAt: new Date().toISOString(), ...(await fetchCorporateLiveSearch(req.query.q)) });
   }
   if (sources.has('pib_regions')) return res.status(200).json({ updatedAt: new Date().toISOString(), ...(await fetchPibRegionsLive()) });
   if (sources.has('pib_ministries')) return res.status(200).json({ updatedAt: new Date().toISOString(), ...(await fetchPibMinistriesList()) });
