@@ -1,0 +1,47 @@
+[
+  {
+    "id": "TC-2026-001",
+    "company_name": "Sample Global Tech MNC (Template Demo)",
+    "employee_name": "Anonymous / Redacted (Emp #4821)",
+    "case_date": "2026-11-20",
+    "category": "Forced Resignation",
+    "verification_status": "UNVERIFIED ALLEGATION",
+    "record_stage": "Employee Document / Pre-Filing Record",
+    "unlawful_act": "Alleged Coerced Resignation Without Statutory Notice or Severance",
+    "summary": "Pre-filing employee submission alleging forced resignation under threat of adverse relieving remarks after raising overtime and statutory PF compliance concerns. Submitted with redacted HR correspondence pending labour commissioner review.",
+    "source_name": "Employee Pre-Filing Submission (Redacted)",
+    "source_url": "https://tastyandcomfort.github.io/news/",
+    "pdf_url": "docs/sample-prefiling-redacted.pdf",
+    "company_response": "Pending / Right-of-reply open"
+  },
+  {
+    "id": "TC-2026-002",
+    "company_name": "Sample Manufacturing India Ltd (Template Demo)",
+    "employee_name": "Redacted Claimant",
+    "case_date": "2026-11-15",
+    "category": "Whistleblower Suppression",
+    "verification_status": "REPORTED ALLEGATION",
+    "record_stage": "Active Docket / Cause List",
+    "unlawful_act": "Alleged Retaliatory Transfer & Suspension Following Audit Disclosure",
+    "summary": "Reported industrial tribunal dispute involving alleged retaliatory disciplinary action after an internal safety and statutory compliance disclosure.",
+    "source_name": "Public Tribunal Cause List Notice",
+    "source_url": "https://labour.gov.in/",
+    "pdf_url": "",
+    "company_response": "Pending / Right-of-reply open"
+  },
+  {
+    "id": "TC-2026-003",
+    "company_name": "SEBI Regulatory Enforcement Archive",
+    "employee_name": "N/A (Corporate Entity)",
+    "case_date": "2026-11-10",
+    "category": "Regulatory / Statutory Violation",
+    "verification_status": "VERIFIED ORDER",
+    "record_stage": "Regulatory Notice / Order",
+    "unlawful_act": "SEBI Adjudication / Enforcement Order Publication",
+    "summary": "Verified public regulatory order record published on the Securities and Exchange Board of India (SEBI) official enforcement portal. Automated 6-hour sync adds new live SEBI and SEC orders here.",
+    "source_name": "SEBI Official",
+    "source_url": "https://www.sebi.gov.in/enforcement/orders.html",
+    "pdf_url": "",
+    "company_response": "Official Public Order"
+  }
+]
