@@ -1,0 +1,56 @@
+name: Approve Corporate Case Issue
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  approve-and-publish:
+    if: github.event.label.name == 'approve'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Parse Issue & Update corporate.json
+        id: publish
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: node corporate/approve-case-issue.js
+
+      - name: Commit & Push Updated corporate.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin "${{ github.ref_name }}"
+          git add corporate/corporate.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish approved corporate case ${{ steps.publish.outputs.approved_id }}"
+            git push
+          fi
+
+      - name: Comment & Close Approved Issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: `Approved and published to \`corporate/corporate.json\` as **${{ steps.publish.outputs.approved_id }}** (${{ steps.publish.outputs.company_name }}).`
+            });
+            await github.rest.issues.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              state: 'closed'
+            });
