@@ -54,7 +54,7 @@
     if (wantedBtn && !document.getElementById('tab-btn-corporate')) {
       wantedBtn.insertAdjacentHTML('afterend', `
         <button id="tab-btn-corporate" onclick="switchMainTab('corporate')" class="tab-btn sm:flex-1 px-3 sm:px-2 py-1.5 rounded-lg text-xs font-semibold transition-all text-center inline-flex items-center justify-center gap-1" style="color: var(--text-sub);">
-          <i class="fa-solid fa-building-shield text-amber-500 text-[11px]"></i><span>C⭕RP⭕RATE MNC</span>
+          <i class="fa-solid fa-building-shield text-amber-500 text-[11px]"></i><span>C◉RP◉RATE MNC</span>
         </button>
       `);
     }
@@ -70,7 +70,7 @@
                   <i class="fa-solid fa-building-shield"></i>
                 </div>
                 <div>
-                  <h2 class="text-base font-extrabold" style="color: var(--text-main);">C⭕RP⭕RATE MNC Accountability Archive</h2>
+                  <h2 class="text-base font-extrabold" style="color: var(--text-main);">C◉RP◉RATE MNC Accountability Archive</h2>
                   <p class="text-[10.5px]" style="color: var(--text-sub);">Regulatory orders (SEBI &amp; SEC), labour filings, reported cases &amp; pre-filing employee records</p>
                 </div>
               </div>
