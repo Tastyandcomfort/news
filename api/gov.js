@@ -1272,14 +1272,46 @@ async function readOfficialDocument(rawUrl) {
   }
 }
 
-function mapCorporateCategory(text) {
-  const t = String(text || '').toLowerCase();
-  if (/forced resignation|coerced resignation/i.test(t)) return 'Forced Resignation';
-  if (/wrongful termination|unfair dismissal|illegal termination|layoff|sacked|fired/i.test(t)) return 'Wrongful Termination';
-  if (/whistleblower/i.test(t)) return 'Whistleblower Suppression';
-  if (/retaliation|retaliatory|harassment/i.test(t)) return 'Retaliation';
-  if (/provident fund|epfo|pf |unpaid dues|gratuity|unpaid wages|salary/i.test(t)) return 'Unpaid Dues / PF Breach';
-  return 'Regulatory / Statutory Violation';
+function isRelevantCorporateIssue(text) {
+  const t = String(text || '');
+  const hasIssueKeyword = /\b(termination|terminated|resignation|resigned|whistleblower|retaliation|retaliatory|tribunal|lawsuit|sued|litigation|penalty|penalized|fined|sebi|epfo|provident fund|gratuity|unpaid|harassment|layoff|layoffs|sacked|fired|show cause|adjudication|violation|breach|nclt|cci|labour|labor|verdict|dismissal|illegal)\b/i.test(t);
+  const isStockOrPrNoise = /\b(stocks to watch|share price|stock price|target price|buy rating|hold rating|sell rating|quarterly results|q[1-4]\s*results|dividend|sensex|nifty|step-down subsidiar|earnings call|market cap|stock market|brokerage)\b/i.test(t);
+  return hasIssueKeyword && !isStockOrPrNoise;
+}
+
+function extractDirectPublisherUrl(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    if (u.hostname.includes('bing.com') && u.searchParams.get('url')) {
+      return u.searchParams.get('url');
+    }
+    return rawUrl;
+  } catch {
+    return rawUrl;
+  }
+}
+
+function cleanSourceLabel(directUrl) {
+  try {
+    const host = new URL(directUrl).hostname.replace(/^www\./i, '').toLowerCase();
+    const map = {
+      'economictimes.indiatimes.com': 'Economic Times',
+      'timesofindia.indiatimes.com': 'Times of India',
+      'livemint.com': 'Mint',
+      'moneycontrol.com': 'Moneycontrol',
+      'business-standard.com': 'Business Standard',
+      'livelaw.in': 'LiveLaw',
+      'barandbench.com': 'Bar & Bench',
+      'reuters.com': 'Reuters',
+      'thehindu.com': 'The Hindu',
+      'indianexpress.com': 'Indian Express',
+      'ndtv.com': 'NDTV',
+      'hindustantimes.com': 'Hindustan Times'
+    };
+    return map[host] || host;
+  } catch {
+    return 'News Report';
+  }
 }
 
 function mapCorporateCategory(text) {
