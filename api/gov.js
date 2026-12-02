@@ -1272,15 +1272,6 @@ async function readOfficialDocument(rawUrl) {
   }
 }
 
-function mapCorporateCategory(text) {
-  const t = String(text || '').toLowerCase();
-  if (/forced resignation|coerced resignation/i.test(t)) return 'Forced Resignation';
-  if (/wrongful termination|unfair dismissal|illegal termination|layoff|sacked|fired/i.test(t)) return 'Wrongful Termination';
-  if (/whistleblower/i.test(t)) return 'Whistleblower Suppression';
-  if (/retaliation|retaliatory|harassment/i.test(t)) return 'Retaliation';
-  if (/provident fund|epfo|pf |unpaid dues|gratuity|unpaid wages|salary/i.test(t)) return 'Unpaid Dues / PF Breach';
-  return 'Regulatory / Statutory Violation';
-}
 
 function mapCorporateCategory(text) {
   const t = String(text || '').toLowerCase();
