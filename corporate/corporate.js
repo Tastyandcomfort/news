@@ -1,9 +1,17 @@
-/* corporate/corporate.js — Self-Contained "C⭕RP⭕RATE MNC" Tab (Search, Grouping, Dossier Modal, PDF Preview) */
+/* corporate/corporate.js — Self-Contained "C⭕RP⭕RATE MNC" Tab (Local JSON + Live Search via /api/gov) */
 (function () {
   const DATA_URLS = ['./corporate/corporate.json', './corporate.json'];
+  const LIVE_SEARCH_API = 'https://news-lemon-two.vercel.app/api/gov?source=corporate_search';
   const RIGHT_OF_REPLY_EMAIL = 'muralimanohar.in@gmail.com';
 
   let allRecords = [];
+  let liveSearchRecords = [];
+  let liveSearchQuery = '';
+  let liveSearchLoading = false;
+  let liveSearchError = '';
+  let liveDebounceTimer = null;
+  let liveSearchSeq = 0;
+
   let loadedOnce = false;
   let activeStatusFilter = 'ALL';
   let activeModalCompany = null;
@@ -30,35 +38,18 @@
   function statusMeta(status) {
     const s = String(status || '').toUpperCase();
     if (s === 'VERIFIED ORDER') {
-      return {
-        label: 'VERIFIED ORDER',
-        isOfficial: true,
-        badgeCls: 'bg-green-500/15 text-green-500 border-green-500/35'
-      };
+      return { label: 'VERIFIED ORDER', isOfficial: true, badgeCls: 'bg-green-500/15 text-green-500 border-green-500/35' };
     }
     if (s === 'OFFICIAL FILING') {
-      return {
-        label: 'OFFICIAL FILING',
-        isOfficial: true,
-        badgeCls: 'bg-blue-500/15 text-blue-500 border-blue-500/35'
-      };
+      return { label: 'OFFICIAL FILING', isOfficial: true, badgeCls: 'bg-blue-500/15 text-blue-500 border-blue-500/35' };
     }
     if (s === 'REPORTED ALLEGATION') {
-      return {
-        label: 'REPORTED ALLEGATION',
-        isOfficial: false,
-        badgeCls: 'bg-amber-500/15 text-amber-500 border-amber-500/35'
-      };
+      return { label: 'REPORTED ALLEGATION', isOfficial: false, badgeCls: 'bg-amber-500/15 text-amber-500 border-amber-500/35' };
     }
-    return {
-      label: s || 'UNVERIFIED ALLEGATION',
-      isOfficial: false,
-      badgeCls: 'bg-slate-500/15 text-slate-400 border-slate-500/35'
-    };
+    return { label: s || 'UNVERIFIED ALLEGATION', isOfficial: false, badgeCls: 'bg-slate-500/15 text-slate-400 border-slate-500/35' };
   }
 
   function injectCorporateUI() {
-    // 1. Insert Tab Button inside existing <nav> right after Most Wanted
     const wantedBtn = document.getElementById('tab-btn-wanted');
     if (wantedBtn && !document.getElementById('tab-btn-corporate')) {
       wantedBtn.insertAdjacentHTML('afterend', `
@@ -68,7 +59,6 @@
       `);
     }
 
-    // 2. Insert Section <section id="view-corporate"> right after #view-wanted
     const wantedSection = document.getElementById('view-wanted');
     if (wantedSection && !document.getElementById('view-corporate')) {
       wantedSection.insertAdjacentHTML('afterend', `
@@ -92,7 +82,6 @@
               </div>
             </div>
 
-            <!-- Public Legal & Verification Notice -->
             <div class="p-3.5 rounded-2xl border border-amber-500/25 bg-amber-500/5 mb-4 space-y-1.5">
               <div class="flex items-center justify-between gap-2 flex-wrap">
                 <div class="flex items-center gap-2 text-xs font-extrabold text-amber-500">
@@ -104,21 +93,23 @@
                 </a>
               </div>
               <p class="text-[11px] leading-relaxed" style="color: var(--text-main);">
-                Records labeled <b>VERIFIED ORDER</b> or <b>OFFICIAL FILING</b> link directly to public regulatory/tribunal sources (such as SEBI, U.S. SEC, or courts). Records labeled <b>REPORTED ALLEGATION</b> or <b>UNVERIFIED ALLEGATION</b> are news reports or pre-filing employee submissions not adjudicated by a court.
+                Records labeled <b>VERIFIED ORDER</b> or <b>OFFICIAL FILING</b> link directly to public regulatory/tribunal sources (SEBI, U.S. SEC, or courts). Records labeled <b>REPORTED ALLEGATION</b> or <b>UNVERIFIED ALLEGATION</b> are news reports or pre-filing employee submissions not adjudicated by a court.
               </p>
             </div>
 
-            <!-- Search Bar + Suggestions -->
+            <!-- Search Bar + Live Search Button + Suggestions -->
             <div class="space-y-2 mb-3">
-              <div class="flex items-center gap-2 px-3 py-2 rounded-xl" style="background-color: var(--bg-sub); border: 1px solid var(--border-color);">
+              <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl" style="background-color: var(--bg-sub); border: 1px solid var(--border-color);">
                 <i class="fa-solid fa-magnifying-glass text-xs" style="color: var(--text-sub);"></i>
-                <input type="text" id="corp-search-input" oninput="renderCorporateDirectory()" placeholder="Search company, employee, category, unlawful act, or source..." class="bg-transparent text-xs focus:outline-none w-full" style="color: var(--text-main);">
-                <button type="button" id="corp-clear-search" onclick="clearCorporateSearch()" class="hidden text-[10px] font-bold px-2 py-0.5 rounded bg-black/10 dark:bg-white/10" style="color: var(--text-sub);">Clear</button>
+                <input type="text" id="corp-search-input" oninput="onCorporateSearchInput()" onkeydown="if(event.key==='Enter'){event.preventDefault();triggerCorporateLiveSearch(true);}" placeholder="Search any MNC (e.g. Tech Mahindra, Infosys, TCS) or category..." class="bg-transparent text-xs focus:outline-none w-full py-1" style="color: var(--text-main);">
+                <button type="button" id="corp-clear-search" onclick="clearCorporateSearch()" class="hidden text-[10px] font-bold px-2 py-1 rounded bg-black/10 dark:bg-white/10" style="color: var(--text-sub);">Clear</button>
+                <button type="button" onclick="triggerCorporateLiveSearch(true)" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10.5px] font-bold whitespace-nowrap flex items-center gap-1">
+                  <i class="fa-solid fa-bolt text-[9px]"></i> Search Live
+                </button>
               </div>
               <div id="corp-suggestions-bar" class="flex items-center gap-1.5 overflow-x-auto desktop-scrollbar pb-1" style="-webkit-overflow-scrolling: touch;"></div>
             </div>
 
-            <!-- Verification Status Filter Pills -->
             <div id="corp-status-pills" class="flex items-center gap-2 overflow-x-auto desktop-scrollbar pb-2 mb-4" style="-webkit-overflow-scrolling: touch;">
               <button type="button" onclick="setCorporateStatusFilter('ALL', this)" class="choice-pill selected">All Records</button>
               <button type="button" onclick="setCorporateStatusFilter('VERIFIED ORDER', this)" class="choice-pill">VERIFIED ORDER</button>
@@ -127,11 +118,12 @@
               <button type="button" onclick="setCorporateStatusFilter('UNVERIFIED ALLEGATION', this)" class="choice-pill">UNVERIFIED ALLEGATION</button>
             </div>
 
-            <!-- Latest Companies List -->
             <div class="flex items-center justify-between mb-3 pb-2 border-b" style="border-color: var(--border-color);">
               <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--text-main);">Latest Companies (Grouped by Company)</h3>
               <span id="corp-groups-summary" class="text-[10.5px]" style="color: var(--text-sub);">Syncing...</span>
             </div>
+
+            <div id="corp-live-search-banner" class="hidden mb-3 p-2.5 rounded-xl border text-[11px] flex items-center justify-between gap-2 flex-wrap" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-sub);"></div>
 
             <div id="corp-companies-container" class="space-y-3 max-h-[680px] overflow-y-auto pr-1">
               <div class="text-center py-10 text-xs" style="color: var(--text-sub);"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Loading corporate records...</div>
@@ -141,7 +133,6 @@
       `);
     }
 
-    // 3. Insert Full Dossier Modal
     if (!document.getElementById('corp-dossier-modal')) {
       document.body.insertAdjacentHTML('beforeend', `
         <div id="corp-dossier-modal" class="hidden fixed inset-0 z-[128] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md transition-all overflow-y-auto" onclick="if(event.target===this) closeCorporateDossier()">
@@ -222,17 +213,17 @@
     const seen = new Set();
     allRecords.forEach(r => {
       const c = (r.company_name || '').trim();
-      if (c && !seen.has(c.toLowerCase()) && topCompanies.length < 4) {
+      if (c && !/sample/i.test(c) && !seen.has(c.toLowerCase()) && topCompanies.length < 3) {
         seen.add(c.toLowerCase());
         topCompanies.push(c);
       }
     });
 
-    const defaults = ['Retaliation', 'Forced Resignation', 'Whistleblower', 'SEBI', 'SEC'];
+    const defaults = ['Tech Mahindra', 'Infosys', 'TCS', 'Retaliation', 'Forced Resignation', 'Whistleblower', 'SEBI'];
     const suggestions = [...new Set([...topCompanies, ...defaults])].slice(0, 8);
 
     bar.innerHTML = `
-      <span class="text-[10px] font-bold flex-shrink-0" style="color: var(--text-sub);">Suggestions:</span>
+      <span class="text-[10px] font-bold flex-shrink-0" style="color: var(--text-sub);">Try:</span>
       ${suggestions.map(s => `
         <button type="button" onclick="applyCorporateSuggestion('${esc(s)}')" class="px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold border whitespace-nowrap transition-all hover:border-blue-500" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">${esc(s)}</button>
       `).join('')}
@@ -244,19 +235,69 @@
     if (inp) {
       inp.value = term;
       renderCorporateDirectory();
+      triggerCorporateLiveSearch(true);
     }
   };
 
   window.clearCorporateSearch = function () {
     const inp = document.getElementById('corp-search-input');
-    if (inp) {
-      inp.value = '';
-      renderCorporateDirectory();
+    if (inp) inp.value = '';
+    liveSearchRecords = [];
+    liveSearchQuery = '';
+    liveSearchError = '';
+    liveSearchLoading = false;
+    if (liveDebounceTimer) clearTimeout(liveDebounceTimer);
+    renderCorporateDirectory();
+  };
+
+  window.onCorporateSearchInput = function () {
+    const q = (document.getElementById('corp-search-input')?.value || '').trim();
+    if (!q || q.length < 2) {
+      liveSearchRecords = [];
+      liveSearchQuery = '';
+      liveSearchError = '';
+      liveSearchLoading = false;
+    } else if (q.toLowerCase() !== liveSearchQuery.toLowerCase()) {
+      if (liveDebounceTimer) clearTimeout(liveDebounceTimer);
+      liveDebounceTimer = setTimeout(() => triggerCorporateLiveSearch(false), 650);
+    }
+    renderCorporateDirectory();
+  };
+
+  window.triggerCorporateLiveSearch = async function (force = false) {
+    const q = (document.getElementById('corp-search-input')?.value || '').trim();
+    if (q.length < 2) return;
+    if (!force && q.toLowerCase() === liveSearchQuery.toLowerCase() && liveSearchRecords.length > 0) return;
+
+    const seq = ++liveSearchSeq;
+    liveSearchQuery = q;
+    liveSearchLoading = true;
+    liveSearchError = '';
+    renderCorporateDirectory();
+
+    try {
+      const res = await fetch(`${LIVE_SEARCH_API}&q=${encodeURIComponent(q)}&_ts=${Date.now()}`, { cache: 'no-store' });
+      if (seq !== liveSearchSeq) return;
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      liveSearchRecords = Array.isArray(data?.items) ? data.items : [];
+      liveSearchError = data?.ok ? '' : (data?.error || `No live regulatory/news records found for "${q}"`);
+    } catch (err) {
+      if (seq !== liveSearchSeq) return;
+      liveSearchRecords = [];
+      liveSearchError = `Live search unavailable (${err.message})`;
+    } finally {
+      if (seq === liveSearchSeq) {
+        liveSearchLoading = false;
+        renderCorporateDirectory();
+      }
     }
   };
 
   window.refreshCorporateTab = function () {
+    const q = (document.getElementById('corp-search-input')?.value || '').trim();
     loadCorporateData(true);
+    if (q.length >= 2) triggerCorporateLiveSearch(true);
   };
 
   window.setCorporateStatusFilter = function (status, btnEl) {
@@ -266,12 +307,23 @@
     renderCorporateDirectory();
   };
 
+  function getCombinedPool() {
+    const q = (document.getElementById('corp-search-input')?.value || '').trim();
+    if (!q || liveSearchRecords.length === 0) return allRecords;
+    const seen = new Set(allRecords.map(r => String(r.source_url || '').trim().toLowerCase()).filter(Boolean));
+    const extras = liveSearchRecords.filter(r => {
+      const u = String(r.source_url || '').trim().toLowerCase();
+      return !u || !seen.has(u);
+    });
+    return [...allRecords, ...extras];
+  }
+
   function getFilteredRecords() {
     const q = (document.getElementById('corp-search-input')?.value || '').trim().toLowerCase();
     const clearBtn = document.getElementById('corp-clear-search');
     if (clearBtn) clearBtn.classList.toggle('hidden', !q);
 
-    return allRecords.filter(r => {
+    return getCombinedPool().filter(r => {
       const statusMatch = activeStatusFilter === 'ALL' || String(r.verification_status || '').toUpperCase() === activeStatusFilter;
       if (!statusMatch) return false;
       if (!q) return true;
@@ -295,11 +347,13 @@
           records: [],
           categories: {},
           verifiedCount: 0,
-          unverifiedCount: 0
+          unverifiedCount: 0,
+          hasLive: false
         });
       }
       const g = groupsMap.get(key);
       g.records.push(r);
+      if (String(r.id || '').startsWith('LIVE-')) g.hasLive = true;
       if ((r.case_date || '') > g.latestDate) g.latestDate = r.case_date;
       const cat = (r.category || 'Other').trim();
       g.categories[cat] = (g.categories[cat] || 0) + 1;
@@ -308,9 +362,7 @@
     }
 
     const groups = Array.from(groupsMap.values());
-    groups.forEach(g => {
-      g.records.sort((a, b) => String(b.case_date || '').localeCompare(String(a.case_date || '')));
-    });
+    groups.forEach(g => g.records.sort((a, b) => String(b.case_date || '').localeCompare(String(a.case_date || ''))));
     groups.sort((a, b) => String(b.latestDate || '').localeCompare(String(a.latestDate || '')));
     return groups;
   }
@@ -319,20 +371,57 @@
     const container = document.getElementById('corp-companies-container');
     const badge = document.getElementById('corp-count-badge');
     const summaryEl = document.getElementById('corp-groups-summary');
+    const liveBanner = document.getElementById('corp-live-search-banner');
     if (!container) return;
 
+    const rawQ = (document.getElementById('corp-search-input')?.value || '').trim();
     const filtered = getFilteredRecords();
     const groups = groupCompanies(filtered);
 
     if (badge) badge.textContent = `${filtered.length} Records`;
     if (summaryEl) summaryEl.textContent = `${groups.length} Companies • Sorted Latest First`;
 
+    if (liveBanner) {
+      if (!rawQ || rawQ.length < 2) {
+        liveBanner.classList.add('hidden');
+      } else if (liveSearchLoading) {
+        liveBanner.classList.remove('hidden');
+        liveBanner.innerHTML = `<span><i class="fa-solid fa-spinner fa-spin text-blue-500 mr-1.5"></i>Searching live SEBI, SEC &amp; News records for <b>"${esc(rawQ)}"</b>...</span>`;
+      } else if (liveSearchRecords.length > 0) {
+        liveBanner.classList.remove('hidden');
+        liveBanner.innerHTML = `
+          <span><i class="fa-solid fa-bolt text-green-500 mr-1.5"></i>Found <b>${liveSearchRecords.length} live external records</b> for <b>"${esc(rawQ)}"</b>.</span>
+          <a href="https://indiankanoon.org/search/?formInput=${encodeURIComponent(rawQ)}" target="_blank" rel="noopener" class="text-blue-500 font-bold hover:underline">Also check Indian Kanoon ↗</a>
+        `;
+      } else if (liveSearchError) {
+        liveBanner.classList.remove('hidden');
+        liveBanner.innerHTML = `
+          <span><i class="fa-solid fa-circle-info text-amber-500 mr-1.5"></i>${esc(liveSearchError)}</span>
+          <div class="flex items-center gap-2">
+            <a href="https://indiankanoon.org/search/?formInput=${encodeURIComponent(rawQ)}" target="_blank" rel="noopener" class="text-blue-500 font-bold hover:underline">Indian Kanoon ↗</a>
+            <a href="https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=2&ssid=9&smid=0" target="_blank" rel="noopener" class="text-blue-500 font-bold hover:underline">SEBI Orders ↗</a>
+          </div>
+        `;
+      } else {
+        liveBanner.classList.add('hidden');
+      }
+    }
+
     if (groups.length === 0) {
+      if (liveSearchLoading) {
+        container.innerHTML = `<div class="p-6 text-center text-xs" style="color: var(--text-sub);"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Searching live records for "${esc(rawQ)}"...</div>`;
+        return;
+      }
       container.innerHTML = `
-        <div class="p-6 rounded-2xl text-center space-y-2 border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+        <div class="p-6 rounded-2xl text-center space-y-3 border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
           <i class="fa-solid fa-folder-open text-2xl text-amber-500"></i>
-          <p class="text-xs font-bold" style="color: var(--text-main);">No matching corporate records found.</p>
-          <p class="text-[11px]" style="color: var(--text-sub);">Try clearing the search box or switching status filter pills.</p>
+          <p class="text-xs font-bold" style="color: var(--text-main);">No matching corporate records found${rawQ ? ` for "${esc(rawQ)}"` : ''}.</p>
+          ${rawQ ? `
+            <div class="flex items-center justify-center gap-2 flex-wrap">
+              <button type="button" onclick="triggerCorporateLiveSearch(true)" class="px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold">Search Live Web &amp; Regulators</button>
+              <a href="https://indiankanoon.org/search/?formInput=${encodeURIComponent(rawQ)}" target="_blank" rel="noopener" class="px-3.5 py-1.5 rounded-xl border text-xs font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">Search Indian Kanoon ↗</a>
+            </div>
+          ` : `<p class="text-[11px]" style="color: var(--text-sub);">Try clearing the search box or switching status filter pills.</p>`}
         </div>
       `;
       return;
@@ -348,7 +437,10 @@
         <div onclick="openCorporateDossier('${esc(g.company_name)}')" class="p-4 rounded-2xl border cursor-pointer transition-all hover:border-amber-500/45 space-y-2.5" style="background-color: var(--bg-sub); border-color: var(--border-color);">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div class="min-w-0">
-              <h4 class="text-sm font-extrabold truncate" style="color: var(--text-main);">${esc(g.company_name)}</h4>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h4 class="text-sm font-extrabold truncate" style="color: var(--text-main);">${esc(g.company_name)}</h4>
+                ${g.hasLive ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-black bg-green-500/15 text-green-500 border border-green-500/30">LIVE</span>` : ''}
+              </div>
               <p class="text-[10.5px] mt-0.5" style="color: var(--text-sub);">
                 <i class="fa-regular fa-calendar mr-1 text-blue-500"></i>Latest Case: <b style="color: var(--text-main);">${esc(g.latestDate || 'N/A')}</b>
               </p>
@@ -476,7 +568,6 @@
     }).join('');
   }
 
-  // Self-mount cleanly into DOM + wrap switchMainTab without editing index.html logic
   function initCorporateModule() {
     injectCorporateUI();
 
