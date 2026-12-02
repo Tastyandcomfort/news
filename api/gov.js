@@ -1282,16 +1282,70 @@ function mapCorporateCategory(text) {
   return 'Regulatory / Statutory Violation';
 }
 
+function mapCorporateCategory(text) {
+  const t = String(text || '').toLowerCase();
+  if (/forced resignation|coerced resignation/i.test(t)) return 'Forced Resignation';
+  if (/wrongful termination|unfair dismissal|illegal termination|layoff|sacked|fired/i.test(t)) return 'Wrongful Termination';
+  if (/whistleblower/i.test(t)) return 'Whistleblower Suppression';
+  if (/retaliation|retaliatory|harassment/i.test(t)) return 'Retaliation';
+  if (/provident fund|epfo|\bpf\b|unpaid dues|gratuity|unpaid wages/i.test(t)) return 'Unpaid Dues / PF Breach';
+  return 'Regulatory / Statutory Violation';
+}
+
+function isRelevantCorporateIssue(text) {
+  const t = String(text || '');
+  const hasIssueKeyword = /\b(termination|terminated|resignation|resigned|whistleblower|retaliation|retaliatory|tribunal|lawsuit|sued|litigation|penalty|penalized|fined|sebi|epfo|provident fund|gratuity|unpaid|harassment|layoff|layoffs|sacked|fired|show cause|adjudication|violation|breach|nclt|cci|labour|labor|verdict|dismissal|illegal)\b/i.test(t);
+  const isStockOrPrNoise = /\b(stocks to watch|share price|stock price|target price|buy rating|hold rating|sell rating|quarterly results|q[1-4]\s*results|dividend|sensex|nifty|step-down subsidiar|earnings call|market cap|stock market|brokerage)\b/i.test(t);
+  return hasIssueKeyword && !isStockOrPrNoise;
+}
+
+function extractDirectPublisherUrl(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    if (u.hostname.includes('bing.com') && u.searchParams.get('url')) {
+      return u.searchParams.get('url');
+    }
+    return rawUrl;
+  } catch {
+    return rawUrl;
+  }
+}
+
+function cleanSourceLabel(directUrl) {
+  try {
+    const host = new URL(directUrl).hostname.replace(/^www\./i, '').toLowerCase();
+    const map = {
+      'economictimes.indiatimes.com': 'Economic Times',
+      'timesofindia.indiatimes.com': 'Times of India',
+      'livemint.com': 'Mint',
+      'moneycontrol.com': 'Moneycontrol',
+      'business-standard.com': 'Business Standard',
+      'livelaw.in': 'LiveLaw',
+      'barandbench.com': 'Bar & Bench',
+      'reuters.com': 'Reuters',
+      'thehindu.com': 'The Hindu',
+      'indianexpress.com': 'Indian Express',
+      'ndtv.com': 'NDTV',
+      'hindustantimes.com': 'Hindustan Times'
+    };
+    return map[host] || host;
+  } catch {
+    return 'News Report';
+  }
+}
+
 async function fetchCorporateLiveSearch(rawQuery) {
   const q = String(rawQuery || '').replace(/["<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
   if (q.length < 2) return { ok: false, count: 0, query: q, items: [], error: 'Enter at least 2 characters' };
 
-  const gUrl1 = `https://news.google.com/rss/search?q=${encodeURIComponent(`"${q}" (termination OR resignation OR whistleblower OR retaliation OR tribunal OR lawsuit OR SEBI OR penalty OR PF OR layoff)`)}&hl=en-IN&gl=IN&ceid=IN:en`;
-  const gUrl2 = `https://news.google.com/rss/search?q=${encodeURIComponent(`"${q}" (court OR order OR compliance OR violation OR dispute)`)}&hl=en-IN&gl=IN&ceid=IN:en`;
+  const bingQ1 = `"${q}" ("forced resignation" OR "wrongful termination" OR whistleblower OR retaliation OR "labour tribunal" OR EPFO OR gratuity)`;
+  const bingQ2 = `"${q}" (lawsuit OR penalty OR SEBI OR fined OR NCLT OR harassment OR layoff)`;
+  const bingUrl1 = `https://www.bing.com/news/search?q=${encodeURIComponent(bingQ1)}&format=rss&mkt=en-IN`;
+  const bingUrl2 = `https://www.bing.com/news/search?q=${encodeURIComponent(bingQ2)}&format=rss&mkt=en-IN`;
 
-  const [g1, g2, sebiXml, secXml] = await Promise.allSettled([
-    fetchText(gUrl1, {}, 10000),
-    fetchText(gUrl2, {}, 10000),
+  const [b1, b2, sebiXml, secXml] = await Promise.allSettled([
+    fetchText(bingUrl1, {}, 10000),
+    fetchText(bingUrl2, {}, 10000),
     fetchText('https://www.sebi.gov.in/sebirss.xml', {}, 9000),
     fetchText('https://www.sec.gov/enforcement-litigation/litigation-releases/rss', {
       'User-Agent': 'T&C-News-Hub/1.0 (muralimanohar.in@gmail.com)',
@@ -1355,25 +1409,29 @@ async function fetchCorporateLiveSearch(rawQuery) {
     }
   }
 
-  for (const gRes of [g1, g2]) {
-    if (gRes.status !== 'fulfilled') continue;
-    for (const it of parseRssItems(gRes.value).slice(0, 15)) {
-      if (!`${it.title} ${it.description}`.toLowerCase().includes(qLower)) continue;
-      const parts = it.title.split(/\s+-\s+/);
-      const publisher = parts.length > 1 ? parts.pop().trim() : 'News Wire';
-      const cleanTitle = parts.join(' - ').trim() || it.title;
-      const isCourt = /\b(court|tribunal|judge|lawsuit|nlrb|order|verdict|ruling|sebi|penalty)\b/i.test(`${cleanTitle} ${it.description}`);
+  for (const bRes of [b1, b2]) {
+    if (bRes.status !== 'fulfilled') continue;
+    for (const it of parseRssItems(bRes.value).slice(0, 15)) {
+      const combined = `${it.title} ${it.description}`;
+      if (!combined.toLowerCase().includes(qLower)) continue;
+      if (!isRelevantCorporateIssue(combined)) continue;
+
+      const directUrl = extractDirectPublisherUrl(it.link);
+      if (directUrl.includes('news.google.com')) continue;
+
+      const publisher = cleanSourceLabel(directUrl);
+      const isCourt = /\b(court|tribunal|judge|lawsuit|nlrb|verdict|ruling|sebi|nclt|cci|penalty|fined)\b/i.test(combined);
       pushUnique({
         company_name: q,
-        employee_name: 'Reported Claimant / Corporate Matter',
+        employee_name: 'Reported Matter / Public Record',
         case_date: (it.publishedAt || new Date().toISOString()).slice(0, 10),
-        category: mapCorporateCategory(`${cleanTitle} ${it.description}`),
+        category: mapCorporateCategory(combined),
         verification_status: 'REPORTED ALLEGATION',
-        record_stage: isCourt ? 'Active Docket / Cause List' : 'Employee Document / Pre-Filing Record',
-        unlawful_act: cleanTitle,
-        summary: it.description && it.description !== cleanTitle ? it.description : `${cleanTitle} (Reported by ${publisher}).`,
+        record_stage: isCourt ? 'Active Docket / Cause List' : 'Reported News / Public Record',
+        unlawful_act: it.title,
+        summary: it.description && it.description !== it.title ? it.description : `${it.title} (Published by ${publisher}).`,
         source_name: publisher,
-        source_url: it.link,
+        source_url: directUrl,
         pdf_url: '',
         company_response: 'Pending / Right-of-reply open'
       });
@@ -1386,7 +1444,7 @@ async function fetchCorporateLiveSearch(rawQuery) {
     count: items.length,
     query: q,
     items: items.slice(0, 25),
-    error: items.length ? null : `No live regulatory or news records matched "${q}"`
+    error: items.length ? null : `No workplace, labour, or regulatory dispute records found for "${q}"`
   };
 }
 
