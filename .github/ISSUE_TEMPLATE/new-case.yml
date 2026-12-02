@@ -1,0 +1,136 @@
+name: Submit Corporate MNC Case / Tip
+description: Submit a verified regulatory/court filing or redacted employee pre-filing record for C⭕RP⭕RATE MNC
+title: "[CASE] "
+labels: ["pending-review"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### Privacy & Redaction Notice (Read Before Submitting)
+        GitHub Issues on this repository are **public**.
+        - **DO NOT** paste personal phone numbers, home addresses, Aadhaar, PAN, or bank details.
+        - Redact personal details from any PDF before uploading it to `corporate/docs/`.
+        - Only repository maintainers can apply the `approve` label to publish to `corporate.json`.
+
+  - type: input
+    id: company_name
+    attributes:
+      label: Company Name
+      description: Official name of the MNC or corporate entity
+      placeholder: "Example: Acme Global Services Pvt Ltd"
+    validations:
+      required: true
+
+  - type: input
+    id: employee_name
+    attributes:
+      label: Employee Name / Claimant
+      description: Enter name or "Anonymous / Redacted"
+      value: "Anonymous / Redacted"
+    validations:
+      required: true
+
+  - type: input
+    id: case_date
+    attributes:
+      label: Case Date (YYYY-MM-DD)
+      description: Date of order, filing, or incident in YYYY-MM-DD format
+      placeholder: "2026-12-01"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - Retaliation
+        - Forced Resignation
+        - Wrongful Termination
+        - Whistleblower Suppression
+        - Unpaid Dues / PF Breach
+        - Regulatory / Statutory Violation
+    validations:
+      required: true
+
+  - type: dropdown
+    id: verification_status
+    attributes:
+      label: Verification Status
+      options:
+        - VERIFIED ORDER
+        - OFFICIAL FILING
+        - REPORTED ALLEGATION
+        - UNVERIFIED ALLEGATION
+    validations:
+      required: true
+
+  - type: dropdown
+    id: record_stage
+    attributes:
+      label: Record Stage
+      options:
+        - Court / Tribunal Order
+        - Active Docket / Cause List
+        - Regulatory Notice / Order
+        - Employee Document / Pre-Filing Record
+    validations:
+      required: true
+
+  - type: input
+    id: unlawful_act
+    attributes:
+      label: Unlawful Act / Headline
+      description: Short concise title of the order, charge, or allegation
+      placeholder: "Alleged Retaliatory Termination Following PF Dispute"
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Clear factual summary (no unredacted private PII)
+    validations:
+      required: true
+
+  - type: input
+    id: source_name
+    attributes:
+      label: Source Name
+      placeholder: "SEBI / Labour Commissioner / Redacted Employee Document"
+    validations:
+      required: true
+
+  - type: input
+    id: source_url
+    attributes:
+      label: Source URL
+      placeholder: "https://..."
+    validations:
+      required: true
+
+  - type: input
+    id: pdf_url
+    attributes:
+      label: PDF URL or Repo Path (Optional)
+      description: Example: docs/case-004.pdf (stored in corporate/docs/) or https://...
+      placeholder: "docs/case-004.pdf"
+    validations:
+      required: false
+
+  - type: input
+    id: company_response
+    attributes:
+      label: Company Response (Optional)
+      value: "Pending / Right-of-reply open"
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: redaction_confirm
+    attributes:
+      label: Confirmation
+      options:
+        - label: I confirm all personal PII (phone, address, Aadhaar/PAN, bank details) has been redacted.
+          required: true
