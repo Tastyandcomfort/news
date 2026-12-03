@@ -1,9 +1,9 @@
-/* corporate/corporate.js — Plain-English Employment Records Lookup & Verified Tip Submission */
+/* corporate/corporate.js — Plain-English Employment Records Lookup + Free File-Upload Tip Form */
 (function () {
   const DATA_URLS = ['./corporate/corporate.json', './corporate.json'];
   const LIVE_SEARCH_API = 'https://news-lemon-two.vercel.app/api/gov?source=corporate_search';
   const CONTACT_EMAIL = 'muralimanohar.in@gmail.com';
-  const WEB3FORMS_ACCESS_KEY = ''; // Paste your free Web3Forms key for muralimanohar.in@gmail.com
+  const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/${CONTACT_EMAIL}`;
 
   let curatedRecords = [];
   let liveRecords = [];
@@ -50,6 +50,12 @@
               <button type="button" onclick="openCorporateTipModal()" class="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition-all">
                 <i class="fa-solid fa-plus text-[10px]"></i> <span>Submit Tip / Record</span>
               </button>
+            </div>
+
+            <!-- Tip Sent Confirmation Banner -->
+            <div id="corp-tip-sent-banner" class="hidden mb-4 p-3 rounded-2xl border border-green-500/35 bg-green-500/10 text-green-500 text-xs font-bold flex items-center justify-between gap-2">
+              <span><i class="fa-solid fa-circle-check mr-1.5"></i>Your verified tip &amp; proof file were sent privately to T&amp;C Verification Team!</span>
+              <button type="button" onclick="this.parentElement.classList.add('hidden')" class="text-xs px-2"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <!-- Search Bar -->
@@ -119,65 +125,82 @@
       `);
     }
 
-    // Submit Tip / Record Modal (Mandatory Name, Email & Proof -> Sent Privately via Email)
+    // Submit Tip / Record Modal (Native File Upload + Mandatory Full Name -> FormSubmit Free Email)
     if (!document.getElementById('corp-tip-modal')) {
+      const returnUrl = `${window.location.origin}${window.location.pathname}?tip=submitted`;
       document.body.insertAdjacentHTML('beforeend', `
         <div id="corp-tip-modal" class="hidden fixed inset-0 z-[130] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" onclick="if(event.target===this) closeCorporateTipModal()">
           <div class="apple-card max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-blue-500/30 my-auto">
             <div class="flex items-center justify-between pb-3 border-b mb-4" style="border-color: var(--border-color);">
               <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center text-sm font-bold"><i class="fa-solid fa-envelope-circle-check"></i></div>
+                <div class="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center text-sm font-bold"><i class="fa-solid fa-file-arrow-up"></i></div>
                 <div>
                   <h3 class="text-sm font-extrabold" style="color: var(--text-main);">Submit Employment Record / Tip</h3>
-                  <p class="text-[10.5px]" style="color: var(--text-sub);">Sent privately to T&amp;C Verification Team (Never auto-published)</p>
+                  <p class="text-[10.5px]" style="color: var(--text-sub);">Upload proof document directly (Sent privately to T&amp;C Verification Team)</p>
                 </div>
               </div>
               <button type="button" onclick="closeCorporateTipModal()" class="w-7 h-7 rounded-full flex items-center justify-center text-xs" style="background-color: var(--bg-sub); color: var(--text-sub);"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
-            <form id="corp-tip-form" onsubmit="submitCorporateTipForm(event)" class="space-y-3 text-xs">
+            <form id="corp-tip-form" action="${FORMSUBMIT_ENDPOINT}" method="POST" enctype="multipart/form-data" onsubmit="return prepareCorporateTipSubmit(event)" class="space-y-3 text-xs">
+              <input type="hidden" name="_subject" id="tip-hidden-subject" value="[T&C Corporate Tip] New Submission">
+              <input type="hidden" name="_template" value="table">
+              <input type="hidden" name="_captcha" value="false">
+              <input type="hidden" name="_next" value="${esc(returnUrl)}">
+              <input type="hidden" name="Ready_To_Paste_JSON" id="tip-hidden-json" value="">
+
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label class="block font-bold mb-1" style="color: var(--text-main);">Your Full Name <span class="text-red-500">*</span></label>
-                  <input type="text" id="tip-name" required minlength="2" placeholder="Full legal name (no anonymous)" class="w-full px-3 py-2 rounded-xl border focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
+                  <input type="text" id="tip-name" name="Submitted_By_Name" required minlength="2" placeholder="Full legal name (no anonymous)" class="w-full px-3 py-2 rounded-xl border focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
                 </div>
                 <div>
                   <label class="block font-bold mb-1" style="color: var(--text-main);">Your Email <span class="text-red-500">*</span></label>
-                  <input type="email" id="tip-email" required placeholder="you@example.com" class="w-full px-3 py-2 rounded-xl border focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
+                  <input type="email" id="tip-email" name="email" required placeholder="you@example.com" class="w-full px-3 py-2 rounded-xl border focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
                 </div>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label class="block font-bold mb-1" style="color: var(--text-main);">Company / MNC Name <span class="text-red-500">*</span></label>
-                  <input type="text" id="tip-company" required minlength="2" placeholder="e.g. Infosys Ltd" class="w-full px-3 py-2 rounded-xl border focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
+                  <input type="text" id="tip-company" name="Company_Name" required minlength="2" placeholder="e.g. Infosys Ltd" class="w-full px-3 py-2 rounded-xl border focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
                 </div>
                 <div>
-                  <label class="block font-bold mb-1" style="color: var(--text-main);">Issue Category <span class="text-red-500">*</span></label>
-                  <select id="tip-category" required class="w-full px-3 py-2 rounded-xl border focus:outline-none cursor-pointer" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
-                    <option value="Wrongful Termination">Wrongful Termination</option>
-                    <option value="Forced Resignation">Forced Resignation</option>
-                    <option value="Unpaid Salary / PF / Gratuity">Unpaid Salary / PF / Gratuity</option>
-                    <option value="Workplace Harassment / Discrimination">Harassment / Discrimination</option>
-                    <option value="Whistleblower Retaliation">Whistleblower Retaliation</option>
-                    <option value="Other Employment Dispute">Other Employment Dispute</option>
-                  </select>
+                  <label class="block font-bold mb-1" style="color: var(--text-main);">Country / Jurisdiction <span class="text-red-500">*</span></label>
+                  <input type="text" id="tip-country" name="Jurisdiction" required value="India" placeholder="e.g. India, UK, USA" class="w-full px-3 py-2 rounded-xl border focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
                 </div>
               </div>
 
               <div>
-                <label class="block font-bold mb-1" style="color: var(--text-main);">Official Proof URL <span class="text-red-500">*</span></label>
-                <input type="url" id="tip-proof" required placeholder="https://... (court order, tribunal link, govt notice, or proof PDF link)" class="w-full px-3 py-2 rounded-xl border focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
+                <label class="block font-bold mb-1" style="color: var(--text-main);">Issue Category <span class="text-red-500">*</span></label>
+                <select id="tip-category" name="Issue_Category" required class="w-full px-3 py-2 rounded-xl border focus:outline-none cursor-pointer" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
+                  <option value="Wrongful Termination">Wrongful Termination</option>
+                  <option value="Forced Resignation">Forced Resignation</option>
+                  <option value="Unpaid Salary / PF / Gratuity">Unpaid Salary / PF / Gratuity</option>
+                  <option value="Workplace Harassment / Discrimination">Harassment / Discrimination</option>
+                  <option value="Whistleblower Retaliation">Whistleblower Retaliation</option>
+                  <option value="Other Employment Dispute">Other Employment Dispute</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block font-bold mb-1" style="color: var(--text-main);">Upload Official Proof File <span class="text-red-500">*</span> <span class="font-normal text-[10px]" style="color: var(--text-sub);">(PDF, Image, DOC — Max 10 MB)</span></label>
+                <input type="file" id="tip-file" name="attachment" required accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx" class="w-full px-3 py-2 rounded-xl border text-[11px] file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:bg-blue-600 file:text-white file:font-bold cursor-pointer" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
+              </div>
+
+              <div>
+                <label class="block font-bold mb-1" style="color: var(--text-main);">Official Link (Optional)</label>
+                <input type="url" id="tip-proof-url" name="Optional_Reference_Link" placeholder="https://... (optional court/news link)" class="w-full px-3 py-2 rounded-xl border focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
               </div>
 
               <div>
                 <label class="block font-bold mb-1" style="color: var(--text-main);">Incident Date &amp; Summary <span class="text-red-500">*</span></label>
-                <textarea id="tip-summary" required minlength="20" rows="3" placeholder="Briefly describe what happened, date, and court/labour authority details..." class="w-full px-3 py-2 rounded-xl border focus:outline-none resize-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);"></textarea>
+                <textarea id="tip-summary" name="Details" required minlength="20" rows="3" placeholder="Briefly describe what happened, date, and court/labour authority details..." class="w-full px-3 py-2 rounded-xl border focus:outline-none resize-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);"></textarea>
               </div>
 
               <label class="flex items-start gap-2 cursor-pointer text-[11px]" style="color: var(--text-sub);">
                 <input type="checkbox" id="tip-declare" required class="mt-0.5 accent-blue-600">
-                <span>I confirm my name and proof link are genuine and accurate. I understand submissions are reviewed privately via email and never published without verification.</span>
+                <span>I confirm my name and uploaded proof are genuine and accurate. I understand submissions are reviewed privately via email and never published without verification.</span>
               </label>
 
               <div id="tip-status-msg" class="hidden p-2.5 rounded-xl text-[11px] font-semibold"></div>
@@ -203,7 +226,7 @@
       { label: 'India SAMADHAN', url: 'https://samadhan.labour.gov.in/' },
       { label: 'Indian Kanoon', url: `https://indiankanoon.org/search/?formInput=${encodeURIComponent((query ? query + ' ' : '') + 'labour employment')}` },
       { label: 'India NCLT', url: 'https://nclt.gov.in/' },
-      { label: 'US DOL Wage/Hour', url: `https://webapps.dol.gov/wow/` },
+      { label: 'US DOL Wage/Hour', url: 'https://webapps.dol.gov/wow/' },
       { label: 'UK Tribunals', url: `https://www.gov.uk/employment-tribunal-decisions?keywords=${qEnc}` }
     ];
     box.innerHTML = links.map(l => `
@@ -284,7 +307,7 @@
       id: r.id,
       company_name: r.company_name,
       case_date: r.case_date || '',
-      jurisdiction: r.jurisdiction || 'Verified Archive',
+      jurisdiction: r.jurisdiction || 'India / Verified',
       status: r.status || 'Verified Record',
       title: r.title || r.unlawful_act || r.category || 'Verified Employment Record',
       summary: r.summary || '',
@@ -324,7 +347,7 @@
               ${liveMeta.usCount > 0 ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-500 border border-amber-500/30">US EEOC: ${liveMeta.usCount}</span>` : ''}
             </div>
           </div>
-          <p class="text-[10.5px]" style="color: var(--text-sub);">Showing the newest published official decisions matching this name. Open the official link to verify the full ruling and exact entity.</p>
+          <p class="text-[10.5px]" style="color: var(--text-sub);">Showing the newest published official decisions matching this name. For Indian domestic courts/labour offices, use the <b>Indian Kanoon</b> or <b>India SAMADHAN</b> buttons below.</p>
         `;
       } else {
         summaryBox.innerHTML = `
@@ -340,8 +363,8 @@
       listEl.innerHTML = `
         <div class="p-6 rounded-2xl text-center space-y-2 border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
           <i class="fa-solid fa-circle-info text-2xl text-blue-500"></i>
-          <p class="text-xs font-bold" style="color: var(--text-main);">${esc(liveMeta.error || 'No official records found for this search.')}</p>
-          <p class="text-[11px]" style="color: var(--text-sub);">Use the official India/US/UK portal links above to search domestic registries directly.</p>
+          <p class="text-xs font-bold" style="color: var(--text-main);">${esc(liveMeta.error || 'No official records found in UK/US live registries for this search.')}</p>
+          <p class="text-[11px]" style="color: var(--text-sub);">Use the <b>Indian Kanoon</b> or <b>India SAMADHAN</b> links above to check domestic Indian cases directly.</p>
         </div>
       `;
       return;
@@ -397,69 +420,54 @@
     document.getElementById('corp-tip-modal').classList.add('hidden');
   };
 
-  window.submitCorporateTipForm = async function (e) {
-    e.preventDefault();
-    const name = document.getElementById('tip-name').value.trim();
-    const email = document.getElementById('tip-email').value.trim();
+  window.prepareCorporateTipSubmit = function (e) {
     const company = document.getElementById('tip-company').value.trim();
+    const country = document.getElementById('tip-country').value.trim();
     const category = document.getElementById('tip-category').value;
-    const proof = document.getElementById('tip-proof').value.trim();
     const summary = document.getElementById('tip-summary').value.trim();
-    const declared = document.getElementById('tip-declare').checked;
+    const refUrl = document.getElementById('tip-proof-url').value.trim();
+    const fileInput = document.getElementById('tip-file');
     const msgEl = document.getElementById('tip-status-msg');
     const btn = document.getElementById('tip-submit-btn');
 
-    if (!name || !email || !company || !proof || !summary || !declared) return;
-
-    const showMsg = (ok, text) => {
-      msgEl.textContent = text;
-      msgEl.className = `p-2.5 rounded-xl text-[11px] font-semibold ${ok ? 'bg-green-500/15 text-green-500 border border-green-500/30' : 'bg-red-500/15 text-red-500 border border-red-500/30'}`;
+    const file = fileInput?.files?.[0];
+    if (!file) {
+      e.preventDefault();
+      msgEl.textContent = 'Please attach a proof file (PDF, image, or document).';
+      msgEl.className = 'p-2.5 rounded-xl text-[11px] font-semibold bg-red-500/15 text-red-500 border border-red-500/30';
       msgEl.classList.remove('hidden');
-    };
-
-    if (WEB3FORMS_ACCESS_KEY) {
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[10px]"></i> <span>Sending...</span>';
-      try {
-        const res = await fetch('https://api.web3forms.com/submit', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({
-            access_key: WEB3FORMS_ACCESS_KEY,
-            subject: `[T&C Corporate Tip] ${company} — ${category}`,
-            from_name: name,
-            replyto: email,
-            submitter_name: name,
-            submitter_email: email,
-            company_name: company,
-            issue_category: category,
-            official_proof_url: proof,
-            details: summary
-          })
-        });
-        const data = await res.json();
-        if (data?.success) {
-          showMsg(true, 'Sent privately to T&C Verification Team! Thank you for providing verified details.');
-          document.getElementById('corp-tip-form').reset();
-          setTimeout(closeCorporateTipModal, 2000);
-          return;
-        }
-        throw new Error(data?.message || 'Submission error');
-      } catch (err) {
-        showMsg(false, `Could not send directly (${err.message}). Opening email draft instead...`);
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-paper-plane text-[10px]"></i> <span>Send for Verification</span>';
-      }
+      return false;
     }
 
-    // Fallback to pre-filled mailto if Web3Forms key is not configured yet
-    const subject = encodeURIComponent(`[T&C Corporate Tip] ${company} — ${category}`);
-    const body = encodeURIComponent(
-      `Submitted By: ${name}\nEmail: ${email}\nCompany: ${company}\nCategory: ${category}\nOfficial Proof URL: ${proof}\n\nDetails:\n${summary}\n`
-    );
-    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
-    showMsg(true, 'Email draft opened with your verified details.');
+    if (file.size > 10 * 1024 * 1024) {
+      e.preventDefault();
+      msgEl.textContent = 'File size must be 10 MB or smaller.';
+      msgEl.className = 'p-2.5 rounded-xl text-[11px] font-semibold bg-red-500/15 text-red-500 border border-red-500/30';
+      msgEl.classList.remove('hidden');
+      return false;
+    }
+
+    // Generate ready-to-paste JSON snippet inside the email for 1-click addition to corporate.json
+    const today = new Date().toISOString().slice(0, 10);
+    const idSlug = `TC-${today.slice(0, 4)}-${Math.floor(100 + Math.random() * 900)}`;
+    const jsonSnippet = JSON.stringify({
+      id: idSlug,
+      company_name: company,
+      case_date: today,
+      jurisdiction: country || 'India',
+      status: 'Verified Record',
+      title: `${company} — ${category}`,
+      summary,
+      source_name: 'Verified Official / Court Record',
+      source_url: refUrl || `./corporate/docs/${file.name}`
+    }, null, 2);
+
+    document.getElementById('tip-hidden-subject').value = `[T&C Corporate Tip] ${company} (${country}) — ${category}`;
+    document.getElementById('tip-hidden-json').value = jsonSnippet;
+
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[10px]"></i> <span>Uploading Proof &amp; Sending...</span>';
+    return true; // Allow native multipart/form-data POST to FormSubmit
   };
 
   function initCorporateModule() {
@@ -515,6 +523,17 @@
       };
       wrapped._corpWrapped = true;
       window.switchMainTab = wrapped;
+    }
+
+    // If redirected back from FormSubmit after uploading a proof file
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('tip') === 'submitted') {
+      window.history.replaceState({}, '', window.location.pathname);
+      setTimeout(() => {
+        if (typeof window.switchMainTab === 'function') window.switchMainTab('corporate');
+        const banner = document.getElementById('corp-tip-sent-banner');
+        if (banner) banner.classList.remove('hidden');
+      }, 250);
     }
 
     document.addEventListener('keydown', (e) => {
