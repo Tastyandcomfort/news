@@ -1,4 +1,4 @@
-// api/news.js — Smart Multi-Source Official RSS Blend + Way2News Quick News Paginated JSON API
+// api/news.js — Smart Multi-Source Official RSS Blend + Way2News 60-Word Quick News API
 const HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
   'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8',
@@ -19,7 +19,9 @@ function decodeEntities(str) {
     .replace(/&lt;/gi, '<')
     .replace(/&gt;/gi, '>')
     .replace(/&quot;/gi, '"')
-    .replace(/&#0*39;|&apos;/gi, "'")
+    .replace(/&#0*39;|&apos;|&rsquo;|&lsquo;/gi, "'")
+    .replace(/&ldquo;|&rdquo;/gi, '"')
+    .replace(/&mdash;|&ndash;/gi, '-')
     .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
 }
 
@@ -57,12 +59,50 @@ function formatTo60Words(text) {
   const words = clean.split(' ');
   if (words.length <= 60) return clean;
   const slice = words.slice(0, 60);
-  for (let i = slice.length - 1; i >= 42; i--) {
+  for (let i = slice.length - 1; i >= 45; i--) {
     if (/[.!?]["'”’)]?$/.test(slice[i])) {
       return slice.slice(0, i + 1).join(' ');
     }
   }
   return slice.join(' ').replace(/[,;:\-–—]+$/, '') + '...';
+}
+
+function extractBodyParagraphs(htmlText, title = '', seedText = '') {
+  const cleanedHtml = String(htmlText || '')
+    .replace(/<(script|style|noscript|header|nav|footer|aside|form|svg)[\s\S]*?<\/\1>/gi, ' ');
+
+  const articleMatch = cleanedHtml.match(/<article[\s>][\s\S]*?<\/article>/i)?.[0]
+    || cleanedHtml.match(/<main[\s>][\s\S]*?<\/main>/i)?.[0]
+    || cleanedHtml;
+
+  const pMatches = articleMatch.match(/<p[^>]*>[\s\S]*?<\/p>/gi) || [];
+  const parts = [];
+  let totalWords = 0;
+
+  const seedClean = cleanPublisherBoilerplate(seedText, title);
+  const seedNorm = seedClean.toLowerCase().slice(0, 45);
+  if (seedClean && seedClean.split(/\s+/).length >= 10) {
+    parts.push(seedClean);
+    totalWords += seedClean.split(/\s+/).length;
+  }
+
+  for (const pTag of pMatches) {
+    if (totalWords >= 68) break;
+    const pText = cleanPublisherBoilerplate(stripTags(pTag), title);
+    const wCount = pText.split(/\s+/).filter(Boolean).length;
+    if (wCount < 8) continue;
+    if (/(?:cookie|privacy policy|subscribe|sign up|newsletter|all rights reserved|copyright|advertisement|follow us|download the app|also read|read also|terms of use|enable javascript|published by|updated:|ist\b)/i.test(pText)) {
+      continue;
+    }
+    const pNorm = pText.toLowerCase().slice(0, 45);
+    if (seedNorm && (pNorm === seedNorm || seedClean.toLowerCase().includes(pNorm))) continue;
+    if (parts.some(prev => prev.toLowerCase().includes(pNorm))) continue;
+
+    parts.push(pText);
+    totalWords += wCount;
+  }
+
+  return parts.join(' ').replace(/\s+/g, ' ').trim();
 }
 
 function extractImageFromItem(block, rawDesc, rawEncoded) {
@@ -107,7 +147,7 @@ function parseFeedItems(xmlText, publisherTag, categoryTag = '', maxItems = 14) 
     const pubDate = stripTags(getRaw('pubDate') || getRaw('published') || getRaw('updated') || getRaw('dc:date'));
     const rawDesc = decodeEntities(getRaw('description') || getRaw('summary'));
     const rawEncoded = decodeEntities(getRaw('content:encoded') || getRaw('content'));
-    const cleanDesc = cleanPublisherBoilerplate(stripTags(rawDesc || rawEncoded), title);
+    const cleanDesc = cleanPublisherBoilerplate(stripTags(rawEncoded || rawDesc), title);
     const image = extractImageFromItem(block, rawDesc, rawEncoded);
 
     if (!title || !link || !/^https?:\/\//i.test(link)) continue;
@@ -141,18 +181,17 @@ async function fetchRssWithTimeout(url, timeoutMs = 5000) {
   }
 }
 
-async function enrichArticleMeta(item, timeoutMs = 2200) {
+async function enrichArticleMeta(item, timeoutMs = 2600) {
   if (!item?.link || item.link.includes('news.google.com')) return item;
   const wordCount = (item.description || '').split(/\s+/).filter(Boolean).length;
-  if (item.image && wordCount >= 26) return item;
+  if (item.image && wordCount >= 45) return item;
 
   const c = new AbortController();
   const t = setTimeout(() => c.abort(), timeoutMs);
   try {
     const r = await fetch(item.link, { headers: HTML_HEADERS, redirect: 'follow', signal: c.signal });
     if (!r.ok) return item;
-    // Read only head slice to stay fast
-    const text = (await r.text()).slice(0, 45000);
+    const text = (await r.text()).slice(0, 140000);
 
     if (!item.image) {
       const ogImg =
@@ -166,19 +205,28 @@ async function enrichArticleMeta(item, timeoutMs = 2200) {
       }
     }
 
-    if (wordCount < 26) {
+    if (wordCount < 45) {
       const ogDesc =
         text.match(/<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i)?.[1] ||
         text.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:description["']/i)?.[1] ||
         text.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i)?.[1] ||
         '';
-      const cleanMetaDesc = cleanPublisherBoilerplate(stripTags(ogDesc), item.title);
-      if (cleanMetaDesc.split(/\s+/).filter(Boolean).length > wordCount) {
-        item.description = cleanMetaDesc;
+      const metaSeed = cleanPublisherBoilerplate(stripTags(ogDesc), item.title);
+      const bestSeed = metaSeed.split(/\s+/).length > wordCount ? metaSeed : item.description;
+
+      if (bestSeed.split(/\s+/).filter(Boolean).length >= 48) {
+        item.description = bestSeed;
+      } else {
+        const bodyCombined = extractBodyParagraphs(text, item.title, bestSeed);
+        if (bodyCombined.split(/\s+/).filter(Boolean).length > wordCount) {
+          item.description = bodyCombined;
+        } else if (metaSeed.split(/\s+/).filter(Boolean).length > wordCount) {
+          item.description = metaSeed;
+        }
       }
     }
   } catch {
-    // Ignore timeout/blocked article pages silently
+    // Ignore blocked/timed-out pages silently
   } finally {
     clearTimeout(t);
   }
@@ -276,7 +324,6 @@ export default async function handler(req, res) {
 
   const scope = req.query.scope === 'india' ? 'national' : (req.query.scope || 'local');
 
-  // --- MODE 1: WAY2NEWS QUICK NEWS PAGINATED JSON FEED ---
   if (scope === 'quick') {
     res.setHeader('Cache-Control', 's-maxage=180, stale-while-revalidate=120');
     const category = String(req.query.category || 'all').toLowerCase();
@@ -285,7 +332,6 @@ export default async function handler(req, res) {
 
     let sources = [];
     if (category === 'all') {
-      // Pick distinct high-quality image-rich feeds across all 8 verticals
       sources = [
         QUICK_CATEGORY_FEEDS.telangana[0], QUICK_CATEGORY_FEEDS.telangana[1],
         QUICK_CATEGORY_FEEDS.india[0], QUICK_CATEGORY_FEEDS.india[1], QUICK_CATEGORY_FEEDS.india[2],
@@ -312,22 +358,20 @@ export default async function handler(req, res) {
     const start = (page - 1) * pageSize;
     const rawSlice = allMerged.slice(start, start + pageSize);
 
-    // Enrich missing images/short summaries (up to 10 items per page) in parallel
-    let enrichBudget = 10;
+    let enrichBudget = 14;
     const enrichedSlice = await Promise.all(
       rawSlice.map(async (item) => {
         const wordCount = (item.description || '').split(/\s+/).filter(Boolean).length;
-        if ((!item.image || wordCount < 25) && enrichBudget > 0) {
+        if ((!item.image || wordCount < 45) && enrichBudget > 0) {
           enrichBudget--;
-          await enrichArticleMeta(item, 2200);
+          await enrichArticleMeta(item, 2600);
         }
-        const summary60 = formatTo60Words(item.description || item.title);
         return {
           title: item.title,
           link: item.link,
           pubDate: item.pubDate,
           ts: item.ts,
-          summary: summary60,
+          summary: formatTo60Words(item.description || item.title),
           image: item.image || '',
           publisher: item.publisher,
           category: item.category
@@ -347,7 +391,7 @@ export default async function handler(req, res) {
     });
   }
 
-  // --- MODE 2: STANDARD HEADLINES XML RSS FEED (UNCHANGED COMPATIBILITY) ---
+  // Standard Headlines XML RSS Feed
   res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=120');
   const feedGroups = {
     local: [
