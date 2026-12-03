@@ -1,9 +1,13 @@
 
 
+
 /* T&C News Hub — Bulletins, Live Press Releases, Most Wanted, Apple Reader & Way2News 3D Quick News */
 (function () {
   const GOV_API_BASE = 'https://news-lemon-two.vercel.app';
-  const AUTO_SYNC_MS = 12 * 60 * 60 * 1000; // 12 hours
+  const FS_API_KEY = 'AIzaSyAOn8eFL_CMGuYVeEa9hfpdkHRxZpjacqU';
+  const FS_DOC_PATH = 'projects/news-61e62/databases/(default)/documents';
+  const FS_BASE = `https://firestore.googleapis.com/v1/${FS_DOC_PATH}`;
+  const AUTO_SYNC_MS = 12 * 60 * 60 * 1000;
   window.tcNewsRegistry = window.tcNewsRegistry || {};
 
   // Shared cross-tab registry so Quick News avoids repeating Headlines & Press Releases
@@ -127,9 +131,10 @@
       z-index: 95;
       width: 100vw;
       height: 100dvh;
-      background-color: var(--bg-main);
+      background-color: #0b0d12;
       display: none;
-      flex-direction: column;
+      align-items: center;
+      justify-content: center;
       overflow: hidden;
       user-select: none;
       -webkit-user-select: none;
@@ -137,16 +142,25 @@
     }
     #w2n-fullscreen-stage.w2n-active { display: flex; }
 
+    #w2n-ambient-bg {
+      position: absolute;
+      inset: -30px;
+      background-size: cover;
+      background-position: center;
+      filter: blur(42px) brightness(0.38) saturate(1.25);
+      transform: scale(1.1);
+      pointer-events: none;
+      transition: background-image 0.35s ease;
+    }
+
     .w2n-deck-wrap {
       position: relative;
+      z-index: 2;
       width: 100%;
-      max-width: 540px;
       height: 100%;
-      margin: 0 auto;
       perspective: 1500px;
       -webkit-perspective: 1500px;
       background-color: var(--bg-card);
-      box-shadow: 0 0 50px rgba(0,0,0,0.28);
       overflow: hidden;
     }
 
@@ -164,7 +178,7 @@
     .w2n-media-box {
       position: relative;
       width: 100%;
-      height: 42%;
+      height: 44%;
       flex-shrink: 0;
       overflow: hidden;
       background-color: #0b0f19;
@@ -178,20 +192,35 @@
     .w2n-media-gradient {
       position: absolute;
       inset: 0;
-      background: linear-gradient(to bottom, rgba(0,0,0,0.32) 0%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.58) 100%);
+      background: linear-gradient(to bottom, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.58) 100%);
       pointer-events: none;
     }
 
     .w2n-content-box {
       position: relative;
       flex: 1 1 auto;
-      height: 58%;
-      padding: calc(16px) 18px calc(14px + env(safe-area-inset-bottom));
+      height: 56%;
+      padding: 18px 18px calc(14px + env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       overflow: hidden;
       background-color: var(--bg-card);
+    }
+
+    .w2n-headline {
+      font-size: 19px;
+      line-height: 1.32;
+      font-weight: 800;
+      color: var(--text-main);
+      margin: 0 0 11px 0;
+    }
+    .w2n-summary {
+      font-size: 15px;
+      line-height: 1.62;
+      font-weight: 400;
+      color: var(--text-sub);
+      margin: 0;
     }
 
     .w2n-meta-footer {
@@ -204,6 +233,63 @@
       font-size: 11px;
       color: var(--text-sub);
       flex-shrink: 0;
+    }
+
+    /* Desktop Landscape Card Layout (>= 768px) */
+    .w2n-desktop-nav { display: none; }
+    @media (min-width: 768px) {
+      .w2n-deck-wrap {
+        width: min(880px, 92vw);
+        height: min(460px, 76dvh);
+        border-radius: 22px;
+        border: 1px solid rgba(255,255,255,0.16);
+        box-shadow: 0 28px 75px rgba(0,0,0,0.62);
+      }
+      .w2n-card {
+        flex-direction: row;
+      }
+      .w2n-media-box {
+        width: 46%;
+        height: 100%;
+      }
+      .w2n-content-box {
+        width: 54%;
+        height: 100%;
+        padding: 24px 26px 18px;
+      }
+      .w2n-headline {
+        font-size: 20px;
+        line-height: 1.32;
+        margin-bottom: 12px;
+      }
+      .w2n-summary {
+        font-size: 15px;
+        line-height: 1.62;
+      }
+      .w2n-desktop-nav {
+        position: relative;
+        z-index: 3;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-left: 16px;
+      }
+      .w2n-desktop-arrow {
+        width: 44px;
+        height: 44px;
+        border-radius: 9999px;
+        background: rgba(255,255,255,0.12);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255,255,255,0.22);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+      .w2n-desktop-arrow:hover { background: #0071e3; border-color: #0071e3; transform: scale(1.06); }
     }
 
     /* 3D Split-Half Flip Layers */
@@ -232,9 +318,7 @@
       width: 100%;
       height: 200%;
     }
-    .w2n-half-bottom .w2n-half-inner {
-      transform: translateY(-50%);
-    }
+    .w2n-half-bottom .w2n-half-inner { transform: translateY(-50%); }
     .w2n-flip-leaf {
       position: absolute;
       left: 0;
@@ -253,9 +337,7 @@
       -webkit-backface-visibility: hidden;
       background-color: var(--bg-card);
     }
-    .w2n-leaf-back {
-      transform: rotateX(180deg);
-    }
+    .w2n-leaf-back { transform: rotateX(180deg); }
     .w2n-shade {
       position: absolute;
       inset: 0;
@@ -264,7 +346,7 @@
       pointer-events: none;
     }
 
-    /* 1-Tap Floating HUD + 10s Auto-Hide */
+    /* 1-Tap Floating HUD (Shows on 1 Tap, Auto-Hides after 5s of no menu interaction) */
     .w2n-hud-top {
       position: absolute;
       top: 0;
@@ -293,6 +375,10 @@
       gap: 8px;
       transition: opacity 0.25s ease, transform 0.25s ease;
     }
+    @media (min-width: 768px) {
+      .w2n-hud-top { padding: 14px 18px 18px; }
+      .w2n-hud-bottom { padding: 18px 18px 14px; }
+    }
     .w2n-hud-hidden .w2n-hud-top {
       opacity: 0;
       transform: translateY(-16px);
@@ -310,7 +396,7 @@
       top: calc(56px + env(safe-area-inset-top));
       right: 14px;
       z-index: 50;
-      width: 215px;
+      width: 220px;
       max-height: 70dvh;
       overflow-y: auto;
       background: rgba(18, 18, 22, 0.94);
@@ -321,6 +407,9 @@
       padding: 6px;
       box-shadow: 0 18px 45px rgba(0,0,0,0.55);
       display: none;
+    }
+    @media (min-width: 768px) {
+      #w2n-cat-popover { top: 58px; right: 18px; }
     }
     #w2n-cat-popover.open { display: block; }
     .w2n-cat-item {
@@ -652,7 +741,7 @@
     } catch { prompt('Copy Bulletin link:', url); }
   };
 
-  // 3. Apple In-App News & Official Document Reader + Deep-Link Share
+  // 3. Apple In-App News & Official Document Reader + Short Share Links with Rich OG Preview
   function encodeStoryPayload(obj) {
     const bytes = new TextEncoder().encode(JSON.stringify(obj));
     let bin = '';
@@ -668,6 +757,54 @@
       const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
       return JSON.parse(new TextDecoder().decode(bytes));
     } catch { return null; }
+  }
+
+  function generateShortId(len = 8) {
+    const chars = 'abcdefghijkmnpqrstuvwxyz23456789';
+    let out = '';
+    for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    return out;
+  }
+
+  async function createShortShareLink(story) {
+    if (story.shortUrl) return story.shortUrl;
+    const shortId = generateShortId(8);
+    try {
+      const expireIso = new Date(Date.now() + 30 * 86400000).toISOString();
+      const res = await fetch(`${FS_BASE}/shared_stories?documentId=${shortId}&key=${FS_API_KEY}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fields: {
+            title: { stringValue: String(story.title || '').slice(0, 220) },
+            summary: { stringValue: String(story.summary || '').slice(0, 500) },
+            image: { stringValue: String(story.image || '') },
+            source: { stringValue: String(story.source || 'T&C News Hub') },
+            category: { stringValue: String(story.category || story.scope || 'News') },
+            time: { stringValue: String(story.time || 'Latest') },
+            relTime: { stringValue: String(story.relTime || 'Just now') },
+            link: { stringValue: String(story.link || 'https://tastyandcomfort.github.io/news/') },
+            expireAt: { timestampValue: expireIso }
+          }
+        })
+      });
+      if (res.ok) {
+        story.shortUrl = `${GOV_API_BASE}/s/${shortId}`;
+        return story.shortUrl;
+      }
+    } catch {}
+
+    // Safe fallback if Firestore rules aren't updated yet
+    const token = encodeStoryPayload({
+      t: String(story.title || '').slice(0, 180),
+      d: String(story.summary || '').slice(0, 260),
+      u: story.link || 'https://tastyandcomfort.github.io/news/',
+      s: story.source || 'T&C News Hub',
+      c: story.category || story.scope || 'NEWS',
+      p: story.time || '',
+      i: story.image || ''
+    });
+    return `https://tastyandcomfort.github.io/news/?story=${token}`;
   }
 
   function formatPrettyDate(isoOrStr) {
@@ -863,29 +1000,23 @@
   };
 
   async function shareStoryObject(story, btnEl) {
-    const token = encodeStoryPayload({
-      t: String(story.title || '').slice(0, 180),
-      d: String(story.summary || '').slice(0, 260),
-      u: story.link || 'https://tastyandcomfort.github.io/news/',
-      s: story.source || 'T&C News Hub',
-      c: story.scope || 'NEWS',
-      p: story.time || ''
-    });
-    const shareUrl = `https://tastyandcomfort.github.io/news/?story=${token}`;
-    const shareText = `📰 T&C News Hub — ${story.title}`;
+    const oldHtml = btnEl ? btnEl.innerHTML : '';
+    if (btnEl) btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-blue-400"></i> <span>Preparing...</span>';
+    const shareUrl = await createShortShareLink(story);
+    if (btnEl) btnEl.innerHTML = oldHtml;
 
+    const shareText = `📰 ${story.title}\n${shareUrl}`;
     if (navigator.share) {
-      try { await navigator.share({ title: `T&C News Hub: ${story.title}`, text: shareText, url: shareUrl }); return; }
+      try { await navigator.share({ title: story.title, text: story.title, url: shareUrl }); return; }
       catch (err) { if (err && err.name === 'AbortError') return; }
     }
     try {
-      await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+      await navigator.clipboard.writeText(shareText);
       if (btnEl) {
-        const oldHtml = btnEl.innerHTML;
-        btnEl.innerHTML = '<i class="fa-solid fa-check text-green-500"></i> <span>Copied!</span>';
+        btnEl.innerHTML = '<i class="fa-solid fa-check text-green-500"></i> <span>Short Link Copied!</span>';
         setTimeout(() => { btnEl.innerHTML = oldHtml; }, 1800);
       }
-    } catch { prompt('Copy this T&C News link:', shareUrl); }
+    } catch { prompt('Copy this short T&C News link:', shareUrl); }
   }
 
   window.shareCurrentReaderStory = function () {
@@ -1765,7 +1896,7 @@
     if (window.tcPendingReload) { window.tcPendingReload = false; window.location.reload(); }
   };
 
-  // 7. LIVE TRAFFIC, DEVICE FINGERPRINT & FEATURE TIMELINE TRACKER
+  // 7. LIVE TRAFFIC TRACKER
   function getIstDayKey(offsetDays = 0) {
     const d = new Date(Date.now() + 5.5 * 3600 * 1000 + offsetDays * 86400000);
     return d.toISOString().slice(0, 10);
@@ -1818,10 +1949,6 @@
   }
 
   function initLiveTrafficTracker() {
-    const FS_KEY = 'AIzaSyAOn8eFL_CMGuYVeEa9hfpdkHRxZpjacqU';
-    const FS_DOC_PATH = 'projects/news-61e62/databases/(default)/documents';
-    const FS_BASE = `https://firestore.googleapis.com/v1/${FS_DOC_PATH}`;
-
     try {
       let sid = sessionStorage.getItem('tc_session_id');
       if (!sid) {
@@ -1845,7 +1972,7 @@
       ];
       if (isNewDailyVisit) fieldTransforms.push({ fieldPath: 'visits', increment: { integerValue: '1' } });
 
-      fetch(`${FS_BASE}:commit?key=${FS_KEY}`, {
+      fetch(`${FS_BASE}:commit?key=${FS_API_KEY}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1886,7 +2013,7 @@
         };
         if (isClosing) fields.closedAtMs = { integerValue: String(nowMs) };
 
-        fetch(`${FS_BASE}/active_sessions/${encodeURIComponent(sid)}?key=${FS_KEY}`, {
+        fetch(`${FS_BASE}/active_sessions/${encodeURIComponent(sid)}?key=${FS_API_KEY}`, {
           method: 'PATCH',
           keepalive: true,
           headers: { 'Content-Type': 'application/json' },
@@ -1954,7 +2081,7 @@
   }
 
   // =========================================================================================
-  // 8. WAY2NEWS 99% FULL-SCREEN QUICK NEWS ENGINE (3D Split-Card Flip + 1-Tap HUD + 10s Auto-Hide)
+  // 8. WAY2NEWS 99% QUICK NEWS (Landscape Desktop / Vertical Mobile + 5s Auto-Hide + Short Links)
   // =========================================================================================
   const QUICK_CATEGORIES = [
     { id: 'all', label: 'All (Latest)' },
@@ -1979,6 +2106,7 @@
   let w2nLoadingMore = false;
   let w2nLastSyncAt = 0;
   let w2nHudVisible = false;
+  let w2nHudOpenedAt = 0;
   let w2nHudTimer = null;
   let w2nFlipping = false;
   let w2nWheelLock = false;
@@ -1991,7 +2119,7 @@
     const words = clean.split(' ');
     if (words.length <= 60) return clean;
     const slice = words.slice(0, 60);
-    for (let i = slice.length - 1; i >= 42; i--) {
+    for (let i = slice.length - 1; i >= 45; i--) {
       if (/[.!?]["'”’)]?$/.test(slice[i])) {
         return slice.slice(0, i + 1).join(' ');
       }
@@ -2047,6 +2175,17 @@
     } catch {}
   }
 
+  function updateAmbientBackdrop(card) {
+    const bg = document.getElementById('w2n-ambient-bg');
+    if (!bg) return;
+    if (card?.image) {
+      bg.style.backgroundImage = `url("${card.image.replace(/"/g, '%22')}")`;
+    } else {
+      const theme = getCategoryTheme(card?.category, card?.title);
+      bg.style.backgroundImage = theme.grad;
+    }
+  }
+
   function buildCardHtml(card, idx, total) {
     if (!card) return '';
     const theme = getCategoryTheme(card.category, card.title);
@@ -2074,7 +2213,7 @@
         </div>
         <div class="w2n-content-box">
           <div style="min-height:0;overflow:hidden;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px;">
               <span style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:6px;background:rgba(0,113,227,0.12);color:#0071e3;font-size:10.5px;font-weight:800;border:1px solid rgba(0,113,227,0.25);max-width:65%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
                 <i class="fa-solid fa-circle-check" style="font-size:9px;"></i> ${escapeHtml(card.source)}
               </span>
@@ -2082,8 +2221,8 @@
                 <i class="fa-regular fa-clock" style="margin-right:4px;color:#0071e3;"></i>${escapeHtml(card.relTime)}
               </span>
             </div>
-            <h2 style="font-size:18px;line-height:1.32;font-weight:800;color:var(--text-main);margin:0 0 10px 0;">${escapeHtml(card.title)}</h2>
-            <p style="font-size:14px;line-height:1.58;font-weight:400;color:var(--text-sub);margin:0;">${escapeHtml(card.summary)}</p>
+            <h2 class="w2n-headline">${escapeHtml(card.title)}</h2>
+            <p class="w2n-summary">${escapeHtml(card.summary)}</p>
           </div>
           <div class="w2n-meta-footer">
             <span>Tap card for menu • Swipe up for next</span>
@@ -2098,11 +2237,12 @@
     if (document.getElementById('w2n-fullscreen-stage')) return;
     document.body.insertAdjacentHTML('beforeend', `
       <div id="w2n-fullscreen-stage" class="w2n-hud-hidden">
+        <div id="w2n-ambient-bg"></div>
         <div class="w2n-deck-wrap" id="w2n-deck-wrap">
           <div id="w2n-base-card-slot" style="position:absolute;inset:0;z-index:5;"></div>
           <div id="w2n-flip-stage" style="display:none;"></div>
 
-          <!-- Top Floating HUD (Hidden by default, 1 tap to show, auto-hide 10s) -->
+          <!-- Top Floating HUD (Opens on 1 Tap, Auto-Hides after 5s of no menu interaction; NOT hidden on tap) -->
           <div class="w2n-hud-top" id="w2n-hud-top">
             <div style="display:flex;align-items:center;gap:8px;">
               <button type="button" id="w2n-exit-btn" class="w2n-hud-pill" title="Back to T&amp;C News Hub">
@@ -2112,8 +2252,8 @@
                 <i id="w2n-refresh-icon" class="fa-solid fa-arrows-rotate" style="color:#60a5fa;"></i>
               </button>
             </div>
-            <!-- Category Filter strictly Top-Right inside HUD -->
-            <button type="button" id="w2n-cat-btn" class="w2n-hud-pill" style="background:rgba(0,113,227,0.9);border-color:rgba(255,255,255,0.35);">
+            <!-- Category Filter strictly Top-Right on Card -->
+            <button type="button" id="w2n-cat-btn" class="w2n-hud-pill" style="background:rgba(0,113,227,0.92);border-color:rgba(255,255,255,0.35);">
               <i class="fa-solid fa-layer-group" style="font-size:10px;"></i>
               <span id="w2n-cat-btn-label">All</span>
               <i class="fa-solid fa-chevron-down" style="font-size:9px;"></i>
@@ -2147,6 +2287,12 @@
             </div>
           </div>
         </div>
+
+        <!-- Desktop side flip arrows -->
+        <div class="w2n-desktop-nav">
+          <button type="button" id="w2n-prev-arrow" class="w2n-desktop-arrow" title="Previous Story (Up)"><i class="fa-solid fa-chevron-up"></i></button>
+          <button type="button" id="w2n-next-arrow" class="w2n-desktop-arrow" title="Next Story (Down)"><i class="fa-solid fa-chevron-down"></i></button>
+        </div>
       </div>
     `);
 
@@ -2158,12 +2304,14 @@
     if (w2nHudVisible) {
       w2nHudTimer = setTimeout(() => {
         hideHud();
-      }, 10000);
+      }, 5000); // Strict 5s auto-hide if no menu interaction
     }
   }
 
   function showHud() {
+    const wasHidden = !w2nHudVisible;
     w2nHudVisible = true;
+    if (wasHidden) w2nHudOpenedAt = Date.now();
     const stage = document.getElementById('w2n-fullscreen-stage');
     if (stage) stage.classList.remove('w2n-hud-hidden');
     resetHudAutoHideTimer();
@@ -2178,16 +2326,11 @@
     if (pop) pop.classList.remove('open');
   }
 
-  function toggleHud() {
-    if (w2nHudVisible) hideHud();
-    else showHud();
-  }
-
   function renderCurrentRestingCard() {
     const slot = document.getElementById('w2n-base-card-slot');
     if (!slot) return;
     if (w2nLoadingInitial && w2nDeck.length === 0) {
-      slot.innerHTML = `<div class="w2n-card" style="align-items:center;justify-content:center;padding:32px;text-align:center;"><i class="fa-solid fa-spinner fa-spin" style="font-size:24px;color:#0071e3;margin-bottom:12px;"></i><p style="font-size:13px;font-weight:700;color:var(--text-main);">Loading Latest Quick News...</p><p style="font-size:11px;color:var(--text-sub);margin-top:4px;">Fetching fresh 60-word stories</p></div>`;
+      slot.innerHTML = `<div class="w2n-card" style="align-items:center;justify-content:center;padding:32px;text-align:center;"><i class="fa-solid fa-spinner fa-spin" style="font-size:24px;color:#0071e3;margin-bottom:12px;"></i><p style="font-size:13px;font-weight:700;color:var(--text-main);">Loading Latest Quick News...</p><p style="font-size:11px;color:var(--text-sub);margin-top:4px;">Preparing 60-word stories</p></div>`;
       return;
     }
     if (w2nDeck.length === 0) {
@@ -2197,15 +2340,15 @@
 
     const card = w2nDeck[w2nIndex];
     slot.innerHTML = buildCardHtml(card, w2nIndex, w2nDeck.length);
+    updateAmbientBackdrop(card);
     markQuickStorySeen(card);
 
-    // Silent background auto-load 3 cards before the end of the deck
+    // Silent background auto-load 3 cards before end
     if (w2nIndex >= w2nDeck.length - 4 && w2nHasMore && !w2nLoadingMore) {
       loadMoreQuickNewsBatch();
     }
   }
 
-  // Interactive 3D Split-Half Flip Stage Builder
   function mount3DFlipStage(dir, currentCard, targetCard) {
     const stage = document.getElementById('w2n-flip-stage');
     if (!stage || !currentCard || !targetCard) return null;
@@ -2214,7 +2357,6 @@
     const tgtHtml = buildCardHtml(targetCard, tgtIdx, w2nDeck.length);
 
     if (dir > 0) {
-      // Swiping UP -> next card: static top = current top, static bottom = next bottom, leaf = bottom->top
       stage.innerHTML = `
         <div class="w2n-half-slot w2n-half-top"><div class="w2n-half-inner">${curHtml}</div><div class="w2n-shade" id="w2n-shade-under"></div></div>
         <div class="w2n-half-slot w2n-half-bottom"><div class="w2n-half-inner">${tgtHtml}</div><div class="w2n-shade" id="w2n-shade-next"></div></div>
@@ -2224,7 +2366,6 @@
         </div>
       `;
     } else {
-      // Swiping DOWN -> prev card: static top = prev top, static bottom = current bottom, leaf = top->bottom
       stage.innerHTML = `
         <div class="w2n-half-slot w2n-half-top"><div class="w2n-half-inner">${tgtHtml}</div><div class="w2n-shade" id="w2n-shade-next"></div></div>
         <div class="w2n-half-slot w2n-half-bottom"><div class="w2n-half-inner">${curHtml}</div><div class="w2n-shade" id="w2n-shade-under"></div></div>
@@ -2266,10 +2407,8 @@
 
     function frame(now) {
       const t = Math.min(1, (now - startTime) / duration);
-      // Cubic ease-out
       const eased = 1 - Math.pow(1 - t, 3);
-      const currentP = fromProgress + (toProgress - fromProgress) * eased;
-      applyFlipProgress(dir, currentP);
+      applyFlipProgress(dir, fromProgress + (toProgress - fromProgress) * eased);
 
       if (t < 1) {
         requestAnimationFrame(frame);
@@ -2290,7 +2429,6 @@
     if (w2nFlipping || w2nDeck.length === 0) return;
     if (dir > 0 && w2nIndex >= w2nDeck.length - 1) return;
     if (dir < 0 && w2nIndex <= 0) return;
-    if (w2nHudVisible) hideHud();
 
     const cur = w2nDeck[w2nIndex];
     const tgt = w2nDeck[w2nIndex + dir];
@@ -2306,6 +2444,9 @@
     document.body.classList.remove('tc-way2news-open');
     const stage = document.getElementById('w2n-fullscreen-stage');
     if (stage) stage.classList.remove('w2n-active');
+    if (window.location.search.includes('qn=')) {
+      window.history.replaceState({}, '', window.location.pathname);
+    }
     if (typeof window.switchMainTab === 'function') {
       window.switchMainTab('news');
     }
@@ -2320,20 +2461,27 @@
     const waBtn = document.getElementById('w2n-wa-btn');
     const shareBtn = document.getElementById('w2n-share-btn');
     const readBtn = document.getElementById('w2n-read-btn');
+    const prevArrow = document.getElementById('w2n-prev-arrow');
+    const nextArrow = document.getElementById('w2n-next-arrow');
+
+    const guardHudButtonClick = () => (Date.now() - w2nHudOpenedAt) < 280;
 
     exitBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (guardHudButtonClick()) return;
       exitWay2NewsFullscreen();
     });
 
     refreshBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (guardHudButtonClick()) return;
       resetHudAutoHideTimer();
       window.fetchShortsFeed(true);
     });
 
     catBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (guardHudButtonClick()) return;
       catPopover.classList.toggle('open');
       resetHudAutoHideTimer();
     });
@@ -2348,40 +2496,54 @@
       resetHudAutoHideTimer();
     });
 
-    waBtn.addEventListener('click', (e) => {
+    // Reset 5s auto-hide if user scrolls inside category popover
+    catPopover.addEventListener('scroll', () => resetHudAutoHideTimer(), { passive: true });
+    catPopover.addEventListener('touchstart', () => resetHudAutoHideTimer(), { passive: true });
+
+    waBtn.addEventListener('click', async (e) => {
       e.stopPropagation();
+      if (guardHudButtonClick()) return;
       resetHudAutoHideTimer();
       const c = w2nDeck[w2nIndex];
       if (!c) return;
-      const token = encodeStoryPayload({
-        t: c.title.slice(0, 180), d: c.summary.slice(0, 260),
-        u: c.link, s: c.source, c: c.category, p: c.time
-      });
-      const shareUrl = `https://tastyandcomfort.github.io/news/?story=${token}`;
-      const msg = `*${c.title}*\n\n${c.summary}\n\nRead on T&C Quick News:\n${shareUrl}`;
+      const oldHtml = waBtn.innerHTML;
+      waBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Link...</span>';
+      const shortUrl = await createShortShareLink(c);
+      waBtn.innerHTML = oldHtml;
+      resetHudAutoHideTimer();
+      const msg = `*${c.title}*\n\n${c.summary}\n\n${shortUrl}`;
       window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
     });
 
-    shareBtn.addEventListener('click', (e) => {
+    shareBtn.addEventListener('click', async (e) => {
       e.stopPropagation();
+      if (guardHudButtonClick()) return;
       resetHudAutoHideTimer();
       const c = w2nDeck[w2nIndex];
-      if (c) shareStoryObject(c, shareBtn);
+      if (c) {
+        await shareStoryObject(c, shareBtn);
+        resetHudAutoHideTimer();
+      }
     });
 
     readBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (guardHudButtonClick()) return;
       resetHudAutoHideTimer();
       const c = w2nDeck[w2nIndex];
       if (c) window.openNewsReader(c);
     });
 
-    // Touch & Pointer Dragging for 1:1 Real-Time 3D Flip + 1-Tap HUD Toggle
+    if (prevArrow) prevArrow.addEventListener('click', (e) => { e.stopPropagation(); triggerProgrammaticFlip(-1); });
+    if (nextArrow) nextArrow.addEventListener('click', (e) => { e.stopPropagation(); triggerProgrammaticFlip(1); });
+
+    // Touch & Pointer Dragging (with 700ms synthetic-mouse block so mobile 1-tap works cleanly)
     let dragActive = false;
     let startX = 0, startY = 0, startTime = 0;
     let dragDir = 0;
     let currentProgress = 0;
     let stageMounted = false;
+    let lastTouchTime = 0;
 
     const isInteractiveTarget = (el) => Boolean(el && el.closest('#w2n-hud-top, #w2n-hud-bottom, #w2n-cat-popover, button, a'));
 
@@ -2410,11 +2572,10 @@
       if (!stageMounted || newDir !== dragDir) {
         dragDir = newDir;
         stageMounted = Boolean(mount3DFlipStage(dragDir, w2nDeck[w2nIndex], w2nDeck[w2nIndex + dragDir]));
-        if (w2nHudVisible) hideHud();
       }
       if (!stageMounted) return;
 
-      const span = Math.max(240, deckWrap.clientHeight * 0.48);
+      const span = Math.max(220, deckWrap.clientHeight * 0.48);
       currentProgress = Math.max(0, Math.min(0.98, Math.abs(dy) / span));
       applyFlipProgress(dragDir, currentProgress);
     };
@@ -2426,15 +2587,13 @@
       const elapsed = performance.now() - startTime;
 
       if (!stageMounted) {
-        // Pure tap -> toggle 1-Tap Menu (HUD)
-        if (dist < 10 && elapsed < 350) {
+        // 1-Tap anywhere on card: show menu (NEVER hide on tap; only auto-hide after 5s)
+        if (dist < 12 && elapsed < 400) {
           const pop = document.getElementById('w2n-cat-popover');
           if (pop && pop.classList.contains('open')) {
             pop.classList.remove('open');
-            resetHudAutoHideTimer();
-          } else {
-            toggleHud();
           }
+          showHud();
         }
         return;
       }
@@ -2445,31 +2604,38 @@
     };
 
     deckWrap.addEventListener('touchstart', (e) => {
+      lastTouchTime = Date.now();
       if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
     }, { passive: true });
     deckWrap.addEventListener('touchmove', (e) => {
+      lastTouchTime = Date.now();
       if (dragActive && e.touches.length === 1) {
         if (Math.abs(e.touches[0].clientY - startY) > 8) e.preventDefault();
         onMove(e.touches[0].clientX, e.touches[0].clientY);
       }
     }, { passive: false });
     deckWrap.addEventListener('touchend', (e) => {
+      lastTouchTime = Date.now();
       const t = e.changedTouches[0];
       if (t) onEnd(t.clientX, t.clientY);
     }, { passive: true });
     deckWrap.addEventListener('touchcancel', () => {
+      lastTouchTime = Date.now();
       if (stageMounted) animateFlipTo(dragDir, currentProgress, 0, false);
       dragActive = false;
     });
 
-    // Desktop Mouse Drag + Wheel + Arrow Keys
+    // Desktop Mouse Drag (suppressed for 700ms after touch to prevent mobile ghost-click double firing)
     deckWrap.addEventListener('mousedown', (e) => {
+      if (Date.now() - lastTouchTime < 700) return;
       if (e.button === 0) onStart(e.clientX, e.clientY, e.target);
     });
     window.addEventListener('mousemove', (e) => {
+      if (Date.now() - lastTouchTime < 700) return;
       if (dragActive && w2nOpen) onMove(e.clientX, e.clientY);
     });
     window.addEventListener('mouseup', (e) => {
+      if (Date.now() - lastTouchTime < 700) return;
       if (dragActive && w2nOpen) onEnd(e.clientX, e.clientY);
     });
 
@@ -2509,7 +2675,6 @@
       rawItems = Array.isArray(data?.items) ? data.items : [];
       hasMore = Boolean(data?.hasMore);
     } else {
-      // Safe fallback if api/news.js hasn't been redeployed yet
       const xml = new DOMParser().parseFromString(await res.text(), 'text/xml');
       rawItems = Array.from(xml.querySelectorAll('item')).map((it) => {
         const meta = extractRssMeta(it, category);
@@ -2521,10 +2686,8 @@
       hasMore = false;
     }
 
-    // Strict newest-first sort
     rawItems.sort((a, b) => (b.ts || 0) - (a.ts || 0));
 
-    // Deduplicate against Headlines & Press Releases + active deck
     const seenHistory = loadSeenQuickHistory();
     const freshUnseen = [];
     const backfillSeen = [];
@@ -2580,7 +2743,6 @@
       w2nHasMore = hasMore;
       if (items.length > 0) {
         w2nDeck.push(...items);
-        // Refresh counter smoothly on resting card without interrupting user
         const slot = document.getElementById('w2n-base-card-slot');
         if (slot && !w2nFlipping) {
           const card = w2nDeck[w2nIndex];
@@ -2638,13 +2800,15 @@
     }
   };
 
-  window.initOrRefreshShortsTab = async function () {
+  window.initOrRefreshShortsTab = async function (openMenuDefault = false) {
     ensureWay2NewsStageDom();
     w2nOpen = true;
     document.body.classList.add('tc-way2news-open');
     const stage = document.getElementById('w2n-fullscreen-stage');
     if (stage) stage.classList.add('w2n-active');
-    hideHud(); // Pure distraction-free card by default; 1 tap shows HUD
+
+    if (openMenuDefault) showHud();
+    else hideHud();
 
     if (!window.history.state?.tcQuickNews) {
       try { window.history.pushState({ tcQuickNews: true }, ''); } catch {}
@@ -2658,6 +2822,65 @@
       renderCurrentRestingCard();
     }
   };
+
+  async function openSharedQuickNewsById(shortId) {
+    ensureWay2NewsStageDom();
+    w2nOpen = true;
+    document.body.classList.add('tc-way2news-open');
+    const stage = document.getElementById('w2n-fullscreen-stage');
+    if (stage) stage.classList.add('w2n-active');
+    showHud(); // Open menu by default when arriving from shared link (auto-hides in 5s)
+
+    w2nDeck = [];
+    w2nIndex = 0;
+    w2nPage = 1;
+    w2nHasMore = true;
+    w2nLoadingInitial = true;
+    w2nInitialized = true;
+    renderCurrentRestingCard();
+
+    let sharedCard = null;
+    try {
+      const fsRes = await fetch(`${FS_BASE}/shared_stories/${encodeURIComponent(shortId)}?key=${FS_API_KEY}`, { cache: 'no-store' });
+      if (fsRes.ok) {
+        const doc = await fsRes.json();
+        const f = doc?.fields || {};
+        if (f.title?.stringValue) {
+          const lang = typeof currentLanguage !== 'undefined' ? currentLanguage : 'en';
+          const title = await smartTranslate(f.title.stringValue, lang);
+          const summary = format60WordsClient(await smartTranslate(f.summary?.stringValue || title, lang));
+          sharedCard = {
+            scope: f.category?.stringValue || 'NEWS',
+            category: f.category?.stringValue || 'News',
+            source: f.source?.stringValue || 'T&C News Hub',
+            title,
+            summary,
+            time: f.time?.stringValue || 'Latest',
+            relTime: f.relTime?.stringValue || 'Shared',
+            link: f.link?.stringValue || 'https://tastyandcomfort.github.io/news/',
+            image: f.image?.stringValue || '',
+            normKey: normalizeHeadlineKey(f.title.stringValue),
+            shortUrl: `${GOV_API_BASE}/s/${shortId}`
+          };
+          w2nSeenNormsSession.add(sharedCard.normKey);
+          w2nSeenLinksSession.add(sharedCard.link);
+        }
+      }
+    } catch {}
+
+    try {
+      const { items, hasMore } = await fetchQuickPageData('all', 1);
+      w2nDeck = sharedCard ? [sharedCard, ...items] : items;
+      w2nHasMore = hasMore;
+      w2nLastSyncAt = Date.now();
+    } catch {
+      w2nDeck = sharedCard ? [sharedCard] : [];
+      w2nHasMore = false;
+    } finally {
+      w2nLoadingInitial = false;
+      renderCurrentRestingCard();
+    }
+  }
 
   // Language & Global Refresh Hooks
   const origChangeLanguage = window.changeLanguage;
@@ -2721,6 +2944,12 @@
     window.addEventListener('focus', ensureFlashPlaying);
 
     const urlParams = new URLSearchParams(window.location.search);
+    const sharedQuickId = urlParams.get('qn');
+    if (sharedQuickId) {
+      openSharedQuickNewsById(sharedQuickId);
+      return;
+    }
+
     const sharedStoryParam = urlParams.get('story');
     if (sharedStoryParam) {
       const decoded = decodeStoryPayload(sharedStoryParam);
