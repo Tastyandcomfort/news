@@ -1272,169 +1272,87 @@ async function readOfficialDocument(rawUrl) {
   }
 }
 
-function mapCorporateCategory(text) {
-  const t = String(text || '').toLowerCase();
-  if (/forced resignation|coerced resignation/i.test(t)) return 'Forced Resignation';
-  if (/wrongful termination|unfair dismissal|illegal termination|layoff|sacked|fired/i.test(t)) return 'Wrongful Termination';
-  if (/whistleblower/i.test(t)) return 'Whistleblower Suppression';
-  if (/retaliation|retaliatory|harassment/i.test(t)) return 'Retaliation';
-  if (/provident fund|epfo|\bpf\b|unpaid dues|gratuity|unpaid wages/i.test(t)) return 'Unpaid Dues / PF Breach';
-  return 'Regulatory / Statutory Violation';
-}
-
-function isRelevantCorporateIssue(text) {
-  const t = String(text || '');
-  const hasIssueKeyword = /\b(termination|terminated|resignation|resigned|whistleblower|retaliation|retaliatory|tribunal|lawsuit|sued|litigation|penalty|penalized|fined|sebi|epfo|provident fund|gratuity|unpaid|harassment|layoff|layoffs|sacked|fired|show cause|adjudication|violation|breach|nclt|cci|labour|labor|verdict|dismissal|illegal)\b/i.test(t);
-  const isStockOrPrNoise = /\b(stocks to watch|share price|stock price|target price|buy rating|hold rating|sell rating|quarterly results|q[1-4]\s*results|dividend|sensex|nifty|step-down subsidiar|earnings call|market cap|stock market|brokerage)\b/i.test(t);
-  return hasIssueKeyword && !isStockOrPrNoise;
-}
-
-function extractDirectPublisherUrl(rawUrl) {
-  try {
-    const u = new URL(rawUrl);
-    if (u.hostname.includes('bing.com') && u.searchParams.get('url')) {
-      return u.searchParams.get('url');
-    }
-    return rawUrl;
-  } catch {
-    return rawUrl;
-  }
-}
-
-function cleanSourceLabel(directUrl) {
-  try {
-    const host = new URL(directUrl).hostname.replace(/^www\./i, '').toLowerCase();
-    const map = {
-      'economictimes.indiatimes.com': 'Economic Times',
-      'timesofindia.indiatimes.com': 'Times of India',
-      'livemint.com': 'Mint',
-      'moneycontrol.com': 'Moneycontrol',
-      'business-standard.com': 'Business Standard',
-      'livelaw.in': 'LiveLaw',
-      'barandbench.com': 'Bar & Bench',
-      'reuters.com': 'Reuters',
-      'thehindu.com': 'The Hindu',
-      'indianexpress.com': 'Indian Express',
-      'ndtv.com': 'NDTV',
-      'hindustantimes.com': 'Hindustan Times'
-    };
-    return map[host] || host;
-  } catch {
-    return 'News Report';
-  }
-}
-
 async function fetchCorporateLiveSearch(rawQuery) {
   const q = String(rawQuery || '').replace(/["<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
-  if (q.length < 2) return { ok: false, count: 0, query: q, items: [], error: 'Enter at least 2 characters' };
+  const encodedQ = q ? `&q=${encodeURIComponent(`"${q}"`)}` : '';
 
-  const bingQ1 = `"${q}" ("forced resignation" OR "wrongful termination" OR whistleblower OR retaliation OR "labour tribunal" OR EPFO OR gratuity)`;
-  const bingQ2 = `"${q}" (lawsuit OR penalty OR SEBI OR fined OR NCLT OR harassment OR layoff)`;
-  const bingUrl1 = `https://www.bing.com/news/search?q=${encodeURIComponent(bingQ1)}&format=rss&mkt=en-IN`;
-  const bingUrl2 = `https://www.bing.com/news/search?q=${encodeURIComponent(bingQ2)}&format=rss&mkt=en-IN`;
+  const ukTribunalUrl = `https://www.gov.uk/api/search.json?filter_format=employment_tribunal_decision${encodedQ}&count=20&order=-public_timestamp`;
+  const ukAppealUrl = `https://www.gov.uk/api/search.json?filter_format=employment_appeal_tribunal_decision${encodedQ}&count=10&order=-public_timestamp`;
+  const eeocUrl = 'https://www.eeoc.gov/rss.xml';
 
-  const [b1, b2, sebiXml, secXml] = await Promise.allSettled([
-    fetchText(bingUrl1, {}, 10000),
-    fetchText(bingUrl2, {}, 10000),
-    fetchText('https://www.sebi.gov.in/sebirss.xml', {}, 9000),
-    fetchText('https://www.sec.gov/enforcement-litigation/litigation-releases/rss', {
-      'User-Agent': 'T&C-News-Hub/1.0 (muralimanohar.in@gmail.com)',
-      'Accept': 'application/rss+xml, application/xml, text/xml, */*'
-    }, 9000)
+  const [tribRes, appealRes, eeocRes] = await Promise.allSettled([
+    fetchJson(ukTribunalUrl, {}, 10000),
+    fetchJson(ukAppealUrl, {}, 10000),
+    fetchText(eeocUrl, {}, 9000)
   ]);
 
   const items = [];
   const seenUrls = new Set();
-  const seenTitles = new Set();
-  const qLower = q.toLowerCase();
+  let ukTotal = 0;
+  let usCount = 0;
 
-  const pushUnique = (entry) => {
-    const u = String(entry.source_url || '').trim().toLowerCase();
-    const t = String(entry.unlawful_act || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
-    if ((u && seenUrls.has(u)) || (t && seenTitles.has(t))) return;
-    if (u) seenUrls.add(u);
-    if (t) seenTitles.add(t);
-    items.push({ id: `LIVE-${items.length + 1}`, ...entry });
+  const pushGovUk = (data, label) => {
+    if (!data || typeof data.total !== 'number') return;
+    ukTotal += data.total;
+    for (const r of (data.results || [])) {
+      const fullUrl = r.link ? new URL(r.link, 'https://www.gov.uk').href : 'https://www.gov.uk/employment-tribunal-decisions';
+      if (seenUrls.has(fullUrl)) continue;
+      seenUrls.add(fullUrl);
+      const rawTitle = stripTags(r.title || 'Employment Tribunal Decision');
+      const caseDate = (r.public_timestamp || '').slice(0, 10) || '';
+      const desc = stripTags(r.description || '') || 'Official published decision on GOV.UK Employment Tribunal Decisions registry.';
+
+      items.push({
+        id: `UK-${Buffer.from(fullUrl).toString('base64url').slice(-10)}`,
+        company_name: q || rawTitle.split(/\bv\.?\b/i).pop()?.split(':')[0]?.trim() || 'UK Tribunal Decision',
+        case_date: caseDate,
+        jurisdiction: 'United Kingdom',
+        status: label,
+        title: rawTitle,
+        summary: desc,
+        source_name: 'GOV.UK Employment Tribunals',
+        source_url: fullUrl,
+        isLiveOfficial: true
+      });
+    }
   };
 
-  if (sebiXml.status === 'fulfilled') {
-    for (const it of parseRssItems(sebiXml.value)) {
-      if (!`${it.title} ${it.description}`.toLowerCase().includes(qLower)) continue;
-      const isOrder = /\b(order|adjudication|settlement|penalty|directions)\b/i.test(`${it.title} ${it.description}`);
-      pushUnique({
-        company_name: q,
-        employee_name: 'N/A (Corporate / Regulatory)',
-        case_date: (it.publishedAt || new Date().toISOString()).slice(0, 10),
-        category: 'Regulatory / Statutory Violation',
-        verification_status: isOrder ? 'VERIFIED ORDER' : 'OFFICIAL FILING',
-        record_stage: 'Regulatory Notice / Order',
-        unlawful_act: it.title,
-        summary: it.description || it.title,
-        source_name: 'SEBI Official',
-        source_url: it.link,
-        pdf_url: /\.pdf$/i.test(it.link) ? it.link : '',
-        company_response: 'Official Regulatory Record'
-      });
-    }
-  }
+  if (tribRes.status === 'fulfilled') pushGovUk(tribRes.value, 'Published Tribunal Decision');
+  if (appealRes.status === 'fulfilled') pushGovUk(appealRes.value, 'Published Appeal Decision');
 
-  if (secXml.status === 'fulfilled') {
-    for (const it of parseRssItems(secXml.value)) {
-      if (!`${it.title} ${it.description}`.toLowerCase().includes(qLower)) continue;
-      const isOrder = /\b(judgment|order|penalty|settlement)\b/i.test(`${it.title} ${it.description}`);
-      pushUnique({
-        company_name: q,
-        employee_name: 'N/A (Corporate / Regulatory)',
-        case_date: (it.publishedAt || new Date().toISOString()).slice(0, 10),
-        category: 'Regulatory / Statutory Violation',
-        verification_status: isOrder ? 'VERIFIED ORDER' : 'OFFICIAL FILING',
-        record_stage: 'Court / Tribunal Order',
-        unlawful_act: it.title,
-        summary: it.description || it.title,
-        source_name: 'U.S. SEC Litigation Releases',
-        source_url: it.link,
-        pdf_url: /\.pdf$/i.test(it.link) ? it.link : '',
-        company_response: 'Official SEC Litigation Release'
-      });
-    }
-  }
-
-  for (const bRes of [b1, b2]) {
-    if (bRes.status !== 'fulfilled') continue;
-    for (const it of parseRssItems(bRes.value).slice(0, 15)) {
+  if (eeocRes.status === 'fulfilled') {
+    const qLower = q.toLowerCase();
+    for (const it of parseRssItems(eeocRes.value)) {
       const combined = `${it.title} ${it.description}`;
-      if (!combined.toLowerCase().includes(qLower)) continue;
-      if (!isRelevantCorporateIssue(combined)) continue;
-
-      const directUrl = extractDirectPublisherUrl(it.link);
-      if (directUrl.includes('news.google.com')) continue;
-
-      const publisher = cleanSourceLabel(directUrl);
-      const isCourt = /\b(court|tribunal|judge|lawsuit|nlrb|verdict|ruling|sebi|nclt|cci|penalty|fined)\b/i.test(combined);
-      pushUnique({
-        company_name: q,
-        employee_name: 'Reported Matter / Public Record',
+      if (q && !combined.toLowerCase().includes(qLower)) continue;
+      if (seenUrls.has(it.link)) continue;
+      seenUrls.add(it.link);
+      usCount++;
+      items.push({
+        id: `EEOC-${Buffer.from(it.link).toString('base64url').slice(-10)}`,
+        company_name: q || 'U.S. EEOC Release',
         case_date: (it.publishedAt || new Date().toISOString()).slice(0, 10),
-        category: mapCorporateCategory(combined),
-        verification_status: 'REPORTED ALLEGATION',
-        record_stage: isCourt ? 'Active Docket / Cause List' : 'Reported News / Public Record',
-        unlawful_act: it.title,
-        summary: it.description && it.description !== it.title ? it.description : `${it.title} (Published by ${publisher}).`,
-        source_name: publisher,
-        source_url: directUrl,
-        pdf_url: '',
-        company_response: 'Pending / Right-of-reply open'
+        jurisdiction: 'United States',
+        status: 'Official Agency Release',
+        title: it.title,
+        summary: it.description || it.title,
+        source_name: 'U.S. EEOC Official',
+        source_url: it.link,
+        isLiveOfficial: true
       });
     }
   }
 
-  items.sort((a, b) => String(b.case_date).localeCompare(String(a.case_date)));
+  items.sort((a, b) => String(b.case_date || '').localeCompare(String(a.case_date || '')));
+
   return {
-    ok: items.length > 0,
-    count: items.length,
+    ok: true,
     query: q,
-    items: items.slice(0, 25),
-    error: items.length ? null : `No workplace, labour, or regulatory dispute records found for "${q}"`
+    ukTotal,
+    usCount,
+    count: items.length,
+    items: items.slice(0, 30),
+    error: items.length ? null : (q ? `No published UK Tribunal or US EEOC decisions found for "${q}".` : 'No recent tribunal records returned.')
   };
 }
 
