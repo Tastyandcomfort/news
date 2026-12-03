@@ -1259,7 +1259,7 @@ async function readOfficialDocument(rawUrl) {
       clean.match(/Posted\s+On:\s*(\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}(?:\s+\d{1,2}:\d{2}\s*(?:AM|PM))?)/i) ||
       clean.match(/Publish\s+Date\s*:\s*([A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4}|\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4})/i);
     const pdfHref = main.match(/<a[^>]+href=["']([^"']+\.pdf[^"']*)["']/i)?.[1] || '';
-    const pdfUrl = pdfHref ? new URL(decodeEntities(pdfHref), parsedUrl.origin).href : '';
+    const pdfUrl = pdfHref ? new URL(decodeEntities(pdfHref), parsedUrl.href).href : '';
 
     return {
       ok: text.length > 30,
@@ -1271,7 +1271,6 @@ async function readOfficialDocument(rawUrl) {
     return { ok: false, error: err.message };
   }
 }
-
 
 function mapCorporateCategory(text) {
   const t = String(text || '').toLowerCase();
@@ -1442,8 +1441,6 @@ async function fetchCorporateLiveSearch(rawQuery) {
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET');
-  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
-  res.setHeader('Pragma', 'no-cache');
 
   const sourceParam = String(req.query.source || 'pib,ed_press,cbi').toLowerCase();
   const sources = new Set(sourceParam.split(',').map((s) => s.trim()).filter(Boolean));
@@ -1453,11 +1450,15 @@ export default async function handler(req, res) {
   const policeState = String(req.query.state || 'ALL').toUpperCase();
 
   if (sources.has('read_article') && req.query.url) {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     return res.status(200).json(await readOfficialDocument(String(req.query.url)));
   }
   if (sources.has('corporate_search')) {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     return res.status(200).json({ updatedAt: new Date().toISOString(), ...(await fetchCorporateLiveSearch(req.query.q)) });
   }
+
+  res.setHeader('Cache-Control', 's-maxage=120, stale-while-revalidate=60');
   if (sources.has('pib_regions')) return res.status(200).json({ updatedAt: new Date().toISOString(), ...(await fetchPibRegionsLive()) });
   if (sources.has('pib_ministries')) return res.status(200).json({ updatedAt: new Date().toISOString(), ...(await fetchPibMinistriesList()) });
 
