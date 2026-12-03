@@ -26,7 +26,7 @@
     if (wantedBtn && !document.getElementById('tab-btn-corporate')) {
       wantedBtn.insertAdjacentHTML('afterend', `
         <button id="tab-btn-corporate" onclick="switchMainTab('corporate')" class="tab-btn sm:flex-1 px-3 sm:px-2 py-1.5 rounded-lg text-xs font-semibold transition-all text-center inline-flex items-center justify-center gap-1" style="color: var(--text-sub);">
-          <i class="fa-solid fa-building-shield text-amber-500 text-[11px]"></i><span>𝗖◉𝗥𝗣◉𝗥𝗔𝗧𝗘 𝗠𝗡𝗖</span>
+          <i class="fa-solid fa-building-shield text-amber-500 text-[11px]"></i><span>𝗖◎𝗥𝗣◎𝗥𝗔𝗧𝗘</span>
         </button>
       `);
     }
@@ -43,7 +43,7 @@
                   <i class="fa-solid fa-briefcase"></i>
                 </div>
                 <div>
-                  <h2 class="text-base font-extrabold" style="color: var(--text-main);">𝗖◉𝗥𝗣◉𝗥𝗔𝗧𝗘 𝗠𝗡𝗖 • Employment Records</h2>
+                  <h2 class="text-base font-extrabold" style="color: var(--text-main);">𝗖◎𝗥𝗣◎𝗥𝗔𝗧𝗘 𝗠𝗡𝗖 • Records</h2>
                   <p class="text-[11px]" style="color: var(--text-sub);">Search any company worldwide to check published government employment tribunal &amp; agency records</p>
                 </div>
               </div>
@@ -54,7 +54,7 @@
 
             <!-- Tip Sent Confirmation Banner -->
             <div id="corp-tip-sent-banner" class="hidden mb-4 p-3 rounded-2xl border border-green-500/35 bg-green-500/10 text-green-500 text-xs font-bold flex items-center justify-between gap-2">
-              <span><i class="fa-solid fa-circle-check mr-1.5"></i>Your verified tip &amp; proof file were sent privately to T&amp;C Verification Team!</span>
+              <span><i class="fa-solid fa-circle-check mr-1.5"></i>Your tip &amp; proof file were sent privately to T&amp;C Verification Team. It takes 24hrs to publish if genuine!</span>
               <button type="button" onclick="this.parentElement.classList.add('hidden')" class="text-xs px-2"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
@@ -81,7 +81,7 @@
 
             <!-- Official Registry Quick Links (India / US / UK) -->
             <div id="corp-portals-box" class="mb-4 p-3 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5" style="background-color: var(--bg-sub); border-color: var(--border-color);">
-              <span class="text-[11px] font-bold" style="color: var(--text-main);"><i class="fa-solid fa-landmark text-blue-500 mr-1.5"></i>Check Directly on Official Portals:</span>
+              <span class="text-[11px] font-bold" style="color: var(--text-main);"><i class="fa-solid fa-landmark text-blue-500 mr-1.5"></i>Public data is currently unavailable for Indian companies, please visit official portals:</span>
               <div id="corp-portal-links" class="flex items-center gap-1.5 flex-wrap text-[11px]"></div>
             </div>
 
