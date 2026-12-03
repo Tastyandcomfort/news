@@ -2247,7 +2247,7 @@
           <div class="w2n-hud-top" id="w2n-hud-top">
             <div style="display:flex;align-items:center;gap:8px;">
               <button type="button" id="w2n-exit-btn" class="w2n-hud-pill" title="Back to T&amp;C News Hub">
-                <i class="fa-solid fa-arrow-left"></i> <span>Exit</span>
+                <i class="fa-solid fa-arrow-left"></i> <span>Home</span>
               </button>
               <button type="button" id="w2n-refresh-btn" class="w2n-hud-pill" title="Fetch Latest">
                 <i id="w2n-refresh-icon" class="fa-solid fa-arrows-rotate" style="color:#60a5fa;"></i>
@@ -2331,7 +2331,7 @@
     const slot = document.getElementById('w2n-base-card-slot');
     if (!slot) return;
     if (w2nLoadingInitial && w2nDeck.length === 0) {
-      slot.innerHTML = `<div class="w2n-card" style="align-items:center;justify-content:center;padding:32px;text-align:center;"><i class="fa-solid fa-spinner fa-spin" style="font-size:24px;color:#0071e3;margin-bottom:12px;"></i><p style="font-size:13px;font-weight:700;color:var(--text-main);">Loading T&C News flip-cards...</p><p style="font-size:11px;color:var(--text-sub);margin-top:4px;">Arranging cards</p></div>`;
+      slot.innerHTML = `<div class="w2n-card" style="align-items:center;justify-content:center;padding:32px;text-align:center;"><i class="fa-solid fa-spinner fa-spin" style="font-size:24px;color:#0071e3;margin-bottom:12px;"></i><p style="font-size:13px;font-weight:700;color:var(--text-main);">Loading T&C News flip-cards</p><p style="font-size:11px;color:var(--text-sub);margin-top:4px;">please wait...</p></div>`;
       return;
     }
     if (w2nDeck.length === 0) {
