@@ -1,0 +1,39 @@
+name: Notify Users on New Bulletin
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'bulletins.json'
+  workflow_dispatch:
+    inputs:
+      force_resend:
+        description: 'Force resend notification for the top bulletin even if already sent'
+        required: false
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
+
+jobs:
+  send-bulletin-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install firebase-admin
+        run: npm install --no-save firebase-admin
+
+      - name: Send Bulletin Push Notification
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FORCE_RESEND: ${{ github.event.inputs.force_resend || 'false' }}
+        run: node send-bulletin.js
