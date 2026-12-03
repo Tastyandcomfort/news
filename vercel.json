@@ -1,3 +1,9 @@
 {
-  "regions": ["bom1"]
+  "regions": ["bom1"],
+  "rewrites": [
+    {
+      "source": "/s/:id",
+      "destination": "/api/s?id=:id"
+    }
+  ]
 }
