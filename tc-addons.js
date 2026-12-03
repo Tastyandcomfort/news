@@ -1,8 +1,14 @@
-/* T&C News Hub — Bulletins, Live Press Releases & Most Wanted (12h Auto-Sync / Manual Refresh, No Cache/Fallbacks), Apple Reader & Share */
+
+
+/* T&C News Hub — Bulletins, Live Press Releases, Most Wanted, Apple Reader & Way2News 3D Quick News */
 (function () {
   const GOV_API_BASE = 'https://news-lemon-two.vercel.app';
   const AUTO_SYNC_MS = 12 * 60 * 60 * 1000; // 12 hours
   window.tcNewsRegistry = window.tcNewsRegistry || {};
+
+  // Shared cross-tab registry so Quick News avoids repeating Headlines & Press Releases
+  const headlinesSeenNorms = new Set();
+  const headlinesSeenLinks = new Set();
 
   let currentReaderStory = null;
   let bulletinsDataset = [];
@@ -34,6 +40,16 @@
   let liveCbiData = { ok: false, directAccessible: false, items: [], redNotices: [], error: '' };
   let missingDataset = [];
   let missingSourcesMeta = {};
+
+  function normalizeHeadlineKey(title) {
+    return String(title || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 72);
+  }
+
+  function recordExternalStorySeen(title, link) {
+    const k = normalizeHeadlineKey(title);
+    if (k) headlinesSeenNorms.add(k);
+    if (link && link !== '#') headlinesSeenLinks.add(String(link).trim());
+  }
 
   function countryNameBrowser(code) {
     if (!code) return '';
@@ -100,76 +116,245 @@
       .flash-ticker-viewport:hover .flash-ticker-track { animation-play-state: paused !important; }
     }
     .flash-ticker-track.ticker-paused { animation-play-state: paused !important; }
-    .shorts-viewport {
-      height: 540px;
-      overflow-y: auto;
-      scroll-snap-type: y mandatory;
-      scroll-behavior: smooth;
-      overscroll-behavior: contain;
-      touch-action: pan-y;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-    }
-    .shorts-viewport::-webkit-scrollbar { display: none; }
-    .short-card {
-      height: 100%;
-      scroll-snap-align: start;
-      scroll-snap-stop: always;
-      display: flex;
+
+    /* WAY2NEWS FULL-SCREEN READER & 3D SPLIT-PAGE FLIP ENGINE */
+    body.tc-way2news-open { overflow: hidden !important; overscroll-behavior: none !important; }
+    body.tc-way2news-open #installBtn { display: none !important; }
+
+    #w2n-fullscreen-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      width: 100vw;
+      height: 100dvh;
+      background-color: var(--bg-main);
+      display: none;
       flex-direction: column;
       overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
     }
-    .short-media-slot {
+    #w2n-fullscreen-stage.w2n-active { display: flex; }
+
+    .w2n-deck-wrap {
       position: relative;
       width: 100%;
-      height: 44%;
-      min-height: 165px;
-      max-height: 270px;
-      flex-shrink: 0;
+      max-width: 540px;
+      height: 100%;
+      margin: 0 auto;
+      perspective: 1500px;
+      -webkit-perspective: 1500px;
+      background-color: var(--bg-card);
+      box-shadow: 0 0 50px rgba(0,0,0,0.28);
       overflow: hidden;
     }
-    .short-body-slot {
-      flex: 1 1 auto;
-      min-height: 0;
-      overflow: hidden;
-      padding: 14px 18px;
+
+    .w2n-card {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      background-color: var(--bg-card);
+      overflow: hidden;
     }
-    .short-foot-slot {
-      flex-shrink: 0;
-      padding: 10px 16px;
-      border-top: 1px solid var(--border-color);
-      background-color: var(--bg-sub);
-    }
-    @keyframes tcEndBounce {
-      0%, 100% { transform: translateY(0); }
-      40% { transform: translateY(-10px); }
-      75% { transform: translateY(3px); }
-    }
-    .shorts-end-bounce { animation: tcEndBounce 0.38s cubic-bezier(0.34, 1.56, 0.64, 1); }
 
-    /* OPTION B FOCUS MODE: Keep header + tab menu, hide ticker + flash bar + right sidebar */
-    body.tc-shorts-focus > div.sticky > div:nth-child(2),
-    body.tc-shorts-focus > div.sticky > div:nth-child(3) {
-      display: none !important;
-    }
-    body.tc-shorts-focus main {
-      padding-top: 10px !important;
-      padding-bottom: 12px !important;
-    }
-    body.tc-shorts-focus main > div.grid > div:last-child {
-      display: none !important;
-    }
-    body.tc-shorts-focus main > div.grid > div:first-child {
-      grid-column: span 12 / span 12 !important;
-      max-width: 780px;
+    .w2n-media-box {
+      position: relative;
       width: 100%;
-      margin: 0 auto;
+      height: 42%;
+      flex-shrink: 0;
+      overflow: hidden;
+      background-color: #0b0f19;
+    }
+    .w2n-media-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .w2n-media-gradient {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.32) 0%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.58) 100%);
+      pointer-events: none;
+    }
+
+    .w2n-content-box {
+      position: relative;
+      flex: 1 1 auto;
+      height: 58%;
+      padding: calc(16px) 18px calc(14px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      background-color: var(--bg-card);
+    }
+
+    .w2n-meta-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-color);
+      font-size: 11px;
+      color: var(--text-sub);
+      flex-shrink: 0;
+    }
+
+    /* 3D Split-Half Flip Layers */
+    #w2n-flip-stage {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      perspective: 1500px;
+      -webkit-perspective: 1500px;
+      transform: translateZ(0);
+    }
+    .w2n-half-slot {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 50%;
+      overflow: hidden;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .w2n-half-top { top: 0; }
+    .w2n-half-bottom { top: 50%; }
+    .w2n-half-inner {
+      position: relative;
+      width: 100%;
+      height: 200%;
+    }
+    .w2n-half-bottom .w2n-half-inner {
+      transform: translateY(-50%);
+    }
+    .w2n-flip-leaf {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 50%;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      will-change: transform;
+      z-index: 20;
+    }
+    .w2n-leaf-face {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background-color: var(--bg-card);
+    }
+    .w2n-leaf-back {
+      transform: rotateX(180deg);
+    }
+    .w2n-shade {
+      position: absolute;
+      inset: 0;
+      background: #000000;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* 1-Tap Floating HUD + 10s Auto-Hide */
+    .w2n-hud-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      padding: calc(12px + env(safe-area-inset-top)) 14px 18px;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.38) 65%, rgba(0,0,0,0) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .w2n-hud-bottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      padding: 18px 14px calc(14px + env(safe-area-inset-bottom));
+      background: linear-gradient(to top, rgba(0,0,0,0.86) 0%, rgba(0,0,0,0.48) 70%, rgba(0,0,0,0) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .w2n-hud-hidden .w2n-hud-top {
+      opacity: 0;
+      transform: translateY(-16px);
+      pointer-events: none;
+    }
+    .w2n-hud-hidden .w2n-hud-bottom {
+      opacity: 0;
+      transform: translateY(16px);
+      pointer-events: none;
+    }
+
+    /* Category Filter Dropdown strictly Top-Right inside HUD */
+    #w2n-cat-popover {
+      position: absolute;
+      top: calc(56px + env(safe-area-inset-top));
+      right: 14px;
+      z-index: 50;
+      width: 215px;
+      max-height: 70dvh;
+      overflow-y: auto;
+      background: rgba(18, 18, 22, 0.94);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 16px;
+      padding: 6px;
+      box-shadow: 0 18px 45px rgba(0,0,0,0.55);
+      display: none;
+    }
+    #w2n-cat-popover.open { display: block; }
+    .w2n-cat-item {
+      width: 100%;
+      text-align: left;
+      padding: 8px 11px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #f5f5f7;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background 0.15s ease;
+    }
+    .w2n-cat-item:hover { background: rgba(255,255,255,0.1); }
+    .w2n-cat-item.active { background: #0071e3; color: #ffffff; font-weight: 700; }
+
+    .w2n-hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 9999px;
+      background: rgba(20, 20, 24, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,0.22);
+      color: #ffffff;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
     }
   `;
-  
   document.head.appendChild(addonStyle);
 
   function injectAddonUI() {
@@ -503,6 +688,20 @@
     return `Published at ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}, ${day}${ord(day)} ${months[d.getMonth()]} ${d.getFullYear()}`;
   }
 
+  function formatRelativeTime(isoOrTs) {
+    const ts = typeof isoOrTs === 'number' ? isoOrTs : Date.parse(isoOrTs || '');
+    if (!ts || isNaN(ts)) return 'Just now';
+    const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    if (diffSec < 60) return 'Just now';
+    const mins = Math.floor(diffSec / 60);
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h ago`;
+    const days = Math.floor(hrs / 24);
+    if (days < 7) return `${days}d ago`;
+    return formatPrettyDate(new Date(ts).toISOString());
+  }
+
   function extractRssMeta(item, scopeLabel) {
     const rawTitle = item.querySelector('title')?.textContent?.trim() || 'News Story';
     const link = item.querySelector('link')?.textContent?.trim() || '#';
@@ -523,12 +722,15 @@
     else if (link.includes('ndtv')) sourceName = 'NDTV';
     else if (link.includes('hindustantimes')) sourceName = 'Hindustan Times';
     else if (link.includes('telanganatoday')) sourceName = 'Telangana Today';
+    else if (link.includes('indianexpress')) sourceName = 'Indian Express';
+    else if (link.includes('livemint')) sourceName = 'LiveMint';
+    else if (link.includes('deccanherald')) sourceName = 'Deccan Herald';
     else if (link.includes('tv9')) sourceName = 'TV9 Telugu';
     else if (link.includes('news.google')) sourceName = 'Google News';
 
     const formattedTime = pubDateStr ? formatPrettyDate(pubDateStr) : 'Live Feed';
+    const ts = pubDateStr ? (Date.parse(pubDateStr) || 0) : 0;
 
-    // Check for real video enclosure or YouTube link
     const encEl = item.querySelector('enclosure[url]');
     const encUrl = encEl?.getAttribute('url') || '';
     const encType = (encEl?.getAttribute('type') || '').toLowerCase();
@@ -540,7 +742,6 @@
       if (ytMatch?.[1]) videoUrl = `https://www.youtube.com/embed/${ytMatch[1]}?playsinline=1`;
     }
 
-    // Check all possible real image tags (namespace-safe) & skip 1x1 tracking pixels
     const mediaNodes = [
       ...Array.from(item.getElementsByTagNameNS('*', 'content')),
       ...Array.from(item.getElementsByTagNameNS('*', 'thumbnail')),
@@ -577,9 +778,9 @@
       .replace(/<[^>]+>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&')
       .replace(/&quot;/gi, '"').replace(/&#039;|&apos;/gi, "'").replace(/\s+/g, ' ').trim();
 
-    return { rawTitle, link, sourceName, formattedTime, cleanDesc, image, videoUrl, scope: scopeLabel };
+    return { rawTitle, link, sourceName, formattedTime, ts, cleanDesc, image, videoUrl, scope: scopeLabel };
   }
-  
+
   function registerNewsStory(story) {
     const id = 'st_' + Math.random().toString(36).slice(2, 10);
     window.tcNewsRegistry[id] = story;
@@ -681,7 +882,7 @@
       await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
       if (btnEl) {
         const oldHtml = btnEl.innerHTML;
-        btnEl.innerHTML = '<i class="fa-solid fa-check text-green-500"></i> <span>Link Copied!</span>';
+        btnEl.innerHTML = '<i class="fa-solid fa-check text-green-500"></i> <span>Copied!</span>';
         setTimeout(() => { btnEl.innerHTML = oldHtml; }, 1800);
       }
     } catch { prompt('Copy this T&C News link:', shareUrl); }
@@ -696,7 +897,7 @@
     if (story) shareStoryObject(story, btnEl);
   };
 
-  // 4. LIVE PRESS RELEASES HUB ENGINE (No Cache, No Fallbacks, 12h Auto-Sync + Manual Refresh)
+  // 4. LIVE PRESS RELEASES HUB ENGINE
   async function loadCustomPressReleases() {
     try {
       const res = await fetch(`./press-releases.json?t=${Date.now()}`, { cache: 'no-store' });
@@ -947,6 +1148,7 @@
       notes.push(`<b>Live Server Error:</b> ${escapeHtml(err.message || 'Unable to reach /api/gov')}`);
     }
 
+    collected.forEach((it) => recordExternalStorySeen(it.title, it.link));
     pressLiveItems = collected;
     pressStatusNotes = notes;
     if (icon) icon.classList.remove('fa-spin');
@@ -1193,6 +1395,7 @@
 
       const cards = await Promise.all(filteredItems.map(async (item) => {
         const meta = extractRssMeta(item, scope);
+        recordExternalStorySeen(meta.rawTitle, meta.link);
         const title = await smartTranslate(meta.rawTitle, lang);
         const storyId = registerNewsStory({
           scope, source: meta.sourceName, title,
@@ -1243,6 +1446,7 @@
 
       const cards = await Promise.all(items.slice(0, 3).map(async (item) => {
         const meta = extractRssMeta(item, 'world');
+        recordExternalStorySeen(meta.rawTitle, meta.link);
         const title = await smartTranslate(meta.rawTitle, lang);
         const storyId = registerNewsStory({
           scope: 'world', source: meta.sourceName, title,
@@ -1259,7 +1463,7 @@
     }
   };
 
-  // 6. LIVE MOST WANTED (NIA, INTERPOL, ED, CBI, FBI) + MISSING PERSONS (12h Auto-Sync + Browser INTERPOL Check)
+  // 6. LIVE MOST WANTED & MISSING PERSONS
   function rebuildWantedDataset() {
     const combined = [
       ...liveWantedBuckets.nia,
@@ -1351,14 +1555,12 @@
   async function fetchLiveWantedExtras() {
     const lang = typeof currentLanguage !== 'undefined' ? currentLanguage : 'en';
     await Promise.allSettled([
-      // 1. Live NIA, INTERPOL, ED Proclamations, CBI from /api/gov
       (async () => {
         try {
           const res = await fetch(`${GOV_API_BASE}/api/gov?source=nia,interpol,ed_proclamation,cbi&_ts=${Date.now()}`, { cache: 'no-store' });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
 
-          // NIA (auto-translate if page returned Hindi while user is viewing in English/other lang)
           const niaData = data?.sources?.nia;
           if (niaData) {
             liveNiaStatus = { ok: !!niaData.ok, error: niaData.error || '' };
@@ -1371,20 +1573,17 @@
             })));
           }
 
-          // ED Proclamations
           const edData = data?.sources?.ed_proclamation;
           if (edData) {
             liveEdStatus = { ok: !!edData.ok, error: edData.error || '' };
             liveWantedBuckets.ed = Array.isArray(edData.items) ? edData.items : [];
           }
 
-          // CBI Red Notices
           if (data?.sources?.cbi) {
             liveCbiData = data.sources.cbi;
             liveWantedBuckets.cbi = Array.isArray(liveCbiData.redNotices) ? liveCbiData.redNotices : [];
           }
 
-          // INTERPOL Red Notices (server first, browser-direct attempt if server got 403)
           const intData = data?.sources?.interpol;
           if (intData && Array.isArray(intData.items) && intData.items.length > 0) {
             liveWantedBuckets.interpol = intData.items;
@@ -1406,7 +1605,6 @@
           liveNiaStatus = { ok: false, error: err.message };
         }
       })(),
-      // 2. Live FBI Wanted directly from api.fbi.gov
       (async () => {
         try {
           const fbiRes = await fetch(`https://api.fbi.gov/wanted/v1/list?page=1&_ts=${Date.now()}`, { cache: 'no-store' });
@@ -1447,7 +1645,6 @@
     window.renderWantedDirectory();
   }
 
-  // Override fetchWantedAlerts so 30-min interval or manual refresh in index.html stays 100% live & keeps NIA/INTERPOL/ED/CBI
   window.fetchWantedAlerts = async function () {
     await fetchLiveWantedExtras();
   };
@@ -1568,36 +1765,7 @@
     if (window.tcPendingReload) { window.tcPendingReload = false; window.location.reload(); }
   };
 
-  const origChangeLanguage = window.changeLanguage;
-  window.changeLanguage = function (langCode) {
-    if (typeof origChangeLanguage === 'function') origChangeLanguage(langCode);
-    window.fetchPinnedWorldNews();
-    window.refreshLiveFlashTicker();
-    fetchLiveWantedExtras();
-    const pressView = document.getElementById('view-press');
-    if (pressInitialized && pressView && !pressView.classList.contains('hidden')) {
-      window.manualPressSync();
-    } else {
-      lastPressSyncAt = 0;
-    }
-    const shortsView = document.getElementById('view-shorts');
-    if (shortsInitialized && shortsView && !shortsView.classList.contains('hidden')) {
-      window.fetchShortsFeed(true);
-    } else {
-      lastShortsSyncAt = 0;
-    }
-  };
-  
-  const origManualRefresh = window.manualHubRefresh;
-  window.manualHubRefresh = async function () {
-    if (typeof origManualRefresh === 'function') await origManualRefresh();
-    const tasks = [window.fetchBulletins(), window.refreshLiveFlashTicker(), fetchLiveWantedExtras()];
-    if (pressInitialized) tasks.push(window.manualPressSync());
-    if (shortsInitialized) tasks.push(window.fetchShortsFeed(true));
-    await Promise.allSettled(tasks);
-  };
-    
-  // 7. LIVE TRAFFIC, DEVICE FINGERPRINT & FEATURE TIMELINE TRACKER (Direct REST + 7d TTL, No WebChannel/QUIC Errors)
+  // 7. LIVE TRAFFIC, DEVICE FINGERPRINT & FEATURE TIMELINE TRACKER
   function getIstDayKey(offsetDays = 0) {
     const d = new Date(Date.now() + 5.5 * 3600 * 1000 + offsetDays * 86400000);
     return d.toISOString().slice(0, 10);
@@ -1671,7 +1839,6 @@
       const isNewDailyVisit = localStorage.getItem('tc_last_visit_day') !== todayKey;
       if (isNewDailyVisit) localStorage.setItem('tc_last_visit_day', todayKey);
 
-      // Atomic daily visit & pageview increment via REST
       const fieldTransforms = [
         { fieldPath: 'pageviews', increment: { integerValue: '1' } },
         { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }
@@ -1756,7 +1923,7 @@
 
       const tabLabels = { news: 'Headlines', shorts: 'News', press: 'Press Releases', wanted: 'Most Wanted', video: 'TV & Media', osint: 'Radar', jobs: 'Find Jobs' };
       wrapFn('switchMainTab', (tab) => logActivity(`Opened ${tabLabels[tab] || tab}`, tabLabels[tab] || tab));
-      wrapFn('selectShortsCategory', (cat) => logActivity(`News Swipe: ${cat}`, 'News'));
+      wrapFn('selectShortsCategory', (cat) => logActivity(`Quick News: ${cat}`, 'News'));
       wrapFn('setNewsScope', (scope) => logActivity(`Headlines Scope: ${scope}`, 'Headlines'));
       wrapFn('selectPressCategory', (cat) => logActivity(`Press Category: ${cat}`, 'Press Releases'));
       wrapFn('setWantedFilter', (ag) => logActivity(`Wanted Filter: ${ag}`, 'Most Wanted'));
@@ -1785,476 +1952,742 @@
       window.addEventListener('pagehide', () => flushSession(true));
     } catch {}
   }
-  
 
-  // 8. WAY2NEWS-STYLE VERTICAL SWIPE NEWS ENGINE (50 Live Cards + 90%+ Real/Topic Pics + Option B Focus + End-of-Feed)
-  let shortsInitialized = false;
-  let lastShortsSyncAt = 0;
+  // =========================================================================================
+  // 8. WAY2NEWS 99% FULL-SCREEN QUICK NEWS ENGINE (3D Split-Card Flip + 1-Tap HUD + 10s Auto-Hide)
+  // =========================================================================================
+  const QUICK_CATEGORIES = [
+    { id: 'all', label: 'All (Latest)' },
+    { id: 'business', label: 'Business & Economy' },
+    { id: 'tech', label: 'Tech & AI' },
+    { id: 'sports', label: 'Sports' },
+    { id: 'entertainment', label: 'Entertainment' },
+    { id: 'science', label: 'Science & Health' },
+    { id: 'india', label: 'India' },
+    { id: 'world', label: 'World' },
+    { id: 'telangana', label: 'Telangana' }
+  ];
+
+  let w2nInitialized = false;
+  let w2nOpen = false;
   let currentShortsCategory = 'all';
-  let shortsCardsData = [];
-  let isShortsFocusMode = false;
-  let shortsWheelLock = false;
-  const topicPhotoCache = {};
+  let w2nDeck = [];
+  let w2nIndex = 0;
+  let w2nPage = 1;
+  let w2nHasMore = true;
+  let w2nLoadingInitial = false;
+  let w2nLoadingMore = false;
+  let w2nLastSyncAt = 0;
+  let w2nHudVisible = false;
+  let w2nHudTimer = null;
+  let w2nFlipping = false;
+  let w2nWheelLock = false;
+  const w2nSeenLinksSession = new Set();
+  const w2nSeenNormsSession = new Set();
 
-  function truncateShortSummary(text, maxChars = 420) {
+  function format60WordsClient(text) {
     const clean = String(text || '').replace(/\s+/g, ' ').trim();
     if (!clean) return '';
-    return clean.length > maxChars ? clean.slice(0, maxChars - 3).trim() + '...' : clean;
+    const words = clean.split(' ');
+    if (words.length <= 60) return clean;
+    const slice = words.slice(0, 60);
+    for (let i = slice.length - 1; i >= 42; i--) {
+      if (/[.!?]["'”’)]?$/.test(slice[i])) {
+        return slice.slice(0, i + 1).join(' ');
+      }
+    }
+    return slice.join(' ').replace(/[,;:\-–—]+$/, '') + '...';
   }
 
-  function sizeShortsViewport() {
-    const vp = document.getElementById('shorts-swipe-viewport');
-    const sec = document.getElementById('view-shorts');
-    if (!vp || !sec || sec.classList.contains('hidden')) return;
-    const isMobile = window.innerWidth < 768;
-    const rect = vp.getBoundingClientRect();
-    const avail = Math.floor(window.innerHeight - rect.top - (isMobile ? 12 : 20));
-    if (isShortsFocusMode) {
-      vp.style.height = `${Math.max(420, Math.min(720, avail))}px`;
-    } else if (isMobile) {
-      vp.style.height = `${Math.max(390, Math.min(620, avail))}px`;
-    } else {
-      vp.style.height = `${Math.max(520, Math.min(620, avail > 520 ? avail : 550))}px`;
+  function getCategoryTheme(catText, titleText = '') {
+    const s = `${catText || ''} ${titleText || ''}`.toLowerCase();
+    if (/business|economy|market|rupee|sensex|nifty|bank|gst/.test(s)) {
+      return { label: 'Business & Economy', grad: 'linear-gradient(135deg, #b45309, #451a03)', icon: 'fa-chart-line' };
     }
+    if (/tech|ai|gadget|software|cyber|apple|google|startup/.test(s)) {
+      return { label: 'Tech & AI', grad: 'linear-gradient(135deg, #1d4ed8, #0f172a)', icon: 'fa-microchip' };
+    }
+    if (/sport|cricket|ipl|football|tennis|olympic|match/.test(s)) {
+      return { label: 'Sports', grad: 'linear-gradient(135deg, #15803d, #052e16)', icon: 'fa-trophy' };
+    }
+    if (/entertain|film|cinema|movie|actor|music|bollywood|tollywood/.test(s)) {
+      return { label: 'Entertainment', grad: 'linear-gradient(135deg, #9d174d, #500724)', icon: 'fa-film' };
+    }
+    if (/science|health|medical|space|nasa|isro|climate|doctor/.test(s)) {
+      return { label: 'Science & Health', grad: 'linear-gradient(135deg, #0e7490, #083344)', icon: 'fa-flask' };
+    }
+    if (/telangana|hyderabad|warangal|karimnagar|khammam/.test(s)) {
+      return { label: 'Telangana', grad: 'linear-gradient(135deg, #0284c7, #0c4a6e)', icon: 'fa-location-dot' };
+    }
+    if (/world|global|us|europe|china|ukraine|gaza|un/.test(s)) {
+      return { label: 'World', grad: 'linear-gradient(135deg, #047857, #022c22)', icon: 'fa-earth-americas' };
+    }
+    return { label: catText || 'India', grad: 'linear-gradient(135deg, #c2410c, #431407)', icon: 'fa-newspaper' };
   }
 
-  window.setShortsFocusMode = function (enabled) {
-    isShortsFocusMode = Boolean(enabled);
-    document.body.classList.toggle('tc-shorts-focus', isShortsFocusMode);
-    const btn = document.getElementById('shorts-focus-btn');
-    const icon = document.getElementById('shorts-focus-icon');
-    const lbl = document.getElementById('shorts-focus-label');
-    if (btn) {
-      btn.style.backgroundColor = isShortsFocusMode ? '#0071e3' : 'var(--bg-sub)';
-      btn.style.color = isShortsFocusMode ? '#ffffff' : 'var(--text-main)';
-      btn.style.borderColor = isShortsFocusMode ? '#0071e3' : 'var(--border-color)';
-    }
-    if (icon) icon.className = isShortsFocusMode ? 'fa-solid fa-compress text-[10px]' : 'fa-solid fa-expand text-blue-500 text-[10px]';
-    if (lbl) lbl.textContent = isShortsFocusMode ? 'Exit' : 'Expand';
-    requestAnimationFrame(sizeShortsViewport);
-  };
-
-  window.toggleShortsFocusMode = function () {
-    window.setShortsFocusMode(!isShortsFocusMode);
-  };
-
-  function detectCardTopic(card) {
-    const text = `${card.scope || ''} ${card.title || ''} ${card.summary || ''} ${card.source || ''}`.toLowerCase();
-    if (/\b(cricket|ipl|bcci|t20|odi|test match|football|fifa|olympic|hockey|tennis|kohli|rohit|sports)\b/i.test(text)) {
-      return { wiki: 'Cricket', label: 'SPORTS', grad: 'linear-gradient(135deg, #15803d, #052e16)', icon: 'fa-trophy', accent: 'rgba(74,222,128,0.22)' };
-    }
-    if (/\b(isro|nasa|spacex|rocket|satellite|moon|mars|orbit|launch|space)\b/i.test(text)) {
-      return { wiki: 'Indian_Space_Research_Organisation', label: 'SPACE & SCIENCE', grad: 'linear-gradient(135deg, #1e1b4b, #0f172a)', icon: 'fa-rocket', accent: 'rgba(56,189,248,0.22)' };
-    }
-    if (/\b(supreme court|high court|judge|justice|verdict|bail|petition|cji|tribunal|legal|law)\b/i.test(text)) {
-      return { wiki: 'Supreme_Court_of_India', label: 'COURTS & LAW', grad: 'linear-gradient(135deg, #312e81, #0f172a)', icon: 'fa-scale-balanced', accent: 'rgba(165,180,252,0.22)' };
-    }
-    if (/\b(parliament|lok sabha|rajya sabha|sansad|bill|minister|cabinet|pm modi|modi)\b/i.test(text)) {
-      return { wiki: 'Parliament_of_India', label: 'PARLIAMENT & GOVT', grad: 'linear-gradient(135deg, #9a3412, #431407)', icon: 'fa-landmark', accent: 'rgba(251,146,60,0.22)' };
-    }
-    if (/\b(election|eci|ballot|voter|poll)\b/i.test(text)) {
-      return { wiki: 'Election_Commission_of_India', label: 'ELECTIONS', grad: 'linear-gradient(135deg, #0e7490, #083344)', icon: 'fa-check-to-slot', accent: 'rgba(34,211,238,0.22)' };
-    }
-    if (/\b(rain|cyclone|weather|imd|flood|heatwave|storm|monsoon|temperature)\b/i.test(text)) {
-      return { wiki: 'Monsoon', label: 'WEATHER ALERT', grad: 'linear-gradient(135deg, #0369a1, #082f49)', icon: 'fa-cloud-sun-rain', accent: 'rgba(125,211,252,0.22)' };
-    }
-    if (/\b(rupee|dollar|rbi|sensex|nifty|stock|market|bank|inflation|economy|budget|tax|gst|gold)\b/i.test(text)) {
-      return { wiki: 'Reserve_Bank_of_India', label: 'MARKETS & ECONOMY', grad: 'linear-gradient(135deg, #b45309, #451a03)', icon: 'fa-chart-line', accent: 'rgba(251,191,36,0.22)' };
-    }
-    if (/\b(police|arrest|cbi|ed |nia|crime|investigation|raid|cyber|fraud|passport)\b/i.test(text)) {
-      return { wiki: 'Indian_Police_Service', label: 'ENFORCEMENT & CIVIC', grad: 'linear-gradient(135deg, #991b1b, #450a0a)', icon: 'fa-shield-halved', accent: 'rgba(248,113,113,0.22)' };
-    }
-    if (/\b(hyderabad|secunderabad)\b/i.test(text)) {
-      return { wiki: 'Hyderabad', label: 'HYDERABAD', grad: 'linear-gradient(135deg, #0284c7, #0c4a6e)', icon: 'fa-location-dot', accent: 'rgba(56,189,248,0.22)' };
-    }
-    if (/\b(telangana|warangal|karimnagar|khammam|nizamabad|revanth)\b/i.test(text) || card.scope === 'TELANGANA') {
-      return { wiki: 'Telangana', label: 'TELANGANA', grad: 'linear-gradient(135deg, #0284c7, #0c4a6e)', icon: 'fa-location-dot', accent: 'rgba(56,189,248,0.22)' };
-    }
-    if (/\b(us|iran|gaza|israel|ukraine|russia|china|un |global|trump|europe|world)\b/i.test(text) || card.scope === 'WORLD') {
-      return { wiki: 'United_Nations', label: 'WORLD AFFAIRS', grad: 'linear-gradient(135deg, #047857, #022c22)', icon: 'fa-earth-americas', accent: 'rgba(52,211,153,0.22)' };
-    }
-    return { wiki: 'New_Delhi', label: card.scope || 'INDIA', grad: card.gradCss || 'linear-gradient(135deg, #ea580c, #431407)', icon: 'fa-newspaper', accent: 'rgba(255,255,255,0.18)' };
-  }
-
-  async function resolveTopicPhotoUrl(wikiTitle) {
-    if (!wikiTitle) return '';
-    if (topicPhotoCache[wikiTitle] !== undefined) return topicPhotoCache[wikiTitle];
+  function loadSeenQuickHistory() {
     try {
-      const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wikiTitle)}`);
-      if (!res.ok) { topicPhotoCache[wikiTitle] = ''; return ''; }
-      const d = await res.json();
-      const src = d?.thumbnail?.source || d?.originalimage?.source || '';
-      topicPhotoCache[wikiTitle] = src;
-      return src;
-    } catch {
-      topicPhotoCache[wikiTitle] = '';
-      return '';
-    }
+      const raw = JSON.parse(localStorage.getItem('tc_w2n_seen_v1') || '[]');
+      const cutoff = Date.now() - 12 * 3600 * 1000;
+      const valid = Array.isArray(raw) ? raw.filter(x => x && x.t > cutoff) : [];
+      return new Set(valid.map(x => x.k));
+    } catch { return new Set(); }
   }
 
-  function buildTopicVisualArtwork(card, theme) {
-    return `
-      <div class="w-full h-full relative flex flex-col items-center justify-center p-4 text-center overflow-hidden" style="background:${theme.grad};">
-        <svg class="absolute inset-0 w-full h-full opacity-20 pointer-events-none" viewBox="0 0 400 200" preserveAspectRatio="none">
-          <circle cx="340" cy="40" r="90" fill="white" fill-opacity="0.18"/>
-          <circle cx="60" cy="170" r="110" fill="white" fill-opacity="0.12"/>
-          <path d="M0 155 Q120 115 240 150 T400 135 L400 200 L0 200 Z" fill="white" fill-opacity="0.14"/>
-        </svg>
-        <div class="relative z-10 w-12 h-12 rounded-2xl flex items-center justify-center text-white text-xl mb-2 border border-white/25 shadow-lg" style="background:${theme.accent};">
+  function markQuickStorySeen(card) {
+    if (!card?.normKey) return;
+    try {
+      const raw = JSON.parse(localStorage.getItem('tc_w2n_seen_v1') || '[]');
+      const cutoff = Date.now() - 12 * 3600 * 1000;
+      const map = new Map();
+      (Array.isArray(raw) ? raw : []).forEach(x => { if (x && x.t > cutoff) map.set(x.k, x.t); });
+      map.set(card.normKey, Date.now());
+      const arr = Array.from(map.entries()).slice(-350).map(([k, t]) => ({ k, t }));
+      localStorage.setItem('tc_w2n_seen_v1', JSON.stringify(arr));
+    } catch {}
+  }
+
+  function buildCardHtml(card, idx, total) {
+    if (!card) return '';
+    const theme = getCategoryTheme(card.category, card.title);
+    const fallbackArt = `
+      <div class="w-full h-full flex flex-col items-center justify-center p-5 text-center relative" style="background:${theme.grad};">
+        <div class="w-14 h-14 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center text-white text-2xl mb-2.5 shadow-lg">
           <i class="fa-solid ${theme.icon}"></i>
         </div>
-        <span class="relative z-10 px-2.5 py-0.5 rounded-full bg-black/30 text-white text-[10px] font-black tracking-widest uppercase border border-white/20">${escapeHtml(card.scope)} • ${escapeHtml(theme.label)}</span>
-        <div class="relative z-10 text-white/85 text-[11px] font-bold mt-1.5 truncate max-w-[90%]">${escapeHtml(card.source)}</div>
+        <span class="px-3 py-1 rounded-full bg-black/30 border border-white/20 text-white text-[10px] font-black tracking-widest uppercase">${escapeHtml(theme.label)}</span>
+        <span class="text-white/80 text-xs font-bold mt-2">${escapeHtml(card.source)}</span>
+      </div>
+    `;
+
+    const mediaBlock = card.image
+      ? `<img src="${escapeHtml(card.image)}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='block';"><div style="display:none;width:100%;height:100%;">${fallbackArt}</div>`
+      : fallbackArt;
+
+    return `
+      <div class="w2n-card">
+        <div class="w2n-media-box">
+          ${mediaBlock}
+          <div class="w2n-media-gradient"></div>
+          <span style="position:absolute;bottom:10px;left:14px;padding:3px 9px;border-radius:8px;background:rgba(0,0,0,0.62);backdrop-filter:blur(8px);color:#fff;font-size:10px;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;border:1px solid rgba(255,255,255,0.16);">${escapeHtml(card.category || theme.label)}</span>
+          <span style="position:absolute;bottom:10px;right:14px;padding:3px 8px;border-radius:8px;background:rgba(0,0,0,0.55);color:rgba(255,255,255,0.92);font-size:10px;font-weight:700;">T&amp;C Quick News</span>
+        </div>
+        <div class="w2n-content-box">
+          <div style="min-height:0;overflow:hidden;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+              <span style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:6px;background:rgba(0,113,227,0.12);color:#0071e3;font-size:10.5px;font-weight:800;border:1px solid rgba(0,113,227,0.25);max-width:65%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                <i class="fa-solid fa-circle-check" style="font-size:9px;"></i> ${escapeHtml(card.source)}
+              </span>
+              <span style="font-size:11px;font-weight:700;color:var(--text-sub);white-space:nowrap;">
+                <i class="fa-regular fa-clock" style="margin-right:4px;color:#0071e3;"></i>${escapeHtml(card.relTime)}
+              </span>
+            </div>
+            <h2 style="font-size:18px;line-height:1.32;font-weight:800;color:var(--text-main);margin:0 0 10px 0;">${escapeHtml(card.title)}</h2>
+            <p style="font-size:14px;line-height:1.58;font-weight:400;color:var(--text-sub);margin:0;">${escapeHtml(card.summary)}</p>
+          </div>
+          <div class="w2n-meta-footer">
+            <span>Tap card for menu • Swipe up for next</span>
+            <span style="font-weight:800;color:var(--text-main);">${idx + 1} / ${total}${w2nHasMore ? '+' : ''}</span>
+          </div>
+        </div>
       </div>
     `;
   }
 
-  function updateShortsCounter() {
-    const vp = document.getElementById('shorts-swipe-viewport');
-    const pill = document.getElementById('shorts-counter-pill');
-    if (!vp || !pill) return;
-    const total = shortsCardsData.length;
-    if (!total) { pill.textContent = '0 / 0'; return; }
-    const h = vp.clientHeight || 1;
-    const idx = Math.min(total + 1, Math.max(1, Math.round(vp.scrollTop / h) + 1));
+  function ensureWay2NewsStageDom() {
+    if (document.getElementById('w2n-fullscreen-stage')) return;
+    document.body.insertAdjacentHTML('beforeend', `
+      <div id="w2n-fullscreen-stage" class="w2n-hud-hidden">
+        <div class="w2n-deck-wrap" id="w2n-deck-wrap">
+          <div id="w2n-base-card-slot" style="position:absolute;inset:0;z-index:5;"></div>
+          <div id="w2n-flip-stage" style="display:none;"></div>
 
-    if (idx > total) {
-      pill.textContent = `Caught Up (${total})`;
-      pill.className = 'text-[10.5px] bg-green-500/15 text-green-500 border border-green-500/30 px-2 py-0.5 rounded-full font-bold';
-    } else if (idx === total) {
-      pill.textContent = `${total} / ${total} • Last`;
-      pill.className = 'text-[10.5px] bg-amber-500/15 text-amber-500 border border-amber-500/30 px-2 py-0.5 rounded-full font-bold';
-    } else {
-      pill.textContent = `${idx} / ${total}`;
-      pill.className = 'text-[10.5px] bg-blue-500/10 text-blue-500 border border-blue-500/30 px-2 py-0.5 rounded-full font-bold';
+          <!-- Top Floating HUD (Hidden by default, 1 tap to show, auto-hide 10s) -->
+          <div class="w2n-hud-top" id="w2n-hud-top">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button type="button" id="w2n-exit-btn" class="w2n-hud-pill" title="Back to T&amp;C News Hub">
+                <i class="fa-solid fa-arrow-left"></i> <span>Exit</span>
+              </button>
+              <button type="button" id="w2n-refresh-btn" class="w2n-hud-pill" title="Fetch Latest">
+                <i id="w2n-refresh-icon" class="fa-solid fa-arrows-rotate" style="color:#60a5fa;"></i>
+              </button>
+            </div>
+            <!-- Category Filter strictly Top-Right inside HUD -->
+            <button type="button" id="w2n-cat-btn" class="w2n-hud-pill" style="background:rgba(0,113,227,0.9);border-color:rgba(255,255,255,0.35);">
+              <i class="fa-solid fa-layer-group" style="font-size:10px;"></i>
+              <span id="w2n-cat-btn-label">All</span>
+              <i class="fa-solid fa-chevron-down" style="font-size:9px;"></i>
+            </button>
+          </div>
+
+          <!-- Top-Right Category Popover -->
+          <div id="w2n-cat-popover">
+            ${QUICK_CATEGORIES.map(c => `
+              <button type="button" class="w2n-cat-item ${c.id === 'all' ? 'active' : ''}" data-cat="${c.id}">
+                <span>${escapeHtml(c.label)}</span>
+                <i class="fa-solid fa-check" style="font-size:10px;opacity:${c.id === 'all' ? '1' : '0'};"></i>
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Bottom Floating HUD -->
+          <div class="w2n-hud-bottom" id="w2n-hud-bottom">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button type="button" id="w2n-wa-btn" class="w2n-hud-pill" style="background:#16a34a;border-color:rgba(255,255,255,0.25);">
+                <i class="fa-brands fa-whatsapp"></i> <span>WhatsApp</span>
+              </button>
+              <button type="button" id="w2n-share-btn" class="w2n-hud-pill">
+                <i class="fa-solid fa-share-nodes" style="color:#60a5fa;"></i> <span>Share</span>
+              </button>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button type="button" id="w2n-read-btn" class="w2n-hud-pill" style="background:#0071e3;border-color:rgba(255,255,255,0.3);">
+                <i class="fa-solid fa-book-open"></i> <span>Read Full</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `);
+
+    bindWay2NewsEvents();
+  }
+
+  function resetHudAutoHideTimer() {
+    if (w2nHudTimer) clearTimeout(w2nHudTimer);
+    if (w2nHudVisible) {
+      w2nHudTimer = setTimeout(() => {
+        hideHud();
+      }, 10000);
     }
   }
 
-  window.stepShortCard = function (delta) {
-    const vp = document.getElementById('shorts-swipe-viewport');
-    if (!vp) return;
-    const h = vp.clientHeight || 1;
-    const maxTop = vp.scrollHeight - h;
-    if (delta > 0 && vp.scrollTop >= maxTop - 10) {
-      const endCard = vp.querySelector('#shorts-end-card');
-      if (endCard) {
-        endCard.classList.remove('shorts-end-bounce');
-        void endCard.offsetWidth;
-        endCard.classList.add('shorts-end-bounce');
-      }
+  function showHud() {
+    w2nHudVisible = true;
+    const stage = document.getElementById('w2n-fullscreen-stage');
+    if (stage) stage.classList.remove('w2n-hud-hidden');
+    resetHudAutoHideTimer();
+  }
+
+  function hideHud() {
+    w2nHudVisible = false;
+    if (w2nHudTimer) { clearTimeout(w2nHudTimer); w2nHudTimer = null; }
+    const stage = document.getElementById('w2n-fullscreen-stage');
+    const pop = document.getElementById('w2n-cat-popover');
+    if (stage) stage.classList.add('w2n-hud-hidden');
+    if (pop) pop.classList.remove('open');
+  }
+
+  function toggleHud() {
+    if (w2nHudVisible) hideHud();
+    else showHud();
+  }
+
+  function renderCurrentRestingCard() {
+    const slot = document.getElementById('w2n-base-card-slot');
+    if (!slot) return;
+    if (w2nLoadingInitial && w2nDeck.length === 0) {
+      slot.innerHTML = `<div class="w2n-card" style="align-items:center;justify-content:center;padding:32px;text-align:center;"><i class="fa-solid fa-spinner fa-spin" style="font-size:24px;color:#0071e3;margin-bottom:12px;"></i><p style="font-size:13px;font-weight:700;color:var(--text-main);">Loading Latest Quick News...</p><p style="font-size:11px;color:var(--text-sub);margin-top:4px;">Fetching fresh 60-word stories</p></div>`;
       return;
     }
-    const targetIdx = Math.max(0, Math.round(vp.scrollTop / h) + delta);
-    vp.scrollTo({ top: targetIdx * h, behavior: 'smooth' });
-  };
-
-  window.scrollShortsToTop = function () {
-    const vp = document.getElementById('shorts-swipe-viewport');
-    if (vp) vp.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  window.nextShortsCategory = function () {
-    const order = ['all', 'local', 'national', 'world', 'bulletins', 'press'];
-    const nextIdx = (order.indexOf(currentShortsCategory) + 1) % order.length;
-    const nextCat = order[nextIdx];
-    const btns = Array.from(document.querySelectorAll('#shorts-category-pills .choice-pill'));
-    window.selectShortsCategory(nextCat, btns[nextIdx] || null);
-  };
-
-  window.whatsappShareCardById = function (id) {
-    const story = window.tcNewsRegistry[id];
-    if (!story) return;
-    const token = encodeStoryPayload({
-      t: String(story.title || '').slice(0, 180),
-      d: String(story.summary || '').slice(0, 260),
-      u: story.link || 'https://tastyandcomfort.github.io/news/',
-      s: story.source || 'T&C News Hub',
-      c: story.scope || 'NEWS',
-      p: story.time || ''
-    });
-    const shareUrl = `https://tastyandcomfort.github.io/news/?story=${token}`;
-    const snippet = truncateShortSummary(story.summary, 160);
-    const msg = `*${story.title}*\n\n${snippet}\n\nRead live on T&C News Hub:\n${shareUrl}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
-  };
-
-  window.initOrRefreshShortsTab = async function () {
-    requestAnimationFrame(sizeShortsViewport);
-    const needsSync = !shortsInitialized || !lastShortsSyncAt || (Date.now() - lastShortsSyncAt >= AUTO_SYNC_MS);
-    if (!shortsInitialized) {
-      shortsInitialized = true;
-      const vp = document.getElementById('shorts-swipe-viewport');
-      if (vp) {
-        vp.addEventListener('scroll', updateShortsCounter, { passive: true });
-        vp.addEventListener('wheel', (e) => {
-          if (Math.abs(e.deltaY) < 10) return;
-          e.preventDefault();
-          if (shortsWheelLock) return;
-          shortsWheelLock = true;
-          window.stepShortCard(e.deltaY > 0 ? 1 : -1);
-          setTimeout(() => { shortsWheelLock = false; }, 340);
-        }, { passive: false });
-      }
-      window.addEventListener('resize', sizeShortsViewport);
-      document.addEventListener('keydown', (e) => {
-        const sec = document.getElementById('view-shorts');
-        if (!sec || sec.classList.contains('hidden')) return;
-        const tag = (document.activeElement?.tagName || '').toLowerCase();
-        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-        if (e.key === 'Escape' && isShortsFocusMode) window.setShortsFocusMode(false);
-        else if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); window.stepShortCard(1); }
-        else if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); window.stepShortCard(-1); }
-      });
+    if (w2nDeck.length === 0) {
+      slot.innerHTML = `<div class="w2n-card" style="align-items:center;justify-content:center;padding:32px;text-align:center;"><i class="fa-solid fa-newspaper" style="font-size:28px;color:#f59e0b;margin-bottom:12px;"></i><p style="font-size:14px;font-weight:800;color:var(--text-main);">No fresh stories returned right now</p><button type="button" onclick="fetchShortsFeed(true)" style="margin-top:12px;padding:9px 18px;border-radius:12px;background:#0071e3;color:#fff;font-size:12px;font-weight:700;">Tap to Retry</button></div>`;
+      return;
     }
-    if (needsSync) await window.fetchShortsFeed(true);
-  };
 
-  // Auto-exit Focus Mode if user switches to another tab
-  const _origSwitchForFocus = window.switchMainTab;
-  if (typeof _origSwitchForFocus === 'function') {
-    window.switchMainTab = function (tab) {
-      if (tab !== 'shorts' && isShortsFocusMode) window.setShortsFocusMode(false);
-      return _origSwitchForFocus.apply(this, arguments);
-    };
+    const card = w2nDeck[w2nIndex];
+    slot.innerHTML = buildCardHtml(card, w2nIndex, w2nDeck.length);
+    markQuickStorySeen(card);
+
+    // Silent background auto-load 3 cards before the end of the deck
+    if (w2nIndex >= w2nDeck.length - 4 && w2nHasMore && !w2nLoadingMore) {
+      loadMoreQuickNewsBatch();
+    }
   }
 
-  window.selectShortsCategory = function (cat, btnEl) {
-    currentShortsCategory = cat;
-    document.querySelectorAll('#shorts-category-pills .choice-pill').forEach(b => b.classList.remove('selected'));
-    if (btnEl) btnEl.classList.add('selected');
+  // Interactive 3D Split-Half Flip Stage Builder
+  function mount3DFlipStage(dir, currentCard, targetCard) {
+    const stage = document.getElementById('w2n-flip-stage');
+    if (!stage || !currentCard || !targetCard) return null;
+    const curHtml = buildCardHtml(currentCard, w2nIndex, w2nDeck.length);
+    const tgtIdx = dir > 0 ? w2nIndex + 1 : w2nIndex - 1;
+    const tgtHtml = buildCardHtml(targetCard, tgtIdx, w2nDeck.length);
+
+    if (dir > 0) {
+      // Swiping UP -> next card: static top = current top, static bottom = next bottom, leaf = bottom->top
+      stage.innerHTML = `
+        <div class="w2n-half-slot w2n-half-top"><div class="w2n-half-inner">${curHtml}</div><div class="w2n-shade" id="w2n-shade-under"></div></div>
+        <div class="w2n-half-slot w2n-half-bottom"><div class="w2n-half-inner">${tgtHtml}</div><div class="w2n-shade" id="w2n-shade-next"></div></div>
+        <div class="w2n-flip-leaf" id="w2n-leaf" style="top:50%;transform-origin:top center;transform:rotateX(0deg);">
+          <div class="w2n-leaf-face"><div class="w2n-half-inner" style="transform:translateY(-50%);">${curHtml}</div><div class="w2n-shade" id="w2n-shade-front"></div></div>
+          <div class="w2n-leaf-face w2n-leaf-back"><div class="w2n-half-inner">${tgtHtml}</div><div class="w2n-shade" id="w2n-shade-back"></div></div>
+        </div>
+      `;
+    } else {
+      // Swiping DOWN -> prev card: static top = prev top, static bottom = current bottom, leaf = top->bottom
+      stage.innerHTML = `
+        <div class="w2n-half-slot w2n-half-top"><div class="w2n-half-inner">${tgtHtml}</div><div class="w2n-shade" id="w2n-shade-next"></div></div>
+        <div class="w2n-half-slot w2n-half-bottom"><div class="w2n-half-inner">${curHtml}</div><div class="w2n-shade" id="w2n-shade-under"></div></div>
+        <div class="w2n-flip-leaf" id="w2n-leaf" style="top:0;transform-origin:bottom center;transform:rotateX(0deg);">
+          <div class="w2n-leaf-face"><div class="w2n-half-inner">${curHtml}</div><div class="w2n-shade" id="w2n-shade-front"></div></div>
+          <div class="w2n-leaf-face w2n-leaf-back"><div class="w2n-half-inner" style="transform:translateY(-50%);">${tgtHtml}</div><div class="w2n-shade" id="w2n-shade-back"></div></div>
+        </div>
+      `;
+    }
+    stage.style.display = 'block';
+    return stage;
+  }
+
+  function applyFlipProgress(dir, progress) {
+    const p = Math.max(0, Math.min(1, progress));
+    const leaf = document.getElementById('w2n-leaf');
+    if (!leaf) return;
+    const angle = dir > 0 ? p * 180 : -p * 180;
+    leaf.style.transform = `rotateX(${angle.toFixed(2)}deg)`;
+
+    const sFront = document.getElementById('w2n-shade-front');
+    const sBack = document.getElementById('w2n-shade-back');
+    const sNext = document.getElementById('w2n-shade-next');
+    const sUnder = document.getElementById('w2n-shade-under');
+    if (sFront) sFront.style.opacity = String((Math.min(0.5, p) * 0.55).toFixed(2));
+    if (sBack) sBack.style.opacity = String((Math.max(0, 1 - p) * 0.45).toFixed(2));
+    if (sNext) sNext.style.opacity = String(((1 - p) * 0.35).toFixed(2));
+    if (sUnder) sUnder.style.opacity = String((p * 0.25).toFixed(2));
+  }
+
+  function animateFlipTo(dir, fromProgress, toProgress, commitMove) {
+    const leaf = document.getElementById('w2n-leaf');
+    const stage = document.getElementById('w2n-flip-stage');
+    if (!leaf || !stage) { w2nFlipping = false; return; }
+
+    w2nFlipping = true;
+    const startTime = performance.now();
+    const duration = Math.max(170, Math.round(360 * Math.abs(toProgress - fromProgress)));
+
+    function frame(now) {
+      const t = Math.min(1, (now - startTime) / duration);
+      // Cubic ease-out
+      const eased = 1 - Math.pow(1 - t, 3);
+      const currentP = fromProgress + (toProgress - fromProgress) * eased;
+      applyFlipProgress(dir, currentP);
+
+      if (t < 1) {
+        requestAnimationFrame(frame);
+      } else {
+        if (commitMove) {
+          w2nIndex += dir;
+          renderCurrentRestingCard();
+        }
+        stage.style.display = 'none';
+        stage.innerHTML = '';
+        w2nFlipping = false;
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function triggerProgrammaticFlip(dir) {
+    if (w2nFlipping || w2nDeck.length === 0) return;
+    if (dir > 0 && w2nIndex >= w2nDeck.length - 1) return;
+    if (dir < 0 && w2nIndex <= 0) return;
+    if (w2nHudVisible) hideHud();
+
+    const cur = w2nDeck[w2nIndex];
+    const tgt = w2nDeck[w2nIndex + dir];
+    if (!mount3DFlipStage(dir, cur, tgt)) return;
+    applyFlipProgress(dir, 0);
+    animateFlipTo(dir, 0, 1, true);
+  }
+
+  function exitWay2NewsFullscreen() {
+    if (!w2nOpen) return;
+    w2nOpen = false;
+    hideHud();
+    document.body.classList.remove('tc-way2news-open');
+    const stage = document.getElementById('w2n-fullscreen-stage');
+    if (stage) stage.classList.remove('w2n-active');
+    if (typeof window.switchMainTab === 'function') {
+      window.switchMainTab('news');
+    }
+  }
+
+  function bindWay2NewsEvents() {
+    const deckWrap = document.getElementById('w2n-deck-wrap');
+    const exitBtn = document.getElementById('w2n-exit-btn');
+    const refreshBtn = document.getElementById('w2n-refresh-btn');
+    const catBtn = document.getElementById('w2n-cat-btn');
+    const catPopover = document.getElementById('w2n-cat-popover');
+    const waBtn = document.getElementById('w2n-wa-btn');
+    const shareBtn = document.getElementById('w2n-share-btn');
+    const readBtn = document.getElementById('w2n-read-btn');
+
+    exitBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      exitWay2NewsFullscreen();
+    });
+
+    refreshBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      resetHudAutoHideTimer();
+      window.fetchShortsFeed(true);
+    });
+
+    catBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      catPopover.classList.toggle('open');
+      resetHudAutoHideTimer();
+    });
+
+    catPopover.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const btn = e.target.closest('.w2n-cat-item');
+      if (!btn) return;
+      const cat = btn.dataset.cat;
+      window.selectShortsCategory(cat);
+      catPopover.classList.remove('open');
+      resetHudAutoHideTimer();
+    });
+
+    waBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      resetHudAutoHideTimer();
+      const c = w2nDeck[w2nIndex];
+      if (!c) return;
+      const token = encodeStoryPayload({
+        t: c.title.slice(0, 180), d: c.summary.slice(0, 260),
+        u: c.link, s: c.source, c: c.category, p: c.time
+      });
+      const shareUrl = `https://tastyandcomfort.github.io/news/?story=${token}`;
+      const msg = `*${c.title}*\n\n${c.summary}\n\nRead on T&C Quick News:\n${shareUrl}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+    });
+
+    shareBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      resetHudAutoHideTimer();
+      const c = w2nDeck[w2nIndex];
+      if (c) shareStoryObject(c, shareBtn);
+    });
+
+    readBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      resetHudAutoHideTimer();
+      const c = w2nDeck[w2nIndex];
+      if (c) window.openNewsReader(c);
+    });
+
+    // Touch & Pointer Dragging for 1:1 Real-Time 3D Flip + 1-Tap HUD Toggle
+    let dragActive = false;
+    let startX = 0, startY = 0, startTime = 0;
+    let dragDir = 0;
+    let currentProgress = 0;
+    let stageMounted = false;
+
+    const isInteractiveTarget = (el) => Boolean(el && el.closest('#w2n-hud-top, #w2n-hud-bottom, #w2n-cat-popover, button, a'));
+
+    const onStart = (x, y, target) => {
+      if (w2nFlipping || isInteractiveTarget(target)) return;
+      dragActive = true;
+      startX = x;
+      startY = y;
+      startTime = performance.now();
+      dragDir = 0;
+      currentProgress = 0;
+      stageMounted = false;
+    };
+
+    const onMove = (x, y) => {
+      if (!dragActive || w2nFlipping) return;
+      const dy = y - startY;
+      const dx = x - startX;
+      if (Math.abs(dy) < 8 && !stageMounted) return;
+      if (!stageMounted && Math.abs(dx) > Math.abs(dy) * 1.4) { dragActive = false; return; }
+
+      const newDir = dy < 0 ? 1 : -1;
+      if (newDir > 0 && w2nIndex >= w2nDeck.length - 1) return;
+      if (newDir < 0 && w2nIndex <= 0) return;
+
+      if (!stageMounted || newDir !== dragDir) {
+        dragDir = newDir;
+        stageMounted = Boolean(mount3DFlipStage(dragDir, w2nDeck[w2nIndex], w2nDeck[w2nIndex + dragDir]));
+        if (w2nHudVisible) hideHud();
+      }
+      if (!stageMounted) return;
+
+      const span = Math.max(240, deckWrap.clientHeight * 0.48);
+      currentProgress = Math.max(0, Math.min(0.98, Math.abs(dy) / span));
+      applyFlipProgress(dragDir, currentProgress);
+    };
+
+    const onEnd = (x, y) => {
+      if (!dragActive) return;
+      dragActive = false;
+      const dist = Math.hypot(x - startX, y - startY);
+      const elapsed = performance.now() - startTime;
+
+      if (!stageMounted) {
+        // Pure tap -> toggle 1-Tap Menu (HUD)
+        if (dist < 10 && elapsed < 350) {
+          const pop = document.getElementById('w2n-cat-popover');
+          if (pop && pop.classList.contains('open')) {
+            pop.classList.remove('open');
+            resetHudAutoHideTimer();
+          } else {
+            toggleHud();
+          }
+        }
+        return;
+      }
+
+      const velocity = Math.abs(y - startY) / Math.max(1, elapsed);
+      const shouldCommit = currentProgress >= 0.22 || (velocity > 0.45 && currentProgress > 0.06);
+      animateFlipTo(dragDir, currentProgress, shouldCommit ? 1 : 0, shouldCommit);
+    };
+
+    deckWrap.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+    }, { passive: true });
+    deckWrap.addEventListener('touchmove', (e) => {
+      if (dragActive && e.touches.length === 1) {
+        if (Math.abs(e.touches[0].clientY - startY) > 8) e.preventDefault();
+        onMove(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+    deckWrap.addEventListener('touchend', (e) => {
+      const t = e.changedTouches[0];
+      if (t) onEnd(t.clientX, t.clientY);
+    }, { passive: true });
+    deckWrap.addEventListener('touchcancel', () => {
+      if (stageMounted) animateFlipTo(dragDir, currentProgress, 0, false);
+      dragActive = false;
+    });
+
+    // Desktop Mouse Drag + Wheel + Arrow Keys
+    deckWrap.addEventListener('mousedown', (e) => {
+      if (e.button === 0) onStart(e.clientX, e.clientY, e.target);
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (dragActive && w2nOpen) onMove(e.clientX, e.clientY);
+    });
+    window.addEventListener('mouseup', (e) => {
+      if (dragActive && w2nOpen) onEnd(e.clientX, e.clientY);
+    });
+
+    deckWrap.addEventListener('wheel', (e) => {
+      if (!w2nOpen || Math.abs(e.deltaY) < 12) return;
+      e.preventDefault();
+      if (w2nWheelLock || w2nFlipping) return;
+      w2nWheelLock = true;
+      triggerProgrammaticFlip(e.deltaY > 0 ? 1 : -1);
+      setTimeout(() => { w2nWheelLock = false; }, 380);
+    }, { passive: false });
+
+    document.addEventListener('keydown', (e) => {
+      if (!w2nOpen) return;
+      if (e.key === 'Escape') exitWay2NewsFullscreen();
+      else if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); triggerProgrammaticFlip(1); }
+      else if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); triggerProgrammaticFlip(-1); }
+    });
+
+    window.addEventListener('popstate', () => {
+      if (w2nOpen) exitWay2NewsFullscreen();
+    });
+  }
+
+  async function fetchQuickPageData(category, page) {
+    const lang = typeof currentLanguage !== 'undefined' ? currentLanguage : 'en';
+    const url = `${GOV_API_BASE}/api/news?scope=quick&category=${encodeURIComponent(category)}&page=${page}&pageSize=20&_ts=${Date.now()}`;
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    let rawItems = [];
+    let hasMore = false;
+
+    if (ct.includes('application/json')) {
+      const data = await res.json();
+      rawItems = Array.isArray(data?.items) ? data.items : [];
+      hasMore = Boolean(data?.hasMore);
+    } else {
+      // Safe fallback if api/news.js hasn't been redeployed yet
+      const xml = new DOMParser().parseFromString(await res.text(), 'text/xml');
+      rawItems = Array.from(xml.querySelectorAll('item')).map((it) => {
+        const meta = extractRssMeta(it, category);
+        return {
+          title: meta.rawTitle, link: meta.link, pubDate: it.querySelector('pubDate')?.textContent || '',
+          ts: meta.ts, summary: meta.cleanDesc, image: meta.image, publisher: meta.sourceName, category
+        };
+      });
+      hasMore = false;
+    }
+
+    // Strict newest-first sort
+    rawItems.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+
+    // Deduplicate against Headlines & Press Releases + active deck
+    const seenHistory = loadSeenQuickHistory();
+    const freshUnseen = [];
+    const backfillSeen = [];
+
+    for (const item of rawItems) {
+      const normKey = normalizeHeadlineKey(item.title);
+      const linkStr = String(item.link || '').trim();
+      if (!item.title || !linkStr) continue;
+      if (w2nSeenLinksSession.has(linkStr) || (normKey && w2nSeenNormsSession.has(normKey))) continue;
+      if (category === 'all' && (headlinesSeenLinks.has(linkStr) || (normKey && headlinesSeenNorms.has(normKey)))) continue;
+
+      w2nSeenLinksSession.add(linkStr);
+      if (normKey) w2nSeenNormsSession.add(normKey);
+
+      const entry = { ...item, normKey };
+      if (seenHistory.has(normKey)) backfillSeen.push(entry);
+      else freshUnseen.push(entry);
+    }
+
+    const ordered = freshUnseen.length >= 6 ? freshUnseen : [...freshUnseen, ...backfillSeen];
+
+    const translated = await Promise.all(ordered.map(async (it) => {
+      const title = await smartTranslate(it.title, lang);
+      const baseSummary = it.summary && it.summary.toLowerCase() !== it.title.toLowerCase()
+        ? it.summary
+        : `Reported by ${it.publisher || 'T&C News Hub'}. Tap Read Full for complete coverage.`;
+      const summary = format60WordsClient(await smartTranslate(baseSummary, lang));
+      const ts = it.ts || (it.pubDate ? Date.parse(it.pubDate) : 0) || Date.now();
+      return {
+        scope: it.category || category.toUpperCase(),
+        category: it.category || category.toUpperCase(),
+        source: it.publisher || 'T&C News Hub',
+        title,
+        summary,
+        time: it.pubDate ? formatPrettyDate(it.pubDate) : 'Latest',
+        relTime: formatRelativeTime(ts),
+        link: it.link,
+        image: it.image || '',
+        normKey: it.normKey
+      };
+    }));
+
+    return { items: translated, hasMore };
+  }
+
+  async function loadMoreQuickNewsBatch() {
+    if (w2nLoadingMore || !w2nHasMore) return;
+    w2nLoadingMore = true;
+    try {
+      const nextPage = w2nPage + 1;
+      const { items, hasMore } = await fetchQuickPageData(currentShortsCategory, nextPage);
+      w2nPage = nextPage;
+      w2nHasMore = hasMore;
+      if (items.length > 0) {
+        w2nDeck.push(...items);
+        // Refresh counter smoothly on resting card without interrupting user
+        const slot = document.getElementById('w2n-base-card-slot');
+        if (slot && !w2nFlipping) {
+          const card = w2nDeck[w2nIndex];
+          if (card) slot.innerHTML = buildCardHtml(card, w2nIndex, w2nDeck.length);
+        }
+      }
+    } catch {
+      w2nHasMore = false;
+    } finally {
+      w2nLoadingMore = false;
+    }
+  }
+
+  window.selectShortsCategory = function (cat) {
+    currentShortsCategory = cat || 'all';
+    const meta = QUICK_CATEGORIES.find(c => c.id === currentShortsCategory) || QUICK_CATEGORIES[0];
+    const lbl = document.getElementById('w2n-cat-btn-label');
+    if (lbl) lbl.textContent = currentShortsCategory === 'all' ? 'All' : meta.label;
+
+    document.querySelectorAll('#w2n-cat-popover .w2n-cat-item').forEach((btn) => {
+      const isAct = btn.dataset.cat === currentShortsCategory;
+      btn.classList.toggle('active', isAct);
+      const check = btn.querySelector('i');
+      if (check) check.style.opacity = isAct ? '1' : '0';
+    });
+
     window.fetchShortsFeed(true);
   };
 
   window.fetchShortsFeed = async function () {
-    const vp = document.getElementById('shorts-swipe-viewport');
-    const icon = document.getElementById('shorts-refresh-icon');
-    const pill = document.getElementById('shorts-counter-pill');
-    if (!vp) return;
-
-    requestAnimationFrame(sizeShortsViewport);
-    const lang = typeof currentLanguage !== 'undefined' ? currentLanguage : 'en';
+    const icon = document.getElementById('w2n-refresh-icon');
     if (icon) icon.classList.add('fa-spin');
-    if (pill) pill.textContent = 'Syncing...';
-    vp.innerHTML = '<div class="p-10 text-center text-xs" style="color: var(--text-sub);"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Loading 50 live swipe cards...</div>';
 
-    const fetchScopeCards = async (scopeKey, label, gradCss, maxTake = 30) => {
-      try {
-        const res = await fetch(`${GOV_API_BASE}/api/news?scope=${scopeKey}&_ts=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) return [];
-        const xml = new DOMParser().parseFromString(await res.text(), 'text/xml');
-        const items = Array.from(xml.querySelectorAll('item')).map(it => {
-          const meta = extractRssMeta(it, label);
-          return {
-            scope: label, gradCss, source: meta.sourceName, title: meta.rawTitle,
-            summary: meta.cleanDesc, time: meta.formattedTime, link: meta.link,
-            image: meta.image, videoUrl: meta.videoUrl || ''
-          };
-        });
-        // Put items that already carry real photos/videos first, then the rest
-        items.sort((a, b) => ((b.image || b.videoUrl) ? 1 : 0) - ((a.image || a.videoUrl) ? 1 : 0));
-        return items.slice(0, maxTake);
-      } catch { return []; }
-    };
+    w2nDeck = [];
+    w2nIndex = 0;
+    w2nPage = 1;
+    w2nHasMore = true;
+    w2nLoadingInitial = true;
+    w2nSeenLinksSession.clear();
+    w2nSeenNormsSession.clear();
+    renderCurrentRestingCard();
 
-    const fetchBulletinCards = async () => {
-      try {
-        const res = await fetch(`./bulletins.json?t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) return [];
-        const raw = await res.json();
-        const arr = Array.isArray(raw) ? raw : (Array.isArray(raw?.bulletins) ? raw.bulletins : []);
-        return arr.slice(0, 12).map(b => ({
-          scope: 'BULLETIN', gradCss: 'linear-gradient(135deg, #d97706, #92400e)',
-          source: 'T&C Official Bulletin', title: b.title,
-          summary: (b.paragraphs || []).join(' ') || b.closingNote || b.title,
-          time: b.dateText || b.dateBadge || 'Official Bulletin',
-          link: `https://tastyandcomfort.github.io/news/?bulletin=${encodeURIComponent(b.id)}`,
-          image: '', videoUrl: '', bulletinId: b.id
-        }));
-      } catch { return []; }
-    };
-
-    const fetchPressCards = async () => {
-      try {
-        const res = await fetch(`${GOV_API_BASE}/api/gov?source=pib,ed_press,cbi,space&regid=3&lang=${encodeURIComponent(lang)}&_ts=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) return [];
-        const d = await res.json();
-        const combined = [
-          ...(d?.sources?.pib?.items || []).slice(0, 18),
-          ...(d?.sources?.nasa?.items || []).slice(0, 10),
-          ...(d?.sources?.isro?.items || []).slice(0, 8),
-          ...(d?.sources?.ed_press?.items || []).slice(0, 8),
-          ...(d?.sources?.cbi?.items || []).slice(0, 8)
-        ];
-        return combined.slice(0, 50).map(it => ({
-          scope: it.agency || 'OFFICIAL', gradCss: 'linear-gradient(135deg, #1d4ed8, #0f172a)',
-          source: it.verifiedBy || it.department, title: it.title, summary: it.summary || it.title,
-          time: it.publishedAt ? formatPrettyDate(it.publishedAt) : (it.dateText || 'Official Release'),
-          link: it.link, pageUrl: it.link, image: it.image || '', videoUrl: '', isOfficialDoc: true
-        }));
-      } catch { return []; }
-    };
-
-    let rawList = [];
-    if (currentShortsCategory === 'local') rawList = await fetchScopeCards('local', 'TELANGANA', 'linear-gradient(135deg, #0284c7, #0f172a)', 50);
-    else if (currentShortsCategory === 'national') rawList = await fetchScopeCards('national', 'INDIA', 'linear-gradient(135deg, #ea580c, #431407)', 50);
-    else if (currentShortsCategory === 'world') rawList = await fetchScopeCards('world', 'WORLD', 'linear-gradient(135deg, #059669, #022c22)', 50);
-    else if (currentShortsCategory === 'bulletins') rawList = await fetchBulletinCards();
-    else if (currentShortsCategory === 'press') rawList = await fetchPressCards();
-    else {
-      const [loc, nat, wld, bul] = await Promise.all([
-        fetchScopeCards('local', 'TELANGANA', 'linear-gradient(135deg, #0284c7, #0f172a)', 20),
-        fetchScopeCards('national', 'INDIA', 'linear-gradient(135deg, #ea580c, #431407)', 18),
-        fetchScopeCards('world', 'WORLD', 'linear-gradient(135deg, #059669, #022c22)', 22),
-        fetchBulletinCards()
-      ]);
-      const maxLen = Math.max(loc.length, nat.length, wld.length, bul.length);
-      for (let i = 0; i < maxLen; i++) {
-        if (wld[i]) rawList.push(wld[i]);
-        if (loc[i]) rawList.push(loc[i]);
-        if (nat[i]) rawList.push(nat[i]);
-        if (i < 4 && bul[i]) rawList.push(bul[i]);
-      }
-      rawList = rawList.slice(0, 50);
+    try {
+      const { items, hasMore } = await fetchQuickPageData(currentShortsCategory, 1);
+      w2nDeck = items;
+      w2nHasMore = hasMore;
+      w2nLastSyncAt = Date.now();
+    } catch {
+      w2nDeck = [];
+      w2nHasMore = false;
+    } finally {
+      w2nLoadingInitial = false;
+      if (icon) icon.classList.remove('fa-spin');
+      renderCurrentRestingCard();
     }
-
-    // Resolve relevant topic photos once per unique topic for cards without RSS photos
-    const cardsWithTopics = rawList.map(c => ({ ...c, theme: detectCardTopic(c) }));
-    const neededWikiTopics = [...new Set(cardsWithTopics.filter(c => !c.image && !c.videoUrl).map(c => c.theme.wiki))];
-    await Promise.allSettled(neededWikiTopics.map(w => resolveTopicPhotoUrl(w)));
-
-    const translated = await Promise.all(cardsWithTopics.map(async (c) => {
-      const title = await smartTranslate(c.title, lang);
-      const rawBrief = c.summary && c.summary.toLowerCase() !== c.title.toLowerCase()
-        ? c.summary
-        : `Reported by ${c.source} (${c.time}). Tap "Read Full" below to read the complete release or forward on WhatsApp.`;
-      const summary = await smartTranslate(truncateShortSummary(rawBrief, 420), lang);
-
-      let finalImage = c.image;
-      let isTopicPhoto = false;
-      if (!finalImage && !c.videoUrl && topicPhotoCache[c.theme.wiki]) {
-        finalImage = topicPhotoCache[c.theme.wiki];
-        isTopicPhoto = true;
-      }
-
-      const storyId = registerNewsStory({
-        scope: c.scope, source: c.source, title, summary, time: c.time,
-        link: c.link, pageUrl: c.pageUrl || c.link, image: finalImage || '', isOfficialDoc: !!c.isOfficialDoc
-      });
-      return { ...c, title, summary, image: finalImage, isTopicPhoto, storyId };
-    }));
-
-    shortsCardsData = translated;
-    lastShortsSyncAt = Date.now();
-    if (icon) icon.classList.remove('fa-spin');
-
-    if (translated.length === 0) {
-      vp.innerHTML = '<div class="p-8 text-center text-xs" style="color: var(--text-sub);">No live news cards available right now. Tap Refresh to try again.</div>';
-      updateShortsCounter();
-      return;
-    }
-
-    const totalCards = translated.length;
-    const cardsHtml = translated.map((c, idx) => {
-      const topicArtHtml = buildTopicVisualArtwork(c, c.theme);
-      const isLast = idx === totalCards - 1;
-      let mediaHtml = '';
-
-      if (c.videoUrl && c.videoUrl.includes('youtube.com/embed/')) {
-        mediaHtml = `
-          <div class="short-media-slot bg-black">
-            <iframe src="${escapeHtml(c.videoUrl)}" class="w-full h-full border-0" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-            <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-red-600 text-white text-[9.5px] font-black uppercase pointer-events-none">VIDEO • ${escapeHtml(c.scope)}</span>
-          </div>`;
-      } else if (c.videoUrl) {
-        mediaHtml = `
-          <div class="short-media-slot bg-black">
-            <video src="${escapeHtml(c.videoUrl)}" poster="${escapeHtml(c.image || '')}" controls playsinline preload="metadata" class="w-full h-full object-cover"></video>
-            <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-red-600 text-white text-[9.5px] font-black uppercase pointer-events-none">VIDEO • ${escapeHtml(c.scope)}</span>
-          </div>`;
-      } else if (c.image) {
-        mediaHtml = `
-          <div class="short-media-slot" style="background:${c.theme.grad};">
-            <img src="${escapeHtml(c.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" class="w-full h-full object-cover">
-            <div style="display:none;" class="w-full h-full">${topicArtHtml}</div>
-            <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-lg bg-black/65 backdrop-blur-md text-white text-[9.5px] font-black tracking-wider uppercase border border-white/15 pointer-events-none">${escapeHtml(c.scope)}</span>
-            ${c.isTopicPhoto ? `<span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/55 text-white/90 text-[9px] font-semibold pointer-events-none">${escapeHtml(c.theme.label)}</span>` : ''}
-            <span class="absolute bottom-2 right-2.5 px-2 py-0.5 rounded-md bg-black/60 text-white/90 text-[9.5px] font-semibold pointer-events-none">T&amp;C News Hub</span>
-          </div>`;
-      } else {
-        mediaHtml = `<div class="short-media-slot">${topicArtHtml}</div>`;
-      }
-
-      const readClick = c.bulletinId
-        ? `openBulletinById('${escapeHtml(c.bulletinId)}')`
-        : `openNewsReaderById('${escapeHtml(c.storyId)}')`;
-
-      return `
-        <article class="short-card" style="background-color: var(--bg-card);">
-          ${mediaHtml}
-          <div class="short-body-slot">
-            <div class="flex items-center justify-between gap-2 text-[10.5px]" style="color: var(--text-sub);">
-              <span class="font-bold text-blue-500 truncate">${escapeHtml(c.source)}</span>
-              <div class="flex items-center gap-2 flex-shrink-0">
-                ${isLast ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500 border border-amber-500/30 text-[9px] font-black uppercase">Last Card</span>` : ''}
-                <span class="whitespace-nowrap"><i class="fa-regular fa-clock mr-1"></i>${escapeHtml(c.time)}</span>
-              </div>
-            </div>
-            <h3 onclick="${readClick}" class="text-[15px] sm:text-lg font-extrabold leading-snug cursor-pointer hover:text-blue-500 transition-colors" style="color: var(--text-main);">${escapeHtml(c.title)}</h3>
-            <p class="text-[13px] sm:text-sm leading-relaxed" style="color: var(--text-sub);">${escapeHtml(c.summary)}</p>
-          </div>
-
-          <div class="short-foot-slot flex items-center justify-between gap-2 flex-wrap">
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="whatsappShareCardById('${escapeHtml(c.storyId)}')" class="px-3 py-1.5 rounded-xl bg-green-600 hover:bg-green-500 text-white text-[11px] font-bold shadow-sm transition-all flex items-center gap-1.5">
-                <i class="fa-brands fa-whatsapp text-xs"></i> <span>WhatsApp</span>
-              </button>
-              <button type="button" onclick="shareNewsCardById('${escapeHtml(c.storyId)}', this)" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-all flex items-center gap-1" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);" title="Copy / Share link">
-                <i class="fa-solid fa-share-nodes text-blue-500 text-[10px]"></i>
-              </button>
-            </div>
-            <div class="flex items-center gap-2">
-              ${isLast ? `<span class="text-[10px] font-bold text-amber-500 hidden sm:inline">Swipe up for summary ↓</span>` : (idx === 0 ? `<span class="text-[10px] font-semibold hidden sm:inline" style="color: var(--text-sub);">Swipe up ↓</span>` : '')}
-              <button type="button" onclick="${readClick}" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold shadow-sm transition-all">Read Full</button>
-              <a href="${escapeHtml(c.link)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold border" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">Source ↗</a>
-            </div>
-          </div>
-        </article>
-      `;
-    }).join('');
-
-    const endCardHtml = `
-      <article id="shorts-end-card" class="short-card items-center justify-center p-6 text-center" style="background-color: var(--bg-card);">
-        <div class="max-w-sm mx-auto space-y-4">
-          <div class="w-16 h-16 mx-auto rounded-3xl bg-green-500/15 text-green-500 border border-green-500/30 flex items-center justify-center text-2xl shadow-lg">
-            <i class="fa-solid fa-circle-check"></i>
-          </div>
-          <div class="space-y-1.5">
-            <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-500 border border-amber-500/30 text-[10px] font-black tracking-wider uppercase">End of Live Feed</span>
-            <h3 class="text-lg font-extrabold" style="color: var(--text-main);">You&apos;re All Caught Up!</h3>
-            <p class="text-xs leading-relaxed" style="color: var(--text-sub);">You reached the end of all <b>${totalCards}</b> live stories in this category.</p>
-          </div>
-          <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
-            <button type="button" onclick="scrollShortsToTop()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md transition-all flex items-center gap-1.5">
-              <i class="fa-solid fa-arrow-up text-[10px]"></i> Back to Story #1
-            </button>
-            <button type="button" onclick="fetchShortsFeed(true)" class="px-4 py-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
-              <i class="fa-solid fa-arrows-rotate text-blue-500 text-[10px]"></i> Check Newer
-            </button>
-            <button type="button" onclick="nextShortsCategory()" class="px-4 py-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
-              <span>Next Category</span> <i class="fa-solid fa-arrow-right text-amber-500 text-[10px]"></i>
-            </button>
-          </div>
-        </div>
-      </article>
-    `;
-
-    vp.innerHTML = cardsHtml + endCardHtml;
-    vp.scrollTop = 0;
-    sizeShortsViewport();
-    updateShortsCounter();
   };
-  
-  
+
+  window.initOrRefreshShortsTab = async function () {
+    ensureWay2NewsStageDom();
+    w2nOpen = true;
+    document.body.classList.add('tc-way2news-open');
+    const stage = document.getElementById('w2n-fullscreen-stage');
+    if (stage) stage.classList.add('w2n-active');
+    hideHud(); // Pure distraction-free card by default; 1 tap shows HUD
+
+    if (!window.history.state?.tcQuickNews) {
+      try { window.history.pushState({ tcQuickNews: true }, ''); } catch {}
+    }
+
+    const needsSync = !w2nInitialized || !w2nLastSyncAt || (Date.now() - w2nLastSyncAt >= AUTO_SYNC_MS) || w2nDeck.length === 0;
+    w2nInitialized = true;
+    if (needsSync) {
+      await window.fetchShortsFeed(true);
+    } else {
+      renderCurrentRestingCard();
+    }
+  };
+
+  // Language & Global Refresh Hooks
+  const origChangeLanguage = window.changeLanguage;
+  window.changeLanguage = function (langCode) {
+    if (typeof origChangeLanguage === 'function') origChangeLanguage(langCode);
+    window.fetchPinnedWorldNews();
+    window.refreshLiveFlashTicker();
+    fetchLiveWantedExtras();
+    const pressView = document.getElementById('view-press');
+    if (pressInitialized && pressView && !pressView.classList.contains('hidden')) {
+      window.manualPressSync();
+    } else {
+      lastPressSyncAt = 0;
+    }
+    if (w2nOpen) {
+      window.fetchShortsFeed(true);
+    } else {
+      w2nLastSyncAt = 0;
+    }
+  };
+
+  const origManualRefresh = window.manualHubRefresh;
+  window.manualHubRefresh = async function () {
+    if (typeof origManualRefresh === 'function') await origManualRefresh();
+    const tasks = [window.fetchBulletins(), window.refreshLiveFlashTicker(), fetchLiveWantedExtras()];
+    if (pressInitialized) tasks.push(window.manualPressSync());
+    if (w2nOpen) tasks.push(window.fetchShortsFeed(true));
+    await Promise.allSettled(tasks);
+  };
+
   document.addEventListener('DOMContentLoaded', () => {
     injectAddonUI();
     initLiveTrafficTracker();
@@ -2304,3 +2737,4 @@
     if (sharedBulletinId) setTimeout(() => window.openBulletinById(sharedBulletinId), 400);
   });
 })();
+
