@@ -26,8 +26,12 @@
     if (wantedBtn && !document.getElementById('tab-btn-corporate')) {
       wantedBtn.insertAdjacentHTML('afterend', `
         <button id="tab-btn-corporate" onclick="switchMainTab('corporate')" class="tab-btn sm:flex-1 px-3 sm:px-2 py-1.5 rounded-lg text-xs font-semibold transition-all text-center inline-flex items-center justify-center gap-1" style="color: var(--text-sub);">
-          <i class="fa-solid fa-building-shield text-amber-500 text-[11px]"></i><span>𝗖◎𝗥𝗣◎𝗥𝗔𝗧𝗘</span>
-        </button>
+  <i class="fa-solid fa-building-shield text-amber-500 text-[11px]"></i>
+  <span class="inline-flex items-center tracking-wider font-bold">
+    C<span class="inline-flex items-center justify-center w-[0.75em] h-[0.75em] mx-[1px] rounded-full border-[1.5px] border-current"><span class="w-[0.28em] h-[0.28em] rounded-full bg-current"></span></span>RP<span class="inline-flex items-center justify-center w-[0.75em] h-[0.75em] mx-[1px] rounded-full border-[1.5px] border-current"><span class="w-[0.28em] h-[0.28em] rounded-full bg-current"></span></span>RATE
+  </span>
+</button>
+
       `);
     }
 
