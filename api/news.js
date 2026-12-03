@@ -1,7 +1,13 @@
-// api/news.js — Smart Multi-Source Official RSS Blend with Photo Extraction
+// api/news.js — Smart Multi-Source Official RSS Blend + Way2News Quick News Paginated JSON API
 const HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-  'Accept': 'application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8',
+  'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8',
+  'Accept-Language': 'en-IN,en;q=0.9'
+};
+
+const HTML_HEADERS = {
+  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  'Accept': 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
   'Accept-Language': 'en-IN,en;q=0.9'
 };
 
@@ -32,29 +38,60 @@ function escapeXml(str) {
     .replace(/'/g, '&apos;');
 }
 
+function cleanPublisherBoilerplate(text, title = '') {
+  let s = String(text || '')
+    .replace(/\s*(?:Read more|Continue reading|Read the full story|Click here to read)\s*(?:\.{3}|…|»|->)?\s*$/i, '')
+    .replace(/\s*\[\+\d+\s+chars\]\s*$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (title && s.toLowerCase().startsWith(title.toLowerCase())) {
+    const rest = s.slice(title.length).replace(/^[\s:\-–—|]+/, '').trim();
+    if (rest.split(/\s+/).length >= 12) s = rest;
+  }
+  return s;
+}
+
+function formatTo60Words(text) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+  const words = clean.split(' ');
+  if (words.length <= 60) return clean;
+  const slice = words.slice(0, 60);
+  for (let i = slice.length - 1; i >= 42; i--) {
+    if (/[.!?]["'”’)]?$/.test(slice[i])) {
+      return slice.slice(0, i + 1).join(' ');
+    }
+  }
+  return slice.join(' ').replace(/[,;:\-–—]+$/, '') + '...';
+}
+
 function extractImageFromItem(block, rawDesc, rawEncoded) {
   const mediaUrl =
-    block.match(/<media:content[^>]+url=["']([^"']+)["']/i)?.[1] ||
-    block.match(/<media:thumbnail[^>]+url=["']([^"']+)["']/i)?.[1] ||
+    block.match(/<media:content[^>]+url=["']([^"']+)["'][^>]*>/i)?.[1] ||
+    block.match(/<media:thumbnail[^>]+url=["']([^"']+)["'][^>]*>/i)?.[1] ||
     block.match(/<enclosure[^>]+url=["']([^"']+)["'][^>]*type=["']image\/[^"']+["']/i)?.[1] ||
     block.match(/<enclosure[^>]+type=["']image\/[^"']+["'][^>]*url=["']([^"']+)["']/i)?.[1] ||
-    block.match(/<enclosure[^>]+url=["']([^"']+\.(?:jpg|jpeg|png|webp)(?:\?[^"']*)?)["']/i)?.[1] ||
-    rawDesc.match(/<img[^>]+src=["']([^"']+)["']/i)?.[1] ||
-    rawEncoded.match(/<img[^>]+src=["']([^"']+)["']/i)?.[1] ||
+    block.match(/<enclosure[^>]+url=["']([^"']+\.(?:jpg|jpeg|png|webp|avif)(?:\?[^"']*)?)["']/i)?.[1] ||
+    rawDesc.match(/<img[^>]+(?:src|data-src)=["']([^"']+)["']/i)?.[1] ||
+    rawEncoded.match(/<img[^>]+(?:src|data-src)=["']([^"']+)["']/i)?.[1] ||
     '';
 
-  const clean = decodeEntities(mediaUrl).trim();
-  if (!clean || !/^https?:\/\//i.test(clean)) return '';
-  if (/1x1|pixel|spacer|blank\.gif|logo-small/i.test(clean)) return '';
+  let clean = decodeEntities(mediaUrl).trim();
+  if (!clean) return '';
+  if (clean.startsWith('//')) clean = 'https:' + clean;
+  if (!/^https?:\/\//i.test(clean)) return '';
+  if (/1x1|pixel|spacer|blank\.gif|logo-small|feedburner|doubleclick|scorecardresearch/i.test(clean)) return '';
   return clean.replace(/^http:\/\//i, 'https://');
 }
 
-function parseFeedItems(xmlText, publisherTag) {
+function parseFeedItems(xmlText, publisherTag, categoryTag = '', maxItems = 14) {
   if (!xmlText || xmlText.includes("We're sorry")) return [];
-  const matches = xmlText.match(/<item[\s>][\s\S]*?<\/item>/gi) || [];
+  const rssMatches = xmlText.match(/<item[\s>][\s\S]*?<\/item>/gi) || [];
+  const atomMatches = rssMatches.length ? [] : (xmlText.match(/<entry[\s>][\s\S]*?<\/entry>/gi) || []);
+  const matches = rssMatches.length ? rssMatches : atomMatches;
   const out = [];
 
-  for (const block of matches.slice(0, 14)) {
+  for (const block of matches.slice(0, maxItems)) {
     const getRaw = (tag) => {
       const m = block.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'i'));
       return m ? m[1] : '';
@@ -62,13 +99,15 @@ function parseFeedItems(xmlText, publisherTag) {
     const title = stripTags(getRaw('title'));
     let link = decodeEntities(getRaw('link')).replace(/<[^>]+>/g, '').trim();
     if (!link) {
-      const hrefAttr = block.match(/<link[^>]+href=["']([^"']+)["']/i);
+      const hrefAttr =
+        block.match(/<link[^>]+rel=["']alternate["'][^>]+href=["']([^"']+)["']/i) ||
+        block.match(/<link[^>]+href=["']([^"']+)["']/i);
       if (hrefAttr) link = decodeEntities(hrefAttr[1]).trim();
     }
-    const pubDate = stripTags(getRaw('pubDate') || getRaw('dc:date'));
-    const rawDesc = decodeEntities(getRaw('description'));
-    const rawEncoded = decodeEntities(getRaw('content:encoded'));
-    const cleanDesc = stripTags(rawDesc || rawEncoded);
+    const pubDate = stripTags(getRaw('pubDate') || getRaw('published') || getRaw('updated') || getRaw('dc:date'));
+    const rawDesc = decodeEntities(getRaw('description') || getRaw('summary'));
+    const rawEncoded = decodeEntities(getRaw('content:encoded') || getRaw('content'));
+    const cleanDesc = cleanPublisherBoilerplate(stripTags(rawDesc || rawEncoded), title);
     const image = extractImageFromItem(block, rawDesc, rawEncoded);
 
     if (!title || !link || !/^https?:\/\//i.test(link)) continue;
@@ -81,7 +120,8 @@ function parseFeedItems(xmlText, publisherTag) {
       ts: isNaN(ts) ? 0 : ts,
       description: cleanDesc,
       image,
-      publisher: publisherTag
+      publisher: publisherTag,
+      category: categoryTag || 'news'
     });
   }
   return out;
@@ -101,13 +141,214 @@ async function fetchRssWithTimeout(url, timeoutMs = 5000) {
   }
 }
 
+async function enrichArticleMeta(item, timeoutMs = 2200) {
+  if (!item?.link || item.link.includes('news.google.com')) return item;
+  const wordCount = (item.description || '').split(/\s+/).filter(Boolean).length;
+  if (item.image && wordCount >= 26) return item;
+
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), timeoutMs);
+  try {
+    const r = await fetch(item.link, { headers: HTML_HEADERS, redirect: 'follow', signal: c.signal });
+    if (!r.ok) return item;
+    // Read only head slice to stay fast
+    const text = (await r.text()).slice(0, 45000);
+
+    if (!item.image) {
+      const ogImg =
+        text.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i)?.[1] ||
+        text.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i)?.[1] ||
+        text.match(/<meta[^>]+name=["']twitter:image(?::src)?["'][^>]+content=["']([^"']+)["']/i)?.[1] ||
+        '';
+      const cleanImg = decodeEntities(ogImg).trim();
+      if (/^https?:\/\//i.test(cleanImg) && !/1x1|pixel|logo-small/i.test(cleanImg)) {
+        item.image = cleanImg.replace(/^http:\/\//i, 'https://');
+      }
+    }
+
+    if (wordCount < 26) {
+      const ogDesc =
+        text.match(/<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i)?.[1] ||
+        text.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:description["']/i)?.[1] ||
+        text.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i)?.[1] ||
+        '';
+      const cleanMetaDesc = cleanPublisherBoilerplate(stripTags(ogDesc), item.title);
+      if (cleanMetaDesc.split(/\s+/).filter(Boolean).length > wordCount) {
+        item.description = cleanMetaDesc;
+      }
+    }
+  } catch {
+    // Ignore timeout/blocked article pages silently
+  } finally {
+    clearTimeout(t);
+  }
+  return item;
+}
+
+function mergeAndSortFeeds(results, limit = 45) {
+  const seenTitles = new Set();
+  const seenLinks = new Set();
+  const merged = [];
+  const maxLen = Math.max(...results.map((arr) => arr.length), 0);
+
+  for (let i = 0; i < maxLen; i++) {
+    for (const arr of results) {
+      const item = arr[i];
+      if (!item) continue;
+      const normTitle = item.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 75);
+      if (seenLinks.has(item.link) || (normTitle && seenTitles.has(normTitle))) continue;
+      seenLinks.add(item.link);
+      if (normTitle) seenTitles.add(normTitle);
+      merged.push(item);
+    }
+  }
+
+  merged.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  return merged.slice(0, limit);
+}
+
+const QUICK_CATEGORY_FEEDS = {
+  telangana: [
+    { url: 'https://telanganatoday.com/feed', name: 'Telangana Today', cat: 'Telangana' },
+    { url: 'https://www.thehindu.com/news/national/telangana/feeder/default.rss', name: 'The Hindu', cat: 'Telangana' },
+    { url: 'https://www.thehindu.com/news/cities/Hyderabad/feeder/default.rss', name: 'The Hindu', cat: 'Telangana' },
+    { url: 'https://timesofindia.indiatimes.com/rssfeeds/-2128816011.cms', name: 'Times of India', cat: 'Telangana' },
+    { url: 'https://www.deccanchronicle.com/rss_feed/', name: 'Deccan Chronicle', cat: 'Telangana' }
+  ],
+  india: [
+    { url: 'https://indianexpress.com/section/india/feed/', name: 'Indian Express', cat: 'India' },
+    { url: 'https://www.deccanherald.com/rss/india.rss', name: 'Deccan Herald', cat: 'India' },
+    { url: 'https://feeds.feedburner.com/ndtvnews-india-news', name: 'NDTV', cat: 'India' },
+    { url: 'https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml', name: 'Hindustan Times', cat: 'India' },
+    { url: 'https://www.thehindu.com/news/national/feeder/default.rss', name: 'The Hindu', cat: 'India' },
+    { url: 'https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms', name: 'Times of India', cat: 'India' }
+  ],
+  world: [
+    { url: 'https://rss.dw.com/xml/rss-en-world', name: 'DW News', cat: 'World' },
+    { url: 'https://feeds.npr.org/1004/rss.xml', name: 'NPR World', cat: 'World' },
+    { url: 'https://feeds.bbci.co.uk/news/world/rss.xml', name: 'BBC News', cat: 'World' },
+    { url: 'https://www.aljazeera.com/xml/rss/all.xml', name: 'Al Jazeera', cat: 'World' },
+    { url: 'https://www.france24.com/en/rss', name: 'France24', cat: 'World' },
+    { url: 'https://feeds.skynews.com/feeds/rss/world.xml', name: 'Sky News', cat: 'World' }
+  ],
+  business: [
+    { url: 'https://www.livemint.com/rss/money', name: 'LiveMint', cat: 'Business' },
+    { url: 'https://www.livemint.com/rss/markets', name: 'LiveMint', cat: 'Business' },
+    { url: 'https://economictimes.indiatimes.com/rssfeedstopstories.cms', name: 'Economic Times', cat: 'Business' },
+    { url: 'https://www.moneycontrol.com/rss/business.xml', name: 'Moneycontrol', cat: 'Business' },
+    { url: 'https://feeds.bbci.co.uk/news/business/rss.xml', name: 'BBC Business', cat: 'Business' },
+    { url: 'https://www.cnbc.com/id/100003114/device/rss/rss.html', name: 'CNBC', cat: 'Business' }
+  ],
+  tech: [
+    { url: 'https://indianexpress.com/section/technology/feed/', name: 'Indian Express', cat: 'Tech & AI' },
+    { url: 'https://techcrunch.com/feed/', name: 'TechCrunch', cat: 'Tech & AI' },
+    { url: 'https://www.theverge.com/rss/index.xml', name: 'The Verge', cat: 'Tech & AI' },
+    { url: 'https://www.livemint.com/rss/technology', name: 'LiveMint', cat: 'Tech & AI' },
+    { url: 'https://feeds.bbci.co.uk/news/technology/rss.xml', name: 'BBC Tech', cat: 'Tech & AI' },
+    { url: 'https://feeds.feedburner.com/gadgets360-latest', name: 'Gadgets 360', cat: 'Tech & AI' }
+  ],
+  sports: [
+    { url: 'https://www.espncricinfo.com/rss/content/story/feeds/0.xml', name: 'ESPNcricinfo', cat: 'Sports' },
+    { url: 'https://indianexpress.com/section/sports/feed/', name: 'Indian Express', cat: 'Sports' },
+    { url: 'https://feeds.bbci.co.uk/sport/rss.xml', name: 'BBC Sport', cat: 'Sports' },
+    { url: 'https://www.thehindu.com/sport/feeder/default.rss', name: 'The Hindu', cat: 'Sports' },
+    { url: 'https://sports.ndtv.com/rss/all', name: 'NDTV Sports', cat: 'Sports' }
+  ],
+  entertainment: [
+    { url: 'https://indianexpress.com/section/entertainment/feed/', name: 'Indian Express', cat: 'Entertainment' },
+    { url: 'https://variety.com/feed/', name: 'Variety', cat: 'Entertainment' },
+    { url: 'https://www.hollywoodreporter.com/feed/', name: 'Hollywood Reporter', cat: 'Entertainment' },
+    { url: 'https://timesofindia.indiatimes.com/rssfeeds/1081479906.cms', name: 'Times of India', cat: 'Entertainment' },
+    { url: 'https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml', name: 'BBC Arts', cat: 'Entertainment' }
+  ],
+  science: [
+    { url: 'https://www.sciencedaily.com/rss/top/science.xml', name: 'ScienceDaily', cat: 'Science & Health' },
+    { url: 'https://feeds.bbci.co.uk/news/science_and_environment/rss.xml', name: 'BBC Science', cat: 'Science & Health' },
+    { url: 'https://feeds.bbci.co.uk/news/health/rss.xml', name: 'BBC Health', cat: 'Science & Health' },
+    { url: 'https://www.thehindu.com/sci-tech/feeder/default.rss', name: 'The Hindu', cat: 'Science & Health' },
+    { url: 'https://www.nasa.gov/rss/dyn/breaking_news.rss', name: 'NASA', cat: 'Science & Health' }
+  ]
+};
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET');
-  res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=120');
 
   const scope = req.query.scope === 'india' ? 'national' : (req.query.scope || 'local');
 
+  // --- MODE 1: WAY2NEWS QUICK NEWS PAGINATED JSON FEED ---
+  if (scope === 'quick') {
+    res.setHeader('Cache-Control', 's-maxage=180, stale-while-revalidate=120');
+    const category = String(req.query.category || 'all').toLowerCase();
+    const page = Math.max(1, parseInt(req.query.page || '1', 10) || 1);
+    const pageSize = Math.min(30, Math.max(10, parseInt(req.query.pageSize || '20', 10) || 20));
+
+    let sources = [];
+    if (category === 'all') {
+      // Pick distinct high-quality image-rich feeds across all 8 verticals
+      sources = [
+        QUICK_CATEGORY_FEEDS.telangana[0], QUICK_CATEGORY_FEEDS.telangana[1],
+        QUICK_CATEGORY_FEEDS.india[0], QUICK_CATEGORY_FEEDS.india[1], QUICK_CATEGORY_FEEDS.india[2],
+        QUICK_CATEGORY_FEEDS.world[0], QUICK_CATEGORY_FEEDS.world[1], QUICK_CATEGORY_FEEDS.world[2], QUICK_CATEGORY_FEEDS.world[3],
+        QUICK_CATEGORY_FEEDS.business[0], QUICK_CATEGORY_FEEDS.business[2], QUICK_CATEGORY_FEEDS.business[4],
+        QUICK_CATEGORY_FEEDS.tech[0], QUICK_CATEGORY_FEEDS.tech[1], QUICK_CATEGORY_FEEDS.tech[4],
+        QUICK_CATEGORY_FEEDS.sports[0], QUICK_CATEGORY_FEEDS.sports[1], QUICK_CATEGORY_FEEDS.sports[2],
+        QUICK_CATEGORY_FEEDS.entertainment[0], QUICK_CATEGORY_FEEDS.entertainment[1],
+        QUICK_CATEGORY_FEEDS.science[0], QUICK_CATEGORY_FEEDS.science[1]
+      ];
+    } else {
+      sources = QUICK_CATEGORY_FEEDS[category] || QUICK_CATEGORY_FEEDS.india;
+    }
+
+    const perFeedLimit = category === 'all' ? 16 : 30;
+    const results = await Promise.all(
+      sources.map(async (s) => {
+        const xml = await fetchRssWithTimeout(s.url, 5500);
+        return parseFeedItems(xml, s.name, s.cat, perFeedLimit);
+      })
+    );
+
+    const allMerged = mergeAndSortFeeds(results, 220);
+    const start = (page - 1) * pageSize;
+    const rawSlice = allMerged.slice(start, start + pageSize);
+
+    // Enrich missing images/short summaries (up to 10 items per page) in parallel
+    let enrichBudget = 10;
+    const enrichedSlice = await Promise.all(
+      rawSlice.map(async (item) => {
+        const wordCount = (item.description || '').split(/\s+/).filter(Boolean).length;
+        if ((!item.image || wordCount < 25) && enrichBudget > 0) {
+          enrichBudget--;
+          await enrichArticleMeta(item, 2200);
+        }
+        const summary60 = formatTo60Words(item.description || item.title);
+        return {
+          title: item.title,
+          link: item.link,
+          pubDate: item.pubDate,
+          ts: item.ts,
+          summary: summary60,
+          image: item.image || '',
+          publisher: item.publisher,
+          category: item.category
+        };
+      })
+    );
+
+    return res.status(200).json({
+      ok: true,
+      scope: 'quick',
+      category,
+      page,
+      pageSize,
+      totalAvailable: allMerged.length,
+      hasMore: start + pageSize < allMerged.length,
+      items: enrichedSlice
+    });
+  }
+
+  // --- MODE 2: STANDARD HEADLINES XML RSS FEED (UNCHANGED COMPATIBILITY) ---
+  res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=120');
   const feedGroups = {
     local: [
       { url: 'https://www.thehindu.com/news/national/telangana/feeder/default.rss', name: 'The Hindu' },
@@ -139,31 +380,11 @@ export default async function handler(req, res) {
   const results = await Promise.all(
     sources.map(async (s) => {
       const xml = await fetchRssWithTimeout(s.url, 5500);
-      return parseFeedItems(xml, s.name);
+      return parseFeedItems(xml, s.name, scope, 14);
     })
   );
 
-  // Interleave items across publishers so every outlet appears cleanly, then deduplicate
-  const seenTitles = new Set();
-  const seenLinks = new Set();
-  const merged = [];
-  const maxLen = Math.max(...results.map((arr) => arr.length), 0);
-
-  for (let i = 0; i < maxLen; i++) {
-    for (const arr of results) {
-      const item = arr[i];
-      if (!item) continue;
-      const normTitle = item.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 75);
-      if (seenLinks.has(item.link) || (normTitle && seenTitles.has(normTitle))) continue;
-      seenLinks.add(item.link);
-      if (normTitle) seenTitles.add(normTitle);
-      merged.push(item);
-    }
-  }
-
-  merged.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-  const finalItems = merged.slice(0, 45);
-
+  const finalItems = mergeAndSortFeeds(results, 45);
   if (finalItems.length === 0) {
     return res.status(502).json({ error: 'Failed to fetch news feed' });
   }
