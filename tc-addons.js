@@ -240,50 +240,55 @@
     .w2n-desktop-nav { display: none; }
     @media (min-width: 768px) {
       .w2n-deck-wrap {
-        width: min(880px, 92vw);
-        height: min(460px, 76dvh);
-        border-radius: 22px;
+        width: min(1180px, calc(100vw - 110px));
+        height: min(650px, 86dvh);
+        border-radius: 26px;
         border: 1px solid rgba(255,255,255,0.16);
-        box-shadow: 0 28px 75px rgba(0,0,0,0.62);
+        box-shadow: 0 32px 90px rgba(0,0,0,0.68);
       }
       .w2n-card {
         flex-direction: row;
       }
       .w2n-media-box {
-        width: 46%;
+        width: 47%;
         height: 100%;
       }
       .w2n-content-box {
-        width: 54%;
+        width: 53%;
         height: 100%;
-        padding: 24px 26px 18px;
+        padding: 32px 36px 22px;
       }
       .w2n-headline {
-        font-size: 20px;
-        line-height: 1.32;
-        margin-bottom: 12px;
+        font-size: clamp(21px, 2.1vw, 26px);
+        line-height: 1.28;
+        margin-bottom: 16px;
       }
       .w2n-summary {
-        font-size: 15px;
-        line-height: 1.62;
+        font-size: clamp(15.5px, 1.35vw, 18px);
+        line-height: 1.66;
+      }
+      .w2n-meta-footer {
+        font-size: 12.5px;
+        padding-top: 14px;
       }
       .w2n-desktop-nav {
         position: relative;
         z-index: 3;
         display: flex;
         flex-direction: column;
-        gap: 12px;
-        margin-left: 16px;
+        gap: 14px;
+        margin-left: 18px;
       }
       .w2n-desktop-arrow {
-        width: 44px;
-        height: 44px;
+        width: 48px;
+        height: 48px;
         border-radius: 9999px;
-        background: rgba(255,255,255,0.12);
+        background: rgba(255,255,255,0.14);
         backdrop-filter: blur(12px);
         -webkit-backdrop-filter: blur(12px);
-        border: 1px solid rgba(255,255,255,0.22);
+        border: 1px solid rgba(255,255,255,0.24);
         color: #ffffff;
+        font-size: 15px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -292,7 +297,7 @@
       }
       .w2n-desktop-arrow:hover { background: #0071e3; border-color: #0071e3; transform: scale(1.06); }
     }
-
+    
     /* 3D Split-Half Flip Layers */
     #w2n-flip-stage {
       position: absolute;
