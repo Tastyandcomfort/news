@@ -1,4 +1,4 @@
-// api/s.js — Short Link Redirector + Dynamic OpenGraph Preview Cards for WhatsApp/Social Bots
+// api/s.js — Short Link Redirector + Dynamic OpenGraph Preview Cards (No Edge Cache Collision)
 const FS_DOC_BASE = 'https://firestore.googleapis.com/v1/projects/news-61e62/databases/(default)/documents/shared_stories';
 const SITE_HOME = 'https://tastyandcomfort.github.io/news/';
 const FALLBACK_IMG = 'https://tastyandcomfort.github.io/news/icon-v2-192.png';
@@ -13,10 +13,15 @@ function escapeHtml(str) {
 }
 
 function isPreviewBot(ua) {
-  return /WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|Discordbot|LinkedInBot|Applebot|iMessage|Pinterest|Embedly|SkypeUriPreview|Googlebot|bingbot|curl|wget|python|bot|crawler|spider|preview/i.test(ua || '');
+  return /WhatsApp\/|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|Discordbot|LinkedInBot|Applebot|iMessage|Pinterest|Embedly|SkypeUriPreview|Googlebot|bingbot|curl|wget|python/i.test(ua || '');
 }
 
 export default async function handler(req, res) {
+  // Never cache at Vercel CDN so bot HTML is never served to real browsers
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+  res.setHeader('CDN-Cache-Control', 'no-store');
+  res.setHeader('Vercel-CDN-Cache-Control', 'no-store');
+
   const id = String(req.query.id || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32);
   if (!id) {
     return res.redirect(302, SITE_HOME);
@@ -25,9 +30,8 @@ export default async function handler(req, res) {
   const targetUrl = `${SITE_HOME}?qn=${encodeURIComponent(id)}`;
   const ua = req.headers['user-agent'] || '';
 
-  // Real human browser -> instant redirect to Quick News with menu opened by default
+  // Real human browser -> instant 302 redirect straight to Quick News (with menu open)
   if (!isPreviewBot(ua)) {
-    res.setHeader('Cache-Control', 'no-store');
     return res.redirect(302, targetUrl);
   }
 
@@ -59,7 +63,6 @@ export default async function handler(req, res) {
   <title>${escapeHtml(fullTitle)}</title>
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="T&amp;C News Hub">
-  <meta property="og:url" content="https://news-lemon-two.vercel.app/s/${escapeHtml(id)}">
   <meta property="og:title" content="${escapeHtml(title)}">
   <meta property="og:description" content="${escapeHtml(description)}">
   <meta property="og:image" content="${escapeHtml(image)}">
@@ -69,12 +72,11 @@ export default async function handler(req, res) {
   <meta name="twitter:image" content="${escapeHtml(image)}">
 </head>
 <body>
+  <script>window.location.replace(${JSON.stringify(targetUrl)});</script>
   <p>Opening story on <a href="${escapeHtml(targetUrl)}">T&amp;C News Hub</a>...</p>
 </body>
 </html>`;
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.setHeader('Cache-Control', 's-maxage=600, stale-while-revalidate=300');
   return res.status(200).send(html);
 }
-
