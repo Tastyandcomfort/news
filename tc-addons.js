@@ -4,6 +4,7 @@
 /* T&C News Hub — Bulletins, Live Press Releases, Most Wanted, Apple Reader & Way2News 3D Quick News */
 (function () {
   const GOV_API_BASE = 'https://news-lemon-two.vercel.app';
+  const SHARE_LINK_BASE = 'https://tc-news.vercel.app';
   const FS_API_KEY = 'AIzaSyAOn8eFL_CMGuYVeEa9hfpdkHRxZpjacqU';
   const FS_DOC_PATH = 'projects/news-61e62/databases/(default)/documents';
   const FS_BASE = `https://firestore.googleapis.com/v1/${FS_DOC_PATH}`;
@@ -789,7 +790,7 @@
         })
       });
       if (res.ok) {
-        story.shortUrl = `${GOV_API_BASE}/s/${shortId}`;
+        story.shortUrl = `${SHARE_LINK_BASE}/s/${shortId}`;
         return story.shortUrl;
       }
     } catch {}
@@ -2209,7 +2210,7 @@
           ${mediaBlock}
           <div class="w2n-media-gradient"></div>
           <span style="position:absolute;bottom:10px;left:14px;padding:3px 9px;border-radius:8px;background:rgba(0,0,0,0.62);backdrop-filter:blur(8px);color:#fff;font-size:10px;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;border:1px solid rgba(255,255,255,0.16);">${escapeHtml(card.category || theme.label)}</span>
-          <span style="position:absolute;bottom:10px;right:14px;padding:3px 8px;border-radius:8px;background:rgba(0,0,0,0.55);color:rgba(255,255,255,0.92);font-size:10px;font-weight:700;">T&amp;C Quick News</span>
+          <span style="position:absolute;bottom:10px;right:14px;padding:3px 8px;border-radius:8px;background:rgba(0,0,0,0.55);color:rgba(255,255,255,0.92);font-size:10px;font-weight:700;">T&amp;C News Hub</span>
         </div>
         <div class="w2n-content-box">
           <div style="min-height:0;overflow:hidden;">
@@ -2330,7 +2331,7 @@
     const slot = document.getElementById('w2n-base-card-slot');
     if (!slot) return;
     if (w2nLoadingInitial && w2nDeck.length === 0) {
-      slot.innerHTML = `<div class="w2n-card" style="align-items:center;justify-content:center;padding:32px;text-align:center;"><i class="fa-solid fa-spinner fa-spin" style="font-size:24px;color:#0071e3;margin-bottom:12px;"></i><p style="font-size:13px;font-weight:700;color:var(--text-main);">Loading Latest Quick News...</p><p style="font-size:11px;color:var(--text-sub);margin-top:4px;">Preparing 60-word stories</p></div>`;
+      slot.innerHTML = `<div class="w2n-card" style="align-items:center;justify-content:center;padding:32px;text-align:center;"><i class="fa-solid fa-spinner fa-spin" style="font-size:24px;color:#0071e3;margin-bottom:12px;"></i><p style="font-size:13px;font-weight:700;color:var(--text-main);">Loading T&C News flip-cards...</p><p style="font-size:11px;color:var(--text-sub);margin-top:4px;">Arranging cards</p></div>`;
       return;
     }
     if (w2nDeck.length === 0) {
@@ -2860,7 +2861,7 @@
             link: f.link?.stringValue || 'https://tastyandcomfort.github.io/news/',
             image: f.image?.stringValue || '',
             normKey: normalizeHeadlineKey(f.title.stringValue),
-            shortUrl: `${GOV_API_BASE}/s/${shortId}`
+            shortUrl: `${SHARE_LINK_BASE}/s/${shortId}`
           };
           w2nSeenNormsSession.add(sharedCard.normKey);
           w2nSeenLinksSession.add(sharedCard.link);
