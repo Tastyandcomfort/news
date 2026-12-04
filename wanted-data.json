@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-03T14:39:20.469Z",
+  "updatedAt": "2026-12-04T13:09:50.722Z",
   "total": 80,
   "sources": [
     "NIA India",
@@ -942,6 +942,48 @@
       "sourceUrl": "https://nia.mha.gov.in/en/most-wanted?page=1"
     },
     {
+      "id": "fbi-9df57290586540c0b70a411c754a4fda",
+      "agency": "FBI",
+      "verifiedBy": "FBI Official",
+      "department": "FBI (Losangeles)",
+      "location": "Losangeles Field Office • Nationality: Indian",
+      "name": "MAJOR SINGH",
+      "aliases": [],
+      "photo": "https://www.fbi.gov/wanted/cei/major-singh/@@images/image/thumb",
+      "charges": "Criminal Enterprise Investigations",
+      "description": "Racketeer Influenced and Corrupt Organizations Conspiracy; Conspiracy to Engage in the Business of Dealing in Firearms Without a License",
+      "caution": "<p>Major Singh is wanted for his alleged involvement in a transnational criminal organization engaged in racketeer influenced and corrupt organizations conspiracy; conspiracy to engage in the business of dealing in firearms without a license; conspiracy to distribute and possess with intent to distribute controlled substances; and distribution of controlled substances. This organization, The Jaggu Bhagwanpuria Organized Crime Group, originated in the Punjab state of India and operated in the Central District of California and elsewhere.  On June 25, 2026, a federal arrest warrant was issued for Singh in the United States District Court, Central District of California, Los Angeles, California, after he was charged with Racketeer Influenced and Corrupt Organizations Conspiracy and Conspiracy to Engage in the Business of Dealing in Firearms Without a License.</p>",
+      "rewardText": "",
+      "rewardValue": 0,
+      "publishedAt": "2026-08-18T09:38:00",
+      "updatedAt": "2026-12-03T22:50:18+00:00",
+      "dob": "July 20, 1997",
+      "nationality": "Indian",
+      "noticeType": "FBI WANTED",
+      "sourceUrl": "https://www.fbi.gov/wanted/cei/major-singh"
+    },
+    {
+      "id": "fbi-677908658a25476ab841613784ad291f",
+      "agency": "FBI",
+      "verifiedBy": "FBI Official",
+      "department": "FBI (Atlanta)",
+      "location": "Atlanta Field Office",
+      "name": "AMIT PATEL",
+      "aliases": [],
+      "photo": "https://www.fbi.gov/wanted/seeking-info/amit-patel/@@images/image/thumb",
+      "charges": "Seeking Information",
+      "description": "Homicide and Armed Robbery Victim\r\nColumbus, Georgia\r\nDecember 6, 2021",
+      "caution": "",
+      "rewardText": "The FBI is offering a reward of up to $25,000 for information leading to the arrest and conviction of the two unknown suspects responsible for the homicide of Amit Patel.",
+      "rewardValue": 0,
+      "publishedAt": "2025-01-14T14:13:00",
+      "updatedAt": "2026-12-03T13:52:40+00:00",
+      "dob": "",
+      "nationality": "Not Specified",
+      "noticeType": "FBI WANTED",
+      "sourceUrl": "https://www.fbi.gov/wanted/seeking-info/amit-patel"
+    },
+    {
       "id": "fbi-f105bf4be54a4e6f8f79628c50a76a52",
       "agency": "FBI",
       "verifiedBy": "FBI Official",
@@ -987,6 +1029,30 @@
       "nationality": "Syrian",
       "noticeType": "FBI WANTED",
       "sourceUrl": "https://www.fbi.gov/wanted/additional/abdul-salam-mahmoud"
+    },
+    {
+      "id": "fbi-9d3e41a2fe6b41698e0a9fbc34aa32f4",
+      "agency": "FBI",
+      "verifiedBy": "FBI Official",
+      "department": "FBI (Losangeles)",
+      "location": "Losangeles Field Office • Birthplace: Arochukwu, Nigeria • Nationality: Nigerian",
+      "name": "ESTHER AJBONNA",
+      "aliases": [
+        "\"Esther Ogbonna\"",
+        "\"Esther Goodness\""
+      ],
+      "photo": "https://www.fbi.gov/wanted/additional/esther-ajbonna/@@images/image/thumb",
+      "charges": "Additional Violent Crimes",
+      "description": "Hostage Taking and Conspiracy to Commit Hostage Taking; Wire Fraud; Conspiracy to Commit Wire Fraud",
+      "caution": "<p>Esther Ajbonna is wanted for her alleged involvement in a kidnapping group operating in Accra, Ghana. The group allegedly defrauded an elderly victim by convincing the victim she was in a dating relationship with a celebrity. The group convinced the victim to travel to Accra, where she was kidnapped on November 21, 2024, and held for ransom until her rescue in December 2024. Ajbonna was arrested during the rescue operation. Before she could be extradited to the United States, Ajbonna was released on bond and fled to Nigeria.</p>\r\n<p> </p>\r\n<p>On December 27, 2024, a federal arrest warrant was issued for Ajbonna in the United States District Court, Central District of California, Los Angeles, California, after she was charged with Hostage Taking and Conspiracy to Commit Hostage Taking, Wire Fraud, and Conspiracy to Commit Wire Fraud.</p>",
+      "rewardText": "",
+      "rewardValue": 0,
+      "publishedAt": "2026-11-20T09:54:00",
+      "updatedAt": "2026-12-01T15:53:17+00:00",
+      "dob": "April 24, 2000",
+      "nationality": "Nigerian",
+      "noticeType": "FBI WANTED",
+      "sourceUrl": "https://www.fbi.gov/wanted/additional/esther-ajbonna"
     },
     {
       "id": "fbi-a2e45434e25048c789c3a4d76070c3d7",
@@ -1362,27 +1428,6 @@
       "nationality": "Not Specified",
       "noticeType": "FBI WANTED",
       "sourceUrl": "https://www.fbi.gov/wanted/vicap/homicides-and-sexual-assaults/dorothy-mae-davison---springfield-missouri"
-    },
-    {
-      "id": "fbi-0c9c3300dff54e6e816bb2c1c07ef493",
-      "agency": "FBI",
-      "verifiedBy": "FBI Official",
-      "department": "FBI (Federal HQ)",
-      "location": "Federal HQ Field Office",
-      "name": "JOHN DOE - CLARKSVILLE, VIRGINIA",
-      "aliases": [],
-      "photo": "https://www.fbi.gov/wanted/vicap/unidentified-persons/john-doe---clarksville-virginia/@@images/image/thumb",
-      "charges": "ViCAP Unidentified Persons",
-      "description": "Clarksville, Virginia\r\nNovember 21, 2009",
-      "caution": "",
-      "rewardText": "",
-      "rewardValue": 0,
-      "publishedAt": "2026-11-16T07:29:00",
-      "updatedAt": "2026-11-16T13:33:51+00:00",
-      "dob": "",
-      "nationality": "Not Specified",
-      "noticeType": "FBI WANTED",
-      "sourceUrl": "https://www.fbi.gov/wanted/vicap/unidentified-persons/john-doe---clarksville-virginia"
     },
     {
       "id": "fbi-0c9c3300dff54e6e816bb2c1c07ef493",
@@ -1798,53 +1843,6 @@
       "nationality": "Chinese",
       "noticeType": "FBI WANTED",
       "sourceUrl": "https://www.fbi.gov/wanted/cyber/tan-dailin"
-    },
-    {
-      "id": "fbi-7797c418a3cb4a5b9dcf0fb16c8262ff",
-      "agency": "FBI",
-      "verifiedBy": "FBI Official",
-      "department": "FBI (Washingtondc)",
-      "location": "Washingtondc Field Office • Birthplace: China • Nationality: Chinese",
-      "name": "QIAN CHUAN",
-      "aliases": [
-        "Squall"
-      ],
-      "photo": "https://www.fbi.gov/wanted/cyber/qian-chuan/@@images/image/thumb",
-      "charges": "Cyber's Most Wanted",
-      "description": "Racketeering Conspiracy; Conspiracy; Identity Theft; Aggravated Identity Theft; Access Device Fraud; Obtaining Information by Unauthorized Access to Protected Computers; Intentionally Causing Damage to Protected Computers; Threatening to Damage a Protected Computer; Money Laundering",
-      "caution": "<p>QIAN Chuan is part of a Chinese hacking group known as APT 41 and BARIUM.  On August 11, 2020, a Grand Jury in the District of Columbia returned an indictment against Chinese nationals QIAN Chuan, FU Qiang, and JIANG Lizhi on multiple charges including Racketeering Conspiracy; Conspiracy; Identity Theft; Aggravated Identity Theft; Access Device Fraud; Obtaining Information by Unauthorized Access to Protected Computers; Intentionally Causing Damage to Protected Computers; Threatening to Damage a Protected Computer; and Money Laundering. These charges stem from their alleged unauthorized computer intrusions while employed by Chengdu 404 Network Technology Company. The defendants allegedly conducted supply chain attacks to gain unauthorized access to networks throughout the world, targeting hundreds of companies representing a broad array of industries to include: social media, telecommunications, government, defense, education, and manufacturing. These victims included companies in Australia, Brazil, Germany, India, Japan and Sweden. The defendants allegedly targeted telecommunications providers in the United States, Australia, China (Tibet), Chile, India, Indonesia, Malaysia, Pakistan, Singapore, South Korea, Taiwan, and Thailand. The defendants allegedly deployed ransomware attacks and demanded payments from victims.</p>",
-      "rewardText": "",
-      "rewardValue": 0,
-      "publishedAt": "2020-10-22T09:41:00",
-      "updatedAt": "2026-11-13T16:10:17+00:00",
-      "dob": "January 31, 1981",
-      "nationality": "Chinese",
-      "noticeType": "FBI WANTED",
-      "sourceUrl": "https://www.fbi.gov/wanted/cyber/qian-chuan"
-    },
-    {
-      "id": "fbi-5db813cd32f24925a61702123ce02722",
-      "agency": "FBI",
-      "verifiedBy": "FBI Official",
-      "department": "FBI (Washingtondc)",
-      "location": "Washingtondc Field Office • Birthplace: China • Nationality: Chinese",
-      "name": "JIANG LIZHI",
-      "aliases": [
-        "BlackFox",
-        "FoxHacker"
-      ],
-      "photo": "https://www.fbi.gov/wanted/cyber/jiang-lizhi/@@images/image/thumb",
-      "charges": "Cyber's Most Wanted",
-      "description": "Racketeering Conspiracy; Conspiracy; Identity Theft; Aggravated Identity Theft; Access Device Fraud; Obtaining Information by Unauthorized Access to Protected Computers; Intentionally Causing Damage to Protected Computers; Threatening to Damage a Protected Computer; Money Laundering",
-      "caution": "<p>JIANG Lizhi is part of a Chinese hacking group known as <a data-urltype=\"/view\" data-val=\"https://www.fbi.gov/wanted/cyber/apt-41-group\" href=\"https://www.fbi.gov/wanted/cyber/apt-41-group\" data-linktype=\"external\">APT 41</a> and BARIUM.  On August 11, 2020, a Grand Jury in the District of Columbia returned an indictment against Chinese nationals JIANG Lizhi, <a data-urltype=\"/view\" data-val=\"https://www.fbi.gov/wanted/cyber/qian-chuan\" href=\"https://www.fbi.gov/wanted/cyber/qian-chuan\" data-linktype=\"external\">QIAN Chuan</a>, and <a data-urltype=\"/view\" data-val=\"https://www.fbi.gov/wanted/cyber/fu-qiang\" href=\"https://www.fbi.gov/wanted/cyber/fu-qiang\" data-linktype=\"external\">FU Qiang</a> on multiple charges including Racketeering Conspiracy; Conspiracy; Identity Theft; Aggravated Identity Theft; Access Device Fraud; Obtaining Information by Unauthorized Access to Protected Computers; Intentionally Causing Damage to Protected Computers; Threatening to Damage a Protected Computer; and Money Laundering. These charges stem from their alleged unauthorized computer intrusions while employed by Chengdu 404 Network Technology Company. The defendants allegedly conducted supply chain attacks to gain unauthorized access to networks throughout the world, targeting hundreds of companies representing a broad array of industries to include: social media, telecommunications, government, defense, education, and manufacturing. These victims included companies in Australia, Brazil, Germany, India, Japan and Sweden. The defendants allegedly targeted telecommunications providers in the United States, Australia, China (Tibet), Chile, India, Indonesia, Malaysia, Pakistan, Singapore, South Korea, Taiwan, and Thailand. The defendants allegedly deployed ransomware attacks and demanded payments from victims.</p>\r\n<p> </p>",
-      "rewardText": "",
-      "rewardValue": 0,
-      "publishedAt": "2020-10-23T09:22:00",
-      "updatedAt": "2026-11-13T16:09:57+00:00",
-      "dob": "January 1, 1985",
-      "nationality": "Chinese",
-      "noticeType": "FBI WANTED",
-      "sourceUrl": "https://www.fbi.gov/wanted/cyber/jiang-lizhi"
     }
   ]
 }
