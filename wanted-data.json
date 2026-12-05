@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-04T13:09:50.722Z",
+  "updatedAt": "2026-12-05T06:30:11.194Z",
   "total": 80,
   "sources": [
     "NIA India",
@@ -942,6 +942,48 @@
       "sourceUrl": "https://nia.mha.gov.in/en/most-wanted?page=1"
     },
     {
+      "id": "fbi-ceadf1465d684e8981434bbe8edf86ad",
+      "agency": "FBI",
+      "verifiedBy": "FBI Official",
+      "department": "FBI (Indianapolis)",
+      "location": "Indianapolis Field Office",
+      "name": "ARSON - FLORA, INDIANA",
+      "aliases": [],
+      "photo": "https://www.fbi.gov/wanted/seeking-info/arson---flora-indiana/@@images/image/thumb",
+      "charges": "Seeking Information",
+      "description": "Unknown Suspect(s)\r\nNovember 21, 2016\r\nFlora, Indiana",
+      "caution": "",
+      "rewardText": "The FBI is offering a reward of up to $50,000 for information leading to the arrest of the individual(s) responsible for this arson.",
+      "rewardValue": 0,
+      "publishedAt": "2026-11-16T10:56:00",
+      "updatedAt": "2026-12-04T14:07:58+00:00",
+      "dob": "",
+      "nationality": "Not Specified",
+      "noticeType": "FBI WANTED",
+      "sourceUrl": "https://www.fbi.gov/wanted/seeking-info/arson---flora-indiana"
+    },
+    {
+      "id": "fbi-677908658a25476ab841613784ad291f",
+      "agency": "FBI",
+      "verifiedBy": "FBI Official",
+      "department": "FBI (Atlanta)",
+      "location": "Atlanta Field Office",
+      "name": "AMIT PATEL",
+      "aliases": [],
+      "photo": "https://www.fbi.gov/wanted/seeking-info/amit-patel/@@images/image/thumb",
+      "charges": "Seeking Information, Case of the Week",
+      "description": "Homicide and Armed Robbery Victim\r\nColumbus, Georgia\r\nDecember 6, 2021",
+      "caution": "",
+      "rewardText": "The FBI is offering a reward of up to $25,000 for information leading to the arrest and conviction of the two unknown suspects responsible for the homicide of Amit Patel.",
+      "rewardValue": 0,
+      "publishedAt": "2025-01-14T14:13:00",
+      "updatedAt": "2026-12-04T14:07:31+00:00",
+      "dob": "",
+      "nationality": "Not Specified",
+      "noticeType": "FBI WANTED",
+      "sourceUrl": "https://www.fbi.gov/wanted/seeking-info/amit-patel"
+    },
+    {
       "id": "fbi-9df57290586540c0b70a411c754a4fda",
       "agency": "FBI",
       "verifiedBy": "FBI Official",
@@ -963,25 +1005,25 @@
       "sourceUrl": "https://www.fbi.gov/wanted/cei/major-singh"
     },
     {
-      "id": "fbi-677908658a25476ab841613784ad291f",
+      "id": "fbi-465de4af304c442686ffdef3f1d0d000",
       "agency": "FBI",
       "verifiedBy": "FBI Official",
-      "department": "FBI (Atlanta)",
-      "location": "Atlanta Field Office",
-      "name": "AMIT PATEL",
+      "department": "FBI (Milwaukee)",
+      "location": "Milwaukee Field Office",
+      "name": "BANK ROBBERY - DEERFIELD, WISCONSIN",
       "aliases": [],
-      "photo": "https://www.fbi.gov/wanted/seeking-info/amit-patel/@@images/image/thumb",
+      "photo": "https://www.fbi.gov/wanted/seeking-info/bank-robbery---deerfield-wisconsin/@@images/image/thumb",
       "charges": "Seeking Information",
-      "description": "Homicide and Armed Robbery Victim\r\nColumbus, Georgia\r\nDecember 6, 2021",
+      "description": "October 27, 2026\r\nDeerfield, Wisconsin",
       "caution": "",
-      "rewardText": "The FBI is offering a reward of up to $25,000 for information leading to the arrest and conviction of the two unknown suspects responsible for the homicide of Amit Patel.",
+      "rewardText": "The FBI is offering a reward of up to $10,000 for information leading to the identification, arrest, or conviction of the unknown suspect involved in this robbery.",
       "rewardValue": 0,
-      "publishedAt": "2025-01-14T14:13:00",
-      "updatedAt": "2026-12-03T13:52:40+00:00",
+      "publishedAt": "2026-11-30T12:31:00",
+      "updatedAt": "2026-12-03T17:04:56+00:00",
       "dob": "",
       "nationality": "Not Specified",
       "noticeType": "FBI WANTED",
-      "sourceUrl": "https://www.fbi.gov/wanted/seeking-info/amit-patel"
+      "sourceUrl": "https://www.fbi.gov/wanted/seeking-info/bank-robbery---deerfield-wisconsin"
     },
     {
       "id": "fbi-f105bf4be54a4e6f8f79628c50a76a52",
@@ -1272,27 +1314,6 @@
       "nationality": "Not Specified",
       "noticeType": "FBI WANTED",
       "sourceUrl": "https://www.fbi.gov/wanted/seeking-info/mitchell-buster-garcia"
-    },
-    {
-      "id": "fbi-ceadf1465d684e8981434bbe8edf86ad",
-      "agency": "FBI",
-      "verifiedBy": "FBI Official",
-      "department": "FBI (Indianapolis)",
-      "location": "Indianapolis Field Office",
-      "name": "ARSON - FLORA, INDIANA",
-      "aliases": [],
-      "photo": "https://www.fbi.gov/wanted/seeking-info/arson---flora-indiana/@@images/image/thumb",
-      "charges": "Seeking Information, Case of the Week",
-      "description": "Unknown Suspect(s)\r\nNovember 21, 2016\r\nFlora, Indiana",
-      "caution": "",
-      "rewardText": "The FBI is offering a reward of up to $50,000 for information leading to the arrest of the individual(s) responsible for this arson.",
-      "rewardValue": 0,
-      "publishedAt": "2026-11-16T10:56:00",
-      "updatedAt": "2026-11-19T16:05:21+00:00",
-      "dob": "",
-      "nationality": "Not Specified",
-      "noticeType": "FBI WANTED",
-      "sourceUrl": "https://www.fbi.gov/wanted/seeking-info/arson---flora-indiana"
     },
     {
       "id": "fbi-9b3f81b1f5fd4283a2af7d0a34813756",
@@ -1819,30 +1840,6 @@
       "nationality": "Not Specified",
       "noticeType": "FBI WANTED",
       "sourceUrl": "https://www.fbi.gov/wanted/cyber/apt-41-group"
-    },
-    {
-      "id": "fbi-3022c4ccc1c445a5b84a26749d37226a",
-      "agency": "FBI",
-      "verifiedBy": "FBI Official",
-      "department": "FBI (Washingtondc)",
-      "location": "Washingtondc Field Office • Birthplace: China • Nationality: Chinese",
-      "name": "TAN DAILIN",
-      "aliases": [
-        "Withered Rose",
-        "BlackWolf"
-      ],
-      "photo": "https://www.fbi.gov/wanted/cyber/tan-dailin/@@images/image/thumb",
-      "charges": "Cyber's Most Wanted",
-      "description": "Conspiracy to Cause Damage to, and Obtain Information by Unauthorized Access to, Protected Computers; Conspiracy to Commit Wire Fraud; Wire Fraud; Obtaining Information by Unauthorized Access to Protected Computers; Intentionally Causing Damage to Protected Computers; Aggravated Identity Theft; Money Laundering; Aiding and Abetting",
-      "caution": "<p>TAN Dailin is part of a Chinese hacking group known as <a data-urltype=\"/view\" data-val=\"https://www.fbi.gov/wanted/cyber/apt-41-group\" href=\"https://www.fbi.gov/wanted/cyber/apt-41-group\" data-linktype=\"external\">APT 41</a> and BARIUM.  On August 15, 2019, a Grand Jury in the District of Columbia returned an indictment against Chinese nationals TAN Dailin and <a data-urltype=\"/view\" data-val=\"https://www.fbi.gov/wanted/cyber/zhang-haoran\" href=\"https://www.fbi.gov/wanted/cyber/zhang-haoran\" data-linktype=\"external\">ZHANG Haoran</a> on multiple charges including Conspiracy to Cause Damage to, and Obtain Information by Unauthorized Access to, Protected Computers; Conspiracy to Commit Wire Fraud; Wire Fraud; Obtaining Information by Unauthorized Access to Protected Computers; Intentionally Causing Damage to Protected Computers; Aggravated Identity Theft; Money Laundering; and Aiding and Abetting.  These charges primarily stemmed from alleged activity targeting high technology and video gaming companies, and a United Kingdom citizen.</p>\r\n<p> </p>",
-      "rewardText": "",
-      "rewardValue": 0,
-      "publishedAt": "2020-10-21T12:52:00",
-      "updatedAt": "2026-11-13T16:10:31+00:00",
-      "dob": "October 29, 1984",
-      "nationality": "Chinese",
-      "noticeType": "FBI WANTED",
-      "sourceUrl": "https://www.fbi.gov/wanted/cyber/tan-dailin"
     }
   ]
 }
