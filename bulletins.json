@@ -1,6 +1,32 @@
 [
 
     {
+    "id": "2026-12-06-NEW-CURRENCY",
+    "dateBadge": "06 DEC 26",
+    "city": "INDIA",
+    "category": "POLYMER BANKNOTES",
+    "title": "RBI POLYMER BANKNOTES PLAN",
+    "dateText": "06 December 2026",
+    "paragraphs": [
+      "The Reserve Bank of India (RBI) has reiterated its plan to introduce polymer currency notes in the next financial year, targeting April 2027 for rollout. Preparation is underway on substrate procurement and security features ahead of planned field trials in low-denomination notes.",
+      "Polymer banknotes use a durable synthetic polymer substrate rather than cotton paper so frequently circulated small notes resist moisture, tearing, and soiling while supporting advanced security features. The planned field trials focus on ₹10 and ₹20 denominations alongside existing currency.",
+      "IMPORTANT:  Existing cotton-paper banknotes are not being withdrawn or invalidated. Polymer notes are planned to circulate alongside current banknotes—ignore social media messages claiming note bans or asking you to exchange cash."
+    ],
+    "checklistTitle": "PUBLIC & SMALL-TRADER AWARENESS CHECKLIST",
+    "checklist": [
+      "Continue Normal Cash Transactions: All existing legal-tender banknotes remain fully valid for daily household and retail use.",
+      "Do Not Fall for Exchange Scams: Nobody needs to submit, deposit, or pay fees to "convert" existing ₹10, ₹20, or higher notes.",
+      "Ignore Unverified Note Images: Wait for official visual designs and release notifications directly from the Reserve Bank of India (rbi.org.in).",
+      "Report Fraudulent Calls or Links: If anyone contacts you claiming mandatory currency replacement or asking for bank details, report immediately on 1930."
+    ],
+    
+    "closingNote": "  We do not encourage panic. We encourage awareness. Currency modernization takes place through structured central bank trials—relying on verified RBI announcements keeps households and small shops safe from rumors.",
+    "disclaimer": "This is an independent public-awareness publication by T&C News. It is not an official Reserve Bank of India or government notification. Citizens are advised to refer to rbi.org.in for official releases and guidelines.",
+    "pdfUrl": "T&C News Bulletin - RBI Polymer Currency Notes Plan.pdf"
+  },
+
+    
+    {
     "id": "2026-12-01-PASSPORT MELA",
     "dateBadge": "01 DEC 26",
     "city": "HYDERABAD",
