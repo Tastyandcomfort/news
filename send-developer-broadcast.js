@@ -1,6 +1,5 @@
 const admin = require('firebase-admin');
 
-// 1. Initialize Firebase
 if (!admin.apps.length) {
   const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
   admin.initializeApp({
@@ -12,15 +11,12 @@ const db = admin.firestore();
 const messaging = admin.messaging();
 
 async function broadcastDeveloperUpdate() {
-  // Read custom title & message passed from GitHub Action input
-  const title = process.env.BROADCAST_TITLE || "T&C Platform • Developer Update ";
+  const title = process.env.BROADCAST_TITLE || "T&C Platform • Developer Update";
   const body = process.env.BROADCAST_MESSAGE || "New update released: Optimized app speed & added new features!";
+  const targetUrl = process.env.BROADCAST_URL || "https://tastyandcomfort.github.io/news/?announcement=1";
 
-  console.log(`Preparing Developer Broadcast:`);
-  console.log(`Title: "${title}"`);
-  console.log(`Message: "${body}"`);
+  console.log(`Preparing Developer Broadcast: "${title}" -> ${targetUrl}`);
 
-  // Fetch ALL device tokens (Platform updates go to 100% of users)
   const snapshot = await db.collection('fcm_tokens').get();
   if (snapshot.empty) {
     console.log('No registered devices found.');
@@ -42,33 +38,27 @@ async function broadcastDeveloperUpdate() {
   const response = await messaging.sendEachForMulticast({
     tokens: uniqueTokens,
     data: {
-      title: title,
-      body: body,
+      title,
+      body,
       tag: "tc-developer-broadcast",
-      url: "https://tastyandcomfort.github.io/news/"
+      url: targetUrl
     },
-    android: {
-      priority: "high"
-    },
+    android: { priority: "high" },
     webpush: {
-      headers: {
-        Urgency: "high",
-        TTL: "86400"
-      },
+      headers: { Urgency: "high", TTL: "86400" },
       notification: {
-        title: title,
-        body: body,
+        title,
+        body,
         icon: "https://tastyandcomfort.github.io/news/icon-v2-192.png",
         badge: "https://tastyandcomfort.github.io/news/icon-v2-192.png",
         tag: "tc-developer-update",
         renotify: true,
         requireInteraction: true,
         silent: false,
-        vibrate: [300, 150, 300]
+        vibrate: [300, 150, 300],
+        data: { url: targetUrl }
       },
-      fcmOptions: {
-        link: "https://tastyandcomfort.github.io/news/"
-      }
+      fcmOptions: { link: targetUrl }
     }
   });
 
