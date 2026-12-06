@@ -3053,7 +3053,20 @@
       });
     }
 
+    let lastHandledDeepUrl = window.location.href;
+    let lastHandledDeepAt = Date.now();
+
     await bulletinsReady;
     await handleDeepLinkUrl(window.location.href);
+    if ('launchQueue' in window && typeof window.launchQueue.setConsumer === 'function') {
+      window.launchQueue.setConsumer((launchParams) => {
+        const u = launchParams?.targetURL;
+        if (u && (u !== lastHandledDeepUrl || Date.now() - lastHandledDeepAt > 2000)) {
+          lastHandledDeepUrl = u;
+          lastHandledDeepAt = Date.now();
+          handleDeepLinkUrl(u);
+        }
+      });
+    }
   });
 })();
