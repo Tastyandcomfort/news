@@ -2917,10 +2917,97 @@
     await Promise.allSettled(tasks);
   };
 
-  document.addEventListener('DOMContentLoaded', () => {
+  async function handleDeepLinkUrl(rawUrl) {
+    let urlParams;
+    try {
+      urlParams = new URL(rawUrl, window.location.origin).searchParams;
+    } catch {
+      return;
+    }
+
+    const sharedQuickId = urlParams.get('qn');
+    if (sharedQuickId) {
+      openSharedQuickNewsById(sharedQuickId);
+      return;
+    }
+
+    const sharedStoryParam = urlParams.get('story');
+    if (sharedStoryParam) {
+      const decoded = decodeStoryPayload(sharedStoryParam);
+      if (decoded && decoded.t) {
+        window.openNewsReader({
+          scope: decoded.c || 'NEWS',
+          source: decoded.s || 'T&C News Hub',
+          title: decoded.t,
+          summary: decoded.d || '',
+          time: decoded.p || 'T&C News Hub',
+          link: decoded.u || 'https://tastyandcomfort.github.io/news/',
+          image: decoded.i || ''
+        });
+      }
+      return;
+    }
+
+    const sharedBulletinId = urlParams.get('bulletin');
+    if (sharedBulletinId) {
+      if (!bulletinsDataset.length) await window.fetchBulletins();
+      window.openBulletinById(sharedBulletinId);
+      return;
+    }
+
+    if (urlParams.get('announcement') === '1' && typeof window.openAnnouncementModal === 'function') {
+      window.openAnnouncementModal();
+      return;
+    }
+
+    const wantedId = urlParams.get('wanted');
+    if (wantedId) {
+      if (typeof window.switchMainTab === 'function') window.switchMainTab('wanted');
+      if (typeof window.openWantedDossier === 'function') window.openWantedDossier(wantedId);
+      return;
+    }
+
+    const targetTab = urlParams.get('tab');
+    if (targetTab && typeof window.switchMainTab === 'function') {
+      window.switchMainTab(targetTab);
+      const radarMode = urlParams.get('radar');
+      if (targetTab === 'osint' && radarMode && typeof window.switchRadarMap === 'function') {
+        window.switchRadarMap(radarMode);
+      }
+      const pressCat = urlParams.get('cat');
+      if (targetTab === 'press' && pressCat && typeof window.selectPressCategory === 'function') {
+        setTimeout(() => window.selectPressCategory(pressCat), 150);
+      }
+    }
+  }
+
+  function showForegroundNotificationToast(title, body, targetUrl) {
+    let toast = document.getElementById('tc-fg-push-toast');
+    if (toast) toast.remove();
+    toast = document.createElement('div');
+    toast.id = 'tc-fg-push-toast';
+    toast.className = 'fixed top-4 right-4 z-[140] max-w-sm w-[calc(100vw-2rem)] apple-card p-3.5 shadow-2xl border border-blue-500/40 cursor-pointer flex items-start gap-3';
+    toast.innerHTML = `
+      <div class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center flex-shrink-0 text-xs"><i class="fa-solid fa-bell"></i></div>
+      <div class="min-w-0 flex-grow">
+        <div class="text-xs font-extrabold truncate" style="color: var(--text-main);">${escapeHtml(title)}</div>
+        <div class="text-[11px] line-clamp-2 mt-0.5" style="color: var(--text-sub);">${escapeHtml(body)}</div>
+        <div class="text-[10px] font-bold text-blue-500 mt-1">Tap to open →</div>
+      </div>
+      <button type="button" onclick="event.stopPropagation(); this.parentElement.remove();" class="text-xs px-1" style="color: var(--text-sub);"><i class="fa-solid fa-xmark"></i></button>
+    `;
+    toast.addEventListener('click', () => {
+      toast.remove();
+      if (targetUrl) handleDeepLinkUrl(targetUrl);
+    });
+    document.body.appendChild(toast);
+    setTimeout(() => { if (toast && toast.parentElement) toast.remove(); }, 10000);
+  }
+
+  document.addEventListener('DOMContentLoaded', async () => {
     injectAddonUI();
     initLiveTrafficTracker();
-    window.fetchBulletins();
+    const bulletinsReady = window.fetchBulletins();
     fetchLiveWantedExtras();
     startWantedAutoSyncScheduler();
 
@@ -2949,27 +3036,24 @@
     window.addEventListener('pageshow', ensureFlashPlaying);
     window.addEventListener('focus', ensureFlashPlaying);
 
-    const urlParams = new URLSearchParams(window.location.search);
-    const sharedQuickId = urlParams.get('qn');
-    if (sharedQuickId) {
-      openSharedQuickNewsById(sharedQuickId);
-      return;
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', (event) => {
+        if (event.data?.type === 'TC_OPEN_URL' && event.data.url) {
+          handleDeepLinkUrl(event.data.url);
+        }
+      });
     }
 
-    const sharedStoryParam = urlParams.get('story');
-    if (sharedStoryParam) {
-      const decoded = decodeStoryPayload(sharedStoryParam);
-      if (decoded && decoded.t) {
-        window.openNewsReader({
-          scope: decoded.c || 'NEWS', source: decoded.s || 'T&C News Hub',
-          title: decoded.t, summary: decoded.d || '',
-          time: decoded.p || 'Shared via T&C News Hub',
-          link: decoded.u || 'https://tastyandcomfort.github.io/news/', image: decoded.i || ''
-        });
-      }
+    if (typeof messaging !== 'undefined' && typeof messaging.onMessage === 'function') {
+      messaging.onMessage((payload) => {
+        const title = payload.notification?.title || payload.data?.title || 'T&C News';
+        const body = payload.notification?.body || payload.data?.body || '';
+        const url = payload.data?.url || payload.fcmOptions?.link || '';
+        showForegroundNotificationToast(title, body, url);
+      });
     }
-    const sharedBulletinId = urlParams.get('bulletin');
-    if (sharedBulletinId) setTimeout(() => window.openBulletinById(sharedBulletinId), 400);
+
+    await bulletinsReady;
+    await handleDeepLinkUrl(window.location.href);
   });
 })();
-
