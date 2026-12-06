@@ -13,14 +13,13 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const messaging = firebase.messaging();
 
-const CACHE_NAME = 'tc-news-cache-v4';
+const CACHE_NAME = 'tc-news-cache-v5';
 const CORE_ASSETS = [
   '/news/',
   '/news/index.html',
   '/news/manifest.json'
 ];
 
-// Install: pre-cache core shell safely & take over immediately
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
@@ -30,7 +29,6 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
 
-// Activate: remove old v3 cache & control open tabs immediately
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
@@ -39,13 +37,10 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Network-First for your app shell & live JSON (always gets latest updates when online)
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
-
-  // Only handle same-origin /news/ files; let external APIs & version pings go straight to network
   if (url.origin !== self.location.origin) return;
   if (url.searchParams.has('ping') || url.searchParams.has('vcheck')) return;
 
@@ -62,38 +57,55 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-// Background Push Alert (Unchanged)
 messaging.onBackgroundMessage((payload) => {
   const notificationTitle = payload.notification?.title || payload.data?.title || "T&C News";
+  const targetUrl =
+    payload.data?.url ||
+    payload.fcmOptions?.link ||
+    "https://tastyandcomfort.github.io/news/";
 
   const notificationOptions = {
     body: payload.notification?.body || payload.data?.body || "New breaking story available.",
-    icon: "https://tastyandcomfort.github.io/news/android-chrome.v1-192x192.png",
-    badge: "https://tastyandcomfort.github.io/news/android-chrome.v1-192x192.png",
+    icon: "https://tastyandcomfort.github.io/news/icon-v2-192.png",
+    badge: "https://tastyandcomfort.github.io/news/icon-v2-192.png",
     tag: payload.notification?.tag || payload.data?.tag || "tc-alert",
     renotify: true,
     requireInteraction: true,
     silent: false,
     vibrate: [300, 150, 300],
-    data: {
-      url: payload.data?.url || payload.fcmOptions?.link || "https://tastyandcomfort.github.io/news/"
-    }
+    data: { url: targetUrl }
   };
 
   self.registration.showNotification(notificationTitle, notificationOptions);
 });
 
-// High-Speed Instant App Launch On Tap (Unchanged)
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = 'https://tastyandcomfort.github.io/news/';
+
+  const d = event.notification?.data || {};
+  const targetUrl =
+    d.url ||
+    d.FCM_MSG?.data?.url ||
+    d.FCM_MSG?.fcmOptions?.link ||
+    d.link ||
+    'https://tastyandcomfort.github.io/news/';
 
   event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
-      for (let client of windowClients) {
-        if (client.url.includes('/news/') && 'focus' in client) {
-          return client.focus();
-        }
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (windowClients) => {
+      const matching = windowClients.find((c) => c.url && c.url.includes('/news/'));
+      if (matching) {
+        try {
+          if (matching.url === targetUrl) {
+            matching.postMessage({ type: 'TC_OPEN_URL', url: targetUrl });
+            if ('focus' in matching) return matching.focus();
+          }
+          if ('navigate' in matching) {
+            const navigated = await matching.navigate(targetUrl);
+            if (navigated && 'focus' in navigated) return navigated.focus();
+          }
+          matching.postMessage({ type: 'TC_OPEN_URL', url: targetUrl });
+          if ('focus' in matching) return matching.focus();
+        } catch {}
       }
       if (clients.openWindow) {
         return clients.openWindow(targetUrl);
