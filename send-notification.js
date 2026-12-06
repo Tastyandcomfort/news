@@ -1,15 +1,11 @@
-
 const admin = require('firebase-admin');
 
-// 1. Initialize Firebase Admin SDK
 if (!admin.apps.length) {
   const serviceAccountRaw = process.env.FIREBASE_SERVICE_ACCOUNT;
-  
   if (!serviceAccountRaw) {
     console.error('Missing FIREBASE_SERVICE_ACCOUNT secret in environment.');
     process.exit(1);
   }
-
   try {
     const serviceAccount = JSON.parse(serviceAccountRaw);
     admin.initializeApp({
@@ -23,75 +19,91 @@ if (!admin.apps.length) {
 
 const db = admin.firestore();
 
-// 2. Dynamic Title matching your exact 6 IST time brackets
 function getDynamicTitle() {
   const now = new Date();
   const istTime = new Date(now.getTime() + (5.5 * 60 * 60 * 1000));
   const hours = istTime.getUTCHours();
 
-  if (hours >= 0 && hours < 5) {
-    // 12:00 AM to 5:00 AM
-    return "T&C News • Early Morning";
-  } else if (hours >= 5 && hours < 11) {
-    // 5:00 AM to 11:00 AM
-    return "T&C News • Morning Briefing ☀️";
-  } else if (hours >= 11 && hours < 15) {
-    // 11:00 AM to 3:00 PM
-    return "T&C News • Afternoon Express ⚡";
-  } else if (hours >= 15 && hours < 18) {
-    // 3:00 PM to 6:00 PM
-    return "T&C News • Evening Digest ";
-  } else if (hours >= 18 && hours < 21) {
-    // 6:00 PM to 9:00 PM
-    return "T&C News • Night Bulletin 🌙";
-  } else {
-    // 9:00 PM to 11:59 PM
-    return "T&C News • Midnight Wrap-Up";
-  }
+  if (hours >= 0 && hours < 5) return "T&C News • Early Morning";
+  if (hours >= 5 && hours < 11) return "T&C News • Morning Briefing ☀️";
+  if (hours >= 11 && hours < 15) return "T&C News • Afternoon Express ⚡";
+  if (hours >= 15 && hours < 18) return "T&C News • Evening Digest";
+  if (hours >= 18 && hours < 21) return "T&C News • Night Bulletin 🌙";
+  return "T&C News • Midnight Wrap-Up";
 }
 
-// 3. Multi-Feed Live News Aggregator & Smart De-duplicator
-async function fetchTopLiveHeadline() {
+function decodeHtml(str) {
+  return String(str || '')
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#0*39;|&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&nbsp;/gi, ' ');
+}
+
+function stripTags(html) {
+  return decodeHtml(String(html || '').replace(/<[^>]+>/g, ' '))
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function encodeStoryToken(obj) {
+  return Buffer.from(JSON.stringify(obj), 'utf8').toString('base64url');
+}
+
+async function fetchTopLiveStory() {
   const scopes = ['local', 'national', 'world'];
   const allArticles = [];
 
-  // Query Telangana, India, and World in parallel with a 3.5s timeout
   const fetchTasks = scopes.map(async (scope) => {
     try {
       const res = await fetch(`https://news-lemon-two.vercel.app/api/news?scope=${scope}`, {
-        signal: AbortSignal.timeout(3500)
+        signal: AbortSignal.timeout(4500)
       });
       if (!res.ok) return;
       const xml = await res.text();
 
       const items = xml.match(/<item>[\s\S]*?<\/item>/gi) || [];
       for (const item of items) {
-        const titleMatch = item.match(/<title><!\[CDATA\[(.*?)\]\]><\/title>/i) || item.match(/<title>(.*?)<\/title>/i);
-        const dateMatch = item.match(/<pubDate>(.*?)<\/pubDate>/i);
+        const titleRaw = item.match(/<title>([\s\S]*?)<\/title>/i)?.[1] || '';
+        const linkRaw = item.match(/<link>([\s\S]*?)<\/link>/i)?.[1] || '';
+        const dateRaw = item.match(/<pubDate>([\s\S]*?)<\/pubDate>/i)?.[1] || '';
+        const descRaw = item.match(/<description>([\s\S]*?)<\/description>/i)?.[1] || '';
+        const sourceRaw = item.match(/<source[^>]*>([\s\S]*?)<\/source>/i)?.[1] || '';
 
-        if (titleMatch && titleMatch[1]) {
-          const cleanTitle = titleMatch[1]
-            .replace(/^\[\d+\]\s*/, '')
-            .replace(/&amp;/g, '&')
-            .replace(/&quot;/g, '"')
-            .replace(/&#39;/g, "'")
-            .replace(/&lt;/g, '<')
-            .replace(/&gt;/g, '>')
-            .trim();
+        const cleanTitle = stripTags(titleRaw).replace(/^\[\d+\]\s*/, '');
+        const cleanLink = decodeHtml(linkRaw).replace(/<[^>]+>/g, '').trim() || 'https://tastyandcomfort.github.io/news/';
+        const cleanDesc = stripTags(descRaw);
+        const cleanSource = stripTags(sourceRaw) || 'T&C News Hub';
 
-          let pubTime = 0;
-          if (dateMatch && dateMatch[1]) {
-            const parsed = new Date(dateMatch[1]).getTime();
-            if (!isNaN(parsed)) pubTime = parsed;
-          }
+        const imgMatch =
+          item.match(/<media:content[^>]+url=["']([^"']+)["']/i)?.[1] ||
+          item.match(/<media:thumbnail[^>]+url=["']([^"']+)["']/i)?.[1] ||
+          descRaw.match(/<img[^>]+src=["']([^"']+)["']/i)?.[1] ||
+          '';
+        const image = imgMatch && /^https?:\/\//i.test(decodeHtml(imgMatch))
+          ? decodeHtml(imgMatch).replace(/^http:\/\//i, 'https://')
+          : '';
 
-          if (cleanTitle.length > 10) {
-            allArticles.push({
-              title: cleanTitle,
-              time: pubTime,
-              scope: scope
-            });
-          }
+        let pubTime = 0;
+        if (dateRaw) {
+          const parsed = new Date(dateRaw).getTime();
+          if (!isNaN(parsed)) pubTime = parsed;
+        }
+
+        if (cleanTitle.length > 10) {
+          allArticles.push({
+            title: cleanTitle,
+            link: cleanLink,
+            summary: cleanDesc,
+            source: cleanSource,
+            pubDate: dateRaw.trim(),
+            image,
+            time: pubTime,
+            scope
+          });
         }
       }
     } catch (e) {
@@ -102,13 +114,14 @@ async function fetchTopLiveHeadline() {
   await Promise.allSettled(fetchTasks);
 
   if (allArticles.length === 0) {
-    return "Check out the latest breaking news and live updates!";
+    return {
+      title: "Check out the latest breaking news and live updates!",
+      targetUrl: "https://tastyandcomfort.github.io/news/"
+    };
   }
 
-  // Sort by pubDate descending (freshest global story first)
   allArticles.sort((a, b) => b.time - a.time);
 
-  // Retrieve notification history to avoid repeating recent news
   let sentHistory = [];
   try {
     const historyDoc = await db.collection('system_state').doc('history').get();
@@ -131,11 +144,9 @@ async function fetchTopLiveHeadline() {
     });
   }
 
-  // Pick freshest un-sent headline
   let chosen = allArticles.find(art => !isAlreadySent(art.title));
   if (!chosen) chosen = allArticles[0];
 
-  // Save chosen headline to history
   try {
     const updatedHistory = [chosen.title, ...sentHistory.filter(t => t !== chosen.title)].slice(0, 25);
     await db.collection('system_state').doc('history').set({
@@ -147,14 +158,26 @@ async function fetchTopLiveHeadline() {
     console.warn('History write skipped:', err.message);
   }
 
-  return chosen.title;
+  const token = encodeStoryToken({
+    t: chosen.title.slice(0, 140),
+    d: (chosen.summary || chosen.title).slice(0, 220),
+    u: chosen.link,
+    s: chosen.source,
+    c: chosen.scope.toUpperCase(),
+    p: chosen.pubDate || 'Live Feed',
+    i: chosen.image.slice(0, 240)
+  });
+
+  return {
+    title: chosen.title,
+    targetUrl: `https://tastyandcomfort.github.io/news/?story=${token}`
+  };
 }
 
-// 4. Main Notification Task
 async function runNotificationTask() {
   try {
     const dynamicTitle = getDynamicTitle();
-    const liveHeadline = await fetchTopLiveHeadline();
+    const story = await fetchTopLiveStory();
 
     const tokensSnapshot = await db.collection('fcm_tokens').get();
     if (tokensSnapshot.empty) {
@@ -166,10 +189,7 @@ async function runNotificationTask() {
     tokensSnapshot.docs.forEach(doc => {
       const data = doc.data() || {};
       const actualToken = data.token || doc.id;
-
-      // 🎯 TOPIC FILTER: Check if user wants news (defaults to true for legacy devices)
       const wantsNews = data.topics ? data.topics.news !== false : true;
-
       if (wantsNews && actualToken && typeof actualToken === 'string' && actualToken.length > 20) {
         tokenMap.set(actualToken, doc.id);
       }
@@ -181,59 +201,46 @@ async function runNotificationTask() {
       return;
     }
 
-    console.log(`[${dynamicTitle}] Broadcasting to ${uniqueTokens.length} device(s) subscribed to News...`);
-    console.log(`Headline: "${liveHeadline}"`);
+    console.log(`[${dynamicTitle}] Broadcasting to ${uniqueTokens.length} device(s)...`);
+    console.log(`Headline: "${story.title}"`);
+    console.log(`Target URL: ${story.targetUrl}`);
 
-    // Dual High-Priority Broadcast with Sound & Vibration Enabled
     const response = await admin.messaging().sendEachForMulticast({
       tokens: uniqueTokens,
       data: {
         title: dynamicTitle,
-        body: liveHeadline,
+        body: story.title,
         tag: "tc-daily-news",
-        url: "https://tastyandcomfort.github.io/news/"
+        url: story.targetUrl
       },
-      android: {
-        priority: "high"
-      },
+      android: { priority: "high" },
       webpush: {
-        headers: {
-          Urgency: "high",
-          TTL: "86400"
-        },
+        headers: { Urgency: "high", TTL: "86400" },
         notification: {
           title: dynamicTitle,
-          body: liveHeadline,
+          body: story.title,
           icon: "https://tastyandcomfort.github.io/news/icon-v2-192.png",
           badge: "https://tastyandcomfort.github.io/news/icon-v2-192.png",
           tag: "tc-daily-news",
           renotify: true,
           requireInteraction: true,
           silent: false,
-          vibrate: [300, 150, 300]
+          vibrate: [300, 150, 300],
+          data: { url: story.targetUrl }
         },
-        fcmOptions: {
-          link: "https://tastyandcomfort.github.io/news/"
-        }
+        fcmOptions: { link: story.targetUrl }
       }
     });
-    
+
     console.log(`[${dynamicTitle}] Delivered: ${response.successCount}, Failed: ${response.failureCount}`);
 
-    // Auto-prune dead/expired tokens
     const deadDocDeletions = [];
     response.responses.forEach((resp, idx) => {
       if (!resp.success) {
         const errCode = resp.error?.code;
-        if (
-          errCode === 'messaging/registration-token-not-registered' ||
-          errCode === 'messaging/invalid-registration-token'
-        ) {
-          const deadToken = uniqueTokens[idx];
-          const docId = tokenMap.get(deadToken);
-          if (docId) {
-            deadDocDeletions.push(db.collection('fcm_tokens').doc(docId).delete());
-          }
+        if (errCode === 'messaging/registration-token-not-registered' || errCode === 'messaging/invalid-registration-token') {
+          const docId = tokenMap.get(uniqueTokens[idx]);
+          if (docId) deadDocDeletions.push(db.collection('fcm_tokens').doc(docId).delete());
         }
       }
     });
@@ -242,7 +249,6 @@ async function runNotificationTask() {
       await Promise.allSettled(deadDocDeletions);
       console.log(`Pruned ${deadDocDeletions.length} dead token(s).`);
     }
-
   } catch (error) {
     console.error('Execution error:', error);
     process.exit(1);
