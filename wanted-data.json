@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-06T19:58:15.453Z",
+  "updatedAt": "2026-12-07T06:44:48.803Z",
   "total": 80,
   "sources": [
     "NIA India",
@@ -942,6 +942,52 @@
       "sourceUrl": "https://nia.mha.gov.in/en/most-wanted?page=1"
     },
     {
+      "id": "fbi-095373f57d6640c6b53169e2cd848216",
+      "agency": "FBI",
+      "verifiedBy": "FBI Official",
+      "department": "FBI (Sanjuan)",
+      "location": "Sanjuan Field Office",
+      "name": "JOSE ONAIRAM MEDINA-MARRERO",
+      "aliases": [
+        "\"La O\"",
+        "\"Omayra\"",
+        "\"Onairam\""
+      ],
+      "photo": "https://www.fbi.gov/wanted/cei/jose-onairam-medina-marrero/@@images/image/thumb",
+      "charges": "Criminal Enterprise Investigations",
+      "description": "Conspiracy to Possess with Intent to Distribute and Distribution of Controlled Substances; Possession with Intent to Distribute/Distribution of Heroin,  Cocaine Base, Cocaine, Marijuana, and Fentanyl; Possession of Firearms in Furtherance of a Drug Trafficking Crime",
+      "caution": "<p>Jose Onairam Medina-Marrero is wanted for his alleged involvement in firearms and narcotics trafficking as part of \"Los Baja Deo\" (Thumbs Down), a violent transnational criminal organization operating throughout seven public housing projects and five surrounding communities in western Puerto Rico.  The organization is allegedly responsible for large-scale narcotics trafficking throughout Puerto Rico, including the shipment of controlled substances to the continental United States through the United States Postal Service, generating millions of dollars in illicit proceeds annually.  The organization is also allegedly linked to approximately 20 homicides, numerous shootings, and other violent criminal activity that has significantly impacted public safety throughout the Mayagüez region.  Additionally, the organization's primary source of narcotics is allegedly received from a Mexico-based supplier, and the organization has established links to other violent drug trafficking organizations operating throughout western Puerto Rico.</p>\r\n<p> </p>\r\n<p>On August 19, 2026, a federal arrest warrant was issued by the United States District Court for the District of Puerto Rico, San Juan, Puerto Rico, after Medina-Marrero was charged federally with Conspiracy to Possess with Intent to Distribute and Distribution of Controlled Substances; Possession with Intent to Distribute/Distribution of Heroin, Cocaine Base, Cocaine, Marijuana, and Fentanyl; and Possession of Firearms in Furtherance of a Drug Trafficking Crime.</p>",
+      "rewardText": "",
+      "rewardValue": 0,
+      "publishedAt": "2026-08-31T14:00:00",
+      "updatedAt": "2026-12-06T20:28:47+00:00",
+      "dob": "April 18, 1997",
+      "nationality": "Not Specified",
+      "noticeType": "FBI WANTED",
+      "sourceUrl": "https://www.fbi.gov/wanted/cei/jose-onairam-medina-marrero"
+    },
+    {
+      "id": "fbi-275136bf2d134228a086aaedc4ec231f",
+      "agency": "FBI",
+      "verifiedBy": "FBI Official",
+      "department": "FBI (Sanjuan)",
+      "location": "Sanjuan Field Office • Birthplace: Puerto Rico",
+      "name": "CHRISTIAN ONEIL MELENDEZ-LOPEZ",
+      "aliases": [],
+      "photo": "https://www.fbi.gov/wanted/cei/christian-oneil-melendez-lopez/@@images/image/thumb",
+      "charges": "Criminal Enterprise Investigations",
+      "description": "Conspiracy to Possess with Intent to Distribute and Distribution of Controlled Substances; Possession with Intent to Distribute/Distribution of Heroin, Cocaine Base, Cocaine, Marijuana, and Fentanyl; Possession of Firearms in Furtherance of a Drug Trafficking Crime",
+      "caution": "<p>Christian Oneil Melendez-Lopez is wanted for his alleged involvement in firearms and narcotics trafficking as part of \"Los Baja Deo\" (Thumbs Down), a violent transnational criminal organization operating throughout seven public housing projects and five surrounding communities in western Puerto Rico.  The organization is allegedly responsible for large-scale narcotics trafficking throughout Puerto Rico, including the shipment of controlled substances to the continental United States through the United States Postal Service, generating millions of dollars in illicit proceeds annually.  The organization is also allegedly linked to approximately 20 homicides, numerous shootings, and other violent criminal activity that has significantly impacted public safety throughout the Mayagüez region.  Additionally, the organization's primary source of narcotics is allegedly received from a Mexico-based supplier, and the organization has established links to other violent drug trafficking organizations operating throughout western Puerto Rico.</p>\r\n<p> </p>\r\n<p>On August 19, 2026, a federal arrest warrant was issued by the United States District Court for the District of Puerto Rico, San Juan, Puerto Rico, after Melendez-Lopez was charged federally with Conspiracy to Possess with Intent to Distribute and Distribution of Controlled Substances; Possession with Intent to Distribute/Distribution of Heroin, Cocaine Base, Cocaine, Marijuana, and Fentanyl; and Possession of Firearms in Furtherance of a Drug Trafficking Crime.</p>",
+      "rewardText": "",
+      "rewardValue": 0,
+      "publishedAt": "2026-09-10T08:13:00",
+      "updatedAt": "2026-12-06T20:27:36+00:00",
+      "dob": "March 12, 1998",
+      "nationality": "Not Specified",
+      "noticeType": "FBI WANTED",
+      "sourceUrl": "https://www.fbi.gov/wanted/cei/christian-oneil-melendez-lopez"
+    },
+    {
       "id": "fbi-ceadf1465d684e8981434bbe8edf86ad",
       "agency": "FBI",
       "verifiedBy": "FBI Official",
@@ -1798,48 +1844,6 @@
       "nationality": "Chinese",
       "noticeType": "FBI WANTED",
       "sourceUrl": "https://www.fbi.gov/wanted/cyber/fujie-wang"
-    },
-    {
-      "id": "fbi-162cde0da895484886d2b315812c3c82",
-      "agency": "FBI",
-      "verifiedBy": "FBI Official",
-      "department": "FBI (Pittsburgh)",
-      "location": "Pittsburgh Field Office",
-      "name": "BOYUSEC HACKERS",
-      "aliases": [],
-      "photo": "https://www.fbi.gov/wanted/cyber/boyusec-hackers/@@images/image/thumb",
-      "charges": "Cyber's Most Wanted",
-      "description": "Conspiracy to Commit Computer Fraud and Abuse; Conspiracy to Commit Trade Secret Theft; Wire Fraud; Aggravated Identity Theft",
-      "caution": "<p>Xia Lei, Wu Yingzhuo, and Dong Hao, all of whom are Chinese nationals and residents of China, were indicted on September 13, 2017, for conspiring to commit computer fraud and abuse, conspiring to commit trade secret theft, wire fraud, and aggravated identity theft.  The charges stem from the three individuals alleged attempt to direct their crimes against United States and foreign employees and computers of three corporate victims in financial, engineering, and technology industries between 2011 and May of 2017.  The indictment alleges that the three hackers, who worked for the purported Chinese-based Internet security firm Guangzhou Bo Yo Information Technology Company Limited (also known as \"Boyusec\"), conspired to hack into private corporate entities in order to maintain unauthorized access to, and steal sensitive internal documents and communications from, those entities' computers.  In total, the hackers obtained at least 400 gigabytes of data, as well as confidential emails, from their victims.</p>\r\n<p> </p>",
-      "rewardText": "",
-      "rewardValue": 0,
-      "publishedAt": "2020-01-13T09:04:00",
-      "updatedAt": "2026-11-13T16:10:58+00:00",
-      "dob": "",
-      "nationality": "Not Specified",
-      "noticeType": "FBI WANTED",
-      "sourceUrl": "https://www.fbi.gov/wanted/cyber/boyusec-hackers"
-    },
-    {
-      "id": "fbi-32eeba50d906400786c23ed38133fd04",
-      "agency": "FBI",
-      "verifiedBy": "FBI Official",
-      "department": "FBI (Washingtondc)",
-      "location": "Washingtondc Field Office",
-      "name": "APT 41 GROUP",
-      "aliases": [],
-      "photo": "https://www.fbi.gov/wanted/cyber/apt-41-group/@@images/image/thumb",
-      "charges": "Cyber's Most Wanted",
-      "description": "",
-      "caution": "<p><a data-urltype=\"/view\" data-val=\"https://www.fbi.gov/wanted/cyber/zhang-haoran\" href=\"https://www.fbi.gov/wanted/cyber/zhang-haoran\" data-linktype=\"external\">ZHANG Haoran</a>, <a data-urltype=\"/view\" data-val=\"https://www.fbi.gov/wanted/cyber/tan-dailin\" href=\"https://www.fbi.gov/wanted/cyber/tan-dailin\" data-linktype=\"external\">TAN Dailin</a>, <a data-urltype=\"/view\" data-val=\"https://www.fbi.gov/wanted/cyber/qian-chuan\" href=\"https://www.fbi.gov/wanted/cyber/qian-chuan\" data-linktype=\"external\">QIAN Chuan</a>, <a data-urltype=\"/view\" data-val=\"https://www.fbi.gov/wanted/cyber/fu-qiang\" href=\"https://www.fbi.gov/wanted/cyber/fu-qiang\" data-linktype=\"external\">FU Qiang</a>, and <a data-urltype=\"/view\" data-val=\"https://www.fbi.gov/wanted/cyber/jiang-lizhi\" href=\"https://www.fbi.gov/wanted/cyber/jiang-lizhi\" data-linktype=\"external\">JIANG Lizhi</a> are all part of a Chinese hacking group known as APT 41 and BARIUM.</p>\r\n<p> </p>\r\n<p>On August 15, 2019, a Grand Jury in the District of Columbia returned an indictment against Chinese nationals <a data-urltype=\"/view\" data-val=\"https://www.fbi.gov/wanted/cyber/zhang-haoran\" href=\"https://www.fbi.gov/wanted/cyber/zhang-haoran\" data-linktype=\"external\">ZHANG Haoran</a> and <a data-urltype=\"/view\" data-val=\"https://www.fbi.gov/wanted/cyber/tan-dailin\" href=\"https://www.fbi.gov/wanted/cyber/tan-dailin\" data-linktype=\"external\">TAN Dailin</a> on charges including Unauthorized Access to Protected Computers, Aggravated Identity Theft, Money Laundering, and Wire Fraud.  These charges primarily stemmed from alleged activity targeting high technology and video gaming companies, and a United Kingdom citizen.</p>\r\n<p> </p>\r\n<p>On August 11, 2020, a Grand Jury in the District of Columbia returned an indictment against Chinese nationals <a data-urltype=\"/view\" data-val=\"https://www.fbi.gov/wanted/cyber/qian-chuan\" href=\"https://www.fbi.gov/wanted/cyber/qian-chuan\" data-linktype=\"external\">QIAN Chuan</a>, <a data-urltype=\"/view\" data-val=\"https://www.fbi.gov/wanted/cyber/fu-qiang\" href=\"https://www.fbi.gov/wanted/cyber/fu-qiang\" data-linktype=\"external\">FU Qiang</a>, and <a data-urltype=\"/view\" data-val=\"https://www.fbi.gov/wanted/cyber/jiang-lizhi\" href=\"https://www.fbi.gov/wanted/cyber/jiang-lizhi\" data-linktype=\"external\">JIANG Lizhi</a> on charges including Racketeering, Money Laundering, Fraud, Identity Theft, and Access Device Fraud. These charges stem from their alleged unauthorized computer intrusions while employed by Chengdu 404 Network Technology Company.  The defendants allegedly conducted supply chain attacks to gain unauthorized access to networks throughout the world, targeting hundreds of companies representing a broad array of industries to include: social media, telecommunications, government, defense, education, and manufacturing. These victims included companies in Australia, Brazil, Germany, India, Japan and Sweden.  The defendants allegedly targeted telecommunications providers in the United States, Australia, China (Tibet), Chile, India, Indonesia, Malaysia, Pakistan, Singapore, South Korea, Taiwan, and Thailand. The defendants allegedly deployed ransomware attacks and demanded payments from victims.</p>\r\n<p> </p>",
-      "rewardText": "",
-      "rewardValue": 0,
-      "publishedAt": "2020-09-03T09:18:00",
-      "updatedAt": "2026-11-13T16:10:47+00:00",
-      "dob": "",
-      "nationality": "Not Specified",
-      "noticeType": "FBI WANTED",
-      "sourceUrl": "https://www.fbi.gov/wanted/cyber/apt-41-group"
     }
   ]
 }
