@@ -1,5 +1,137 @@
 [
   {
+    "id": "EXT-UK-aC0yMDI2",
+    "company_name": "Yorkshire Travel Group Ltd (In Voluntary Liquidation)",
+    "case_date": "2026-12-08",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "R Chung v Yorkshire Travel Group Ltd (In Voluntary Liquidation): 6005599/2026",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/r-chung-v-yorkshire-travel-group-ltd-in-voluntary-liquidation-6005599-slash-2026"
+  },
+  {
+    "id": "EXT-UK-oLTIwMjQ",
+    "company_name": "Humberside Fire and Rescue Service",
+    "case_date": "2026-12-08",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "Mr G Lee v Humberside Fire and Rescue Service: 6006748/2024",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-g-lee-v-humberside-fire-and-rescue-service-6006748-slash-2024"
+  },
+  {
+    "id": "EXT-UK-gtMjAyNA",
+    "company_name": "Leicester City Council",
+    "case_date": "2026-12-08",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "I Mussa v Leicester City Council: 6019789/2024",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/i-mussa-v-leicester-city-council-6019789-slash-2024"
+  },
+  {
+    "id": "EXT-UK-oLTIwMjU",
+    "company_name": "A&N (NW) Group Ltd",
+    "case_date": "2026-12-08",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "C Atherton v A&N (NW) Group Ltd: 6045435/2025",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/c-atherton-v-a-and-n-nw-group-ltd-6045435-slash-2025"
+  },
+  {
+    "id": "EXT-UK-oLTIwMjU",
+    "company_name": "Union of Shop, Distributive and Allied Workers (USDAW)",
+    "case_date": "2026-12-08",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "Mr I Macfarlane v Union of Shop, Distributive and Allied Workers (USDAW): 2400805/2025",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-i-macfarlane-v-union-of-shop-distributive-and-allied-workers-usdaw-2400805-slash-2025"
+  },
+  {
+    "id": "EXT-UK-gtMjAyNQ",
+    "company_name": "Arms Group Ltd",
+    "case_date": "2026-12-08",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "B Gune v Arms Group Ltd: 6015226/2025",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/b-gune-v-arms-group-ltd-6015226-slash-2025"
+  },
+  {
+    "id": "EXT-UK-aC0yMDI1",
+    "company_name": "The Secretary of State for Business and Trade",
+    "case_date": "2026-12-08",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "Mr P Matthews v The Secretary of State for Business and Trade: 6041100/2025",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-p-matthews-v-the-secretary-of-state-for-business-and-trade-6041100-slash-2025"
+  },
+  {
+    "id": "EXT-UK-gtMjAyNQ",
+    "company_name": "Jodarc Ltd",
+    "case_date": "2026-12-08",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "Mr S Draycott v Jodarc Ltd: 2402164/2025",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-s-draycott-v-jodarc-ltd-2402164-slash-2025"
+  },
+  {
+    "id": "EXT-UK-aC0yMDI2",
+    "company_name": "Genting Casinos UK Ltd",
+    "case_date": "2026-12-08",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "Mrs L Fay v Genting Casinos UK Ltd: 6013094/2026",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mrs-l-fay-v-genting-casinos-uk-ltd-6013094-slash-2026"
+  },
+  {
+    "id": "EXT-UK-aC0yMDI1",
+    "company_name": "Share the Loaf Ltd",
+    "case_date": "2026-12-08",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "A Ahmad v Share the Loaf Ltd: 6038769/2025",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/a-ahmad-v-share-the-loaf-ltd-6038769-slash-2025"
+  },
+  {
+    "id": "EXT-UK-aC0yMDI2",
+    "company_name": "The Crafted Experience Ltd",
+    "case_date": "2026-12-08",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "C Millar v The Crafted Experience Ltd: 2400191/2026",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/c-millar-v-the-crafted-experience-ltd-2400191-slash-2026"
+  },
+  {
+    "id": "EXT-UK-gtMjAyNA",
+    "company_name": "DIJLA Ltd T/a Dominos Pizza",
+    "case_date": "2026-12-08",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "Mr D G Charles v DIJLA Ltd T/a Dominos Pizza: 2406708/2024",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-d-g-charles-v-dijla-ltd-t-slash-a-dominos-pizza-2406708-slash-2024"
+  },
+  {
     "id": "EXT-UK-gtMjAyNA",
     "company_name": "VSP8 Ltd T/a Green Motion Leicester",
     "case_date": "2026-12-07",
@@ -88,136 +220,26 @@
     "source_url": "https://www.gov.uk/employment-tribunal-decisions/m-cosbie-ross-v-earls-day-and-night-deli-6008547-slash-2026"
   },
   {
-    "id": "EXT-UK-aC0yMDIz",
-    "company_name": "Elite Security (NW) Ltd (In Administration)",
-    "case_date": "2026-12-07",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "Mr R Abdul v Elite Security (NW) Ltd (In Administration): 2412075/2023",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-r-abdul-v-elite-security-nw-ltd-in-administration-2412075-slash-2023"
+    "id": "EXT-US-YXdzdWl0",
+    "company_name": "Smithfield Foods",
+    "case_date": "2026-12-08",
+    "jurisdiction": "United States",
+    "status": "Official Agency Release",
+    "title": "Smithfield Foods to Pay $225,000 to Settle EEOC Age Discrimination Lawsuit",
+    "summary": "ATLANTA — Smithfield Foods, Inc. and Smithfield Fresh Meats Sales Corporation, a Smithfield, Virginia-based pork processing business, will pay $225,000 and furnish other equitable relief to settle an age discrimination lawsuit filed by the U.S. Equal Employment Opportunity Commission (EEOC), the federal agency announced today.",
+    "source_name": "U.S. EEOC Official",
+    "source_url": "https://www.eeoc.gov/newsroom/smithfield-foods-pay-225000-settle-eeoc-age-discrimination-lawsuit"
   },
   {
-    "id": "EXT-UK-oLTIwMjY",
-    "company_name": "Cheshire Space Ltd",
-    "case_date": "2026-12-07",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "C A Oyovwikovie v Cheshire Space Ltd: 6006222/2026",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/c-a-oyovwikovie-v-cheshire-space-ltd-6006222-slash-2026"
-  },
-  {
-    "id": "EXT-UK-oLTIwMjY",
-    "company_name": "IFC Certification Ltd",
-    "case_date": "2026-12-07",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "Mr K Gilbert v IFC Certification Ltd: 6031266/2026",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-k-gilbert-v-ifc-certification-ltd-6031266-slash-2026"
-  },
-  {
-    "id": "EXT-UK-oLTIwMjU",
-    "company_name": "Cambridge University Press and Assessment",
-    "case_date": "2026-12-07",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "Mr R Pryor v Cambridge University Press and Assessment: 6010532/2025",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-r-pryor-v-cambridge-university-press-and-assessment-6010532-slash-2025"
-  },
-  {
-    "id": "EXT-UK-oLTIwMjQ",
-    "company_name": "Thatcham Medical Practice",
-    "case_date": "2026-12-07",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "E Oliver v Thatcham Medical Practice: 3305378/2024",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/e-oliver-v-thatcham-medical-practice-3305378-slash-2024"
-  },
-  {
-    "id": "EXT-UK-oLTIwMjU",
-    "company_name": "Functional Healthcare Ltd",
-    "case_date": "2026-12-07",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "L Martin v Functional Healthcare Ltd: 6044813/2025",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/l-martin-v-functional-healthcare-ltd-6044813-slash-2025"
-  },
-  {
-    "id": "EXT-UK-oLTIwMjY",
-    "company_name": "Heriots Patisserie Slough (In Voluntary Liquidation)",
-    "case_date": "2026-12-07",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "G Kumar v Heriots Patisserie Slough (In Voluntary Liquidation): 6002505/2026",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/g-kumar-v-heriots-patisserie-slough-in-voluntary-liquidation-6002505-slash-2026"
-  },
-  {
-    "id": "EXT-UK-gtMjAyNQ",
-    "company_name": "Ancient House Press Ltd (in voluntary liquidation)",
-    "case_date": "2026-12-07",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "J Brooks v Ancient House Press Ltd (in voluntary liquidation): 6001200/2025",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/j-brooks-v-ancient-house-press-ltd-in-voluntary-liquidation-6001200-slash-2025"
-  },
-  {
-    "id": "EXT-UK-aC0yMDI1",
-    "company_name": "Emken Ltd",
-    "case_date": "2026-12-07",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "M Kenny v Emken Ltd: 6038485/2025",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/m-kenny-v-emken-ltd-6038485-slash-2025"
-  },
-  {
-    "id": "EXT-UK-oLTIwMjQ",
-    "company_name": "The Commissioners for HM Revenue and Customs",
-    "case_date": "2026-12-07",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "Mr T Fazal v The Commissioners for HM Revenue and Customs: 2406721/2024",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-t-fazal-v-the-commissioners-for-hm-revenue-and-customs-2406721-slash-2024"
-  },
-  {
-    "id": "EXT-UK-gtMjAyNQ",
-    "company_name": "Asda Stores Ltd",
-    "case_date": "2026-12-07",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "Mr N L Hossain v Asda Stores Ltd: 6012276/2025",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-n-l-hossain-v-asda-stores-ltd-6012276-slash-2025"
-  },
-  {
-    "id": "EXT-UK-aC0yMDI0",
-    "company_name": "Kids 1st Steps Ltd",
-    "case_date": "2026-12-07",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "Miss E Dawson v Kids 1st Steps Ltd: 2407321/2024",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/miss-e-dawson-v-kids-1st-steps-ltd-2407321-slash-2024"
+    "id": "EXT-US-bmF0aW9u",
+    "company_name": "EEOC",
+    "case_date": "2026-12-08",
+    "jurisdiction": "United States",
+    "status": "Official Agency Release",
+    "title": "EEOC Sues Horseshoe Casino Operator for National Origin and Race Discrimination",
+    "summary": "INDIANAPOLIS — Centaur Acquisition, LLC violated federal law when it denied non-Asian employees access to certain clients, incentives, and bonus compensation because of their race and national origin, the U.S. Equal Employment Opportunity Commission (EEOC) charged in a lawsuit announced today.",
+    "source_name": "U.S. EEOC Official",
+    "source_url": "https://www.eeoc.gov/newsroom/eeoc-sues-horseshoe-casino-operator-national-origin-and-race-discrimination"
   },
   {
     "id": "EXT-US-ZWRlcmFs",
@@ -330,17 +352,6 @@
     "source_url": "https://www.eeoc.gov/newsroom/prairie-green-fays-point-pay-160000-pregnancy-discrimination"
   },
   {
-    "id": "EXT-US-vbi1hbmQ",
-    "company_name": "American Medical Response",
-    "case_date": "2026-11-16",
-    "jurisdiction": "United States",
-    "status": "Official Agency Release",
-    "title": "American Medical Response to Pay $2.2 Million in Nationwide Settlement of EEOC Religion and Disability Discrimination Suit",
-    "summary": "ATLANTA — Lewisville, Texas-based emergency medical services provider Global Medical Response, Inc., American Medical Response, Inc., and their subsidiaries (AMR), will pay $2,200,000 and provide other relief to settle a religious and disability accommodation lawsuit filed by the U.S. Equal Employment Opportunity Commission (EEOC), the agency announced today.",
-    "source_name": "U.S. EEOC Official",
-    "source_url": "https://www.eeoc.gov/newsroom/american-medical-response-pay-22-million-nationwide-settlement-eeoc-religion-and"
-  },
-  {
     "id": "EXT-US-cmVwb3J0",
     "company_name": "EEOC Releases Fiscal Year 2026 Agency Financial Report",
     "case_date": "2026-11-16",
@@ -352,15 +363,15 @@
     "source_url": "https://www.eeoc.gov/newsroom/eeoc-releases-fiscal-year-2026-agency-financial-report"
   },
   {
-    "id": "EXT-US-F3c3VpdA",
-    "company_name": "Wabash National",
-    "case_date": "2026-11-13",
+    "id": "EXT-US-vbi1hbmQ",
+    "company_name": "American Medical Response",
+    "case_date": "2026-11-16",
     "jurisdiction": "United States",
     "status": "Official Agency Release",
-    "title": "Wabash National Settles EEOC Pregnancy Discrimination Lawsuit",
-    "summary": "INDIANAPOLIS — Wabash National Corp., a nationwide producer of semi-trailers and other commercial trucking equipment with nine major facilities in seven states and headquartered in Lafayette, Indiana, will pay $50,000 and provide other relief to settle a pregnancy discrimination lawsuit filed by the U.S. Equal Employment Opportunity Commission (EEOC), the agency announced today.",
+    "title": "American Medical Response to Pay $2.2 Million in Nationwide Settlement of EEOC Religion and Disability Discrimination Suit",
+    "summary": "ATLANTA — Lewisville, Texas-based emergency medical services provider Global Medical Response, Inc., American Medical Response, Inc., and their subsidiaries (AMR), will pay $2,200,000 and provide other relief to settle a religious and disability accommodation lawsuit filed by the U.S. Equal Employment Opportunity Commission (EEOC), the agency announced today.",
     "source_name": "U.S. EEOC Official",
-    "source_url": "https://www.eeoc.gov/newsroom/wabash-national-settles-eeoc-pregnancy-discrimination-lawsuit"
+    "source_url": "https://www.eeoc.gov/newsroom/american-medical-response-pay-22-million-nationwide-settlement-eeoc-religion-and"
   },
   {
     "id": "EXT-US-uLXN1aXQ",
@@ -372,16 +383,5 @@
     "summary": "NEW YORK — Delta Air Lines, Inc. will pay monetary relief and furnish other relief to settle a federal pregnancy discrimination lawsuit, the U.S. Equal Employment Opportunity Commission (EEOC) announced today.",
     "source_name": "U.S. EEOC Official",
     "source_url": "https://www.eeoc.gov/newsroom/delta-air-lines-resolves-eeoc-pregnancy-discrimination-suit"
-  },
-  {
-    "id": "EXT-US-hd3N1aXQ",
-    "company_name": "Osmose Utilities",
-    "case_date": "2026-11-13",
-    "jurisdiction": "United States",
-    "status": "Official Agency Release",
-    "title": "Osmose Utilities to Pay $25,000 in EEOC Disability Discrimination Lawsuit",
-    "summary": "ATLANTA — Osmose Utilities Services, Inc., an Atlanta-based provider of infrastructure support services and products to utility companies, will pay $25,000 and provide other equitable relief to settle a disability discrimination lawsuit filed by the U.S. Equal Employment Opportunity Commission (EEOC), the federal agency announced today.",
-    "source_name": "U.S. EEOC Official",
-    "source_url": "https://www.eeoc.gov/newsroom/osmose-utilities-pay-25000-eeoc-disability-discrimination-lawsuit"
   }
 ]
