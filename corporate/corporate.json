@@ -220,6 +220,17 @@
     "source_url": "https://www.gov.uk/employment-tribunal-decisions/miss-e-dawson-v-kids-1st-steps-ltd-2407321-slash-2024"
   },
   {
+    "id": "EXT-US-ZWRlcmFs",
+    "company_name": "EEOC Adopts Final Rule to Improve Workplace Discrimination Complaint Process for Federal Employees and Applicants",
+    "case_date": "2026-12-07",
+    "jurisdiction": "United States",
+    "status": "Official Agency Release",
+    "title": "EEOC Adopts Final Rule to Improve Workplace Discrimination Complaint Process for Federal Employees and Applicants",
+    "summary": "WASHINGTON — Under Title VII of the Civil Rights Act of 1964 and other federal employment discrimination statutes, the U.S. Equal Employment Opportunity Commission (EEOC) oversees the workplace discrimination complaint process for federal employees and applicants. Today, the EEOC voted 2-1 to approve a final rule to revise this administrative process.",
+    "source_name": "U.S. EEOC Official",
+    "source_url": "https://www.eeoc.gov/newsroom/eeoc-adopts-final-rule-improve-workplace-discrimination-complaint-process-federal"
+  },
+  {
     "id": "EXT-US-RhdGlvbg",
     "company_name": "Cemex",
     "case_date": "2026-12-04",
@@ -372,16 +383,5 @@
     "summary": "ATLANTA — Osmose Utilities Services, Inc., an Atlanta-based provider of infrastructure support services and products to utility companies, will pay $25,000 and provide other equitable relief to settle a disability discrimination lawsuit filed by the U.S. Equal Employment Opportunity Commission (EEOC), the federal agency announced today.",
     "source_name": "U.S. EEOC Official",
     "source_url": "https://www.eeoc.gov/newsroom/osmose-utilities-pay-25000-eeoc-disability-discrimination-lawsuit"
-  },
-  {
-    "id": "EXT-US-YXdzdWl0",
-    "company_name": "A.W. Farrell & Son",
-    "case_date": "2026-11-10",
-    "jurisdiction": "United States",
-    "status": "Official Agency Release",
-    "title": "A.W. Farrell & Son to Pay $270,000 in EEOC Sex Discrimination Lawsuit",
-    "summary": "BUFFALO, N.Y. — A.W. Farrell & Son, Inc., along with two related commercial roofing companies operating in New York and Pennsylvania, will pay $270,000 and furnish other relief to settle a sex discrimination lawsuit brought by the U.S. Equal Employment Opportunity Commission (EEOC), the federal agency announced today.",
-    "source_name": "U.S. EEOC Official",
-    "source_url": "https://www.eeoc.gov/newsroom/aw-farrell-son-pay-270000-eeoc-sex-discrimination-lawsuit"
   }
 ]
