@@ -30,7 +30,6 @@
       '.tc-res-input { flex: 1; padding: 0.65rem 0.95rem; border-radius: 0.6rem; border: 1px solid var(--border-color, #cbd5e1); background-color: var(--bg-sub, #f8fafc); color: var(--text-main, #0f172a); font-size: 0.88rem; outline: none; }',
       '.tc-res-input:focus { border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2,132,199,0.15); }',
       '.tc-res-submit { padding: 0.65rem 1.2rem; border-radius: 0.6rem; border: none; background: #0284c7; color: #ffffff; font-size: 0.82rem; font-weight: 700; cursor: pointer; }',
-      /* Live Autocomplete Suggestions Dropdown */
       '.tc-suggest-box { display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 0.35rem; background-color: var(--bg-card, #ffffff); border: 1px solid var(--border-color, #cbd5e1); border-radius: 0.75rem; box-shadow: 0 12px 28px rgba(0,0,0,0.16); z-index: 50; overflow: hidden; }',
       '.tc-suggest-box.open { display: block; }',
       '.tc-suggest-item { padding: 0.65rem 0.95rem; border-bottom: 1px solid var(--border-color, #f1f5f9); cursor: pointer; display: flex; flex-direction: column; gap: 0.15rem; }',
@@ -53,7 +52,6 @@
       '.tc-res-card-foot { display: flex; justify-content: space-between; align-items: center; padding-top: 0.5rem; border-top: 1px solid var(--border-color, #e2e8f0); font-size: 0.7rem; color: var(--text-sub, #64748b); }',
       '.tc-res-open { color: #0284c7; font-weight: 700; background: none; border: none; padding: 0; cursor: pointer; font-size: 0.72rem; }',
       '.tc-res-msg { grid-column: 1 / -1; text-align: center; padding: 2rem 0.5rem; font-size: 0.85rem; color: var(--text-sub, #64748b); }',
-      /* In-App Modal Reader */
       '#tc-res-modal { display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(2,6,23,0.82); backdrop-filter: blur(4px); padding: 1rem; align-items: center; justify-content: center; }',
       '#tc-res-modal.tc-modal-open { display: flex !important; }',
       '.tc-modal-dialog { width: 100%; max-width: 68rem; height: 88vh; background-color: var(--bg-card, #ffffff); color: var(--text-main, #0f172a); border: 1px solid var(--border-color, #cbd5e1); border-radius: 1rem; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 25px 50px rgba(0,0,0,0.45); }',
@@ -71,7 +69,6 @@
     document.head.appendChild(style);
   }
 
-  // Live Autocomplete Suggestions as User Types (Resolves shorthand like "ysr death" -> exact verified topics)
   function fetchLiveSuggestions(term) {
     var box = document.getElementById('tc-suggest-box');
     if (!box) return;
@@ -80,22 +77,35 @@
       box.innerHTML = '';
       return;
     }
-    var host = 'https://' + 'en.wikipedia.org' + '/w/api.php';
-    var endpoint = host + '?action=query&generator=prefixsearch&gpssearch=' + encodeURIComponent(term.trim()) +
-                   '&gpslimit=6&prop=description&format=json&origin=*';
 
-    // Also run opensearch fallback for natural phrases like "ysr death"
-    var openSearchUrl = host + '?action=opensearch&search=' + encodeURIComponent(term.trim()) +
-                        '&limit=6&namespace=0&format=json&origin=*';
+    var host = 'https://' + 'en.wikipedia.org' + '/w/api.php';
+    var qParams = new URLSearchParams({
+      action: 'query',
+      generator: 'prefixsearch',
+      gpssearch: term.trim(),
+      gpslimit: '6',
+      prop: 'description',
+      format: 'json',
+      origin: '*'
+    });
+
+    var osParams = new URLSearchParams({
+      action: 'opensearch',
+      search: term.trim(),
+      limit: '6',
+      namespace: '0',
+      format: 'json',
+      origin: '*'
+    });
 
     Promise.all([
-      fetch(endpoint).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
-      fetch(openSearchUrl).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      fetch(host + '?' + qParams.toString()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+      fetch(host + '?' + osParams.toString()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
     ]).then(function (responses) {
       var suggestions = new Array();
       var seen = {};
 
-      var prefixData = responses[0];
+      var prefixData = responses.at(0);
       if (prefixData && prefixData.query && prefixData.query.pages) {
         Object.values(prefixData.query.pages).forEach(function (p) {
           if (p.title && !seen[p.title]) {
@@ -105,13 +115,14 @@
         });
       }
 
-      var osData = responses[1];
-      if (Array.isArray(osData) && Array.isArray(osData[1])) {
-        osData[1].forEach(function (title, idx) {
+      var osData = responses.at(1);
+      if (Array.isArray(osData) && Array.isArray(osData.at(1))) {
+        var titles = osData.at(1);
+        var descs = osData.at(2) || new Array();
+        titles.forEach(function (title, idx) {
           if (title && !seen[title]) {
             seen[title] = true;
-            var desc = (Array.isArray(osData[2]) && osData[2][idx]) || 'Research topic & archival records';
-            suggestions.push({ title: title, desc: desc });
+            suggestions.push({ title: title, desc: descs.at(idx) || 'Research topic & archival records' });
           }
         });
       }
@@ -127,8 +138,8 @@
         row.className = 'tc-suggest-item';
 
         var t = document.createElement('span');
-t.className = 'tc-suggest-title';
-t.textContent = s.title;
+        t.className = 'tc-suggest-title';
+        t.textContent = s.title;
 var d = document.createElement('span');
 d.className = 'tc-suggest-desc';
 d.textContent = s.desc;
@@ -146,12 +157,23 @@ box.appendChild(row);
 box.classList.add('open');
 });
 }
-// 1. Verified Case & Topic Dossiers (Full in-app investigative report reader)
 function fetchVerifiedDossiers(query) {
 var host = 'https://' + 'en.wikipedia.org' + '/w/api.php';
-var endpoint = host + '?action=query&generator=search&gsrsearch=' + encodeURIComponent(query) +
-'&gsrlimit=5∝=extracts|pageimages|info&exintro=1&explaintext=1&exchars=260&inprop=url&pithumbsize=480&format=json&origin=*';
-return fetch(endpoint).then(function (res) {
+var params = new URLSearchParams({
+action: 'query',
+generator: 'search',
+gsrsearch: query,
+gsrlimit: '5',
+prop: 'extracts|pageimages|info',
+exintro: '1',
+explaintext: '1',
+exchars: '260',
+inprop: 'url',
+pithumbsize: '480',
+format: 'json',
+origin: '*'
+});
+return fetch(host + '?' + params.toString()).then(function (res) {
 if (!res.ok) return new Array();
 return res.json();
 }).then(function (data) {
@@ -172,11 +194,10 @@ thumb: (p.thumbnail && p.thumbnail.source) || ''
 });
 }).catch(function () { return new Array(); });
 }
-// 2. DocumentCloud Primary Documents & Inquiry PDFs (Strict query matching)
 function fetchDocumentCloud(query) {
 var host = 'https://' + 'api.www.documentcloud.org' + '/api/documents/search/';
-var endpoint = host + '?q=' + encodeURIComponent(query) + '&per_page=6';
-return fetch(endpoint).then(function (res) {
+var params = new URLSearchParams({ q: query, per_page: '6' });
+return fetch(host + '?' + params.toString()).then(function (res) {
 if (!res.ok) return new Array();
 return res.json();
 }).then(function (data) {
@@ -198,11 +219,10 @@ thumb: (doc.asset_url && doc.id) ? ('https://' + 'assets.documentcloud.org/docum
 });
 }).catch(function () { return new Array(); });
 }
-// 3. OpenAlex Academic & Scientific Research Papers (Direct Open-Access PDFs)
 function fetchOpenAlex(query) {
 var host = 'https://' + 'api.openalex.org' + '/works';
-var endpoint = host + '?search=' + encodeURIComponent(query) + '&per-page=5';
-return fetch(endpoint).then(function (res) {
+var params = new URLSearchParams({ search: query, 'per-page': '5' });
+return fetch(host + '?' + params.toString()).then(function (res) {
 if (!res.ok) return new Array();
 return res.json();
 }).then(function (data) {
@@ -231,7 +251,6 @@ thumb: ''
 });
 }).catch(function () { return new Array(); });
 }
-// 4. Internet Archive Primary Reports, Audio & Video Footage
 function fetchInternetArchive(query, mode) {
 var filter = mode === 'media'
 ? 'mediatype:(movies OR audio)'
@@ -265,13 +284,21 @@ thumb: 'https://' + 'archive.org/services/img/' + encId
 });
 }).catch(function () { return new Array(); });
 }
-// 5. Wikimedia Commons Verified Images, Maps & Visual Evidence
 function fetchWikimediaImages(query) {
 var host = 'https://' + 'commons.wikimedia.org' + '/w/api.php';
-var endpoint = host + '?action=query&generator=search&gsrsearch=' +
-encodeURIComponent(query) +
-'&gsrnamespace=6&gsrlimit=6∝=imageinfo&iiprop=url|timestamp|extmetadata&iiurlwidth=640&format=json&origin=';
-return fetch(endpoint).then(function (res) {
+var params = new URLSearchParams({
+action: 'query',
+generator: 'search',
+gsrsearch: query,
+gsrnamespace: '6',
+gsrlimit: '6',
+prop: 'imageinfo',
+iiprop: 'url|timestamp|extmetadata',
+iiurlwidth: '640',
+format: 'json',
+origin: ''
+});
+return fetch(host + '?' + params.toString()).then(function (res) {
 if (!res.ok) return new Array();
 return res.json();
 }).then(function (data) {
@@ -295,7 +322,6 @@ thumb: info.thumburl || info.url || ''
 });
 }).catch(function () { return new Array(); });
 }
-// In-App Modal Reader (Opens Dossiers, PDFs, Images, Videos & Papers inside T&C News Hub)
 function buildViewerModal() {
 if (document.getElementById('tc-res-modal')) return;
 var modal = document.createElement('div');
@@ -358,19 +384,25 @@ titleEl.textContent = item.title;
 extEl.href = item.url;
 bodyEl.innerHTML = '';
 modal.classList.add('tc-modal-open');
-// 1. Full Verified Case Dossier (Fetches complete detailed report natively inside modal)
 if (item.provider === 'dossier' && item.pageTitle) {
 var wrap = document.createElement('div');
 wrap.className = 'tc-modal-native';
 wrap.textContent = 'Loading complete verified investigation dossier...';
 bodyEl.appendChild(wrap);
 var host = 'https://' + 'en.wikipedia.org' + '/w/api.php';
-var fullUrl = host + '?action=query&titles=' + encodeURIComponent(item.pageTitle) +
-'∝=extracts|pageimages&explaintext=1&pithumbsize=800&format=json&origin=*';
-fetch(fullUrl).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
+var params = new URLSearchParams({
+action: 'query',
+titles: item.pageTitle,
+prop: 'extracts|pageimages',
+explaintext: '1',
+pithumbsize: '800',
+format: 'json',
+origin: '*'
+});
+fetch(host + '?' + params.toString()).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
 wrap.innerHTML = '';
 var pages = Object.values((data && data.query && data.query.pages) || {});
-var page = pages[0];
+var page = pages.at(0);
 if (!page) {
 wrap.textContent = item.snippet;
 return;
@@ -403,7 +435,6 @@ wrap.textContent = item.snippet;
 });
 return;
 }
-// 2. DocumentCloud or Internet Archive Native Embed
 if ((item.provider === 'documentcloud' || item.provider === 'archive') && item.embedUrl) {
 var frame = document.createElement('iframe');
 frame.className = 'tc-modal-iframe';
@@ -412,7 +443,6 @@ frame.setAttribute('allowfullscreen', 'true');
 bodyEl.appendChild(frame);
 return;
 }
-// 3. Verified Image / Map Full Inspection
 if (item.provider === 'image' && item.fullImageUrl) {
 var imgWrap = document.createElement('div');
 imgWrap.className = 'tc-modal-native';
@@ -427,7 +457,6 @@ imgWrap.appendChild(caption);
 bodyEl.appendChild(imgWrap);
 return;
 }
-// 4. Academic / Research Paper PDF or Abstract View
 if (item.provider === 'paper') {
 if (item.pdfUrl && /.pdf(?|$)/i.test(item.pdfUrl)) {
 var pdfFrame = document.createElement('iframe');
@@ -784,4 +813,5 @@ document.addEventListener('DOMContentLoaded', init);
 init();
 }
 })();
+
 
