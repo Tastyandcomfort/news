@@ -1,6 +1,33 @@
 [
 
     {
+    "id": "2026-12-08-NIPAH VIRUS",
+    "dateBadge": "08 DEC 26",
+    "city": "TELANGANA",
+    "category": "NIPAH VIRUS ADVISORY",
+    "title": "NIPAH VIRUS",
+    "dateText": "08 December 2026",
+    "paragraphs": [
+      "Following confirmed Nipah virus cases and active contact tracing in Jagtial and Karimnagar districts, Telangana health authorities have intensified surveillance across the state. An ICMR-NIV mobile Biosafety Level-3 (BSL-3) laboratory has been stationed near Hyderabad to speed up sample testing.",
+      "In Hyderabad, Gandhi Hospital has readied a dedicated 20-bed isolation ward and testing facility as a precautionary measure. Hospital officials confirmed that all suspected samples tested there so far have returned negative, and no community spread has been reported in the city.",
+      "IMPORTANT:  Nipah virus does not spread casually like the common cold or seasonal flu—transmission typically involves direct contact with infected bats or animals, contaminated raw fruit or palm sap, or close contact with bodily fluids of an infected patient. Avoid forwarding unverified social media panic messages."
+    ],
+    "checklistTitle": "HOUSEHOLD & PERSONAL PRECAUTION CHECKLIST",
+    "checklist": [
+      "Wash & Peel Fruits Thoroughly: Wash all fruits in clean running water before eating; discard any fruit found fallen on the ground or showing bite marks.",
+      "Avoid Raw Palm Toddy & Neera: Do not consume unboiled palm sap (neera/toddy) or exposed outdoor beverages that could be contaminated by fruit bats.",
+      "Practice Regular Hand Hygiene: Wash hands frequently with soap and water, especially before meals and after caring for anyone who is unwell.",
+      "Seek Early Medical Advice for Symptoms: Consult a doctor promptly if high fever, severe headache, body ache, drowsiness, or breathing difficulty develops—especially after recent travel to affected areas or contact with a sick person."
+    ],
+    "contacts": "OFFICIAL & EMERGENCY HELPLINES: State Nipah Control Room: 8500434042 • Medical & Ambulance Assistance: 108 / 104 • Emergency Services: 112",
+    "closingNote": "  We do not encourage panic. We encourage awareness. Active surveillance, rapid testing, and basic food and hand hygiene protect families far better than rumor-driven fear.",
+    "disclaimer": "This is an independent public-awareness publication by T&C News. It is not an official medical directive or government notification. Citizens should follow guidance issued by the Telangana Health Department and qualified medical practitioners.",
+    "pdfUrl": "T&C News Bulletin - Nipah Virus Advisory.pdf"
+  },
+
+    
+
+    {
     "id": "2026-12-06-JOB MELA",
     "dateBadge": "06 DEC 26",
     "city": "HYDERABAD",
