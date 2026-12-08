@@ -4,7 +4,7 @@
   var CONFIG = {
     repoOwner: 'Tastyandcomfort',
     repoName: 'news',
-    defaultQuery: 'science technology security'
+    defaultQuery: 'ISRO space mission'
   };
 
   var state = {
@@ -38,7 +38,7 @@
       '.tc-res-card-meta { display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; margin-bottom: 0.45rem; }',
       '.tc-res-tag { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; padding: 0.15rem 0.45rem; border-radius: 0.3rem; background: rgba(2,132,199,0.14); color: #0284c7; }',
       '.tc-res-src { font-size: 0.68rem; color: var(--text-sub, #64748b); }',
-      '.tc-res-thumb { width: 100%; height: 140px; object-fit: cover; border-radius: 0.45rem; margin-bottom: 0.55rem; background: #0f172a; }',
+      '.tc-res-thumb { width: 100%; height: 145px; object-fit: cover; border-radius: 0.45rem; margin-bottom: 0.55rem; background: #0f172a; }',
       '.tc-res-card-title { margin: 0 0 0.35rem 0; font-size: 0.88rem; font-weight: 700; line-height: 1.35; color: var(--text-main, #0f172a); }',
       '.tc-res-card-desc { margin: 0 0 0.75rem 0; font-size: 0.76rem; color: var(--text-sub, #475569); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }',
       '.tc-res-card-foot { display: flex; justify-content: space-between; align-items: center; padding-top: 0.5rem; border-top: 1px solid var(--border-color, #e2e8f0); font-size: 0.7rem; color: var(--text-sub, #64748b); }',
@@ -48,10 +48,34 @@
     document.head.appendChild(style);
   }
 
-  // 1. OpenAlex Live API (Most Recent Research Papers & PDFs)
+  // 1. Wikipedia Live Knowledge & Dossier API (Handles specific events, people, crashes, investigations)
+  function fetchWikipediaDossiers(query) {
+    var host = 'https://' + 'en.wikipedia.org' + '/w/api.php';
+    var endpoint = host + '?action=query&generator=search&gsrsearch=' + encodeURIComponent(query) +
+                   '&gsrlimit=6&prop=extracts|pageimages|info&exintro=1&explaintext=1&exchars=240&inprop=url&pithumbsize=480&format=json&origin=*';
+    return fetch(endpoint).then(function (res) {
+      if (!res.ok) return new Array();
+      return res.json();
+    }).then(function (data) {
+      var pages = Object.values((data && data.query && data.query.pages) || {});
+      return pages.map(function (p) {
+        return {
+          type: 'Verified Dossier / Report',
+          source: 'Wikipedia Knowledge',
+          title: p.title || 'Verified Entry',
+          snippet: p.extract || 'Verified encyclopedic and investigative record.',
+          date: p.touched ? p.touched.slice(0, 10) : 'Verified',
+          url: p.fullurl || ('https://' + 'en.wikipedia.org/wiki/' + encodeURIComponent(p.title || '')),
+          thumb: (p.thumbnail && p.thumbnail.source) || ''
+        };
+      });
+    }).catch(function () { return new Array(); });
+  }
+
+  // 2. OpenAlex Live Research API (Academic Papers & Open-Access PDFs)
   function fetchOpenAlex(query) {
-    var base = 'https://openalex.org';
-    var endpoint = base + '?search=' + encodeURIComponent(query) + '&sort=publication_date:desc&per-page=6';
+    var host = 'https://' + 'api.openalex.org' + '/works';
+    var endpoint = host + '?search=' + encodeURIComponent(query) + '&per-page=6';
     return fetch(endpoint).then(function (res) {
       if (!res.ok) return new Array();
       return res.json();
@@ -72,7 +96,7 @@
           title: item.title || 'Untitled Research Work',
           snippet: authors
             ? 'Authors: ' + authors + ' • Citations: ' + (item.cited_by_count || 0)
-            : 'Published research paper • Citations: ' + (item.cited_by_count || 0),
+            : 'Academic research publication • Citations: ' + (item.cited_by_count || 0),
           date: item.publication_date || 'Latest',
           url: pdfUrl,
           thumb: ''
@@ -81,13 +105,13 @@
     }).catch(function () { return new Array(); });
   }
 
-  // 2. Internet Archive Live API (Most Recent Documents, Datasets & Videos)
+  // 3. Internet Archive Live API (Documents, Books, Datasets & Videos)
   function fetchInternetArchive(query, mediaType) {
     var filter = mediaType === 'videos' ? 'mediatype:(movies)' : 'mediatype:(texts OR data)';
     var q = '(' + query + ') AND ' + filter;
-    var base = 'https://archive.org';
-    var endpoint = base + '?q=' + encodeURIComponent(q) +
-                   '&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=description&fl%5B%5D=date&fl%5B%5D=mediatype&sort%5B%5D=publicdate+desc&rows=6&page=1&output=json';
+    var host = 'https://' + 'archive.org' + '/advancedsearch.php';
+    var endpoint = host + '?q=' + encodeURIComponent(q) +
+                   '&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=description&fl%5B%5D=date&fl%5B%5D=mediatype&rows=6&page=1&output=json';
     return fetch(endpoint).then(function (res) {
       if (!res.ok) return new Array();
       return res.json();
@@ -103,18 +127,18 @@
           source: 'Internet Archive',
           title: doc.title || doc.identifier,
           snippet: cleanDesc,
-          date: doc.date ? String(doc.date).slice(0, 10) : 'Recent',
-          url: 'https://archive.org' + encodeURIComponent(doc.identifier),
-          thumb: 'https://archive.org' + encodeURIComponent(doc.identifier)
+          date: doc.date ? String(doc.date).slice(0, 10) : 'Archival',
+          url: 'https://' + 'archive.org/details/' + encodeURIComponent(doc.identifier),
+          thumb: 'https://' + 'archive.org/services/img/' + encodeURIComponent(doc.identifier)
         };
       });
     }).catch(function () { return new Array(); });
   }
 
-  // 3. Wikimedia Commons Live API (Verified Images, Maps & Diagrams)
+  // 4. Wikimedia Commons Live API (Verified Images, Maps & Visual Evidence)
   function fetchWikimediaImages(query) {
-    var base = 'https://wikimedia.org';
-    var endpoint = base + '?action=query&generator=search&gsrsearch=filetype:bitmap|drawing+' +
+    var host = 'https://' + 'commons.wikimedia.org' + '/w/api.php';
+    var endpoint = host + '?action=query&generator=search&gsrsearch=' +
                    encodeURIComponent(query) +
                    '&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url|timestamp|extmetadata&iiurlwidth=480&format=json&origin=*';
     return fetch(endpoint).then(function (res) {
@@ -129,43 +153,37 @@
                    'Openly licensed visual media record.';
         return {
           type: 'Image / Visual',
-          source: 'Wikimedia Commons',
-          title: cleanTitle,
-          snippet: String(desc).replace(/<[^>]*>/g, ''),
-          date: info.timestamp ? info.timestamp.slice(0, 10) : 'Verified',
-          url: info.descriptionurl || info.url,
-          thumb: info.thumburl || info.url || ''
-        };
-      });
-    }).catch(function () { return new Array(); });
-  }
-
-  function renderGrid() {
-    var grid = document.getElementById('tc-res-grid');
-    if (!grid) return;
-    grid.innerHTML = '';
-
-    if (!state.results.length) {
-      var msg = document.createElement('div');
-      msg.className = 'tc-res-msg';
-      msg.textContent = 'No live records matched this filter. Try broader keywords (e.g., "ISRO", "cybersecurity", "climate", "economy").';
-      grid.appendChild(msg);
-      return;
-    }
-
-    state.results.forEach(function (item) {
-      var card = document.createElement('article');
-      card.className = 'tc-res-card';
-
-      var top = document.createElement('div');
-      var meta = document.createElement('div');
-      meta.className = 'tc-res-card-meta';
-
-      var tag = document.createElement('span');
-      tag.className = 'tc-res-tag';
-      tag.textContent = item.type;
-
-      var src = document.createElement('span');
+source: 'Wikimedia Commons',
+title: cleanTitle,
+snippet: String(desc).replace(/<[^>]*>/g, ''),
+date: info.timestamp ? info.timestamp.slice(0, 10) : 'Verified',
+url: info.descriptionurl || info.url,
+thumb: info.thumburl || info.url || ''
+};
+});
+}).catch(function () { return new Array(); });
+}
+function renderGrid() {
+var grid = document.getElementById('tc-res-grid');
+if (!grid) return;
+grid.innerHTML = '';
+if (!state.results.length) {
+var msg = document.createElement('div');
+msg.className = 'tc-res-msg';
+msg.textContent = 'No records found for that exact filter. Switch to "All Live Sources" or check spelling.';
+grid.appendChild(msg);
+return;
+}
+state.results.forEach(function (item) {
+var card = document.createElement('article');
+card.className = 'tc-res-card';
+var top = document.createElement('div');
+var meta = document.createElement('div');
+meta.className = 'tc-res-card-meta';
+var tag = document.createElement('span');
+tag.className = 'tc-res-tag';
+tag.textContent = item.type;
+var src = document.createElement('span');
 src.className = 'tc-res-src';
 src.textContent = item.source;
 meta.appendChild(tag);
@@ -213,19 +231,24 @@ state.loading = true;
 grid.innerHTML = '';
 var statusMsg = document.createElement('div');
 statusMsg.className = 'tc-res-msg';
-statusMsg.textContent = 'Fetching most recent global research data for "' + q + '"...';
+statusMsg.textContent = 'Searching live global research databases for "' + q + '"...';
 grid.appendChild(statusMsg);
 var jobs = new Array();
-if (state.category === 'all' || state.category === 'papers') {
+if (state.category === 'all') {
+jobs.push(fetchWikipediaDossiers(q));
 jobs.push(fetchOpenAlex(q));
-}
-if (state.category === 'all' || state.category === 'docs') {
 jobs.push(fetchInternetArchive(q, 'docs'));
-}
-if (state.category === 'all' || state.category === 'images') {
 jobs.push(fetchWikimediaImages(q));
-}
-if (state.category === 'all' || state.category === 'videos') {
+jobs.push(fetchInternetArchive(q, 'videos'));
+} else if (state.category === 'papers') {
+jobs.push(fetchOpenAlex(q));
+jobs.push(fetchWikipediaDossiers(q));
+} else if (state.category === 'docs') {
+jobs.push(fetchInternetArchive(q, 'docs'));
+jobs.push(fetchWikipediaDossiers(q));
+} else if (state.category === 'images') {
+jobs.push(fetchWikimediaImages(q));
+} else if (state.category === 'videos') {
 jobs.push(fetchInternetArchive(q, 'videos'));
 }
 Promise.all(jobs).then(function (groups) {
@@ -235,10 +258,6 @@ if (Array.isArray(arr)) {
 combined = combined.concat(arr);
 }
 });
-// Sort newest records first across all feeds
-combined.sort(function (a, b) {
-return String(b.date || '').localeCompare(String(a.date || ''));
-});
 state.results = combined;
 state.loading = false;
 renderGrid();
@@ -247,7 +266,7 @@ state.loading = false;
 grid.innerHTML = '';
 var errMsg = document.createElement('div');
 errMsg.className = 'tc-res-msg';
-errMsg.textContent = 'Unable to reach live feeds right now. Please try another query.';
+errMsg.textContent = 'Unable to reach live feeds right now. Please try again.';
 grid.appendChild(errMsg);
 });
 }
@@ -261,7 +280,7 @@ var issueBody = encodeURIComponent(
 '- Direct Source URL (or drag & drop file below): \n' +
 '- Summary / Research Notes: \n'
 );
-var contribUrl = 'github.com' + CONFIG.repoOwner + '/' + CONFIG.repoName + '/issues/new?title=' + issueTitle + '&body=' + issueBody;
+var contribUrl = 'https://' + 'github.com' + CONFIG.repoOwner + '/' + CONFIG.repoName + '/issues/new?title=' + issueTitle + '&body=' + issueBody;
 var container = document.createElement('div');
 container.id = 'tab-view-research';
 var box = document.createElement('div');
@@ -278,7 +297,7 @@ badge.textContent = 'Live API Feed';
 h2.appendChild(badge);
 var sub = document.createElement('p');
 sub.className = 'tc-res-sub';
-sub.textContent = 'Latest global research papers, PDFs, archival documents, datasets, verified images & videos in one place.';
+sub.textContent = 'Search live global research papers, PDFs, dossiers, archival documents, images & videos in one place.';
 titleWrap.appendChild(h2);
 titleWrap.appendChild(sub);
 var addBtn = document.createElement('a');
@@ -296,7 +315,7 @@ var input = document.createElement('input');
 input.type = 'search';
 input.id = 'tc-res-input';
 input.className = 'tc-res-input';
-input.placeholder = 'Search global topics, papers, documents, images, videos (e.g., ISRO, cybercrime, economy)...';
+input.placeholder = 'Search any topic, event, paper, document, image, or video...';
 var submitBtn = document.createElement('button');
 submitBtn.type = 'submit';
 submitBtn.className = 'tc-res-submit';
@@ -309,8 +328,8 @@ pillsWrap.id = 'tc-res-pills';
 var categories = new Array(
 { id: 'all', label: 'All Live Sources' },
 { id: 'papers', label: 'Research Papers & PDFs' },
-{ id: 'docs', label: 'Documents & Datasets' },
-{ id: 'images', label: 'Images & Maps' },
+{ id: 'docs', label: 'Documents & Archives' },
+{ id: 'images', label: 'Images & Visuals' },
 { id: 'videos', label: 'Videos & Footage' }
 );
 categories.forEach(function (cat, idx) {
@@ -366,7 +385,6 @@ if (resBtn) {
 resBtn.classList.add('active-tab');
 resBtn.style.color = '';
 }
-// Hide  and any sibling content sections cleanly to prevent overlap
 var mainEl = document.querySelector('main');
 if (mainEl) {
 if (!mainEl.hasAttribute('data-tc-orig-display')) {
@@ -431,7 +449,6 @@ label.textContent = 'Research';
 resBtn.appendChild(icon);
 resBtn.appendChild(label);
 resBtn.addEventListener('click', activateResearchTab);
-// Insert directly between #tab-btn-shorts (News) and #tab-btn-press (Press Releases)
 pressBtn.parentNode.insertBefore(resBtn, pressBtn);
 if (typeof window.switchMainTab === 'function' && !window.switchMainTab._tcWrapped) {
 var originalSwitch = window.switchMainTab;
