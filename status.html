@@ -265,7 +265,7 @@
       <div>
         <div class="brand-title">T&amp;C NEWS HUB</div>
         <div class="brand-sub">LIVE OPERATIONS MONITOR</div>
-        <div class="brand-meta" id="sync-meta">Running live checks for T&C News Hub • Auto-sync 12h</div>
+        <div class="brand-meta" id="sync-meta">Running live checks for T&amp;C News Hub • Auto-sync 12h</div>
       </div>
       <div class="header-actions">
         <div class="status-pill" id="overall-pill">
@@ -312,7 +312,7 @@
       </div>
     </div>
 
-   <!-- LIVE TRAFFIC STRIP -->
+    <!-- LIVE TRAFFIC STRIP -->
     <div class="kpi-grid" id="traffic-strip">
       <div class="kpi-card">
         <div class="kpi-label">ACTIVE USERS NOW</div>
@@ -335,8 +335,8 @@
         <div class="kpi-sub">Firebase live presence</div>
       </div>
     </div>
-    
-   <!-- LIVE & RECENT VISITOR DEVICES -->
+
+    <!-- LIVE & RECENT VISITOR DEVICES -->
     <div class="sec-card" id="visitors-card">
       <div class="sec-head" style="flex-wrap:wrap;gap:10px;">
         <span>VISITOR DEVICES &amp; FEATURE USAGE</span>
@@ -353,8 +353,7 @@
         <div style="padding:12px 10px;font-size:12px;color:var(--dim);">Loading visitor devices...</div>
       </div>
     </div>
-    
-    
+
     <!-- FILTER & QUICK REPAIR LINKS -->
     <div class="filter-row">
       <div class="filter-pills">
@@ -375,19 +374,17 @@
       <div id="attention-list"></div>
     </div>
 
-    <!-- 2x2 SECTIONS GRID -->
+    <!-- 3x2 SECTIONS GRID -->
     <div class="sections-grid" id="sections-grid"></div>
 
-    
-  <!-- FOOTER -->
+    <!-- FOOTER -->
     <div class="footer">
-      <div><b>THIS PAGE IS FOR AUTHORIZED USERS ONLY </b></div>
-      <b> OPERATIONS MONITOR | T&C NEWS HUB | by MURALI MANOHAR</b> 
+      <div><b>THIS PAGE IS FOR AUTHORIZED USERS ONLY</b></div>
+      <b>OPERATIONS MONITOR | T&amp;C NEWS HUB | by MURALI MANOHAR</b>
       <div><b><a href="./index.html">tastyandcomfort.github.io/news</a></b></div>
     </div>
   </div>
-    
-    
+
   <!-- LIVE INSPECTOR & REPAIR MODAL -->
   <div class="modal-backdrop hidden" id="inspector-modal" onclick="if(event.target===this) closeInspector()">
     <div class="modal-box">
@@ -426,13 +423,16 @@
     const FULL_SITE_URL = 'https://tastyandcomfort.github.io/news/';
     const GOV_API = 'https://news-lemon-two.vercel.app/api/gov';
     const NEWS_API = 'https://news-lemon-two.vercel.app/api/news';
+    const SHARE_DOMAIN_API = 'https://tc-news.vercel.app/api/news';
+    const RESEARCH_API = 'https://news-lemon-two.vercel.app/api/research';
     const MISSING_API = 'https://news-lemon-two.vercel.app/api/missing';
     const FLIGHTS_APIS = [
       'https://news-39tq.vercel.app/api/flights',
       'https://news-lemon-two.vercel.app/api/flights'
     ];
-    const FIRESTORE_URL =
-      'https://firestore.googleapis.com/v1/projects/news-61e62/databases/(default)/documents/live_jobs?pageSize=50&key=AIzaSyAOn8eFL_CMGuYVeEa9hfpdkHRxZpjacqU';
+    const FS_KEY = 'AIzaSyAOn8eFL_CMGuYVeEa9hfpdkHRxZpjacqU';
+    const FS_BASE = 'https://firestore.googleapis.com/v1/projects/news-61e62/databases/(default)/documents';
+    const FIRESTORE_URL = `${FS_BASE}/live_jobs?pageSize=50&key=${FS_KEY}`;
     const AUTO_SYNC_MS = 12 * 60 * 60 * 1000;
 
     let currentFilter = 'ALL';
@@ -440,10 +440,12 @@
     let activeInspectorId = null;
 
     const SECTIONS = [
-      { id: 'tab1', title: ' HEADLINES & HOME', items: [] },
-      { id: 'tab2', title: ' PRESS RELEASES', items: [] },
-      { id: 'tab3', title: ' MOST WANTED & MISSING', items: [] },
-      { id: 'tab456', title: ' TV-Media, RADAR & J-Portal', items: [] }
+      { id: 'tab1', title: 'HEADLINES, QUICK NEWS & HOME', items: [] },
+      { id: 'tab2', title: 'PRESS RELEASES', items: [] },
+      { id: 'tab3', title: 'MOST WANTED & MISSING', items: [] },
+      { id: 'tab_res', title: 'RESEARCH HUB', items: [] },
+      { id: 'tab_corp', title: 'CORPORATE MNC & SHARE LINKS', items: [] },
+      { id: 'tab456', title: 'TV-MEDIA, RADAR, PWA & JOBS', items: [] }
     ];
 
     const ITEM_REGISTRY = new Map();
@@ -451,10 +453,12 @@
 
     const REPAIR_HINTS = {
       t1_site: { file: 'index.html', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/index.html', note: 'Check GitHub Pages deployment status under Repo Settings -> Pages.' },
+      t1_quick: { file: 'api/news.js + tc-addons.js (Way2News Quick News)', repoUrl: 'https://vercel.com/dashboard', note: 'Checks ?scope=quick&category=all&page=1 JSON feed with 60-word summaries.' },
       t1_world: { file: 'api/news.js + tc-addons.js (fetchPinnedWorldNews)', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/tc-addons.js', note: 'Check Vercel deployment for /api/news and RSS upstream feeds.' },
       t1_local: { file: 'api/news.js + tc-addons.js (fetchPortalNews)', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/tc-addons.js', note: 'Check Vercel /api/news?scope=local response.' },
       t1_nat: { file: 'api/news.js + tc-addons.js (fetchPortalNews)', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/tc-addons.js', note: 'Check Vercel /api/news?scope=national response.' },
       t1_bul: { file: 'bulletins.json', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/bulletins.json', note: 'Verify bulletins.json has valid JSON syntax.' },
+      t1_fest: { file: 'festival.css', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/festival.css', note: 'Optional holiday overlay CSS loaded dynamically by index.html.' },
       t1_fx: { file: 'index.html (fetchRealTimeForex)', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/index.html', note: 'External API open.er-api.com; usually recovers automatically.' },
       t1_usgs: { file: 'index.html (initOSINTMap)', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/index.html', note: 'External USGS GeoJSON feed.' },
       t1_espn: { file: 'index.html (fetchLiveCricketTicker)', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/index.html', note: 'External ESPN scorepanel feed.' },
@@ -486,7 +490,21 @@
       t3_zip: { file: 'api/missing.js (fetchZipnetMissing)', repoUrl: 'https://vercel.com/dashboard', note: 'ZIPNET requires interactive browser session for search.' },
       t3_inty: { file: 'api/missing.js (fetchInterpolYellow)', repoUrl: 'https://vercel.com/dashboard', note: 'INTERPOL Yellow API protected by Akamai WAF.' },
 
+      tr_script: { file: 'tc-research-hub.js', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/tc-research-hub.js', note: 'Checks that tc-research-hub.js loads cleanly without syntax errors.' },
+      tr_api: { file: 'api/research.js', repoUrl: 'https://vercel.com/dashboard', note: 'Proxies DocumentCloud primary PDFs & Internet Archive texts/media without CORS issues.' },
+      tr_wiki: { file: 'tc-research-hub.js (fetchWikipediaDossiers)', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/tc-research-hub.js', note: 'Direct CORS-open Wikipedia MediaWiki API (origin=*).' },
+      tr_commons: { file: 'tc-research-hub.js (fetchWikimediaMedia)', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/tc-research-hub.js', note: 'Wikimedia Commons verified photos, videos & audio API (origin=*).' },
+      tr_openalex: { file: 'tc-research-hub.js (fetchOpenAlexPapers)', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/tc-research-hub.js', note: 'OpenAlex scholarly research papers & open-access PDFs.' },
+      tr_nasa: { file: 'tc-research-hub.js (fetchNasaMedia)', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/tc-research-hub.js', note: 'NASA Image & Video Library API (images-api.nasa.gov).' },
+
+      tc_script: { file: 'corporate/corporate.js', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/corporate/corporate.js', note: 'Checks that corporate/corporate.js loads cleanly.' },
+      tc_json: { file: 'corporate/corporate.json', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/corporate/corporate.json', note: 'Curated verified employment records JSON.' },
+      tc_uk: { file: 'api/gov.js (fetchCorporateLiveSearch)', repoUrl: 'https://vercel.com/dashboard', note: 'Live search across GOV.UK Employment Tribunals (134k+ decisions) & US EEOC.' },
+      tc_share: { file: 'vercel.json + api/s.js (tc-news.vercel.app)', repoUrl: 'https://vercel.com/dashboard', note: 'Verifies branded tc-news.vercel.app domain DNS/SSL and live routing.' },
+      tc_fs_share: { file: 'Firebase Console -> Firestore Rules', repoUrl: 'https://console.firebase.google.com/', note: 'Verifies shared_stories allows get & create (404 = accessible, 403 = blocked by rules).' },
+
       t4_js: { file: 'tc-addons.js', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/tc-addons.js', note: 'Ensure no server-side export syntax is pasted inside tc-addons.js.' },
+      t4_pwa: { file: 'manifest.json + firebase-messaging-sw.js', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/manifest.json', note: 'Verifies PWA install manifest & push notification service worker.' },
       t5_fl: { file: 'index.html (fetchLiveAirTraffic)', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/index.html', note: 'Checks news-39tq and news-lemon-two /api/flights.' },
       t5_iss: { file: 'index.html (initISSTracker)', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/index.html', note: 'External wheretheiss.at telemetry API.' },
       t5_crew: { file: 'index.html (initISSManifest)', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/index.html', note: 'open-notify.org occasionally times out intermittently.' },
@@ -580,9 +598,10 @@
 
     function setPendingState() {
       SECTIONS[0].items = [
-        ['t1_site', 'Website Hosting'], ['t1_world', 'World Highlights RSS'],
-        ['t1_local', 'Telangana Headlines'], ['t1_nat', 'India Headlines'],
-        ['t1_bul', 'T&C Bulletins'], ['t1_fx', 'Forex USD/INR'],
+        ['t1_site', 'Website Hosting'], ['t1_quick', 'Quick News (60-Word API)'],
+        ['t1_world', 'World Highlights RSS'], ['t1_local', 'Telangana Headlines'],
+        ['t1_nat', 'India Headlines'], ['t1_bul', 'T&C Bulletins'],
+        ['t1_fest', 'Festival Theme CSS'], ['t1_fx', 'Forex USD/INR'],
         ['t1_usgs', 'USGS Earthquakes'], ['t1_espn', 'ESPN Sports Ticker'],
         ['t1_solar', 'Solar Schedule']
       ].map(([id, n]) => makeItem(id, 'tab1', n, 'PENDING', 'Checking...', 'Querying live endpoint...'));
@@ -607,21 +626,35 @@
       ].map(([id, n]) => makeItem(id, 'tab3', n, 'PENDING', 'Checking...', 'Querying live endpoint...'));
 
       SECTIONS[3].items = [
-        ['t4_js', 'TV & Core Engine (tc-addons)'], ['t5_fl', 'Radar - Live Flights'],
-        ['t5_iss', 'Radar - ISS Telemetry'], ['t5_crew', 'Radar - ISS Crew Manifest'],
-        ['t6_jobs', 'Find Jobs (Firestore)']
+        ['tr_script', 'Research Hub (tc-research-hub)'], ['tr_api', 'Archives Proxy (/api/research)'],
+        ['tr_wiki', 'Wikipedia Encyclopedia API'], ['tr_commons', 'Wikimedia Photos & Videos'],
+        ['tr_openalex', 'OpenAlex Scholarly Papers'], ['tr_nasa', 'NASA Image & Video Library']
+      ].map(([id, n]) => makeItem(id, 'tab_res', n, 'PENDING', 'Checking...', 'Querying live endpoint...'));
+
+      SECTIONS[4].items = [
+        ['tc_script', 'Corporate Engine (corporate.js)'], ['tc_json', 'Verified Archive (corporate.json)'],
+        ['tc_uk', 'Live UK Tribunals & US EEOC'], ['tc_share', 'Branded Share Domain (tc-news)'],
+        ['tc_fs_share', 'Firestore Short-Links Rules']
+      ].map(([id, n]) => makeItem(id, 'tab_corp', n, 'PENDING', 'Checking...', 'Querying live endpoint...'));
+
+      SECTIONS[5].items = [
+        ['t4_js', 'TV & Core Engine (tc-addons)'], ['t4_pwa', 'PWA Manifest & Push SW'],
+        ['t5_fl', 'Radar - Live Flights'], ['t5_iss', 'Radar - ISS Telemetry'],
+        ['t5_crew', 'Radar - ISS Crew Manifest'], ['t6_jobs', 'Find Jobs (Firestore)']
       ].map(([id, n]) => makeItem(id, 'tab456', n, 'PENDING', 'Checking...', 'Querying live endpoint...'));
 
       renderAll();
     }
 
     async function checkTab1() {
-      const [siteRes, worldRss, localRss, natRss, bulRes, fxRes, usgsRes, espnRes, solarRes] = await Promise.all([
+      const [siteRes, quickRes, worldRss, localRss, natRss, bulRes, festRes, fxRes, usgsRes, espnRes, solarRes] = await Promise.all([
         fetchTimed(`${SITE_URL}index.html`, 15000),
+        fetchJsonTimed(`${NEWS_API}?scope=quick&category=all&page=1`, 18000),
         fetchTimed(`${NEWS_API}?scope=world`, 15000),
         fetchTimed(`${NEWS_API}?scope=local`, 15000),
         fetchTimed(`${NEWS_API}?scope=national`, 15000),
         fetchJsonTimed(`${SITE_URL}bulletins.json`, 12000),
+        fetchTimed(`${SITE_URL}festival.css`, 10000),
         fetchJsonTimed('https://open.er-api.com/v6/latest/USD', 12000),
         fetchJsonTimed('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson', 12000),
         fetchJsonTimed('https://site.web.api.espn.com/apis/site/v2/sports/cricket/scorepanel', 12000),
@@ -632,6 +665,16 @@
       items.push(siteRes.ok
         ? makeItem('t1_site', 'tab1', 'Website Hosting', 'OK', `200 OK (${siteRes.ms} ms)`, 'GitHub Pages serving live index.html', 1, siteRes.ms, FULL_SITE_URL)
         : makeItem('t1_site', 'tab1', 'Website Hosting', 'FAIL', siteRes.error || `HTTP ${siteRes.status}`, 'GitHub Pages unreachable', 0, siteRes.ms, FULL_SITE_URL));
+
+      if (quickRes.ok && Array.isArray(quickRes.data?.items) && quickRes.data.items.length > 0) {
+        const qItems = quickRes.data.items;
+        const samples = qItems.slice(0, 5).map(x => ({
+          title: x.title, meta: `${x.publisher} • ${x.category}`, url: x.link
+        }));
+        items.push(makeItem('t1_quick', 'tab1', 'Quick News (60-Word API)', 'OK', `${qItems.length} cards (${quickRes.data.totalAvailable || qItems.length} total)`, qItems[0]?.title || '', quickRes.data.totalAvailable || qItems.length, quickRes.ms, `${NEWS_API}?scope=quick&category=all&page=1`, samples));
+      } else {
+        items.push(makeItem('t1_quick', 'tab1', 'Quick News (60-Word API)', 'FAIL', quickRes.error || '0 cards', 'Quick News JSON feed failed or returned 0 cards', 0, quickRes.ms, `${NEWS_API}?scope=quick&category=all&page=1`));
+      }
 
       for (const [id, label, r, url] of [
         ['t1_world', 'World Highlights RSS', worldRss, `${NEWS_API}?scope=world`],
@@ -657,6 +700,10 @@
       } else {
         items.push(makeItem('t1_bul', 'tab1', 'T&C Bulletins', 'WARN', bulRes.error, 'Could not load bulletins.json', 0, bulRes.ms, `${FULL_SITE_URL}bulletins.json`));
       }
+
+      items.push(festRes.ok
+        ? makeItem('t1_fest', 'tab1', 'Festival Theme CSS', 'OK', `${Math.round(festRes.text.length / 1024)} KB`, 'Active festival.css loaded cleanly', 1, festRes.ms, `${FULL_SITE_URL}festival.css`)
+        : makeItem('t1_fest', 'tab1', 'Festival Theme CSS', 'WARN', festRes.status === 404 ? 'Not active (404)' : (festRes.error || `HTTP ${festRes.status}`), 'Optional holiday stylesheet is currently off or missing', 0, festRes.ms, `${FULL_SITE_URL}festival.css`));
 
       items.push(fxRes.ok && fxRes.data?.rates?.INR
         ? makeItem('t1_fx', 'tab1', 'Forex USD/INR', 'OK', `INR ${fxRes.data.rates.INR.toFixed(2)}`, `1 USD = INR ${fxRes.data.rates.INR.toFixed(2)} | 1 EUR = INR ${(fxRes.data.rates.INR / fxRes.data.rates.EUR).toFixed(2)}`, 1, fxRes.ms, 'https://open.er-api.com/v6/latest/USD')
@@ -829,9 +876,104 @@
       setSectionItems('tab3', items);
     }
 
+    async function checkTabResearch() {
+      const [jsRes, apiRes, wikiRes, comRes, oaRes, nasaRes] = await Promise.all([
+        fetchTimed(`${SITE_URL}tc-research-hub.js`, 12000),
+        fetchJsonTimed(`${RESEARCH_API}?q=ISRO&type=all`, 18000),
+        fetchJsonTimed('https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=ISRO&srlimit=5&format=json&origin=*', 12000),
+        fetchJsonTimed('https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=ISRO&gsrnamespace=6&gsrlimit=5&prop=imageinfo&iiprop=url|mime&format=json&origin=*', 12000),
+        fetchJsonTimed('https://api.openalex.org/works?search=ISRO&per-page=5', 14000),
+        fetchJsonTimed('https://images-api.nasa.gov/search?q=ISRO&media_type=image&page_size=5', 14000)
+      ]);
+
+      const items = [];
+      const hasExport = /\bexport\s+default\b/.test(jsRes.text);
+      items.push(jsRes.ok && !hasExport
+        ? makeItem('tr_script', 'tab_res', 'Research Hub (tc-research-hub)', 'OK', `${Math.round(jsRes.text.length / 1024)} KB`, 'Script loaded cleanly', 1, jsRes.ms, `${FULL_SITE_URL}tc-research-hub.js`)
+        : makeItem('tr_script', 'tab_res', 'Research Hub (tc-research-hub)', 'FAIL', hasExport ? 'Syntax error' : (jsRes.error || `HTTP ${jsRes.status}`), 'Research script missing or invalid', 0, jsRes.ms, `${FULL_SITE_URL}tc-research-hub.js`));
+
+      if (apiRes.ok && apiRes.data?.ok) {
+        const docs = apiRes.data.docs || [];
+        const media = apiRes.data.media || [];
+        const total = docs.length + media.length;
+        const samples = [...docs, ...media].slice(0, 5).map(x => ({ title: x.title, meta: `${x.source} • ${x.date}`, url: x.url }));
+        items.push(total > 0
+          ? makeItem('tr_api', 'tab_res', 'Archives Proxy (/api/research)', 'OK', `${docs.length} docs, ${media.length} media`, samples[0]?.title || 'DocumentCloud + Internet Archive active', total, apiRes.ms, `${RESEARCH_API}?q=ISRO&type=all`, samples)
+          : makeItem('tr_api', 'tab_res', 'Archives Proxy (/api/research)', 'WARN', '0 results', 'Endpoint responded 200 OK with 0 test hits', 0, apiRes.ms, `${RESEARCH_API}?q=ISRO&type=all`));
+      } else {
+        items.push(makeItem('tr_api', 'tab_res', 'Archives Proxy (/api/research)', 'FAIL', apiRes.error || 'Unavailable', 'Deploy api/research.js to Vercel', 0, apiRes.ms, `${RESEARCH_API}?q=ISRO&type=all`));
+      }
+
+      const wikiHits = wikiRes.data?.query?.search || [];
+      items.push(wikiRes.ok && wikiHits.length > 0
+        ? makeItem('tr_wiki', 'tab_res', 'Wikipedia Encyclopedia API', 'OK', `${wikiHits.length} hits (${wikiRes.ms} ms)`, wikiHits[0].title, wikiHits.length, wikiRes.ms, 'https://en.wikipedia.org/', wikiHits.map(w => ({ title: w.title, meta: `Word count: ${w.wordcount}`, url: `https://en.wikipedia.org/wiki/${encodeURIComponent(w.title)}` })))
+        : makeItem('tr_wiki', 'tab_res', 'Wikipedia Encyclopedia API', 'FAIL', wikiRes.error || '0 hits', 'Wikipedia CORS API error', 0, wikiRes.ms, 'https://en.wikipedia.org/'));
+
+      const comPages = Object.values(comRes.data?.query?.pages || {});
+      items.push(comRes.ok && comPages.length > 0
+        ? makeItem('tr_commons', 'tab_res', 'Wikimedia Photos & Videos', 'OK', `${comPages.length} assets`, comPages[0].title, comPages.length, comRes.ms, 'https://commons.wikimedia.org/', comPages.slice(0, 5).map(p => ({ title: p.title, meta: p.imageinfo?.[0]?.mime || 'Media', url: p.imageinfo?.[0]?.url || 'https://commons.wikimedia.org/' })))
+        : makeItem('tr_commons', 'tab_res', 'Wikimedia Photos & Videos', 'FAIL', comRes.error || '0 assets', 'Wikimedia Commons API error', 0, comRes.ms, 'https://commons.wikimedia.org/'));
+
+      const oaWorks = oaRes.data?.results || [];
+      items.push(oaRes.ok && oaWorks.length > 0
+        ? makeItem('tr_openalex', 'tab_res', 'OpenAlex Scholarly Papers', 'OK', `${oaWorks.length} papers`, oaWorks[0].title, oaWorks.length, oaRes.ms, 'https://api.openalex.org/works?search=ISRO', oaWorks.slice(0, 5).map(w => ({ title: w.title, meta: `Citations: ${w.cited_by_count || 0} • ${w.publication_date || ''}`, url: w.open_access?.oa_url || w.id })))
+        : makeItem('tr_openalex', 'tab_res', 'OpenAlex Scholarly Papers', 'FAIL', oaRes.error || '0 papers', 'OpenAlex API unreachable', 0, oaRes.ms, 'https://api.openalex.org/works?search=ISRO'));
+
+      const nasaItems = nasaRes.data?.collection?.items || [];
+      items.push(nasaRes.ok && nasaItems.length > 0
+        ? makeItem('tr_nasa', 'tab_res', 'NASA Image & Video Library', 'OK', `${nasaItems.length} assets`, nasaItems[0]?.data?.[0]?.title || '', nasaItems.length, nasaRes.ms, 'https://images.nasa.gov/', nasaItems.slice(0, 5).map(it => ({ title: it.data?.[0]?.title || 'NASA Asset', meta: it.data?.[0]?.date_created?.slice(0, 10) || 'NASA', url: `https://images.nasa.gov/details/${encodeURIComponent(it.data?.[0]?.nasa_id || '')}` })))
+        : makeItem('tr_nasa', 'tab_res', 'NASA Image & Video Library', 'FAIL', nasaRes.error || '0 assets', 'NASA Media API unreachable', 0, nasaRes.ms, 'https://images.nasa.gov/'));
+
+      setSectionItems('tab_res', items);
+    }
+
+    async function checkTabCorporate() {
+      const [jsRes, jsonRes, ukRes, shareDomRes, fsShareRes] = await Promise.all([
+        fetchTimed(`${SITE_URL}corporate/corporate.js`, 12000),
+        fetchJsonTimed(`${SITE_URL}corporate/corporate.json`, 12000),
+        fetchJsonTimed(`${GOV_API}?source=corporate_search&q=TCS`, 18000),
+        fetchJsonTimed(`${SHARE_DOMAIN_API}?scope=quick&category=all&page=1`, 15000),
+        fetchTimed(`${FS_BASE}/shared_stories/__healthcheck__?key=${FS_KEY}`, 10000)
+      ]);
+
+      const items = [];
+      items.push(jsRes.ok
+        ? makeItem('tc_script', 'tab_corp', 'Corporate Engine (corporate.js)', 'OK', `${Math.round(jsRes.text.length / 1024)} KB`, 'Script loaded cleanly', 1, jsRes.ms, `${FULL_SITE_URL}corporate/corporate.js`)
+        : makeItem('tc_script', 'tab_corp', 'Corporate Engine (corporate.js)', 'FAIL', jsRes.error || `HTTP ${jsRes.status}`, 'corporate.js missing', 0, jsRes.ms, `${FULL_SITE_URL}corporate/corporate.js`));
+
+      if (jsonRes.ok && Array.isArray(jsonRes.data)) {
+        const samples = jsonRes.data.slice(0, 5).map(r => ({ title: r.title || r.company_name, meta: `${r.jurisdiction || 'Verified'} • ${r.case_date || ''}`, url: r.source_url || FULL_SITE_URL }));
+        items.push(makeItem('tc_json', 'tab_corp', 'Verified Archive (corporate.json)', 'OK', `${jsonRes.data.length} records`, jsonRes.data.length === 0 ? 'Clean slate ready for verified cases' : (samples[0]?.title || ''), jsonRes.data.length, jsonRes.ms, `${FULL_SITE_URL}corporate/corporate.json`, samples));
+      } else {
+        items.push(makeItem('tc_json', 'tab_corp', 'Verified Archive (corporate.json)', 'FAIL', jsonRes.error || 'Invalid JSON', 'corporate.json unreadable', 0, jsonRes.ms, `${FULL_SITE_URL}corporate/corporate.json`));
+      }
+
+      if (ukRes.ok && ukRes.data?.ok) {
+        const cItems = ukRes.data.items || [];
+        const samples = cItems.slice(0, 5).map(x => ({ title: x.title, meta: `${x.source_name} • ${x.case_date || ''}`, url: x.source_url }));
+        items.push(makeItem('tc_uk', 'tab_corp', 'Live UK Tribunals & US EEOC', 'OK', `${ukRes.data.ukTotal || cItems.length} UK hits (TCS)`, samples[0]?.title || 'GOV.UK Tribunals live', ukRes.data.ukTotal || cItems.length, ukRes.ms, `${GOV_API}?source=corporate_search&q=TCS`, samples));
+      } else {
+        items.push(makeItem('tc_uk', 'tab_corp', 'Live UK Tribunals & US EEOC', 'FAIL', ukRes.error || 'Unavailable', 'Corporate live search failed', 0, ukRes.ms, `${GOV_API}?source=corporate_search&q=TCS`));
+      }
+
+      items.push(shareDomRes.ok
+        ? makeItem('tc_share', 'tab_corp', 'Branded Share Domain (tc-news)', 'OK', `Online (${shareDomRes.ms} ms)`, 'tc-news.vercel.app SSL & routing active', 1, shareDomRes.ms, 'https://tc-news.vercel.app/api/news?scope=quick&page=1')
+        : makeItem('tc_share', 'tab_corp', 'Branded Share Domain (tc-news)', 'FAIL', shareDomRes.error || 'Offline', 'Check tc-news.vercel.app in Vercel Domains', 0, shareDomRes.ms, 'https://tc-news.vercel.app/api/news?scope=quick&page=1'));
+
+      if (fsShareRes.status === 200 || fsShareRes.status === 404) {
+        items.push(makeItem('tc_fs_share', 'tab_corp', 'Firestore Short-Links Rules', 'OK', 'Rules Active', 'shared_stories allows get & create cleanly', 1, fsShareRes.ms, 'https://console.firebase.google.com/'));
+      } else {
+        items.push(makeItem('tc_fs_share', 'tab_corp', 'Firestore Short-Links Rules', 'WARN', `HTTP ${fsShareRes.status || 'Error'}`, 'Ensure shared_stories { allow get, create: if true; } is published in Firebase Rules', 0, fsShareRes.ms, 'https://console.firebase.google.com/'));
+      }
+
+      setSectionItems('tab_corp', items);
+    }
+
     async function checkTab456() {
-      const [jsRes, fl1Res, fl2Res, issRes, crewRes, jobsRes] = await Promise.all([
+      const [jsRes, manRes, swRes, fl1Res, fl2Res, issRes, crewRes, jobsRes] = await Promise.all([
         fetchTimed(`${SITE_URL}tc-addons.js`, 12000),
+        fetchJsonTimed(`${SITE_URL}manifest.json`, 10000),
+        fetchTimed(`${SITE_URL}firebase-messaging-sw.js`, 10000),
         fetchJsonTimed(FLIGHTS_APIS[0], 14000),
         fetchJsonTimed(FLIGHTS_APIS[1], 14000),
         fetchJsonTimed('https://api.wheretheiss.at/v1/satellites/25544', 12000),
@@ -844,6 +986,10 @@
       items.push(jsRes.ok && !hasExport
         ? makeItem('t4_js', 'tab456', 'TV & Core Engine (tc-addons)', 'OK', `${Math.round(jsRes.text.length / 1024)} KB`, 'Script loaded cleanly, 0 syntax issues', 1, jsRes.ms, `${FULL_SITE_URL}tc-addons.js`)
         : makeItem('t4_js', 'tab456', 'TV & Core Engine (tc-addons)', 'FAIL', hasExport ? 'Syntax error' : (jsRes.error || `HTTP ${jsRes.status}`), 'Core script error', 0, jsRes.ms, `${FULL_SITE_URL}tc-addons.js`));
+
+      items.push(manRes.ok && swRes.ok
+        ? makeItem('t4_pwa', 'tab456', 'PWA Manifest & Push SW', 'OK', `Online (${Math.max(manRes.ms, swRes.ms)} ms)`, `App: ${manRes.data?.name || 'T&C News Hub'} • SW active`, 1, manRes.ms, `${FULL_SITE_URL}manifest.json`)
+        : makeItem('t4_pwa', 'tab456', 'PWA Manifest & Push SW', 'WARN', !manRes.ok ? 'Manifest error' : 'SW missing', 'Check manifest.json & firebase-messaging-sw.js', 0, manRes.ms, `${FULL_SITE_URL}manifest.json`));
 
       const fl1 = Array.isArray(fl1Res.data?.states) ? fl1Res.data.states.length : 0;
       const fl2 = Array.isArray(fl2Res.data?.states) ? fl2Res.data.states.length : 0;
@@ -876,6 +1022,8 @@
     RECHECKERS.set('tab1', checkTab1);
     RECHECKERS.set('tab2', checkTab2);
     RECHECKERS.set('tab3', checkTab3);
+    RECHECKERS.set('tab_res', checkTabResearch);
+    RECHECKERS.set('tab_corp', checkTabCorporate);
     RECHECKERS.set('tab456', checkTab456);
 
     function renderAll() {
@@ -891,7 +1039,7 @@
       const latencies = allItems.filter(i => i.ms > 0).map(i => i.ms);
       const avgMs = latencies.length ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length) : 0;
 
-           const pill = document.getElementById('overall-pill');
+      const pill = document.getElementById('overall-pill');
       const pillText = document.getElementById('overall-pill-text');
       const frames = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
 
@@ -902,7 +1050,6 @@
         spinEl.textContent = frames[0];
         spinEl.style.marginRight = '6px';
         spinEl.style.fontWeight = 'bold';
-        // Replace existing dot element before pillText if one exists, otherwise insert it
         if (pillText.previousElementSibling) {
           pillText.previousElementSibling.replaceWith(spinEl);
         } else {
@@ -994,7 +1141,7 @@
 
     function setFilter(mode, btnEl) {
       currentFilter = mode;
-      document.querySelectorAll('.fpill').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.filter-pills .fpill').forEach(b => b.classList.remove('active'));
       if (btnEl) btnEl.classList.add('active');
       renderAll();
     }
@@ -1003,6 +1150,10 @@
       const it = ITEM_REGISTRY.get(id);
       if (!it) return;
       activeInspectorId = id;
+
+      document.getElementById('ins-recheck-btn').style.display = 'inline-flex';
+      document.getElementById('ins-edit-repo').style.display = 'inline-flex';
+      document.getElementById('ins-copy-btn').style.display = 'inline-flex';
 
       const badge = document.getElementById('ins-badge');
       const lvl = it.status === 'OK' ? 'LIVE' : (it.status === 'WARN' ? 'NOTICE' : 'DOWN');
@@ -1088,9 +1239,6 @@
       btn.textContent = 'Re-check This Source';
     }
 
-    const FS_KEY = 'AIzaSyAOn8eFL_CMGuYVeEa9hfpdkHRxZpjacqU';
-    const FS_BASE = 'https://firestore.googleapis.com/v1/projects/news-61e62/databases/(default)/documents';
-
     function istDayKey(offsetDays = 0) {
       return new Date(Date.now() + 5.5 * 3600 * 1000 + offsetDays * 86400000).toISOString().slice(0, 10);
     }
@@ -1129,7 +1277,6 @@
         return true;
       });
 
-      // Tab popularity across filtered sessions
       const tabCounts = {};
       filtered.forEach(s => {
         const seenInSession = new Set([s.currentTab || 'Headlines']);
@@ -1212,15 +1359,6 @@
       document.getElementById('ins-copy-btn').style.display = 'none';
       document.getElementById('inspector-modal').classList.remove('hidden');
     }
-
-    // Restore modal footer buttons when opening a normal API source
-    const _origOpenInspector = openInspector;
-    openInspector = function (id) {
-      document.getElementById('ins-recheck-btn').style.display = 'inline-flex';
-      document.getElementById('ins-edit-repo').style.display = 'inline-flex';
-      document.getElementById('ins-copy-btn').style.display = 'inline-flex';
-      _origOpenInspector(id);
-    };
 
     async function fetchTrafficStats() {
       const readDocCount = async (dayKey) => {
@@ -1313,8 +1451,8 @@
         document.getElementById('tr-active-sub').textContent = err.message;
       }
     }
-    
-        let syncSpinTimer = null;
+
+    let syncSpinTimer = null;
 
     async function runAllLiveChecks() {
       const btn = document.getElementById('sync-btn');
@@ -1336,7 +1474,15 @@
 
       try {
         setPendingState();
-        await Promise.allSettled([fetchTrafficStats(), checkTab1(), checkTab2(), checkTab3(), checkTab456()]);
+        await Promise.allSettled([
+          fetchTrafficStats(),
+          checkTab1(),
+          checkTab2(),
+          checkTab3(),
+          checkTabResearch(),
+          checkTabCorporate(),
+          checkTab456()
+        ]);
 
         lastSyncAt = Date.now();
         const istTime = new Date(lastSyncAt).toLocaleString('en-IN', {
@@ -1348,12 +1494,11 @@
       } finally {
         clearInterval(syncSpinTimer);
         spin.className = '';
-        spin.textContent = '↻'; // Change to '' if you want no icon when idle
+        spin.textContent = '↻';
         txt.textContent = 'Sync';
         btn.disabled = false;
       }
     }
-
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') closeInspector();
