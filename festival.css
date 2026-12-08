@@ -23,7 +23,7 @@ body::before {
   background-size: 54px 40px, 46px 38px, 100% 100%;
 }
 
-/* 2. Twinkling Hanging Christmas Lights Under Header */
+/* 2. Twinkling Hanging Christmas Lights Under Header (Does not clutter <nav>) */
 header.apple-header {
   border-bottom: 2px solid #dc2626 !important;
 }
@@ -48,7 +48,7 @@ header.apple-header::after {
   100% { filter: drop-shadow(0 3px 9px rgba(250, 204, 21, 0.95)) brightness(1.18); }
 }
 
-/* 3. Falling Crystal Snowflakes */
+/* 3. Real Visible Falling Crystal Snowflakes (2 Layered Speeds) */
 body::after {
   content: "";
   position: fixed;
@@ -84,7 +84,7 @@ footer::after {
   background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 180'><ellipse cx='130' cy='175' rx='126' ry='14' fill='%23e0f2fe' stroke='%23bae6fd' stroke-width='2'/><rect x='76' y='136' width='16' height='32' fill='%2378350f'/><polygon points='84,12 42,72 62,72 30,116 54,116 20,152 148,152 114,116 138,116 106,72 126,72' fill='%2315803d' stroke='%2314532d' stroke-width='2'/><polygon points='84,4 87,12 95,12 89,17 91,25 84,20 77,25 79,17 73,12 81,12' fill='%23fde047' stroke='%23f59e0b' stroke-width='1'/><path d='M56,64 Q84,78 112,64' fill='none' stroke='%23fbbf24' stroke-width='2.5'/><path d='M42,104 Q84,122 126,104' fill='none' stroke='%23fbbf24' stroke-width='2.5'/><path d='M30,138 Q84,156 138,138' fill='none' stroke='%23fbbf24' stroke-width='2.5'/><rect x='34' y='148' width='28' height='22' rx='3' fill='%23dc2626' stroke='%23991b1b' stroke-width='1.2'/><rect x='46' y='148' width='4' height='22' fill='%23fde047'/><rect x='34' y='157' width='28' height='4' fill='%23fde047'/><rect x='66' y='152' width='24' height='18' rx='3' fill='%232563eb' stroke='%231e40af' stroke-width='1.2'/><rect x='76' y='152' width='4' height='18' fill='%23ffffff'/><rect x='66' y='159' width='24' height='4' fill='%23ffffff'/><rect x='94' y='146' width='26' height='24' rx='3' fill='%2316a34a' stroke='%2314532d' stroke-width='1.2'/><rect x='105' y='146' width='4' height='24' fill='%23ef4444'/><rect x='94' y='156' width='26' height='4' fill='%23ef4444'/><circle cx='164' cy='96' r='11' fill='%23fed7aa'/><path d='M152,92 C154,78 176,78 176,92 Z' fill='%23dc2626'/><rect x='151' y='89' width='26' height='5' rx='2.5' fill='%23ffffff'/><circle cx='175' cy='80' r='3.5' fill='%23ffffff'/><path d='M153,99 Q164,116 175,99 Z' fill='%23ffffff'/><circle cx='160' cy='94' r='1.4' fill='%23111827'/><circle cx='168' cy='94' r='1.4' fill='%23111827'/><path d='M148,112 Q164,106 180,112 L184,154 L144,154 Z' fill='%23dc2626'/><rect x='161' y='112' width='6' height='42' fill='%23ffffff'/><rect x='146' y='132' width='36' height='5' fill='%23111827'/><rect x='160' y='131' width='8' height='7' rx='1' fill='%23fbbf24'/><rect x='151' y='154' width='9' height='14' rx='2' fill='%23111827'/><rect x='168' y='154' width='9' height='14' rx='2' fill='%23111827'/><circle cx='206' cy='116' r='8' fill='%23fde68a'/><path d='M197,113 C199,104 213,104 215,113 Z' fill='%232563eb'/><circle cx='203' cy='116' r='1.2' fill='%23111827'/><circle cx='209' cy='116' r='1.2' fill='%23111827'/><path d='M198,125 L214,125 L216,152 L196,152 Z' fill='%230284c7'/><rect x='199' y='152' width='5' height='15' fill='%23334155'/><rect x='208' y='152' width='5' height='15' fill='%23334155'/><circle cx='236' cy='119' r='7.5' fill='%23fed7aa'/><path d='M228,116 C230,107 242,107 244,116 Z' fill='%23ec4899'/><circle cx='233' cy='119' r='1.1' fill='%23111827'/><circle cx='239' cy='119' r='1.1' fill='%23111827'/><path d='M229,127 L243,127 L247,154 L225,154 Z' fill='%23db2777'/><rect x='230' y='154' width='4.5' height='13' fill='%23334155'/><rect x='238' y='154' width='4.5' height='13' fill='%23334155'/></svg>");
 }
 
-/* 5. Twinkling Glowing Lights Overlay on Tree */
+/* 5. Twinkling Glowing Lights Overlay Exactly on the Christmas Tree */
 footer::before {
   content: "";
   position: fixed;
@@ -106,103 +106,7 @@ footer::before {
   100% { opacity: 1; filter: drop-shadow(0 0 10px #fde047) drop-shadow(0 0 16px #ef4444); }
 }
 
-/* 6. FLYING SANTA + SLEIGH + 3 GALLOPING REINDEER (CSS + Animated SMIL SVG) */
-html::before {
-  content: "";
-  position: fixed;
-  top: 112px;
-  left: 0;
-  width: 310px;
-  height: 108px;
-  z-index: 49;
-  pointer-events: none;
-  will-change: transform;
-  background-repeat: no-repeat;
-  background-size: contain;
-  background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 115'><g opacity='0.85'><circle cx='12' cy='62' r='2.4' fill='%23fde047'><animate attributeName='opacity' values='0.9;0.1;0.9' dur='0.8s' repeatCount='indefinite'/></circle><circle cx='26' cy='70' r='1.8' fill='%23ffffff'><animate attributeName='opacity' values='0.2;0.95;0.2' dur='0.7s' repeatCount='indefinite'/></circle><circle cx='19' cy='52' r='2' fill='%23fbbf24'><animate attributeName='opacity' values='0.8;0.15;0.8' dur='0.9s' repeatCount='indefinite'/></circle></g><path d='M104,54 Q138,68 176,56 L236,56 L296,55' fill='none' stroke='%23fbbf24' stroke-width='1.8'/><path d='M36,84 L118,84 C132,84 136,72 126,69 M52,84 L56,74 M102,84 L104,74' fill='none' stroke='%23fbbf24' stroke-width='3.2' stroke-linecap='round'/><ellipse cx='55' cy='58' rx='16' ry='14' fill='%2378350f'/><rect x='45' y='41' width='10' height='10' rx='1.5' fill='%2316a34a'/><rect x='56' y='39' width='9' height='11' rx='1.5' fill='%232563eb'/><ellipse cx='88' cy='56' rx='11' ry='13' fill='%23dc2626'/><circle cx='91' cy='39' r='7.2' fill='%23fed7aa'/><path d='M86,42 Q96,53 99,42 Z' fill='%23ffffff'/><path d='M84,35 Q90,23 98,32 Z' fill='%23dc2626'/><rect x='83' y='33' width='15' height='4' rx='2' fill='%23ffffff'/><circle cx='83' cy='29' r='3' fill='%23ffffff'/><g><animateTransform attributeName='transform' type='rotate' values='-15 90 50; 35 90 50; -15 90 50' dur='1.3s' repeatCount='indefinite'/><path d='M90,50 L102,42' stroke='%23dc2626' stroke-width='5' stroke-linecap='round'/><circle cx='103' cy='41' r='3' fill='%23ffffff'/></g><path d='M38,56 Q40,76 64,76 L114,76 Q124,76 122,58 L96,58 Q84,66 72,56 Z' fill='%23b91c1c' stroke='%23fde047' stroke-width='2.2'/><g transform='translate(174,56)'><g stroke='%2378350f' stroke-width='2.8' stroke-linecap='round' fill='none'><path d='M-12,5 L-17,19'><animateTransform attributeName='transform' type='rotate' values='-28 -12 5; 28 -12 5; -28 -12 5' dur='0.46s' repeatCount='indefinite'/></path><path d='M11,4 L16,19'><animateTransform attributeName='transform' type='rotate' values='28 11 4; -28 11 4; 28 11 4' dur='0.46s' repeatCount='indefinite'/></path></g><ellipse cx='0' cy='0' rx='16' ry='7.5' fill='%2392400e'/><g stroke='%23b45309' stroke-width='2.8' stroke-linecap='round' fill='none'><path d='M-10,5 L-13,19'><animateTransform attributeName='transform' type='rotate' values='26 -10 5; -26 -10 5; 26 -10 5' dur='0.46s' repeatCount='indefinite'/></path><path d='M13,4 L18,19'><animateTransform attributeName='transform' type='rotate' values='-26 13 4; 26 13 4; -26 13 4' dur='0.46s' repeatCount='indefinite'/></path></g><path d='M10,-2 Q17,-14 23,-14 L26,-10 Q19,0 14,4 Z' fill='%2392400e'/><ellipse cx='23' cy='-13' rx='6.8' ry='4.2' fill='%2392400e'/><path d='M19,-16 L15,-27 M17,-22 L22,-25' stroke='%23d97706' stroke-width='1.7' stroke-linecap='round'/><path d='M12,-5 L16,4' stroke='%23dc2626' stroke-width='2.3'/><circle cx='29.5' cy='-12.5' r='1.8' fill='%23111827'/></g><g transform='translate(234,54)'><g stroke='%2378350f' stroke-width='2.8' stroke-linecap='round' fill='none'><path d='M-12,5 L-17,19'><animateTransform attributeName='transform' type='rotate' values='28 -12 5; -28 -12 5; 28 -12 5' dur='0.46s' repeatCount='indefinite'/></path><path d='M11,4 L16,19'><animateTransform attributeName='transform' type='rotate' values='-28 11 4; 28 11 4; -28 11 4' dur='0.46s' repeatCount='indefinite'/></path></g><ellipse cx='0' cy='0' rx='16' ry='7.5' fill='%2392400e'/><g stroke='%23b45309' stroke-width='2.8' stroke-linecap='round' fill='none'><path d='M-10,5 L-13,19'><animateTransform attributeName='transform' type='rotate' values='-26 -10 5; 26 -10 5; -26 -10 5' dur='0.46s' repeatCount='indefinite'/></path><path d='M13,4 L18,19'><animateTransform attributeName='transform' type='rotate' values='26 13 4; -26 13 4; 26 13 4' dur='0.46s' repeatCount='indefinite'/></path></g><path d='M10,-2 Q17,-14 23,-14 L26,-10 Q19,0 14,4 Z' fill='%2392400e'/><ellipse cx='23' cy='-13' rx='6.8' ry='4.2' fill='%2392400e'/><path d='M19,-16 L15,-27 M17,-22 L22,-25' stroke='%23d97706' stroke-width='1.7' stroke-linecap='round'/><path d='M12,-5 L16,4' stroke='%23dc2626' stroke-width='2.3'/><circle cx='29.5' cy='-12.5' r='1.8' fill='%23111827'/></g><g transform='translate(294,52)'><g stroke='%2378350f' stroke-width='2.8' stroke-linecap='round' fill='none'><path d='M-12,5 L-17,19'><animateTransform attributeName='transform' type='rotate' values='-28 -12 5; 28 -12 5; -28 -12 5' dur='0.44s' repeatCount='indefinite'/></path><path d='M11,4 L16,19'><animateTransform attributeName='transform' type='rotate' values='28 11 4; -28 11 4; 28 11 4' dur='0.44s' repeatCount='indefinite'/></path></g><ellipse cx='0' cy='0' rx='16' ry='7.5' fill='%2392400e'/><g stroke='%23b45309' stroke-width='2.8' stroke-linecap='round' fill='none'><path d='M-10,5 L-13,19'><animateTransform attributeName='transform' type='rotate' values='26 -10 5; -26 -10 5; 26 -10 5' dur='0.44s' repeatCount='indefinite'/></path><path d='M13,4 L18,19'><animateTransform attributeName='transform' type='rotate' values='-26 13 4; 26 13 4; -26 13 4' dur='0.44s' repeatCount='indefinite'/></path></g><path d='M10,-2 Q17,-14 23,-14 L26,-10 Q19,0 14,4 Z' fill='%2392400e'/><ellipse cx='23' cy='-13' rx='6.8' ry='4.2' fill='%2392400e'/><path d='M19,-16 L15,-27 M17,-22 L22,-25' stroke='%23d97706' stroke-width='1.7' stroke-linecap='round'/><path d='M12,-5 L16,4' stroke='%23dc2626' stroke-width='2.3'/><circle cx='30' cy='-12.5' r='3.6' fill='%23ff2e2e'><animate attributeName='r' values='3.2;4.4;3.2' dur='0.6s' repeatCount='indefinite'/></circle></g></svg>");
-  animation: tcSantaFlight 16s linear infinite;
-}
-
-@keyframes tcSantaFlight {
-  0%   { transform: translate3d(-330px, 6px, 0) rotate(-2deg); opacity: 0; }
-  5%   { opacity: 1; }
-  20%  { transform: translate3d(16vw, -8px, 0) rotate(1.5deg); }
-  40%  { transform: translate3d(42vw, 10px, 0) rotate(-1.5deg); }
-  60%  { transform: translate3d(68vw, -7px, 0) rotate(1.5deg); }
-  80%  { transform: translate3d(calc(100vw + 40px), 6px, 0) rotate(-1deg); opacity: 1; }
-  83%  { opacity: 0; }
-  100% { transform: translate3d(calc(100vw + 40px), 6px, 0); opacity: 0; }
-}
-
-/* 7. SYNCHRONIZED THROWN GIFTS & CHOCOLATES FALLING TO BOTTOM (3 Drop Waves) */
-main::before,
-main::after,
-html::after {
-  content: "";
-  position: fixed;
-  top: 142px;
-  width: 78px;
-  height: 78px;
-  z-index: 48;
-  pointer-events: none;
-  opacity: 0;
-  will-change: transform, opacity;
-  background-repeat: no-repeat;
-  background-size: contain;
-}
-
-/* Wave 1: Gift Box + Chocolate Bar + Candy (Launched around 20% flight) */
-main::before {
-  left: 19vw;
-  background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 90'><g transform='translate(14,10) rotate(-12 14 14)'><rect width='26' height='26' rx='3' fill='%23dc2626' stroke='%23991b1b' stroke-width='1.5'/><rect x='10.5' width='5' height='26' fill='%23fde047'/><rect y='10.5' width='26' height='5' fill='%23fde047'/><ellipse cx='9' cy='-2' rx='4.5' ry='2.5' fill='%23fde047'/><ellipse cx='17' cy='-2' rx='4.5' ry='2.5' fill='%23fde047'/></g><g transform='translate(46,34) rotate(18 14 10)'><rect width='28' height='18' rx='2' fill='%23451a03'/><rect x='2' y='2' width='12' height='14' fill='none' stroke='%2378350f' stroke-width='1.4'/><rect x='14' width='14' height='18' rx='1.5' fill='%23dc2626'/><rect x='13' width='3' height='18' fill='%23fde047'/></g><g transform='translate(20,56) rotate(-20 12 8)'><polygon points='0,2 6,8 0,14' fill='%23ec4899'/><polygon points='26,2 20,8 26,14' fill='%23ec4899'/><ellipse cx='13' cy='8' rx='9' ry='6.5' fill='%23ec4899' stroke='%23fde047' stroke-width='1.5'/></g></svg>");
-  animation: tcDropWave1 16s linear infinite;
-}
-
-/* Wave 2: Blue Gift + Golden Chocolate Bar + Mint Candy (Launched around 42% flight) */
-main::after {
-  left: 46vw;
-  background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 90'><g transform='translate(42,10) rotate(14 13 13)'><rect width='26' height='26' rx='3' fill='%232563eb' stroke='%231e40af' stroke-width='1.5'/><rect x='10.5' width='5' height='26' fill='%23ffffff'/><rect y='10.5' width='26' height='5' fill='%23ffffff'/><ellipse cx='9' cy='-2' rx='4.5' ry='2.5' fill='%23ffffff'/><ellipse cx='17' cy='-2' rx='4.5' ry='2.5' fill='%23ffffff'/></g><g transform='translate(10,36) rotate(-18 14 9)'><rect width='28' height='18' rx='2' fill='%23451a03'/><rect x='2' y='2' width='12' height='14' fill='none' stroke='%2378350f' stroke-width='1.4'/><rect x='14' width='14' height='18' rx='1.5' fill='%23f59e0b'/><rect x='13' width='3' height='18' fill='%23ffffff'/></g><g transform='translate(38,58) rotate(22 13 8)'><polygon points='0,2 6,8 0,14' fill='%2316a34a'/><polygon points='26,2 20,8 26,14' fill='%2316a34a'/><ellipse cx='13' cy='8' rx='9' ry='6.5' fill='%2316a34a' stroke='%23fde047' stroke-width='1.5'/></g></svg>");
-  animation: tcDropWave2 16s linear infinite;
-}
-
-/* Wave 3: Green Gift + Purple Chocolate + Red Candy (Launched around 64% flight) */
-html::after {
-  left: 72vw;
-  background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 90'><g transform='translate(16,10) rotate(-10 13 13)'><rect width='26' height='26' rx='3' fill='%2316a34a' stroke='%2314532d' stroke-width='1.5'/><rect x='10.5' width='5' height='26' fill='%23ef4444'/><rect y='10.5' width='26' height='5' fill='%23ef4444'/><ellipse cx='9' cy='-2' rx='4.5' ry='2.5' fill='%23ef4444'/><ellipse cx='17' cy='-2' rx='4.5' ry='2.5' fill='%23ef4444'/></g><g transform='translate(44,34) rotate(16 14 9)'><rect width='28' height='18' rx='2' fill='%23451a03'/><rect x='2' y='2' width='12' height='14' fill='none' stroke='%2378350f' stroke-width='1.4'/><rect x='14' width='14' height='18' rx='1.5' fill='%239333ea'/><rect x='13' width='3' height='18' fill='%23fde047'/></g><g transform='translate(20,58) rotate(-16 13 8)'><polygon points='0,2 6,8 0,14' fill='%23ef4444'/><polygon points='26,2 20,8 26,14' fill='%23ef4444'/><ellipse cx='13' cy='8' rx='9' ry='6.5' fill='%23ef4444' stroke='%23ffffff' stroke-width='1.5'/></g></svg>");
-  animation: tcDropWave3 16s linear infinite;
-}
-
-@keyframes tcDropWave1 {
-  0%, 19% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.35) rotate(0deg); }
-  21%     { opacity: 1; transform: translate3d(6px, -18px, 0) scale(1) rotate(-12deg); }
-  26%     { opacity: 1; transform: translate3d(16px, -24px, 0) scale(1.04) rotate(22deg); }
-  38%     { opacity: 1; transform: translate3d(24px, 24vh, 0) scale(1) rotate(125deg); }
-  54%     { opacity: 1; transform: translate3d(12px, calc(100vh - 150px), 0) scale(0.98) rotate(260deg); }
-  60%     { opacity: 0; transform: translate3d(6px, calc(100vh - 125px), 0) scale(0.85) rotate(310deg); }
-  61%, 100% { opacity: 0; }
-}
-
-@keyframes tcDropWave2 {
-  0%, 40% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.35) rotate(0deg); }
-  42%     { opacity: 1; transform: translate3d(-6px, -18px, 0) scale(1) rotate(12deg); }
-  47%     { opacity: 1; transform: translate3d(-14px, -24px, 0) scale(1.04) rotate(-20deg); }
-  59%     { opacity: 1; transform: translate3d(-20px, 24vh, 0) scale(1) rotate(-130deg); }
-  75%     { opacity: 1; transform: translate3d(-8px, calc(100vh - 150px), 0) scale(0.98) rotate(-260deg); }
-  81%     { opacity: 0; transform: translate3d(-4px, calc(100vh - 125px), 0) scale(0.85) rotate(-310deg); }
-  82%, 100% { opacity: 0; }
-}
-
-@keyframes tcDropWave3 {
-  0%, 61% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.35) rotate(0deg); }
-  63%     { opacity: 1; transform: translate3d(4px, -18px, 0) scale(1) rotate(-10deg); }
-  68%     { opacity: 1; transform: translate3d(12px, -24px, 0) scale(1.04) rotate(24deg); }
-  80%     { opacity: 1; transform: translate3d(18px, 24vh, 0) scale(1) rotate(135deg); }
-  94%     { opacity: 1; transform: translate3d(8px, calc(100vh - 150px), 0) scale(0.98) rotate(270deg); }
-  99%     { opacity: 0; transform: translate3d(4px, calc(100vh - 125px), 0) scale(0.85) rotate(320deg); }
-  100%    { opacity: 0; }
-}
-
-/* Mobile sizing */
+/* Mobile sizing so it fits neatly without crowding buttons */
 @media (max-width: 640px) {
   body::before {
     font-size: 12px;
@@ -216,29 +120,10 @@ html::after {
     left: 4px;
     opacity: 0.92;
   }
-  html::before {
-    top: 106px;
-    width: 215px;
-    height: 76px;
-  }
-  main::before,
-  main::after,
-  html::after {
-    top: 130px;
-    width: 60px;
-    height: 60px;
-  }
-  html::after {
-    left: 68vw;
-  }
 }
 
 /* Hide holiday overlays when full-screen Quick News reader is open */
-html:has(body.tc-way2news-open)::before,
-html:has(body.tc-way2news-open)::after,
 body.tc-way2news-open::after,
-body.tc-way2news-open main::before,
-body.tc-way2news-open main::after,
 body.tc-way2news-open footer::before,
 body.tc-way2news-open footer::after {
   display: none !important;
@@ -247,17 +132,7 @@ body.tc-way2news-open footer::after {
 @media (prefers-reduced-motion: reduce) {
   body::after,
   header.apple-header::after,
-  footer::before,
-  html::before,
-  html::after,
-  main::before,
-  main::after {
-    animation: none !important;
-  }
-  html::before,
-  html::after,
-  main::before,
-  main::after {
-    display: none;
+  footer::before {
+    animation: none;
   }
 }
