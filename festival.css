@@ -1,50 +1,31 @@
-/* ================= APPLE FESTIVE FROST • CHRISTMAS & NEW YEAR ================= */
+/* ================= ILLUSTRATED CHRISTMAS & NEW YEAR THEME (festival.css ONLY) ================= */
 
-/* 1. Soft Ambient Festive Bokeh Behind Frosted Apple Cards */
-body {
-  background-color: #f4f6fb !important;
-  background-image:
-    radial-gradient(620px circle at 10% 12%, rgba(220, 38, 38, 0.10), transparent 60%),
-    radial-gradient(560px circle at 88% 18%, rgba(245, 158, 11, 0.14), transparent 58%),
-    radial-gradient(650px circle at 78% 82%, rgba(16, 185, 129, 0.10), transparent 60%),
-    radial-gradient(520px circle at 18% 85%, rgba(56, 189, 248, 0.10), transparent 58%) !important;
-  background-attachment: fixed !important;
-}
-
-html.dark body {
-  background-color: #050811 !important;
-  background-image:
-    radial-gradient(620px circle at 12% 14%, rgba(220, 38, 38, 0.20), transparent 60%),
-    radial-gradient(560px circle at 88% 16%, rgba(245, 158, 11, 0.18), transparent 58%),
-    radial-gradient(640px circle at 80% 84%, rgba(16, 185, 129, 0.18), transparent 60%),
-    radial-gradient(520px circle at 16% 86%, rgba(59, 130, 246, 0.16), transparent 58%) !important;
-  background-attachment: fixed !important;
-}
-
-/* 2. Sleek Shimmering Holiday Top Strip */
+/* 1. Top Festive Banner with Tree, Gifts & Santa */
 body::before {
-  content: "❄️ Season's Greetings • Merry Christmas & Happy New Year 2027 ✨";
+  content: "Merry Christmas & Happy New Year 2027!";
   display: block;
-  background: linear-gradient(90deg, #0f172a, #7f1d1d, #92400e, #064e3b, #0f172a);
-  background-size: 260% 100%;
-  animation: tcHolidayBar 14s ease infinite;
-  color: #fefce8;
+  padding: 12px 58px;
   text-align: center;
-  padding: 7px 14px;
-  font-weight: 700;
-  font-size: 12px;
-  letter-spacing: 0.45px;
-  border-bottom: 1px solid rgba(251, 191, 36, 0.45);
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.4px;
+  color: #fffbeb !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+  border-bottom: 2px solid #fbbf24;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  background-color: #7f1d1d;
+  background-image:
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 48'><polygon points='22,4 8,24 16,24 6,38 38,38 28,24 36,24' fill='%2316a34a' stroke='%23dcfce7' stroke-width='1.5'/><rect x='19' y='38' width='6' height='7' fill='%2378350f'/><circle cx='22' cy='4' r='3' fill='%23fde047'/><circle cx='18' cy='20' r='2' fill='%23ef4444'/><circle cx='25' cy='28' r='2' fill='%23fde047'/><circle cx='14' cy='33' r='2' fill='%2338bdf8'/><rect x='39' y='30' width='12' height='13' rx='2' fill='%23dc2626'/><rect x='44' y='30' width='2.5' height='13' fill='%23fde047'/><rect x='39' y='35' width='12' height='2.5' fill='%23fde047'/><rect x='52' y='33' width='10' height='10' rx='2' fill='%232563eb'/><rect x='56' y='33' width='2' height='10' fill='%23fde047'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 48'><circle cx='32' cy='20' r='9' fill='%23fed7aa'/><path d='M22 15 C24 5 40 5 42 15 Z' fill='%23dc2626'/><rect x='21' y='13' width='22' height='4' rx='2' fill='%23ffffff'/><circle cx='38' cy='6' r='3' fill='%23ffffff'/><path d='M23 21 Q32 34 41 21 Z' fill='%23ffffff'/><circle cx='29' cy='18' r='1.3' fill='%23111827'/><circle cx='35' cy='18' r='1.3' fill='%23111827'/><path d='M20 30 Q32 26 44 30 L46 46 L18 46 Z' fill='%23dc2626'/><rect x='29' y='30' width='6' height='16' fill='%23ffffff'/><rect x='19' y='36' width='26' height='3' fill='%23111827'/><rect x='29' y='35' width='6' height='5' rx='1' fill='%23fbbf24'/></svg>"),
+    linear-gradient(90deg, #14532d 0%, #991b1b 35%, #b91c1c 50%, #991b1b 65%, #14532d 100%);
+  background-repeat: no-repeat, no-repeat, no-repeat;
+  background-position: left 12px center, right 12px center, 0 0;
+  background-size: 54px 40px, 46px 38px, 100% 100%;
 }
 
-@keyframes tcHolidayBar {
-  0%, 100% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-}
-
-/* 3. Twinkling Holiday Light Border Under Top Header (Leaves <nav> clean) */
+/* 2. Twinkling Hanging Christmas Lights Under Header (Does not clutter <nav>) */
 header.apple-header {
-  border-bottom: none !important;
+  border-bottom: 2px solid #dc2626 !important;
 }
 
 header.apple-header::after {
@@ -52,57 +33,106 @@ header.apple-header::after {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
-  height: 2.5px;
+  bottom: -16px;
+  height: 16px;
   pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    #ef4444,
-    #f59e0b,
-    #10b981,
-    #38bdf8,
-    #f59e0b,
-    #ef4444
-  );
-  background-size: 200% 100%;
-  animation: tcHolidayLights 6s linear infinite;
-  opacity: 0.9;
+  z-index: 65;
+  background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 18'><path d='M0,1 Q15,9 30,1 Q45,9 60,1 Q75,9 90,1 Q105,9 120,1' fill='none' stroke='%23166534' stroke-width='1.8'/><circle cx='15' cy='9' r='4' fill='%23ef4444'/><circle cx='45' cy='9' r='4' fill='%23fde047'/><circle cx='75' cy='9' r='4' fill='%2322c55e'/><circle cx='105' cy='9' r='4' fill='%2338bdf8'/><circle cx='15' cy='9' r='1.5' fill='%23ffffff'/><circle cx='45' cy='9' r='1.5' fill='%23ffffff'/><circle cx='75' cy='9' r='1.5' fill='%23ffffff'/><circle cx='105' cy='9' r='1.5' fill='%23ffffff'/></svg>");
+  background-repeat: repeat-x;
+  background-size: 120px 18px;
+  animation: tcGarlandGlow 1.8s ease-in-out infinite alternate;
 }
 
-@keyframes tcHolidayLights {
-  0% { background-position: 0% 50%; opacity: 0.78; }
-  50% { background-position: 100% 50%; opacity: 1; }
-  100% { background-position: 200% 50%; opacity: 0.78; }
+@keyframes tcGarlandGlow {
+  0% { filter: drop-shadow(0 2px 3px rgba(250, 204, 21, 0.45)) brightness(0.95); }
+  100% { filter: drop-shadow(0 3px 9px rgba(250, 204, 21, 0.95)) brightness(1.18); }
 }
 
-/* 4. Frosted Card & Logo Accent */
-.apple-card {
-  border-color: rgba(245, 158, 11, 0.22);
-  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+/* 3. Real Visible Falling Crystal Snowflakes (2 Layered Speeds) */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 46;
+  pointer-events: none;
+  background-image:
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 220'><g stroke='%237dd3fc' stroke-width='1.4' stroke-linecap='round'><g transform='translate(32,38)'><line x1='-8' y1='0' x2='8' y2='0'/><line x1='0' y1='-8' x2='0' y2='8'/><line x1='-6' y1='-6' x2='6' y2='6'/><line x1='-6' y1='6' x2='6' y2='-6'/><circle cx='0' cy='0' r='2.5' fill='%23ffffff'/></g><g transform='translate(148,92)'><line x1='-7' y1='0' x2='7' y2='0'/><line x1='0' y1='-7' x2='0' y2='7'/><line x1='-5' y1='-5' x2='5' y2='5'/><line x1='-5' y1='5' x2='5' y2='-5'/><circle cx='0' cy='0' r='2' fill='%23ffffff'/></g><g transform='translate(88,175)'><line x1='-9' y1='0' x2='9' y2='0'/><line x1='0' y1='-9' x2='0' y2='9'/><line x1='-6' y1='-6' x2='6' y2='6'/><line x1='-6' y1='6' x2='6' y2='-6'/><circle cx='0' cy='0' r='2.5' fill='%23ffffff'/></g><circle cx='185' cy='30' r='3.5' fill='%23ffffff'/><circle cx='50' cy='125' r='3' fill='%23ffffff'/><circle cx='195' cy='180' r='3.5' fill='%23ffffff'/></g></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300'><g stroke='%2393c5fd' stroke-width='1.5' stroke-linecap='round'><g transform='translate(65,65)'><line x1='-10' y1='0' x2='10' y2='0'/><line x1='0' y1='-10' x2='0' y2='10'/><line x1='-7' y1='-7' x2='7' y2='7'/><line x1='-7' y1='7' x2='7' y2='-7'/><circle cx='0' cy='0' r='3' fill='%23ffffff'/></g><g transform='translate(225,140)'><line x1='-9' y1='0' x2='9' y2='0'/><line x1='0' y1='-9' x2='0' y2='9'/><line x1='-6' y1='-6' x2='6' y2='6'/><line x1='-6' y1='6' x2='6' y2='-6'/><circle cx='0' cy='0' r='2.5' fill='%23ffffff'/></g><g transform='translate(145,250)'><line x1='-8' y1='0' x2='8' y2='0'/><line x1='0' y1='-8' x2='0' y2='8'/><line x1='-6' y1='-6' x2='6' y2='6'/><line x1='-6' y1='6' x2='6' y2='-6'/><circle cx='0' cy='0' r='2' fill='%23ffffff'/></g><circle cx='250' cy='45' r='4' fill='%23ffffff'/><circle cx='35' cy='210' r='3.5' fill='%23ffffff'/></g></svg>");
+  background-size: 220px 220px, 300px 300px;
+  animation: tcSnowDrift 11s linear infinite;
 }
 
-.apple-card:hover {
-  border-color: rgba(245, 158, 11, 0.45);
-  box-shadow: 0 10px 30px rgba(245, 158, 11, 0.08);
+@keyframes tcSnowDrift {
+  0% { background-position: 0px 0px, 0px 0px; }
+  50% { background-position: 40px 220px, -30px 150px; }
+  100% { background-position: 0px 440px, 0px 300px; }
 }
 
-.dark .apple-card {
-  border-color: rgba(255, 255, 255, 0.14);
+/* 4. Illustrated Corner Scene: Glowing Christmas Tree, Gifts, Santa & Children */
+footer::after {
+  content: "";
+  position: fixed;
+  bottom: 0;
+  left: 8px;
+  width: 245px;
+  height: 170px;
+  z-index: 44;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: bottom left;
+  background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 180'><ellipse cx='130' cy='175' rx='126' ry='14' fill='%23e0f2fe' stroke='%23bae6fd' stroke-width='2'/><rect x='76' y='136' width='16' height='32' fill='%2378350f'/><polygon points='84,12 42,72 62,72 30,116 54,116 20,152 148,152 114,116 138,116 106,72 126,72' fill='%2315803d' stroke='%2314532d' stroke-width='2'/><polygon points='84,4 87,12 95,12 89,17 91,25 84,20 77,25 79,17 73,12 81,12' fill='%23fde047' stroke='%23f59e0b' stroke-width='1'/><path d='M56,64 Q84,78 112,64' fill='none' stroke='%23fbbf24' stroke-width='2.5'/><path d='M42,104 Q84,122 126,104' fill='none' stroke='%23fbbf24' stroke-width='2.5'/><path d='M30,138 Q84,156 138,138' fill='none' stroke='%23fbbf24' stroke-width='2.5'/><rect x='34' y='148' width='28' height='22' rx='3' fill='%23dc2626' stroke='%23991b1b' stroke-width='1.2'/><rect x='46' y='148' width='4' height='22' fill='%23fde047'/><rect x='34' y='157' width='28' height='4' fill='%23fde047'/><rect x='66' y='152' width='24' height='18' rx='3' fill='%232563eb' stroke='%231e40af' stroke-width='1.2'/><rect x='76' y='152' width='4' height='18' fill='%23ffffff'/><rect x='66' y='159' width='24' height='4' fill='%23ffffff'/><rect x='94' y='146' width='26' height='24' rx='3' fill='%2316a34a' stroke='%2314532d' stroke-width='1.2'/><rect x='105' y='146' width='4' height='24' fill='%23ef4444'/><rect x='94' y='156' width='26' height='4' fill='%23ef4444'/><circle cx='164' cy='96' r='11' fill='%23fed7aa'/><path d='M152,92 C154,78 176,78 176,92 Z' fill='%23dc2626'/><rect x='151' y='89' width='26' height='5' rx='2.5' fill='%23ffffff'/><circle cx='175' cy='80' r='3.5' fill='%23ffffff'/><path d='M153,99 Q164,116 175,99 Z' fill='%23ffffff'/><circle cx='160' cy='94' r='1.4' fill='%23111827'/><circle cx='168' cy='94' r='1.4' fill='%23111827'/><path d='M148,112 Q164,106 180,112 L184,154 L144,154 Z' fill='%23dc2626'/><rect x='161' y='112' width='6' height='42' fill='%23ffffff'/><rect x='146' y='132' width='36' height='5' fill='%23111827'/><rect x='160' y='131' width='8' height='7' rx='1' fill='%23fbbf24'/><rect x='151' y='154' width='9' height='14' rx='2' fill='%23111827'/><rect x='168' y='154' width='9' height='14' rx='2' fill='%23111827'/><circle cx='206' cy='116' r='8' fill='%23fde68a'/><path d='M197,113 C199,104 213,104 215,113 Z' fill='%232563eb'/><circle cx='203' cy='116' r='1.2' fill='%23111827'/><circle cx='209' cy='116' r='1.2' fill='%23111827'/><path d='M198,125 L214,125 L216,152 L196,152 Z' fill='%230284c7'/><rect x='199' y='152' width='5' height='15' fill='%23334155'/><rect x='208' y='152' width='5' height='15' fill='%23334155'/><circle cx='236' cy='119' r='7.5' fill='%23fed7aa'/><path d='M228,116 C230,107 242,107 244,116 Z' fill='%23ec4899'/><circle cx='233' cy='119' r='1.1' fill='%23111827'/><circle cx='239' cy='119' r='1.1' fill='%23111827'/><path d='M229,127 L243,127 L247,154 L225,154 Z' fill='%23db2777'/><rect x='230' y='154' width='4.5' height='13' fill='%23334155'/><rect x='238' y='154' width='4.5' height='13' fill='%23334155'/></svg>");
 }
 
-.dark .apple-card:hover {
-  border-color: rgba(251, 191, 36, 0.42);
-  box-shadow: 0 12px 36px rgba(251, 191, 36, 0.10);
+/* 5. Twinkling Glowing Lights Overlay Exactly on the Christmas Tree */
+footer::before {
+  content: "";
+  position: fixed;
+  bottom: 0;
+  left: 8px;
+  width: 245px;
+  height: 170px;
+  z-index: 45;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: bottom left;
+  background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 180'><circle cx='84' cy='14' r='5' fill='%23fef08a'/><circle cx='72' cy='54' r='4' fill='%23ef4444'/><circle cx='96' cy='58' r='4' fill='%23fde047'/><circle cx='60' cy='90' r='4' fill='%2338bdf8'/><circle cx='84' cy='84' r='4' fill='%23f43f5e'/><circle cx='108' cy='94' r='4' fill='%23fde047'/><circle cx='46' cy='128' r='4.5' fill='%23fde047'/><circle cx='74' cy='124' r='4.5' fill='%23ef4444'/><circle cx='100' cy='130' r='4.5' fill='%2338bdf8'/><circle cx='124' cy='134' r='4' fill='%23fb923c'/></svg>");
+  animation: tcTreeLightsTwinkle 1.4s ease-in-out infinite alternate;
 }
 
-body.net-normal .beacon-ring-outer,
-body.net-fast .beacon-ring-outer {
-  border-color: #f59e0b !important;
+@keyframes tcTreeLightsTwinkle {
+  0% { opacity: 0.4; filter: drop-shadow(0 0 2px #fde047); }
+  100% { opacity: 1; filter: drop-shadow(0 0 10px #fde047) drop-shadow(0 0 16px #ef4444); }
+}
+
+/* Mobile sizing so it fits neatly without crowding buttons */
+@media (max-width: 640px) {
+  body::before {
+    font-size: 12px;
+    padding: 10px 46px;
+    background-size: 40px 30px, 36px 30px, 100% 100%;
+  }
+  footer::after,
+  footer::before {
+    width: 155px;
+    height: 108px;
+    left: 4px;
+    opacity: 0.92;
+  }
+}
+
+/* Hide holiday overlays when full-screen Quick News reader is open */
+body.tc-way2news-open::after,
+body.tc-way2news-open footer::before,
+body.tc-way2news-open footer::after {
+  display: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body::before,
-  header.apple-header::after {
+  body::after,
+  header.apple-header::after,
+  footer::before {
     animation: none;
   }
 }
