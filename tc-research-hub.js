@@ -4,7 +4,7 @@
   var CONFIG = {
     repoOwner: 'Tastyandcomfort',
     repoName: 'news',
-    defaultQuery: 'ISRO cybersecurity intelligence'
+    defaultQuery: 'science technology security'
   };
 
   var state = {
@@ -19,37 +19,39 @@
     var style = document.createElement('style');
     style.id = 'tc-research-styles';
     style.textContent = [
-      '#tab-view-research { display: none; max-width: 64rem; margin: 1rem auto 2.5rem auto; padding: 0 0.75rem; }',
-      '#tab-view-research.tc-active-view { display: block; }',
-      '.tc-res-box { background-color: var(--bg-sub, #0f172a); border: 1px solid var(--border-color, rgba(148,163,184,0.25)); border-radius: 1rem; padding: 1.25rem; color: var(--text-main, #f1f5f9); }',
-      '.tc-res-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; padding-bottom: 0.9rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color, rgba(148,163,184,0.2)); }',
-      '.tc-res-title { margin: 0; font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem; }',
-      '.tc-res-badge { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; padding: 0.15rem 0.55rem; border-radius: 9999px; background: rgba(16,185,129,0.16); color: #10b981; border: 1px solid rgba(16,185,129,0.35); }',
-      '.tc-res-sub { margin: 0.25rem 0 0 0; font-size: 0.78rem; color: var(--text-sub, #94a3b8); }',
-      '.tc-res-add-btn { background: #0284c7; color: #ffffff; padding: 0.45rem 0.85rem; border-radius: 0.5rem; font-size: 0.75rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem; }',
+      '#tab-view-research { display: none; position: relative; z-index: 30; max-width: 72rem; margin: 1.25rem auto 3rem auto; padding: 0 0.75rem; }',
+      '#tab-view-research.tc-active-view { display: block !important; }',
+      '.tc-res-box { background-color: var(--bg-card, #ffffff); border: 1px solid var(--border-color, #e2e8f0); border-radius: 1rem; padding: 1.25rem; color: var(--text-main, #0f172a); box-shadow: 0 4px 20px rgba(0,0,0,0.08); }',
+      '.tc-res-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; padding-bottom: 0.9rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color, #e2e8f0); }',
+      '.tc-res-title { margin: 0; font-size: 1.15rem; font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }',
+      '.tc-res-badge { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; padding: 0.15rem 0.55rem; border-radius: 9999px; background: rgba(16,185,129,0.15); color: #059669; border: 1px solid rgba(16,185,129,0.35); }',
+      '.tc-res-sub { margin: 0.25rem 0 0 0; font-size: 0.78rem; color: var(--text-sub, #64748b); }',
+      '.tc-res-add-btn { background: #0284c7; color: #ffffff !important; padding: 0.5rem 0.9rem; border-radius: 0.55rem; font-size: 0.75rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem; }',
       '.tc-res-form { display: flex; gap: 0.5rem; margin-bottom: 0.85rem; }',
-      '.tc-res-input { flex: 1; padding: 0.55rem 0.85rem; border-radius: 0.6rem; border: 1px solid var(--border-color, rgba(148,163,184,0.3)); background-color: var(--bg-main, rgba(15,23,42,0.65)); color: inherit; font-size: 0.85rem; outline: none; }',
-      '.tc-res-submit { padding: 0.55rem 1.1rem; border-radius: 0.6rem; border: none; background: #0284c7; color: #ffffff; font-size: 0.8rem; font-weight: 700; cursor: pointer; }',
-      '.tc-res-pills { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem; }',
-      '.tc-res-pill { padding: 0.35rem 0.75rem; border-radius: 9999px; border: 1px solid var(--border-color, rgba(148,163,184,0.25)); background: transparent; color: var(--text-sub, #94a3b8); font-size: 0.72rem; font-weight: 600; cursor: pointer; }',
+      '.tc-res-input { flex: 1; padding: 0.6rem 0.9rem; border-radius: 0.6rem; border: 1px solid var(--border-color, #cbd5e1); background-color: var(--bg-sub, #f8fafc); color: var(--text-main, #0f172a); font-size: 0.85rem; outline: none; }',
+      '.tc-res-submit { padding: 0.6rem 1.15rem; border-radius: 0.6rem; border: none; background: #0284c7; color: #ffffff; font-size: 0.8rem; font-weight: 700; cursor: pointer; }',
+      '.tc-res-pills { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1.1rem; }',
+      '.tc-res-pill { padding: 0.35rem 0.8rem; border-radius: 9999px; border: 1px solid var(--border-color, #cbd5e1); background: var(--bg-sub, #f1f5f9); color: var(--text-sub, #475569); font-size: 0.72rem; font-weight: 600; cursor: pointer; }',
       '.tc-res-pill.active, .tc-res-pill:hover { background: #0284c7; color: #ffffff; border-color: #0284c7; }',
-      '.tc-res-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 0.85rem; }',
-      '.tc-res-card { border: 1px solid var(--border-color, rgba(148,163,184,0.2)); background-color: var(--bg-main, rgba(15,23,42,0.45)); border-radius: 0.75rem; padding: 0.85rem; display: flex; flex-direction: column; justify-content: space-between; }',
+      '.tc-res-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0.9rem; }',
+      '.tc-res-card { border: 1px solid var(--border-color, #e2e8f0); background-color: var(--bg-sub, #f8fafc); border-radius: 0.75rem; padding: 0.9rem; display: flex; flex-direction: column; justify-content: space-between; }',
       '.tc-res-card-meta { display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; margin-bottom: 0.45rem; }',
-      '.tc-res-tag { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; padding: 0.12rem 0.45rem; border-radius: 0.3rem; background: rgba(2,132,199,0.15); color: #38bdf8; }',
-      '.tc-res-src { font-size: 0.68rem; color: var(--text-sub, #94a3b8); }',
-      '.tc-res-thumb { width: 100%; height: 135px; object-fit: cover; border-radius: 0.45rem; margin-bottom: 0.55rem; background: #020617; }',
-      '.tc-res-card-title { margin: 0 0 0.35rem 0; font-size: 0.88rem; font-weight: 700; line-height: 1.35; }',
-      '.tc-res-card-desc { margin: 0 0 0.75rem 0; font-size: 0.76rem; color: var(--text-sub, #94a3b8); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }',
-      '.tc-res-card-foot { display: flex; justify-content: space-between; align-items: center; padding-top: 0.5rem; border-top: 1px solid var(--border-color, rgba(148,163,184,0.15)); font-size: 0.7rem; color: var(--text-sub, #94a3b8); }',
-      '.tc-res-open { color: #38bdf8; font-weight: 700; text-decoration: none; }',
-      '.tc-res-msg { grid-column: 1 / -1; text-align: center; padding: 1.75rem 0.5rem; font-size: 0.82rem; color: var(--text-sub, #94a3b8); }'
+      '.tc-res-tag { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; padding: 0.15rem 0.45rem; border-radius: 0.3rem; background: rgba(2,132,199,0.14); color: #0284c7; }',
+      '.tc-res-src { font-size: 0.68rem; color: var(--text-sub, #64748b); }',
+      '.tc-res-thumb { width: 100%; height: 140px; object-fit: cover; border-radius: 0.45rem; margin-bottom: 0.55rem; background: #0f172a; }',
+      '.tc-res-card-title { margin: 0 0 0.35rem 0; font-size: 0.88rem; font-weight: 700; line-height: 1.35; color: var(--text-main, #0f172a); }',
+      '.tc-res-card-desc { margin: 0 0 0.75rem 0; font-size: 0.76rem; color: var(--text-sub, #475569); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }',
+      '.tc-res-card-foot { display: flex; justify-content: space-between; align-items: center; padding-top: 0.5rem; border-top: 1px solid var(--border-color, #e2e8f0); font-size: 0.7rem; color: var(--text-sub, #64748b); }',
+      '.tc-res-open { color: #0284c7; font-weight: 700; text-decoration: none; }',
+      '.tc-res-msg { grid-column: 1 / -1; text-align: center; padding: 2rem 0.5rem; font-size: 0.85rem; color: var(--text-sub, #64748b); }'
     ].join('\n');
     document.head.appendChild(style);
   }
 
+  // 1. OpenAlex Live API (Most Recent Research Papers & PDFs)
   function fetchOpenAlex(query) {
-    var endpoint = 'https://openalex.org' + encodeURIComponent(query) + '&sort=publication_date:desc&per-page=6';
+    var base = 'https://openalex.org';
+    var endpoint = base + '?search=' + encodeURIComponent(query) + '&sort=publication_date:desc&per-page=6';
     return fetch(endpoint).then(function (res) {
       if (!res.ok) return new Array();
       return res.json();
@@ -70,7 +72,7 @@
           title: item.title || 'Untitled Research Work',
           snippet: authors
             ? 'Authors: ' + authors + ' • Citations: ' + (item.cited_by_count || 0)
-            : 'Citations: ' + (item.cited_by_count || 0),
+            : 'Published research paper • Citations: ' + (item.cited_by_count || 0),
           date: item.publication_date || 'Latest',
           url: pdfUrl,
           thumb: ''
@@ -79,11 +81,13 @@
     }).catch(function () { return new Array(); });
   }
 
+  // 2. Internet Archive Live API (Most Recent Documents, Datasets & Videos)
   function fetchInternetArchive(query, mediaType) {
     var filter = mediaType === 'videos' ? 'mediatype:(movies)' : 'mediatype:(texts OR data)';
     var q = '(' + query + ') AND ' + filter;
-    var endpoint = 'https://archive.org' + encodeURIComponent(q) +
-                   '&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=description&fl%5B%5D=date&fl%5B%5D=mediatype&sort%5B%5D=date+desc&rows=6&page=1&output=json';
+    var base = 'https://archive.org';
+    var endpoint = base + '?q=' + encodeURIComponent(q) +
+                   '&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=description&fl%5B%5D=date&fl%5B%5D=mediatype&sort%5B%5D=publicdate+desc&rows=6&page=1&output=json';
     return fetch(endpoint).then(function (res) {
       if (!res.ok) return new Array();
       return res.json();
@@ -99,7 +103,7 @@
           source: 'Internet Archive',
           title: doc.title || doc.identifier,
           snippet: cleanDesc,
-          date: doc.date ? String(doc.date).slice(0, 10) : 'Archival',
+          date: doc.date ? String(doc.date).slice(0, 10) : 'Recent',
           url: 'https://archive.org' + encodeURIComponent(doc.identifier),
           thumb: 'https://archive.org' + encodeURIComponent(doc.identifier)
         };
@@ -107,8 +111,10 @@
     }).catch(function () { return new Array(); });
   }
 
+  // 3. Wikimedia Commons Live API (Verified Images, Maps & Diagrams)
   function fetchWikimediaImages(query) {
-    var endpoint = 'https://wikimedia.org|drawing+' +
+    var base = 'https://wikimedia.org';
+    var endpoint = base + '?action=query&generator=search&gsrsearch=filetype:bitmap|drawing+' +
                    encodeURIComponent(query) +
                    '&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url|timestamp|extmetadata&iiurlwidth=480&format=json&origin=*';
     return fetch(endpoint).then(function (res) {
@@ -160,20 +166,18 @@
       tag.textContent = item.type;
 
       var src = document.createElement('span');
-      src.className = 'tc-res-src';
-      src.textContent = item.source;
-
-      meta.appendChild(tag);
-      meta.appendChild(src);
-      top.appendChild(meta);
-
-      if (item.thumb) {
-        var img = document.createElement('img');
-        img.className = 'tc-res-thumb';
-        img.src = item.thumb;
-        img.alt = item.title;
-        img.loading = 'lazy';
-        img.onerror = function () { this.style.display = 'none'; };
+src.className = 'tc-res-src';
+src.textContent = item.source;
+meta.appendChild(tag);
+meta.appendChild(src);
+top.appendChild(meta);
+if (item.thumb) {
+var img = document.createElement('img');
+img.className = 'tc-res-thumb';
+img.src = item.thumb;
+img.alt = item.title;
+img.loading = 'lazy';
+img.onerror = function () { this.style.display = 'none'; };
 top.appendChild(img);
 }
 var h3 = document.createElement('h3');
@@ -209,7 +213,7 @@ state.loading = true;
 grid.innerHTML = '';
 var statusMsg = document.createElement('div');
 statusMsg.className = 'tc-res-msg';
-statusMsg.textContent = 'Syncing live global research feeds for "' + q + '"...';
+statusMsg.textContent = 'Fetching most recent global research data for "' + q + '"...';
 grid.appendChild(statusMsg);
 var jobs = new Array();
 if (state.category === 'all' || state.category === 'papers') {
@@ -230,6 +234,10 @@ groups.forEach(function (arr) {
 if (Array.isArray(arr)) {
 combined = combined.concat(arr);
 }
+});
+// Sort newest records first across all feeds
+combined.sort(function (a, b) {
+return String(b.date || '').localeCompare(String(a.date || ''));
 });
 state.results = combined;
 state.loading = false;
@@ -270,7 +278,7 @@ badge.textContent = 'Live API Feed';
 h2.appendChild(badge);
 var sub = document.createElement('p');
 sub.className = 'tc-res-sub';
-sub.textContent = 'Search live global research papers, PDFs, archival documents, datasets, verified images & videos in one place.';
+sub.textContent = 'Latest global research papers, PDFs, archival documents, datasets, verified images & videos in one place.';
 titleWrap.appendChild(h2);
 titleWrap.appendChild(sub);
 var addBtn = document.createElement('a');
@@ -321,11 +329,16 @@ box.appendChild(form);
 box.appendChild(pillsWrap);
 box.appendChild(grid);
 container.appendChild(box);
+var mainEl = document.querySelector('main');
+if (mainEl && mainEl.parentNode) {
+mainEl.parentNode.insertBefore(container, mainEl);
+} else {
 var headerEl = document.querySelector('header');
 if (headerEl && headerEl.parentNode) {
 headerEl.parentNode.insertBefore(container, headerEl.nextSibling);
 } else {
 document.body.appendChild(container);
+}
 }
 form.addEventListener('submit', function (e) {
 e.preventDefault();
@@ -353,10 +366,26 @@ if (resBtn) {
 resBtn.classList.add('active-tab');
 resBtn.style.color = '';
 }
+// Hide  and any sibling content sections cleanly to prevent overlap
+var mainEl = document.querySelector('main');
+if (mainEl) {
+if (!mainEl.hasAttribute('data-tc-orig-display')) {
+mainEl.setAttribute('data-tc-orig-display', mainEl.style.display || '');
+}
+mainEl.style.display = 'none';
+}
 var view = document.getElementById('tab-view-research');
 if (view && view.parentElement) {
 Array.from(view.parentElement.children).forEach(function (sibling) {
-if (sibling.id !== 'tab-view-research' && sibling.tagName !== 'HEADER' && sibling.tagName !== 'SCRIPT' && sibling.tagName !== 'STYLE') {
+var tag = sibling.tagName;
+if (
+sibling.id !== 'tab-view-research' &&
+tag !== 'HEADER' &&
+tag !== 'FOOTER' &&
+tag !== 'SCRIPT' &&
+tag !== 'STYLE' &&
+!sibling.contains(document.querySelector('header'))
+) {
 if (!sibling.hasAttribute('data-tc-orig-display')) {
 sibling.setAttribute('data-tc-orig-display', sibling.style.display || '');
 }
@@ -402,7 +431,7 @@ label.textContent = 'Research';
 resBtn.appendChild(icon);
 resBtn.appendChild(label);
 resBtn.addEventListener('click', activateResearchTab);
-// Inserts directly between #tab-btn-shorts (News) and #tab-btn-press (Press Releases)
+// Insert directly between #tab-btn-shorts (News) and #tab-btn-press (Press Releases)
 pressBtn.parentNode.insertBefore(resBtn, pressBtn);
 if (typeof window.switchMainTab === 'function' && !window.switchMainTab._tcWrapped) {
 var originalSwitch = window.switchMainTab;
