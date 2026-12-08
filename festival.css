@@ -1,94 +1,108 @@
-/* ================= APPLE WINTER FROST • CHRISTMAS & NEW YEAR ================= */
+/* ================= APPLE FESTIVE FROST • CHRISTMAS & NEW YEAR ================= */
 
-/* 1. Slim Frosted Holiday Ribbon */
+/* 1. Soft Ambient Festive Bokeh Behind Frosted Apple Cards */
+body {
+  background-color: #f4f6fb !important;
+  background-image:
+    radial-gradient(620px circle at 10% 12%, rgba(220, 38, 38, 0.10), transparent 60%),
+    radial-gradient(560px circle at 88% 18%, rgba(245, 158, 11, 0.14), transparent 58%),
+    radial-gradient(650px circle at 78% 82%, rgba(16, 185, 129, 0.10), transparent 60%),
+    radial-gradient(520px circle at 18% 85%, rgba(56, 189, 248, 0.10), transparent 58%) !important;
+  background-attachment: fixed !important;
+}
+
+html.dark body {
+  background-color: #050811 !important;
+  background-image:
+    radial-gradient(620px circle at 12% 14%, rgba(220, 38, 38, 0.20), transparent 60%),
+    radial-gradient(560px circle at 88% 16%, rgba(245, 158, 11, 0.18), transparent 58%),
+    radial-gradient(640px circle at 80% 84%, rgba(16, 185, 129, 0.18), transparent 60%),
+    radial-gradient(520px circle at 16% 86%, rgba(59, 130, 246, 0.16), transparent 58%) !important;
+  background-attachment: fixed !important;
+}
+
+/* 2. Sleek Shimmering Holiday Top Strip */
 body::before {
   content: "❄️ Season's Greetings • Merry Christmas & Happy New Year 2027 ✨";
   display: block;
-  background: linear-gradient(90deg, #0f3d2e, #7f1d1d, #92400e, #0f3d2e);
-  background-size: 220% 100%;
-  animation: tcHolidayShimmer 12s ease infinite;
-  color: #fffdf7;
+  background: linear-gradient(90deg, #0f172a, #7f1d1d, #92400e, #064e3b, #0f172a);
+  background-size: 260% 100%;
+  animation: tcHolidayBar 14s ease infinite;
+  color: #fefce8;
   text-align: center;
   padding: 7px 14px;
   font-weight: 700;
-  font-size: 12.5px;
-  letter-spacing: 0.35px;
-  border-bottom: 1.5px solid rgba(251, 191, 36, 0.55);
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.14);
+  font-size: 12px;
+  letter-spacing: 0.45px;
+  border-bottom: 1px solid rgba(251, 191, 36, 0.45);
 }
 
-@keyframes tcHolidayShimmer {
+@keyframes tcHolidayBar {
   0%, 100% { background-position: 0% 50%; }
   50% { background-position: 100% 50%; }
 }
 
-/* 2. Refined Header Frost Accent (Targets ONLY top header, keeps <nav> clean) */
+/* 3. Twinkling Holiday Light Border Under Top Header (Leaves <nav> clean) */
 header.apple-header {
-  border-bottom: 2px solid rgba(217, 119, 6, 0.45) !important;
-  box-shadow: 0 4px 20px rgba(180, 83, 9, 0.08);
+  border-bottom: none !important;
 }
 
-/* Subtle winter frost border glow on Apple cards */
+header.apple-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    #ef4444,
+    #f59e0b,
+    #10b981,
+    #38bdf8,
+    #f59e0b,
+    #ef4444
+  );
+  background-size: 200% 100%;
+  animation: tcHolidayLights 6s linear infinite;
+  opacity: 0.9;
+}
+
+@keyframes tcHolidayLights {
+  0% { background-position: 0% 50%; opacity: 0.78; }
+  50% { background-position: 100% 50%; opacity: 1; }
+  100% { background-position: 200% 50%; opacity: 0.78; }
+}
+
+/* 4. Frosted Card & Logo Accent */
 .apple-card {
-  border-color: rgba(148, 163, 184, 0.28);
+  border-color: rgba(245, 158, 11, 0.22);
   transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 .apple-card:hover {
-  border-color: rgba(245, 158, 11, 0.35);
+  border-color: rgba(245, 158, 11, 0.45);
+  box-shadow: 0 10px 30px rgba(245, 158, 11, 0.08);
 }
 
 .dark .apple-card {
-  border-color: rgba(186, 230, 253, 0.14);
+  border-color: rgba(255, 255, 255, 0.14);
 }
 
 .dark .apple-card:hover {
-  border-color: rgba(251, 191, 36, 0.32);
+  border-color: rgba(251, 191, 36, 0.42);
+  box-shadow: 0 12px 36px rgba(251, 191, 36, 0.10);
 }
 
-/* Warm festive ring on logo when connection is normal/fast */
 body.net-normal .beacon-ring-outer,
 body.net-fast .beacon-ring-outer {
   border-color: #f59e0b !important;
 }
 
-/* 3. Gentle Pure-CSS Falling Snow Overlay (Never blocks clicks, swipes, or modals) */
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 45;
-  pointer-events: none;
-  background-image:
-    radial-gradient(2.5px 2.5px at 12% 18%, rgba(56, 189, 248, 0.38) 50%, transparent 100%),
-    radial-gradient(2px 2px at 28% 62%, rgba(14, 165, 233, 0.30) 50%, transparent 100%),
-    radial-gradient(3px 3px at 45% 25%, rgba(251, 191, 36, 0.28) 50%, transparent 100%),
-    radial-gradient(2px 2px at 64% 78%, rgba(56, 189, 248, 0.35) 50%, transparent 100%),
-    radial-gradient(2.5px 2.5px at 81% 34%, rgba(14, 165, 233, 0.32) 50%, transparent 100%),
-    radial-gradient(2px 2px at 92% 68%, rgba(251, 191, 36, 0.26) 50%, transparent 100%);
-  background-size: 320px 320px;
-  animation: tcWinterSnow 18s linear infinite;
-}
-
-.dark body::after {
-  background-image:
-    radial-gradient(2.5px 2.5px at 12% 18%, rgba(255, 255, 255, 0.50) 50%, transparent 100%),
-    radial-gradient(2px 2px at 28% 62%, rgba(224, 242, 254, 0.38) 50%, transparent 100%),
-    radial-gradient(3px 3px at 45% 25%, rgba(253, 224, 71, 0.30) 50%, transparent 100%),
-    radial-gradient(2px 2px at 64% 78%, rgba(255, 255, 255, 0.45) 50%, transparent 100%),
-    radial-gradient(2.5px 2.5px at 81% 34%, rgba(224, 242, 254, 0.40) 50%, transparent 100%),
-    radial-gradient(2px 2px at 92% 68%, rgba(255, 255, 255, 0.35) 50%, transparent 100%);
-}
-
-@keyframes tcWinterSnow {
-  0% { background-position: 0px 0px; }
-  50% { background-position: 35px 160px; }
-  100% { background-position: 0px 320px; }
-}
-
 @media (prefers-reduced-motion: reduce) {
   body::before,
-  body::after {
+  header.apple-header::after {
     animation: none;
   }
 }
