@@ -140,7 +140,8 @@
         var t = document.createElement('span');
         t.className = 'tc-suggest-title';
         t.textContent = s.title;
-var d = document.createElement('span');
+
+        var d = document.createElement('span');
 d.className = 'tc-suggest-desc';
 d.textContent = s.desc;
 row.appendChild(t);
@@ -813,5 +814,4 @@ document.addEventListener('DOMContentLoaded', init);
 init();
 }
 })();
-
 
