@@ -9,7 +9,7 @@
     query: '',
     category: 'all',
     loading: false,
-    results: new Array(),
+    results: [],
     suggestTimer: null
   };
 
@@ -78,7 +78,7 @@
       return;
     }
 
-    var host = 'https://' + 'en.wikipedia.org' + '/w/api.php';
+    var host = 'https://wikipedia.org';
     var qParams = new URLSearchParams({
       action: 'query',
       generator: 'prefixsearch',
@@ -102,10 +102,10 @@
       fetch(host + '?' + qParams.toString()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
       fetch(host + '?' + osParams.toString()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
     ]).then(function (responses) {
-      var suggestions = new Array();
+      var suggestions = [];
       var seen = {};
 
-      var prefixData = responses.at(0);
+      var prefixData = responses[0];
       if (prefixData && prefixData.query && prefixData.query.pages) {
         Object.values(prefixData.query.pages).forEach(function (p) {
           if (p.title && !seen[p.title]) {
@@ -115,14 +115,14 @@
         });
       }
 
-      var osData = responses.at(1);
-      if (Array.isArray(osData) && Array.isArray(osData.at(1))) {
-        var titles = osData.at(1);
-        var descs = osData.at(2) || new Array();
+      var osData = responses[1];
+      if (Array.isArray(osData) && Array.isArray(osData[1])) {
+        var titles = osData[1];
+        var descs = osData[2] || [];
         titles.forEach(function (title, idx) {
           if (title && !seen[title]) {
             seen[title] = true;
-            suggestions.push({ title: title, desc: descs.at(idx) || 'Research topic & archival records' });
+            suggestions.push({ title: title, desc: descs[idx] || 'Research topic & archival records' });
           }
         });
       }
@@ -142,8 +142,9 @@
         t.textContent = s.title;
 
         var d = document.createElement('span');
-d.className = 'tc-suggest-desc';
-d.textContent = s.desc;
+        d.className = 'tc-suggest-desc';
+        d.textContent = s.desc;
+
 row.appendChild(t);
 row.appendChild(d);
 row.addEventListener('click', function () {
@@ -159,7 +160,7 @@ box.classList.add('open');
 });
 }
 function fetchVerifiedDossiers(query) {
-var host = 'https://' + 'en.wikipedia.org' + '/w/api.php';
+var host = 'wikipedia.org';
 var params = new URLSearchParams({
 action: 'query',
 generator: 'search',
@@ -175,7 +176,7 @@ format: 'json',
 origin: '*'
 });
 return fetch(host + '?' + params.toString()).then(function (res) {
-if (!res.ok) return new Array();
+if (!res.ok) return [];
 return res.json();
 }).then(function (data) {
 var pages = Object.values((data && data.query && data.query.pages) || {});
@@ -189,20 +190,20 @@ source: 'Global Knowledge Index',
 title: p.title || 'Verified Dossier',
 snippet: p.extract || 'Verified factual dossier and timeline.',
 date: p.touched ? p.touched.slice(0, 10) : 'Verified',
-url: p.fullurl || ('https://' + 'en.wikipedia.org/wiki/' + encodeURIComponent(p.title || '')),
+url: p.fullurl || ('wikipedia.org' + encodeURIComponent(p.title || '')),
 thumb: (p.thumbnail && p.thumbnail.source) || ''
 };
 });
-}).catch(function () { return new Array(); });
+}).catch(function () { return []; });
 }
 function fetchDocumentCloud(query) {
-var host = 'https://' + 'api.www.documentcloud.org' + '/api/documents/search/';
+var host = 'documentcloud.org';
 var params = new URLSearchParams({ q: query, per_page: '6' });
 return fetch(host + '?' + params.toString()).then(function (res) {
-if (!res.ok) return new Array();
+if (!res.ok) return [];
 return res.json();
 }).then(function (data) {
-var list = (data && data.results) || new Array();
+var list = (data && data.results) || [];
 return list.map(function (doc) {
 var orgName = (doc.organization && doc.organization.name) || 'Investigative Archive';
 var pages = doc.pages ? doc.pages + ' pages • ' : '';
@@ -213,25 +214,25 @@ source: 'DocumentCloud (' + orgName + ')',
 title: doc.title || 'Primary Case Document',
 snippet: pages + (doc.description || 'Primary investigative PDF document.'),
 date: doc.created_at ? String(doc.created_at).slice(0, 10) : 'Document',
-url: doc.canonical_url || ('https://' + 'www.documentcloud.org/documents/' + doc.id),
-embedUrl: 'https://' + 'www.documentcloud.org/documents/' + doc.id,
-thumb: (doc.asset_url && doc.id) ? ('https://' + 'assets.documentcloud.org/documents/' + doc.id + '/pages/p1-small.gif') : ''
+url: doc.canonical_url || ('documentcloud.org' + doc.id),
+embedUrl: 'documentcloud.org' + doc.id,
+thumb: (doc.asset_url && doc.id) ? ('documentcloud.org' + doc.id + '/pages/p1-small.gif') : ''
 };
 });
-}).catch(function () { return new Array(); });
+}).catch(function () { return []; });
 }
 function fetchOpenAlex(query) {
-var host = 'https://' + 'api.openalex.org' + '/works';
+var host = 'openalex.org';
 var params = new URLSearchParams({ search: query, 'per-page': '5' });
 return fetch(host + '?' + params.toString()).then(function (res) {
-if (!res.ok) return new Array();
+if (!res.ok) return [];
 return res.json();
 }).then(function (data) {
-var list = (data && data.results) || new Array();
+var list = (data && data.results) || [];
 return list.map(function (item) {
 var oaUrl = (item.open_access && item.open_access.oa_url) || '';
 var landingUrl = (item.primary_location && item.primary_location.landing_page_url) || item.id;
-var authors = (item.authorships || new Array())
+var authors = (item.authorships || [])
 .slice(0, 2)
 .map(function (a) { return a.author && a.author.display_name; })
 .filter(Boolean)
@@ -250,24 +251,24 @@ pdfUrl: oaUrl,
 thumb: ''
 };
 });
-}).catch(function () { return new Array(); });
+}).catch(function () { return []; });
 }
 function fetchInternetArchive(query, mode) {
 var filter = mode === 'media'
 ? 'mediatype:(movies OR audio)'
 : 'mediatype:(texts OR data) AND -collection:(wikipedia)';
 var q = '(' + query + ') AND ' + filter;
-var host = 'https://' + 'archive.org' + '/advancedsearch.php';
+var host = 'archive.org';
 var endpoint = host + '?q=' + encodeURIComponent(q) +
 '&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=description&fl%5B%5D=date&fl%5B%5D=mediatype&rows=5&page=1&output=json';
 return fetch(endpoint).then(function (res) {
-if (!res.ok) return new Array();
+if (!res.ok) return [];
 return res.json();
 }).then(function (data) {
-var docs = (data && data.response && data.response.docs) || new Array();
+var docs = (data && data.response && data.response.docs) || [];
 return docs.map(function (doc) {
 var rawDesc = Array.isArray(doc.description)
-? doc.description.at(0)
+? doc.description[0]
 : (doc.description || 'Primary archival record from Internet Archive.');
 var cleanDesc = String(rawDesc).replace(/<[^>]*>/g, '');
 var encId = encodeURIComponent(doc.identifier);
@@ -278,15 +279,15 @@ source: 'Internet Archive',
 title: doc.title || doc.identifier,
 snippet: cleanDesc,
 date: doc.date ? String(doc.date).slice(0, 10) : 'Archive',
-url: 'https://' + 'archive.org/details/' + encId,
-embedUrl: 'https://' + 'archive.org/embed/' + encId,
-thumb: 'https://' + 'archive.org/services/img/' + encId
+url: 'archive.org' + encId,
+embedUrl: 'archive.org' + encId,
+thumb: 'archive.org' + encId
 };
 });
-}).catch(function () { return new Array(); });
+}).catch(function () { return []; });
 }
 function fetchWikimediaImages(query) {
-var host = 'https://' + 'commons.wikimedia.org' + '/w/api.php';
+var host = 'wikimedia.org';
 var params = new URLSearchParams({
 action: 'query',
 generator: 'search',
@@ -300,12 +301,12 @@ format: 'json',
 origin: ''
 });
 return fetch(host + '?' + params.toString()).then(function (res) {
-if (!res.ok) return new Array();
+if (!res.ok) return [];
 return res.json();
 }).then(function (data) {
 var pages = Object.values((data && data.query && data.query.pages) || {});
 return pages.map(function (p) {
-var info = (p.imageinfo && p.imageinfo.at(0)) || {};
+var info = (p.imageinfo && p.imageinfo[0]) || {};
 var cleanTitle = (p.title || '').replace(/^File:/i, '').replace(/.[^/.]+$/, '');
 var desc = (info.extmetadata && info.extmetadata.ImageDescription && info.extmetadata.ImageDescription.value) ||
 'Verified visual evidence / photograph.';
@@ -321,7 +322,7 @@ fullImageUrl: info.url || info.thumburl || '',
 thumb: info.thumburl || info.url || ''
 };
 });
-}).catch(function () { return new Array(); });
+}).catch(function () { return []; });
 }
 function buildViewerModal() {
 if (document.getElementById('tc-res-modal')) return;
@@ -390,7 +391,7 @@ var wrap = document.createElement('div');
 wrap.className = 'tc-modal-native';
 wrap.textContent = 'Loading complete verified investigation dossier...';
 bodyEl.appendChild(wrap);
-var host = 'https://' + 'en.wikipedia.org' + '/w/api.php';
+var host = 'wikipedia.org';
 var params = new URLSearchParams({
 action: 'query',
 titles: item.pageTitle,
@@ -403,7 +404,7 @@ origin: '*'
 fetch(host + '?' + params.toString()).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
 wrap.innerHTML = '';
 var pages = Object.values((data && data.query && data.query.pages) || {});
-var page = pages.at(0);
+var page = pages[0];
 if (!page) {
 wrap.textContent = item.snippet;
 return;
@@ -557,7 +558,7 @@ var statusMsg = document.createElement('div');
 statusMsg.className = 'tc-res-msg';
 statusMsg.textContent = 'Researching global dossiers, primary documents, studies, images & recordings for "' + q + '"...';
 grid.appendChild(statusMsg);
-var jobs = new Array();
+var jobs = [];
 if (state.category === 'all') {
 jobs.push(fetchVerifiedDossiers(q));
 jobs.push(fetchDocumentCloud(q));
@@ -578,7 +579,7 @@ jobs.push(fetchWikimediaImages(q));
 jobs.push(fetchInternetArchive(q, 'media'));
 }
 Promise.all(jobs).then(function (groups) {
-var combined = new Array();
+var combined = [];
 groups.forEach(function (arr) {
 if (Array.isArray(arr)) {
 combined = combined.concat(arr);
@@ -643,14 +644,14 @@ searchWrap.appendChild(suggestBox);
 var pillsWrap = document.createElement('div');
 pillsWrap.className = 'tc-res-pills';
 pillsWrap.id = 'tc-res-pills';
-var categories = new Array(
+var categories = [
 { id: 'all', label: 'All Research Sources' },
 { id: 'dossiers', label: 'Verified Case Dossiers' },
 { id: 'docs', label: 'Primary PDFs & Archives' },
 { id: 'papers', label: 'Scientific Studies' },
 { id: 'images', label: 'Verified Photos & Maps' },
 { id: 'media', label: 'Recordings & Video' }
-);
+];
 categories.forEach(function (cat, idx) {
 var pill = document.createElement('button');
 pill.type = 'button';
