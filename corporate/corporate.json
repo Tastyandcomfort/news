@@ -231,6 +231,17 @@
     "source_url": "https://www.eeoc.gov/newsroom/smithfield-foods-pay-225000-settle-eeoc-age-discrimination-lawsuit"
   },
   {
+    "id": "EXT-US-lbWVudHM",
+    "company_name": "EEOC Rescinds Annual Race and Sex Reporting Requirements",
+    "case_date": "2026-12-08",
+    "jurisdiction": "United States",
+    "status": "Official Agency Release",
+    "title": "EEOC Rescinds Annual Race and Sex Reporting Requirements",
+    "summary": "WASHINGTON — The U.S. Equal Employment Opportunity Commission (EEOC) voted today 2-1 to approve a final rule rescinding the requirement for employers and other covered entities to file an annual report with the EEOC summarizing aggregate data on their employees’ race and sex (reports known respectively as the EEO-1, EEO-2, EEO-3, EEO-4, EEO-5, and EEO-6 reports or EEO Data Reports), and the recordkeeping requirements related to these reports.",
+    "source_name": "U.S. EEOC Official",
+    "source_url": "https://www.eeoc.gov/newsroom/eeoc-rescinds-annual-race-and-sex-reporting-requirements"
+  },
+  {
     "id": "EXT-US-bmF0aW9u",
     "company_name": "EEOC",
     "case_date": "2026-12-08",
@@ -240,6 +251,28 @@
     "summary": "INDIANAPOLIS — Centaur Acquisition, LLC violated federal law when it denied non-Asian employees access to certain clients, incentives, and bonus compensation because of their race and national origin, the U.S. Equal Employment Opportunity Commission (EEOC) charged in a lawsuit announced today.",
     "source_name": "U.S. EEOC Official",
     "source_url": "https://www.eeoc.gov/newsroom/eeoc-sues-horseshoe-casino-operator-national-origin-and-race-discrimination"
+  },
+  {
+    "id": "EXT-US-uLXN1aXQ",
+    "company_name": "O’Reilly Auto Parts",
+    "case_date": "2026-12-08",
+    "jurisdiction": "United States",
+    "status": "Official Agency Release",
+    "title": "O’Reilly Auto Parts to Pay $150,000 in EEOC Disability Discrimination Suit",
+    "summary": "DETROIT — O’Reilly Auto Enterprises, L.L.C., doing business as O’Reilly Auto Parts, a national auto parts retailer with more than 6,500 stores throughout the United States, Puerto Rico, Mexico and Canada, will pay $150,000 and provide other relief to settle a disability discrimination lawsuit filed by the U.S. Equal Employment Opportunity Commission (EEOC), the federal agency announced today.",
+    "source_name": "U.S. EEOC Official",
+    "source_url": "https://www.eeoc.gov/newsroom/oreilly-auto-parts-pay-150000-eeoc-disability-discrimination-suit"
+  },
+  {
+    "id": "EXT-US-ZWR1cmVz",
+    "company_name": "EEOC Approves Final Rule Rescinding Uniform Guidelines on Employee Selection Procedures",
+    "case_date": "2026-12-08",
+    "jurisdiction": "United States",
+    "status": "Official Agency Release",
+    "title": "EEOC Approves Final Rule Rescinding Uniform Guidelines on Employee Selection Procedures",
+    "summary": "WASHINGTON — The U.S. Equal Employment Opportunity Commission (EEOC) today voted 2-1 to approve a final rule rescinding the selection standards contained in the Uniform Guidelines on Employee Selection Procedures (Uniform Guidelines), codified by the EEOC at 29 C.F.R. Part 1607. The Commission will retain the Uniform Guidelines’ recordkeeping provisions and certain related definitions, which it may address in a separate proceeding.",
+    "source_name": "U.S. EEOC Official",
+    "source_url": "https://www.eeoc.gov/newsroom/eeoc-approves-final-rule-rescinding-uniform-guidelines-employee-selection-procedures"
   },
   {
     "id": "EXT-US-ZWRlcmFs",
@@ -350,38 +383,5 @@
     "summary": "CHICAGO — Prairie Green at Fay’s Point, an assisted living facility in Blue Island, Illinois, will pay $160,000 and provide other relief to settle a pregnancy discrimination lawsuit filed by the U.S. Equal Employment Opportunity Commission (EEOC), the agency announced today.",
     "source_name": "U.S. EEOC Official",
     "source_url": "https://www.eeoc.gov/newsroom/prairie-green-fays-point-pay-160000-pregnancy-discrimination"
-  },
-  {
-    "id": "EXT-US-cmVwb3J0",
-    "company_name": "EEOC Releases Fiscal Year 2026 Agency Financial Report",
-    "case_date": "2026-11-16",
-    "jurisdiction": "United States",
-    "status": "Official Agency Release",
-    "title": "EEOC Releases Fiscal Year 2026 Agency Financial Report",
-    "summary": "WASHINGTON — The U.S. Equal Employment Opportunity Commission (EEOC) today released its Fiscal Year (FY) 2026 Agency Financial Report (AFR), highlighting continued sound financial stewardship and strong enforcement results.",
-    "source_name": "U.S. EEOC Official",
-    "source_url": "https://www.eeoc.gov/newsroom/eeoc-releases-fiscal-year-2026-agency-financial-report"
-  },
-  {
-    "id": "EXT-US-vbi1hbmQ",
-    "company_name": "American Medical Response",
-    "case_date": "2026-11-16",
-    "jurisdiction": "United States",
-    "status": "Official Agency Release",
-    "title": "American Medical Response to Pay $2.2 Million in Nationwide Settlement of EEOC Religion and Disability Discrimination Suit",
-    "summary": "ATLANTA — Lewisville, Texas-based emergency medical services provider Global Medical Response, Inc., American Medical Response, Inc., and their subsidiaries (AMR), will pay $2,200,000 and provide other relief to settle a religious and disability accommodation lawsuit filed by the U.S. Equal Employment Opportunity Commission (EEOC), the agency announced today.",
-    "source_name": "U.S. EEOC Official",
-    "source_url": "https://www.eeoc.gov/newsroom/american-medical-response-pay-22-million-nationwide-settlement-eeoc-religion-and"
-  },
-  {
-    "id": "EXT-US-uLXN1aXQ",
-    "company_name": "Delta Air Lines",
-    "case_date": "2026-11-13",
-    "jurisdiction": "United States",
-    "status": "Official Agency Release",
-    "title": "Delta Air Lines Resolves EEOC Pregnancy Discrimination Suit",
-    "summary": "NEW YORK — Delta Air Lines, Inc. will pay monetary relief and furnish other relief to settle a federal pregnancy discrimination lawsuit, the U.S. Equal Employment Opportunity Commission (EEOC) announced today.",
-    "source_name": "U.S. EEOC Official",
-    "source_url": "https://www.eeoc.gov/newsroom/delta-air-lines-resolves-eeoc-pregnancy-discrimination-suit"
   }
 ]
