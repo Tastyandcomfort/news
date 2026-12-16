@@ -1,6 +1,94 @@
 [
   {
     "id": "EXT-UK-gtMjAyNQ",
+    "company_name": "Lloyds Banking Group plc",
+    "case_date": "2026-12-16",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "Mr S Azulay v Lloyds Banking Group plc: 8002262/2025",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-s-azulay-v-lloyds-banking-group-plc-8002262-slash-2025"
+  },
+  {
+    "id": "EXT-UK-aC0yMDIz",
+    "company_name": "Oxford University Hospitals NHS Foundation Trust",
+    "case_date": "2026-12-16",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "Miss T Mangoma v Oxford University Hospitals NHS Foundation Trust: 3300160/2023 and 3313405/2023",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/miss-t-mangoma-v-oxford-university-hospitals-nhs-foundation-trust-3300160-slash-2023-and-3313405-slash-2023"
+  },
+  {
+    "id": "EXT-UK-aC0yMDIz",
+    "company_name": "YMCA Trinity Group",
+    "case_date": "2026-12-16",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "Mrs J Guskova-Harrison v YMCA Trinity Group: 3300599/2023",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mrs-j-guskova-harrison-v-ymca-trinity-group-3300599-slash-2023"
+  },
+  {
+    "id": "EXT-UK-oLTIwMjY",
+    "company_name": "Sheffield City Council",
+    "case_date": "2026-12-16",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "Ms J Clarke v Sheffield City Council: 6005801/2026",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/ms-j-clarke-v-sheffield-city-council-6005801-slash-2026"
+  },
+  {
+    "id": "EXT-UK-aC0yMDI0",
+    "company_name": "The Warren of Hull Ltd",
+    "case_date": "2026-12-16",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "Mr L Andrews v The Warren of Hull Ltd: 6010619/2024",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-l-andrews-v-the-warren-of-hull-ltd-6010619-slash-2024"
+  },
+  {
+    "id": "EXT-UK-oLTIwMjU",
+    "company_name": "Blueleaf Ltd",
+    "case_date": "2026-12-16",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "Ms F D Harrison v Blueleaf Ltd: 6032972/2025",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/ms-f-d-harrison-v-blueleaf-ltd-6032972-slash-2025"
+  },
+  {
+    "id": "EXT-UK-oLTIwMjU",
+    "company_name": "Michael Pearson Ltd",
+    "case_date": "2026-12-16",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "Mrs S Lockwood v Michael Pearson Ltd: 6012928/2025",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mrs-s-lockwood-v-michael-pearson-ltd-6012928-slash-2025"
+  },
+  {
+    "id": "EXT-UK-oLTIwMjY",
+    "company_name": "Authentic Care Services Ltd",
+    "case_date": "2026-12-16",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "Ms S Tattersall v Authentic Care Services Ltd: 6041764/2026",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/ms-s-tattersall-v-authentic-care-services-ltd-6041764-slash-2026"
+  },
+  {
+    "id": "EXT-UK-gtMjAyNQ",
     "company_name": "James Turnbull & Co Ltd",
     "case_date": "2026-12-15",
     "jurisdiction": "United Kingdom",
@@ -130,94 +218,6 @@
     "summary": "Employment Tribunal decision.",
     "source_name": "GOV.UK Employment Tribunals",
     "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-a-moir-v-the-city-of-edinburgh-council-4114958-slash-2014"
-  },
-  {
-    "id": "EXT-UK-gtMjAxNA",
-    "company_name": "The City of Edinburgh Council",
-    "case_date": "2026-12-15",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "Mr T McCutcheon v The City of Edinburgh Council: 4114943/2014",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-t-mccutcheon-v-the-city-of-edinburgh-council-4114943-slash-2014"
-  },
-  {
-    "id": "EXT-UK-gtMjAyNQ",
-    "company_name": "DPDgroup UK Ltd",
-    "case_date": "2026-12-15",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "Mr L Akrasi v DPDgroup UK Ltd: 6005969/2025",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-l-akrasi-v-dpdgroup-uk-ltd-6005969-slash-2025"
-  },
-  {
-    "id": "EXT-UK-aC0yMDE0",
-    "company_name": "The City of Edinburgh Council",
-    "case_date": "2026-12-15",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "Mr T McConnell v The City of Edinburgh Council: 4114941/2014",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-t-mcconnell-v-the-city-of-edinburgh-council-4114941-slash-2014"
-  },
-  {
-    "id": "EXT-UK-aC0yMDE0",
-    "company_name": "The City of Edinburgh Council",
-    "case_date": "2026-12-15",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "Mr C MacAndrew v The City of Edinburgh Council: 4114930/2014",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-c-macandrew-v-the-city-of-edinburgh-council-4114930-slash-2014"
-  },
-  {
-    "id": "EXT-UK-aC0yMDIy",
-    "company_name": "Artionis (UK) Ltd",
-    "case_date": "2026-12-15",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "B v Artionis (UK) Ltd: 2204759/2022",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/b-v-artionis-uk-ltd-2204759-slash-2022"
-  },
-  {
-    "id": "EXT-UK-aC0yMDE0",
-    "company_name": "The City of Edinburgh Council",
-    "case_date": "2026-12-15",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "Mr R Lourie v The City of Edinburgh Council: 4114928/2014",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-r-lourie-v-the-city-of-edinburgh-council-4114928-slash-2014"
-  },
-  {
-    "id": "EXT-UK-gtMjAxNA",
-    "company_name": "The City of Edinburgh Council",
-    "case_date": "2026-12-15",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "Mr J Loffelmann v The City of Edinburgh Council: 4114927/2014",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-j-loffelmann-v-the-city-of-edinburgh-council-4114927-slash-2014"
-  },
-  {
-    "id": "EXT-UK-gtMjAyNg",
-    "company_name": "Finning (UK) Ltd",
-    "case_date": "2026-12-15",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "Miss J Sarai v Finning (UK) Ltd: 6007178/2026",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/miss-j-sarai-v-finning-uk-ltd-6007178-slash-2026"
   },
   {
     "id": "EXT-US-bi1zdWl0",
