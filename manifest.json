@@ -30,13 +30,13 @@
       "purpose": "maskable"
     },
     {
-      "src": "https://tastyandcomfort.github.io/news/android-chrome.v1-512x512 (1).png?v=1.2",
+      "src": "https://tastyandcomfort.github.io/news/android-chrome.v1-512x512.png?v=1.2",
       "sizes": "512x512",  
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "https://tastyandcomfort.github.io/news/android-chrome.v1-512x512 (1).png?v=1.2",
+      "src": "https://tastyandcomfort.github.io/news/android-chrome.v1-512x512.png?v=1.2",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
