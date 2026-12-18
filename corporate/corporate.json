@@ -221,6 +221,17 @@
   },
   {
     "id": "EXT-US-bi1zdWl0",
+    "company_name": "Proper 21",
+    "case_date": "2026-12-18",
+    "jurisdiction": "United States",
+    "status": "Official Agency Release",
+    "title": "Proper 21 to Pay $60,000 in EEOC Pregnancy Discrimination Suit",
+    "summary": "WASHINGTON — Proper Ventures, LLC and WSRZ Proper, LLC (Proper 21), a restaurant chain operating in Washington, will pay $60,000 to settle a pregnancy discrimination lawsuit filed by the U.S. Equal Employment Opportunity Commission (EEOC), the federal agency announced today.",
+    "source_name": "U.S. EEOC Official",
+    "source_url": "https://www.eeoc.gov/newsroom/proper-21-pay-60000-eeoc-pregnancy-discrimination-suit"
+  },
+  {
+    "id": "EXT-US-bi1zdWl0",
     "company_name": "Nalco Company, LLC and Ecolab, Inc.",
     "case_date": "2026-12-14",
     "jurisdiction": "United States",
@@ -372,16 +383,5 @@
     "summary": "BURLINGTON, Vt. — 98 Starr Farm Road Operating Co., LLC, doing business as Elderwood at Burlington, and Elderwood Administrative Services, LLC will pay $450,000 and provide substantial injunctive relief to settle a race harassment lawsuit brought by the U.S. Equal Employment Opportunity Commission (EEOC), the federal agency announced today. The settlement was reached after the federal court denied the defendants’ motion for summary judgment, allowing the EEOC’s hostile work environment claim to proceed toward trial.",
     "source_name": "U.S. EEOC Official",
     "source_url": "https://www.eeoc.gov/newsroom/elderwood-pay-450000-settle-eeoc-race-harassment-lawsuit-avoiding-trial"
-  },
-  {
-    "id": "EXT-US-oYXJnZXM",
-    "company_name": "Nevada Manufacturer",
-    "case_date": "2026-11-19",
-    "jurisdiction": "United States",
-    "status": "Official Agency Release",
-    "title": "Nevada Manufacturer to Pay Over $250,600 to Resolve EEOC Sexual Harassment Charges",
-    "summary": "RENO, Nev. — Tripp Enterprises, a plastics manufacturing company based in Sparks, Nevada, agreed to pay more than $250,600 in compensatory damages and back pay and provide other injunctive relief to resolve sexual harassment claims investigated by the U.S. Equal Employment Opportunity Commission (EEOC), the federal agency announced today.",
-    "source_name": "U.S. EEOC Official",
-    "source_url": "https://www.eeoc.gov/newsroom/nevada-manufacturer-pay-over-250600-resolve-eeoc-sexual-harassment-charges"
   }
 ]
