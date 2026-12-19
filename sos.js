@@ -31,6 +31,7 @@
   ];
 
   let activeCat = 'all';
+  let cachedCoords = null;
 
   function esc(str) {
     return String(str ?? '')
@@ -41,7 +42,7 @@
       .replace(/'/g, '&#39;');
   }
 
-function injectSosStyles() {
+  function injectSosStyles() {
     if (document.getElementById('tc-sos-styles')) return;
     const style = document.createElement('style');
     style.id = 'tc-sos-styles';
@@ -49,13 +50,13 @@ function injectSosStyles() {
       .tc-sos-pill {
         display: inline-flex;
         align-items: center;
-        gap: 5px;
-        padding: 3px 9px;
+        gap: 6px;
+        padding: 4px 8px;
         border-radius: 9999px;
-        background: rgba(255, 59, 48, 0.13);
-        border: 1px solid rgba(255, 59, 48, 0.38);
+        background: transparent;
+        border: none;
         color: #ef4444;
-        font-size: 0.72rem;
+        font-size: 0.74rem;
         font-weight: 800;
         letter-spacing: 0.35px;
         line-height: 1.2;
@@ -63,11 +64,16 @@ function injectSosStyles() {
         transition: transform 0.18s ease, background 0.18s ease;
         flex-shrink: 0;
       }
-      .tc-sos-pill:hover { background: rgba(255, 59, 48, 0.22); }
+      .tc-sos-pill:hover { background: rgba(255, 59, 48, 0.12); }
       .tc-sos-pill:active { transform: scale(0.94); }
+      .tc-sos-pill--standalone {
+        padding: 5px 12px;
+        background: rgba(255, 59, 48, 0.14);
+        border: 1px solid rgba(255, 59, 48, 0.42);
+      }
       .tc-sos-dot {
-        width: 6px;
-        height: 6px;
+        width: 7px;
+        height: 7px;
         border-radius: 9999px;
         background: #ef4444;
         box-shadow: 0 0 6px rgba(239, 68, 68, 0.8);
@@ -95,8 +101,6 @@ function injectSosStyles() {
       const speedBtn = speedLabel ? (speedLabel.closest('button, [onclick]') || speedLabel.parentElement) : null;
 
       if (speedBtn) {
-        // Places SOS inside the utility capsule right to the LEFT of Speed: [ • SOS | 🔄 Speed | ... ]
-        // (If you prefer it to the RIGHT of Speed, swap 'beforebegin' -> 'afterend' and put the divider before the button)
         speedBtn.insertAdjacentHTML('beforebegin', `
           <button type="button" id="tc-sos-pill" onclick="openSosModal()" class="tc-sos-pill" title="Emergency &amp; Civic Helplines (Works Offline)">
             <span class="tc-sos-dot"></span>
@@ -105,11 +109,10 @@ function injectSosStyles() {
           <span class="tc-sos-divider" aria-hidden="true"></span>
         `);
       } else {
-        // Fallback if Speed button isn't found
         const solarPill = document.getElementById('apple-solar-pill');
         if (solarPill) {
           solarPill.insertAdjacentHTML('beforebegin', `
-            <button type="button" id="tc-sos-pill" onclick="openSosModal()" class="tc-sos-pill" title="Emergency &amp; Civic Helplines (Works Offline)">
+            <button type="button" id="tc-sos-pill" onclick="openSosModal()" class="tc-sos-pill tc-sos-pill--standalone" title="Emergency &amp; Civic Helplines (Works Offline)">
               <span class="tc-sos-dot"></span>
               <span>SOS</span>
             </button>
@@ -139,7 +142,10 @@ function injectSosStyles() {
             <div class="p-3 rounded-2xl border border-red-500/25 bg-red-500/5 mb-3.5">
               <div class="flex items-center justify-between gap-2 mb-2">
                 <span class="text-[11px] font-extrabold text-red-500 flex items-center gap-1.5"><i class="fa-solid fa-heart-pulse"></i> My Family ICE Contact (Private to This Device)</span>
-                <button type="button" onclick="toggleIceForm()" id="tc-ice-edit-btn" class="text-[10.5px] font-bold text-blue-500 hover:underline">Edit</button>
+                <div class="flex items-center gap-2.5">
+                  <button type="button" onclick="toggleIceForm()" id="tc-ice-edit-btn" class="text-[10.5px] font-bold text-blue-500 hover:underline">Edit</button>
+                  <button type="button" onclick="deleteIceContact()" id="tc-ice-delete-btn" class="hidden text-[10.5px] font-bold text-red-500 hover:underline">Delete</button>
+                </div>
               </div>
               <div id="tc-ice-display"></div>
               <form id="tc-ice-form" onsubmit="saveIceContact(event)" class="hidden mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
@@ -169,7 +175,7 @@ function injectSosStyles() {
       `);
     }
   }
-  
+
   function loadIceContact() {
     try {
       const raw = JSON.parse(localStorage.getItem(ICE_STORAGE_KEY) || 'null');
@@ -180,22 +186,96 @@ function injectSosStyles() {
   function renderIceContact() {
     const box = document.getElementById('tc-ice-display');
     const editBtn = document.getElementById('tc-ice-edit-btn');
+    const delBtn = document.getElementById('tc-ice-delete-btn');
     if (!box) return;
     const ice = loadIceContact();
     if (!ice) {
       if (editBtn) editBtn.textContent = '+ Add Family Contact';
-      box.innerHTML = `<p class="text-[11px]" style="color: var(--text-sub);">Save a personal emergency contact locally on your device for 1-tap calling.</p>`;
+      if (delBtn) delBtn.classList.add('hidden');
+      box.innerHTML = `<p class="text-[11px]" style="color: var(--text-sub);">Save a personal emergency contact locally on your device for 1-tap calling &amp; SOS messaging.</p>`;
       return;
     }
     if (editBtn) editBtn.textContent = 'Edit';
+    if (delBtn) delBtn.classList.remove('hidden');
     const tel = String(ice.phone).replace(/[^\d+]/g, '');
     box.innerHTML = `
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <div class="text-xs font-bold" style="color: var(--text-main);">${esc(ice.name)} • <span class="text-red-500">${esc(ice.phone)}</span></div>
-        <a href="tel:${esc(tel)}" class="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white text-[11px] font-bold flex items-center gap-1.5 shadow-sm"><i class="fa-solid fa-phone text-[9px]"></i> Call ICE</a>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <a href="tel:${esc(tel)}" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white text-[11px] font-bold flex items-center gap-1 shadow-sm"><i class="fa-solid fa-phone text-[9px]"></i> Call</a>
+          <button type="button" onclick="sendIceSos('sms', this)" class="px-2.5 py-1 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-[11px] font-bold flex items-center gap-1 shadow-sm" title="Open SMS app with pre-filled SOS + location"><i class="fa-solid fa-comment-sms text-[9px]"></i> SOS SMS</button>
+          <button type="button" onclick="sendIceSos('whatsapp', this)" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1 shadow-sm" title="Open WhatsApp with pre-filled SOS + location"><i class="fa-brands fa-whatsapp text-[10px]"></i> WhatsApp</button>
+        </div>
       </div>
     `;
   }
+
+  function buildSosMessage(coords) {
+    let msg = 'SOS! Emergency — I need urgent help. Please contact me immediately.';
+    if (coords && typeof coords.latitude === 'number' && typeof coords.longitude === 'number') {
+      msg += `\nMy location: https://maps.google.com/?q=${coords.latitude.toFixed(6)},${coords.longitude.toFixed(6)}`;
+    }
+    return msg;
+  }
+
+  function openSosLink(mode, rawPhone, coords) {
+    const tel = String(rawPhone).replace(/[^\d+]/g, '');
+    const msg = buildSosMessage(coords);
+    const encoded = encodeURIComponent(msg);
+
+    if (mode === 'whatsapp') {
+      let digits = tel.replace(/\D/g, '');
+      if (digits.length === 10) digits = '91' + digits; // Default India country code for 10-digit numbers
+      const waUrl = `https://wa.me/${digits}?text=${encoded}`;
+      const win = window.open(waUrl, '_blank', 'noopener');
+      if (!win) window.location.href = waUrl;
+      return;
+    }
+
+    const sep = /iPad|iPhone|iPod/.test(navigator.userAgent) ? '&' : '?';
+    window.location.href = `sms:${tel}${sep}body=${encoded}`;
+  }
+
+  window.sendIceSos = function (mode, btnEl) {
+    const ice = loadIceContact();
+    if (!ice || !ice.phone) return;
+
+    if (cachedCoords || !navigator.geolocation) {
+      openSosLink(mode, ice.phone, cachedCoords);
+      return;
+    }
+
+    const oldHtml = btnEl ? btnEl.innerHTML : '';
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[9px]"></i> Locating...';
+    }
+
+    let done = false;
+    const finish = (coords) => {
+      if (done) return;
+      done = true;
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.innerHTML = oldHtml;
+      }
+      openSosLink(mode, ice.phone, coords);
+    };
+
+    const timer = setTimeout(() => finish(null), 2000);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        clearTimeout(timer);
+        cachedCoords = pos.coords;
+        finish(pos.coords);
+      },
+      () => {
+        clearTimeout(timer);
+        finish(null);
+      },
+      { enableHighAccuracy: true, timeout: 1900, maximumAge: 60000 }
+    );
+  };
 
   window.toggleIceForm = function () {
     const form = document.getElementById('tc-ice-form');
@@ -215,6 +295,17 @@ function injectSosStyles() {
     if (!name || !phone) return;
     localStorage.setItem(ICE_STORAGE_KEY, JSON.stringify({ name, phone }));
     document.getElementById('tc-ice-form').classList.add('hidden');
+    renderIceContact();
+  };
+
+  window.deleteIceContact = function () {
+    localStorage.removeItem(ICE_STORAGE_KEY);
+    const form = document.getElementById('tc-ice-form');
+    if (form) form.classList.add('hidden');
+    const nameInput = document.getElementById('tc-ice-name');
+    const phoneInput = document.getElementById('tc-ice-phone');
+    if (nameInput) nameInput.value = '';
+    if (phoneInput) phoneInput.value = '';
     renderIceContact();
   };
 
@@ -273,6 +364,19 @@ function injectSosStyles() {
     renderIceContact();
     window.renderSosList();
     document.getElementById('tc-sos-modal')?.classList.remove('hidden');
+
+    // Silently pre-cache GPS only if permission was already granted
+    if (navigator.permissions && navigator.geolocation) {
+      navigator.permissions.query({ name: 'geolocation' }).then((res) => {
+        if (res.state === 'granted') {
+          navigator.geolocation.getCurrentPosition(
+            (pos) => { cachedCoords = pos.coords; },
+            () => {},
+            { maximumAge: 60000, timeout: 3000 }
+          );
+        }
+      }).catch(() => {});
+    }
   };
 
   window.closeSosModal = function () {
