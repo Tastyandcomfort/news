@@ -1,7 +1,6 @@
-
 [
   {
-    "id": "hyderabad-bpo-2026",
+    "id": "apollo-bpo-2026",
     "title": "Customer Service | BPO",
     "company": "Apollo Healthcare",
     "location": "Hitec City & Banjara Hills, Hyderabad",
@@ -9,7 +8,22 @@
     "type": "Shift-based",
     "eligibility": "10+2 onwards",
     "salary": "Upto ₹3 LPA",
-    "contact": "Kanchana +91 91000 10172",
+    "contact": "HR-Kanchana +91 91000 10172",
+    "applyUrl": "",
+    "date": "Immediate Joiners",
+    "status": "active",
+    "expiresAt": ""
+  },
+  {
+    "id": "techmahindra-bpo-2026",
+    "title": "Customer Service | BPO",
+    "company": "Tech Mahindra",
+    "location": "Somajiguda, Hyderabad",
+    "sector": "freshers",
+    "type": "Shift-based",
+    "eligibility": "10+2 onwards",
+    "salary": "Upto ₹3 LPA",
+    "contact": "HR-Praneeth +91 8801638087",
     "applyUrl": "",
     "date": "Immediate Joiners",
     "status": "active",
