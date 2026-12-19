@@ -1,4 +1,3 @@
-
 /* ================= APPLE FROSTED GLASS HEADER FESTIVE EDITION (festival.css ONLY) ================= */
 
 /* 1. Frosted Winter Glass Surface on Top Header */
@@ -27,14 +26,14 @@ header.apple-header > div:nth-child(2) {
   z-index: 5;
 }
 
-/* 2. Animated Winter Mini-Stage Strictly Inside Header (Santa Sleigh + Snow + Cozy Corners) */
+/* 2. Animated Winter Mini-Stage Strictly Inside Header (Santa Sleigh + Snow + Cozy Trees) */
 header.apple-header::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  opacity: 0.42;
+  opacity: 0.55;
   background-repeat: no-repeat, repeat, no-repeat, no-repeat;
   background-size: 120px 42px, 220px 120px, 118px 70px, 105px 72px;
   background-image:
@@ -42,15 +41,15 @@ header.apple-header::before {
     url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 46'><line x1='40' y1='25' x2='96' y2='24' stroke='%23d97706' stroke-width='1.2'/><path d='M10,36 Q26,38 42,33 M14,32 L38,32 L42,20 L24,22 L16,18 Z' fill='%23dc2626' stroke='%23f59e0b' stroke-width='1.4'/><circle cx='28' cy='16' r='5' fill='%23fed7aa'/><path d='M23,14 C24,7 33,7 33,14 Z' fill='%23dc2626'/><path d='M23,17 Q28,24 33,17 Z' fill='%23ffffff'/><ellipse cx='74' cy='27' rx='9' ry='5' fill='%2392400e'/><circle cx='83' cy='21' r='4' fill='%2392400e'/><path d='M84,17 L82,11 M84,14 L87,12 M86,17 L89,12' stroke='%2378350f' stroke-width='1.3'/><line x1='69' y1='31' x2='66' y2='39' stroke='%2378350f' stroke-width='1.8'/><line x1='79' y1='31' x2='83' y2='39' stroke='%2378350f' stroke-width='1.8'/><ellipse cx='104' cy='25' rx='9' ry='5' fill='%2392400e'/><circle cx='113' cy='19' r='4' fill='%2392400e'/><circle cx='117' cy='20' r='1.8' fill='%23ef4444'/><path d='M114,15 L112,9 M114,12 L117,10 M116,15 L119,10' stroke='%2378350f' stroke-width='1.3'/><line x1='99' y1='29' x2='96' y2='37' stroke='%2378350f' stroke-width='1.8'/><line x1='109' y1='29' x2='113' y2='37' stroke='%2378350f' stroke-width='1.8'/></svg>"),
     /* Layer 2: Soft Falling Header Snow */
     url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 120'><g stroke='%237dd3fc' stroke-width='1.2' stroke-linecap='round'><g transform='translate(32,24)'><line x1='-5' y1='0' x2='5' y2='0'/><line x1='0' y1='-5' x2='0' y2='5'/><line x1='-3.5' y1='-3.5' x2='3.5' y2='3.5'/><line x1='-3.5' y1='3.5' x2='3.5' y2='-3.5'/><circle cx='0' cy='0' r='1.5' fill='%23ffffff'/></g><g transform='translate(148,68)'><line x1='-5' y1='0' x2='5' y2='0'/><line x1='0' y1='-5' x2='0' y2='5'/><line x1='-3.5' y1='-3.5' x2='3.5' y2='3.5'/><line x1='-3.5' y1='3.5' x2='3.5' y2='-3.5'/><circle cx='0' cy='0' r='1.5' fill='%23ffffff'/></g><circle cx='88' cy='92' r='2.4' fill='%23ffffff'/><circle cx='192' cy='28' r='2.2' fill='%23ffffff'/><circle cx='56' cy='62' r='2' fill='%23ffffff'/><circle cx='116' cy='18' r='2' fill='%23bae6fd'/></g></svg>"),
-    /* Layer 3: Left Cozy Snowy Cabin & Pine */
+    /* Layer 3: Snowy Cabin & Pine Tree */
     url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 70'><polygon points='22,16 6,64 38,64' fill='%23166534'/><polygon points='22,6 10,42 34,42' fill='%2315803d'/><polygon points='22,6 15,24 29,24' fill='%23e0f2fe'/><rect x='46' y='34' width='48' height='32' rx='2' fill='%2378350f'/><polygon points='38,36 70,12 102,36' fill='%23991b1b'/><path d='M38,36 Q54,28 70,12 Q86,28 102,36' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round'/><rect x='54' y='44' width='12' height='12' rx='2' fill='%23fde047'/><rect x='74' y='44' width='12' height='12' rx='2' fill='%23fde047'/><ellipse cx='60' cy='68' rx='56' ry='6' fill='%23e0f2fe'/></svg>"),
-    /* Layer 4: Right Glowing Christmas Tree & Gifts */
+    /* Layer 4: Glowing Christmas Tree & Gifts */
     url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 72'><rect x='58' y='54' width='8' height='14' fill='%2378350f'/><polygon points='62,6 38,38 50,38 30,58 94,58 74,38 86,38' fill='%2315803d'/><circle cx='62' cy='5' r='3.5' fill='%23fde047'/><circle cx='54' cy='30' r='2.2' fill='%23ef4444'/><circle cx='70' cy='34' r='2.2' fill='%23fde047'/><circle cx='46' cy='48' r='2.2' fill='%2338bdf8'/><circle cx='64' cy='45' r='2.2' fill='%23fde047'/><circle cx='78' cy='50' r='2.2' fill='%23ef4444'/><rect x='14' y='50' width='16' height='16' rx='2' fill='%23dc2626'/><rect x='21' y='50' width='2.5' height='16' fill='%23fde047'/><rect x='14' y='57' width='16' height='2.5' fill='%23fde047'/><rect x='33' y='54' width='14' height='12' rx='2' fill='%232563eb'/><rect x='39' y='54' width='2.2' height='12' fill='%23ffffff'/><ellipse cx='55' cy='69' rx='50' ry='5' fill='%23e0f2fe'/></svg>");
   animation: tcHeaderWinterStage 22s linear infinite;
 }
 
 html.dark header.apple-header::before {
-  opacity: 0.56;
+  opacity: 0.68;
 }
 
 @keyframes tcHeaderWinterStage {
@@ -67,6 +66,35 @@ html.dark header.apple-header::before {
       36px 120px,
       10px bottom,
       calc(100% - 10px) bottom;
+  }
+}
+
+/* Mobile Fix: Place trees in open TOP corners (above solar pills & nav) with higher visibility */
+@media (max-width: 640px) {
+  header.apple-header::before {
+    opacity: 0.78;
+    background-size: 86px 30px, 180px 100px, 64px 40px, 58px 42px;
+    animation: tcHeaderWinterStageMobile 16s linear infinite;
+  }
+  html.dark header.apple-header::before {
+    opacity: 0.88;
+  }
+}
+
+@keyframes tcHeaderWinterStageMobile {
+  0% {
+    background-position:
+      -90px 40px,
+      0px 0px,
+      6px 4px,
+      calc(100% - 6px) 4px;
+  }
+  100% {
+    background-position:
+      calc(100% + 90px) 40px,
+      24px 100px,
+      6px 4px,
+      calc(100% - 6px) 4px;
   }
 }
 
@@ -94,17 +122,6 @@ header.apple-header::after {
 body.net-normal .beacon-ring-outer,
 body.net-fast .beacon-ring-outer {
   border-color: #f59e0b !important;
-}
-
-/* Compact mobile sizing for header scene */
-@media (max-width: 640px) {
-  header.apple-header::before {
-    opacity: 0.34;
-    background-size: 92px 32px, 180px 100px, 84px 52px, 78px 54px;
-  }
-  html.dark header.apple-header::before {
-    opacity: 0.48;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
