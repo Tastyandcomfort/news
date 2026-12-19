@@ -1,70 +1,74 @@
-/* =========================================================
-   GANESH CHATURTHI THEME (వినాయక చవితి వేడుకలు)
-   ========================================================= */
+/* ================= VINAYAKA CHAVITHI THEME (Vinayaka Chavithi Theme.css) ================= */
 
-@keyframes ganeshAura {
-  0%, 100% { filter: drop-shadow(0 0 5px #ffd54f); }
-  50%      { filter: drop-shadow(0 0 14px #ff9800) drop-shadow(0 0 20px #e65100); }
-}
-
-/* 1. Modak (ఉండ్రాళ్ళు) & Red Hibiscus Flower Pattern Across Top */
-body::before {
-  content: "";
-  display: block;
-  width: 100%;
-  height: 38px;
-  /* Embedded SVG: Sacred Modak & Red Mandara Flower */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 36' width='100' height='36'%3E%3Cpath d='M0,4 Q50,16 100,4' fill='none' stroke='%23ff9800' stroke-width='1.5'/%3E%3C!-- Sacred Modak (మోదకం) --%3E%3Cpath d='M50,8 Q40,24 50,30 Q60,24 50,8 Z' fill='%23fff8e1' stroke='%23ffb300' stroke-width='1.5'/%3E%3C!-- Red Hibiscus (మందార పువ్వు) --%3E%3Ccircle cx='20' cy='18' r='6' fill='%23d81b60'/%3E%3Ccircle cx='20' cy='18' r='2' fill='%23ffeb3b'/%3E%3Ccircle cx='80' cy='18' r='6' fill='%23d81b60'/%3E%3Ccircle cx='80' cy='18' r='2' fill='%23ffeb3b'/%3E%3Ccircle cx='0' cy='4' r='3.5' fill='%23ff9800'/%3E%3Ccircle cx='100' cy='4' r='3.5' fill='%23ff9800'/%3E%3C/svg%3E");
-  background-repeat: repeat-x;
-  background-size: 85px 36px;
-  background-color: #3e1200;
-  border-bottom: 2px solid #ffd54f;
+header.apple-header {
   position: relative;
-  z-index: 100000;
+  padding-top: 56px !important;
+  background: linear-gradient(135deg, rgba(255, 247, 237, 0.90), rgba(254, 242, 242, 0.90)) !important;
+  backdrop-filter: blur(22px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+  border-bottom: none !important;
+  box-shadow: 0 6px 24px rgba(234, 88, 12, 0.10);
 }
 
-/* 2. Ganesh Chaturthi Auspicious Ribbon */
-header::before, .header::before, .navbar::before {
-  content: "🌺 🐘 శ్రీ వినాయక చవితి శుభాకాంక్షలు • HAPPY GANESH CHATURTHI • గణపతి బప్పా మోరియా 🪔";
-  display: block;
-  background: linear-gradient(90deg, #bf360c, #d84315, #e65100, #d84315, #bf360c);
-  color: #fff9e6 !important;
-  text-align: center;
-  padding: 9px 14px;
-  font-size: 13.5px;
-  font-weight: 700;
-  letter-spacing: 0.8px;
-  border-bottom: 2px solid #ffd54f;
-  animation: ganeshAura 4s infinite ease-in-out;
+html.dark header.apple-header {
+  background: linear-gradient(135deg, rgba(36, 14, 10, 0.90), rgba(28, 16, 8, 0.90)) !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.48);
 }
 
-/* 3. Navigation Sindoor Accent */
-header, nav, .navbar, .header {
-  border-bottom: 3px solid #e65100 !important;
-  background-color: #fffdfa !important;
+header.apple-header > div:first-child { position: relative; z-index: 10; }
+header.apple-header > div:nth-child(2) { position: relative; z-index: 5; }
+
+header.apple-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.85;
+  background-repeat: no-repeat, repeat, no-repeat, no-repeat;
+  background-size: 200px 54px, 240px 140px, 118px 72px, 112px 72px;
+  background-image:
+    /* Layer 1: Auspicious Floating Diya, Hibiscus & Golden Om Banner */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 56'><path d='M12,28 Q105,40 198,28' fill='none' stroke='%23f59e0b' stroke-width='2' stroke-dasharray='5 3'/><circle cx='34' cy='28' r='9' fill='%23ef4444'/><circle cx='34' cy='28' r='3.5' fill='%23fde047'/><path d='M78,36 Q105,48 132,36 L124,44 Q105,52 86,44 Z' fill='%23b45309'/><path d='M105,14 Q112,24 105,34 Q98,24 105,14 Z' fill='%23f97316'/><path d='M105,20 Q109,26 105,32 Q101,26 105,20 Z' fill='%23fef08a'/><circle cx='174' cy='28' r='9' fill='%23f97316'/><circle cx='174' cy='28' r='3.5' fill='%23fde047'/></svg>"),
+    /* Layer 2: Red Hibiscus & Marigold Petals */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 140'><ellipse cx='32' cy='24' rx='6' ry='3' transform='rotate(25 32 24)' fill='%23ef4444'/><ellipse cx='120' cy='58' rx='5' ry='3' transform='rotate(-25 120 58)' fill='%23f97316'/><ellipse cx='192' cy='30' rx='6' ry='3' transform='rotate(40 192 30)' fill='%23dc2626'/><ellipse cx='74' cy='102' rx='5' ry='3' transform='rotate(-20 74 102)' fill='%23fbbf24'/><ellipse cx='164' cy='110' rx='6' ry='3' transform='rotate(20 164 110)' fill='%23ef4444'/></svg>"),
+    /* Layer 3: Stylized Lord Ganesha with Golden Halo */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72'><circle cx='60' cy='34' r='26' fill='%23fef08a' opacity='0.55' stroke='%23f59e0b' stroke-width='1.5'/><polygon points='60,4 50,18 70,18' fill='%23fbbf24' stroke='%23b45309' stroke-width='1'/><ellipse cx='42' cy='32' rx='8' ry='11' fill='%23fb923c'/><ellipse cx='78' cy='32' rx='8' ry='11' fill='%23fb923c'/><circle cx='60' cy='30' r='12' fill='%23fdba74'/><path d='M57,34 Q55,46 66,46' fill='none' stroke='%23ea580c' stroke-width='4.5' stroke-linecap='round'/><ellipse cx='60' cy='54' rx='16' ry='12' fill='%23dc2626'/><ellipse cx='60' cy='68' rx='30' ry='5' fill='%23f59e0b'/></svg>"),
+    /* Layer 4: Golden Modak Plate & Brass Deepam */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 72'><ellipse cx='42' cy='62' rx='26' ry='6' fill='%23d97706'/><path d='M24,60 Q32,42 40,60 Z' fill='%23fef3c7' stroke='%23f59e0b' stroke-width='1'/><path d='M36,60 Q44,38 52,60 Z' fill='%23fef08a' stroke='%23f59e0b' stroke-width='1'/><path d='M48,60 Q56,42 64,60 Z' fill='%23fef3c7' stroke='%23f59e0b' stroke-width='1'/><rect x='82' y='44' width='5' height='20' fill='%23b45309'/><ellipse cx='84.5' cy='64' rx='12' ry='4' fill='%23d97706'/><path d='M72,44 Q84.5,52 97,44 Z' fill='%23f59e0b'/><path d='M84.5,24 Q90,34 84.5,42 Q79,34 84.5,24 Z' fill='%23f97316'/><path d='M84.5,30 Q87,36 84.5,40 Q82,36 84.5,30 Z' fill='%23fde047'/></svg>");
+  animation: tcGaneshStage 18s linear infinite;
 }
 
-/* 4. Badges in Sindoor Orange & Saffron */
-button, .badge, .category, .tag, .breaking-badge,
-[class*="category"], [class*="badge"], [class*="tag"] {
-  background: linear-gradient(135deg, #e65100, #f57c00) !important;
-  color: #ffffff !important;
-  border: 1px solid #ffd54f !important;
-  border-radius: 4px;
-  font-weight: bold;
+html.dark header.apple-header::before { opacity: 0.92; }
+
+@keyframes tcGaneshStage {
+  0% { background-position: -210px 4px, 0px 0px, 10px bottom, calc(100% - 10px) bottom; }
+  100% { background-position: calc(100% + 210px) 4px, 28px 140px, 10px bottom, calc(100% - 10px) bottom; }
 }
 
-button:hover, .btn:hover {
-  background: #bf360c !important;
+@media (max-width: 640px) {
+  header.apple-header { padding-top: 52px !important; }
+  header.apple-header::before {
+    opacity: 0.90;
+    background-size: 145px 42px, 180px 100px, 66px 42px, 62px 42px;
+    animation: tcGaneshMobile 14s linear infinite;
+  }
 }
 
-/* 5. Article Cards Hover */
-article:hover, .card:hover, .post:hover, .news-card:hover {
-  border-color: #ff9800 !important;
-  box-shadow: 0 8px 24px rgba(230, 81, 0, 0.22) !important;
-  transform: translateY(-2px);
+@keyframes tcGaneshMobile {
+  0% { background-position: -150px 4px, 0px 0px, 6px 52px, calc(100% - 6px) 52px; }
+  100% { background-position: calc(100% + 150px) 4px, 20px 100px, 6px 52px, calc(100% - 6px) 52px; }
 }
 
-a:hover, h1 a:hover, h2 a:hover, h3 a:hover {
-  color: #e65100 !important;
+header.apple-header::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0; height: 2px; z-index: 12; pointer-events: none;
+  background: linear-gradient(90deg, transparent, #f97316, #dc2626, #fbbf24, #dc2626, #f97316, transparent);
+  background-size: 200% 100%;
+  animation: tcGaneshLine 7s linear infinite;
 }
+
+@keyframes tcGaneshLine { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+body.net-normal .beacon-ring-outer, body.net-fast .beacon-ring-outer { border-color: #f97316 !important; }
+@media (prefers-reduced-motion: reduce) { header.apple-header::before, header.apple-header::after { animation: none; } }
