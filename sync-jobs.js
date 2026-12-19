@@ -50,6 +50,8 @@ async function fetchLatestJobs() {
     console.warn('Tech API fetch skipped:', err.message);
   }
 
+ 
+  
   // B. Verified Telangana & India Openings (Govt, Freshers, Healthcare)
   const regionalSeedJobs = [
     {
@@ -77,6 +79,20 @@ async function fetchLatestJobs() {
       salary: '₹3.2 - ₹4.8 LPA',
       contact: '+91 40-2345-6789',
       applyUrl: 'https://www.ncs.gov.in',
+      date: 'Immediate Joiners',
+      postedAt: new Date()
+    },
+    {
+      id: 'hyderabad-health-2026',
+      title: 'Customer Service & BPO',
+      company: 'Apollo & Care Allied Healthcare',
+      location: 'Hitec City & Banjara Hills, Hyderabad',
+      sector: 'healthcare',
+      type: 'Shift-based',
+      eligibility: '10+2 onwards',
+      salary: 'Upto ₹3LPA',
+      contact: 'Kanchana +91 91000 10172',
+      
       date: 'Immediate Joiners',
       postedAt: new Date()
     },
