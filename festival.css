@@ -1,18 +1,18 @@
-/* ================= DASARA FESTIVAL THEME (Dasara Theme.css) ================= */
+/* ================= DIWALI FESTIVAL THEME (Diwali Theme.css) ================= */
 
 header.apple-header {
   position: relative;
   padding-top: 56px !important;
-  background: linear-gradient(135deg, rgba(254, 242, 242, 0.90), rgba(255, 251, 235, 0.90)) !important;
+  background: linear-gradient(135deg, rgba(255, 251, 235, 0.92), rgba(253, 242, 248, 0.90)) !important;
   backdrop-filter: blur(22px) saturate(165%) !important;
   -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
   border-bottom: none !important;
-  box-shadow: 0 6px 24px rgba(185, 28, 28, 0.09);
+  box-shadow: 0 6px 24px rgba(245, 158, 11, 0.12);
 }
 
 html.dark header.apple-header {
-  background: linear-gradient(135deg, rgba(38, 10, 14, 0.90), rgba(28, 20, 8, 0.90)) !important;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.48);
+  background: linear-gradient(135deg, rgba(26, 12, 34, 0.92), rgba(34, 16, 8, 0.92)) !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.52);
 }
 
 header.apple-header > div:first-child { position: relative; z-index: 10; }
@@ -24,38 +24,38 @@ header.apple-header::before {
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  opacity: 0.85;
+  opacity: 0.86;
   background-repeat: no-repeat, repeat, no-repeat, no-repeat;
-  background-size: 205px 54px, 240px 140px, 118px 72px, 112px 72px;
+  background-size: 205px 54px, 240px 140px, 120px 72px, 114px 74px;
   background-image:
-    /* Layer 1: Golden Arrow & DASARA Banner */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 56'><rect x='14' y='14' width='86' height='26' rx='13' fill='%23991b1b' stroke='%23fbbf24' stroke-width='1.8'/><text x='57' y='32' text-anchor='middle' font-family='Arial,sans-serif' font-size='13' font-weight='bold' fill='%23fde047'>DASARA</text><line x1='106' y1='27' x2='182' y2='27' stroke='%23fbbf24' stroke-width='3'/><polygon points='104,22 118,27 104,32' fill='%23ef4444'/><polygon points='180,19 202,27 180,35 185,27' fill='%23f59e0b'/><circle cx='192' cy='15' r='2.5' fill='%23fde047'/><circle cx='192' cy='39' r='2.5' fill='%23f97316'/></svg>"),
-    /* Layer 2: Jammi Leaves & Marigold Petals */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 140'><ellipse cx='32' cy='24' rx='6' ry='2.5' transform='rotate(25 32 24)' fill='%2316a34a'/><ellipse cx='120' cy='58' rx='5' ry='3' transform='rotate(-25 120 58)' fill='%23f97316'/><ellipse cx='192' cy='30' rx='6' ry='2.5' transform='rotate(40 192 30)' fill='%2322c55e'/><ellipse cx='74' cy='102' rx='5' ry='3' transform='rotate(-15 74 102)' fill='%23fbbf24'/><ellipse cx='164' cy='110' rx='5' ry='3' transform='rotate(20 164 110)' fill='%23ef4444'/></svg>"),
-    /* Layer 3: Sacred Shami (Jammi) Tree & Kalash */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72'><rect x='46' y='40' width='8' height='26' fill='%2378350f'/><circle cx='50' cy='28' r='18' fill='%2315803d'/><circle cx='34' cy='34' r='13' fill='%2316a34a'/><circle cx='66' cy='34' r='13' fill='%2316a34a'/><circle cx='44' cy='22' r='2.5' fill='%23fde047'/><circle cx='58' cy='26' r='2.5' fill='%23fde047'/><ellipse cx='88' cy='56' rx='12' ry='10' fill='%23d97706'/><circle cx='88' cy='44' r='5' fill='%2392400e'/><ellipse cx='60' cy='68' rx='48' ry='4' fill='%23fef08a'/></svg>"),
-    /* Layer 4: Golden Bow, Arrow & Lit Diyas */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 72'><path d='M36,12 Q68,36 36,60' fill='none' stroke='%23b45309' stroke-width='4' stroke-linecap='round'/><line x1='36' y1='12' x2='36' y2='60' stroke='%23fbbf24' stroke-width='1.5'/><line x1='26' y1='36' x2='72' y2='36' stroke='%23f59e0b' stroke-width='2.5'/><polygon points='70,31 82,36 70,41' fill='%23dc2626'/><path d='M62,58 Q78,68 94,58 Z' fill='%23b45309'/><path d='M78,42 Q83,50 78,56 Q73,50 78,42 Z' fill='%23fde047'/></svg>");
-  animation: tcDasaraStage 16s linear infinite;
+    /* Layer 1: Floating Glowing Sky Lanterns (Akash Kandil) */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 58'><path d='M28,12 Q42,4 56,12 L50,42 L34,42 Z' fill='%23f97316' stroke='%23fde047' stroke-width='1.5'/><ellipse cx='42' cy='42' rx='8' ry='3' fill='%23fbbf24'/><circle cx='42' cy='34' r='4' fill='%23fef08a'/><path d='M88,8 Q105,0 122,8 L115,44 L95,44 Z' fill='%23dc2626' stroke='%23fde047' stroke-width='1.6'/><ellipse cx='105' cy='44' rx='10' ry='3.5' fill='%23fbbf24'/><circle cx='105' cy='34' r='5' fill='%23fef08a'/><path d='M154,14 Q168,6 182,14 L176,42 L160,42 Z' fill='%23f59e0b' stroke='%23fef08a' stroke-width='1.5'/><circle cx='168' cy='34' r='4' fill='%23ffffff'/></svg>"),
+    /* Layer 2: Golden Sparkler Embers & Petals */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 140'><circle cx='34' cy='26' r='3' fill='%23fde047'/><circle cx='120' cy='58' r='2.5' fill='%23fb923c'/><circle cx='192' cy='32' r='3' fill='%23fef08a'/><circle cx='72' cy='102' r='2.5' fill='%23f43f5e'/><circle cx='168' cy='112' r='3' fill='%23fbbf24'/><circle cx='216' cy='86' r='2.5' fill='%23fde047'/></svg>"),
+    /* Layer 3: Lit Earthen Diyas & Rangoli */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72'><path d='M14,54 Q30,66 46,54 Z' fill='%23b45309'/><path d='M30,34 Q36,44 30,52 Q24,44 30,34 Z' fill='%23f97316'/><path d='M30,40 Q33,46 30,50 Q27,46 30,40 Z' fill='%23fef08a'/><path d='M48,50 Q66,64 84,50 Z' fill='%2392400e'/><path d='M66,26 Q73,38 66,48 Q59,38 66,26 Z' fill='%23f97316'/><path d='M66,34 Q70,41 66,46 Q62,41 66,34 Z' fill='%23fef08a'/><path d='M84,54 Q98,66 112,54 Z' fill='%23b45309'/><path d='M98,36 Q103,45 98,52 Q93,45 98,36 Z' fill='%23fde047'/><ellipse cx='64' cy='67' rx='50' ry='4' fill='%23fbbf24' opacity='0.5'/></svg>"),
+    /* Layer 4: Hanging Akash Kandil & Sparkler Burst */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 74'><line x1='46' y1='2' x2='46' y2='14' stroke='%23fbbf24' stroke-width='2'/><polygon points='46,14 28,28 32,48 60,48 64,28' fill='%23dc2626' stroke='%23fde047' stroke-width='1.5'/><circle cx='46' cy='34' r='6' fill='%23fef08a'/><line x1='36' y1='48' x2='34' y2='64' stroke='%23fbbf24' stroke-width='2'/><line x1='46' y1='48' x2='46' y2='66' stroke='%23f97316' stroke-width='2'/><line x1='56' y1='48' x2='58' y2='64' stroke='%23fbbf24' stroke-width='2'/><g stroke='%23fde047' stroke-width='1.6' stroke-linecap='round'><line x1='86' y1='24' x2='86' y2='10'/><line x1='86' y1='24' x2='74' y2='16'/><line x1='86' y1='24' x2='98' y2='16'/><line x1='86' y1='24' x2='74' y2='32'/><line x1='86' y1='24' x2='98' y2='32'/></g></svg>");
+  animation: tcDiwaliStage 19s linear infinite;
 }
 
-html.dark header.apple-header::before { opacity: 0.92; }
+html.dark header.apple-header::before { opacity: 0.94; }
 
-@keyframes tcDasaraStage {
+@keyframes tcDiwaliStage {
   0% { background-position: -210px 4px, 0px 0px, 10px bottom, calc(100% - 10px) bottom; }
-  100% { background-position: calc(100% + 210px) 4px, 28px 140px, 10px bottom, calc(100% - 10px) bottom; }
+  100% { background-position: calc(100% + 210px) 4px, 24px 140px, 10px bottom, calc(100% - 10px) bottom; }
 }
 
 @media (max-width: 640px) {
   header.apple-header { padding-top: 52px !important; }
   header.apple-header::before {
-    opacity: 0.90;
-    background-size: 145px 42px, 180px 100px, 66px 42px, 62px 42px;
-    animation: tcDasaraMobile 12s linear infinite;
+    opacity: 0.92;
+    background-size: 145px 42px, 180px 100px, 68px 42px, 64px 44px;
+    animation: tcDiwaliMobile 14s linear infinite;
   }
 }
 
-@keyframes tcDasaraMobile {
+@keyframes tcDiwaliMobile {
   0% { background-position: -150px 4px, 0px 0px, 6px 52px, calc(100% - 6px) 52px; }
   100% { background-position: calc(100% + 150px) 4px, 20px 100px, 6px 52px, calc(100% - 6px) 52px; }
 }
@@ -63,12 +63,12 @@ html.dark header.apple-header::before { opacity: 0.92; }
 header.apple-header::after {
   content: "";
   position: absolute;
-  left: 0; right: 0; bottom: 0; height: 2px; z-index: 12; pointer-events: none;
-  background: linear-gradient(90deg, transparent, #dc2626, #fbbf24, #16a34a, #fbbf24, #dc2626, transparent);
+  left: 0; right: 0; bottom: 0; height: 2.5px; z-index: 12; pointer-events: none;
+  background: linear-gradient(90deg, transparent, #f59e0b, #fef08a, #f97316, #ef4444, #fef08a, transparent);
   background-size: 200% 100%;
-  animation: tcDasLine 7s linear infinite;
+  animation: tcDiwaliLine 6s linear infinite;
 }
 
-@keyframes tcDasLine { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
-body.net-normal .beacon-ring-outer, body.net-fast .beacon-ring-outer { border-color: #dc2626 !important; }
+@keyframes tcDiwaliLine { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+body.net-normal .beacon-ring-outer, body.net-fast .beacon-ring-outer { border-color: #fbbf24 !important; }
 @media (prefers-reduced-motion: reduce) { header.apple-header::before, header.apple-header::after { animation: none; } }
