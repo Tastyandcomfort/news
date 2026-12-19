@@ -1,17 +1,17 @@
-/* ================= HOLI FESTIVAL THEME (Holi Theme.css) ================= */
+/* ================= UGADI FESTIVAL THEME (Ugadi Theme.css) ================= */
 
 header.apple-header {
   position: relative;
   padding-top: 56px !important;
-  background: linear-gradient(135deg, rgba(253, 242, 248, 0.90), rgba(254, 249, 195, 0.88), rgba(236, 253, 245, 0.90)) !important;
+  background: linear-gradient(135deg, rgba(240, 253, 244, 0.90), rgba(254, 249, 195, 0.90)) !important;
   backdrop-filter: blur(22px) saturate(165%) !important;
   -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
   border-bottom: none !important;
-  box-shadow: 0 6px 24px rgba(236, 72, 153, 0.10);
+  box-shadow: 0 6px 24px rgba(22, 163, 74, 0.08);
 }
 
 html.dark header.apple-header {
-  background: linear-gradient(135deg, rgba(36, 12, 32, 0.90), rgba(24, 18, 42, 0.90), rgba(10, 26, 28, 0.90)) !important;
+  background: linear-gradient(135deg, rgba(8, 28, 16, 0.90), rgba(28, 22, 8, 0.90)) !important;
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.48);
 }
 
@@ -24,51 +24,51 @@ header.apple-header::before {
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  opacity: 0.85;
+  opacity: 0.84;
   background-repeat: no-repeat, repeat, no-repeat, no-repeat;
-  background-size: 200px 56px, 240px 140px, 118px 72px, 114px 72px;
+  background-size: 205px 54px, 240px 140px, 118px 72px, 112px 74px;
   background-image:
-    /* Layer 1: Flying Pichkari Spraying Gulal Colors & Water Balloons */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 60'><circle cx='28' cy='24' r='10' fill='%23ec4899' opacity='0.85'/><circle cx='46' cy='36' r='8' fill='%23f59e0b' opacity='0.85'/><circle cx='66' cy='20' r='9' fill='%2306b6d4' opacity='0.85'/><circle cx='86' cy='34' r='7' fill='%2322c55e' opacity='0.85'/><path d='M92,30 Q112,24 128,30' fill='none' stroke='%23ec4899' stroke-width='3' stroke-dasharray='5 3'/><rect x='128' y='24' width='48' height='12' rx='4' fill='%23f59e0b' stroke='%23b45309' stroke-width='1.5'/><rect x='176' y='27' width='14' height='6' rx='2' fill='%2394a3b8'/><rect x='188' y='23' width='6' height='14' rx='2' fill='%23dc2626'/><polygon points='128,27 116,30 128,33' fill='%23b45309'/><circle cx='160' cy='14' r='6' fill='%23a855f7'/><circle cx='178' cy='46' r='5.5' fill='%23ec4899'/></svg>"),
-    /* Layer 2: Colorful Holi Gulal Splashes */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 140'><circle cx='34' cy='28' r='6' fill='%23ec4899' opacity='0.7'/><circle cx='116' cy='58' r='5' fill='%23fbbf24' opacity='0.75'/><circle cx='192' cy='28' r='6' fill='%2306b6d4' opacity='0.7'/><circle cx='68' cy='106' r='5.5' fill='%2322c55e' opacity='0.7'/><circle cx='162' cy='112' r='6' fill='%23a855f7' opacity='0.7'/><circle cx='216' cy='86' r='4.5' fill='%23ef4444' opacity='0.75'/></svg>"),
-    /* Layer 3: Color Bucket (Balti) & Gulal Bowls */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72'><polygon points='22,28 54,28 48,66 28,66' fill='%230284c7' stroke='%230369a1' stroke-width='1.5'/><path d='M22,28 Q38,10 54,28' fill='none' stroke='%2364748b' stroke-width='2'/><ellipse cx='38' cy='28' rx='15' ry='5' fill='%23ec4899'/><path d='M62,62 Q76,44 90,62 Z' fill='%23f59e0b'/><path d='M84,64 Q98,48 112,64 Z' fill='%2322c55e'/><ellipse cx='76' cy='64' rx='16' ry='4' fill='%2394a3b8'/><ellipse cx='98' cy='66' rx='16' ry='4' fill='%2394a3b8'/></svg>"),
-    /* Layer 4: Crossed Pichkaris & Color Pots */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 72'><rect x='48' y='16' width='12' height='46' rx='3' transform='rotate(35 54 39)' fill='%23ec4899' stroke='%239d174d' stroke-width='1.2'/><rect x='48' y='16' width='12' height='46' rx='3' transform='rotate(-35 54 39)' fill='%23fbbf24' stroke='%23b45309' stroke-width='1.2'/><circle cx='28' cy='58' r='10' fill='%23a855f7'/><circle cx='82' cy='58' r='10' fill='%2306b6d4'/><ellipse cx='55' cy='66' rx='46' ry='5' fill='%23fce7f3'/></svg>");
-  animation: tcHoliStage 17s linear infinite;
+    /* Layer 1: Gliding Mango-Leaf Toran & Golden Ugadi Emblem */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 56'><path d='M10,20 Q105,36 200,20' fill='none' stroke='%23166534' stroke-width='2.5'/><polygon points='30,22 24,42 36,42' fill='%2316a34a'/><polygon points='54,25 48,45 60,45' fill='%2315803d'/><polygon points='156,25 150,45 162,45' fill='%2315803d'/><polygon points='180,22 174,42 186,42' fill='%2316a34a'/><circle cx='42' cy='24' r='5' fill='%23f59e0b'/><circle cx='168' cy='24' r='5' fill='%23f59e0b'/><rect x='68' y='13' width='74' height='28' rx='14' fill='%2314532d' stroke='%23fbbf24' stroke-width='1.8'/><text x='105' y='32' text-anchor='middle' font-family='Arial,sans-serif' font-size='13' font-weight='bold' fill='%23fde047'>UGADI</text></svg>"),
+    /* Layer 2: Neem Flowers & Mango Blossoms */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 140'><g fill='%23fde047'><circle cx='34' cy='26' r='3'/><circle cx='39' cy='29' r='2.5'/><circle cx='120' cy='58' r='3'/><circle cx='192' cy='32' r='3'/></g><g fill='%23ffffff'><circle cx='72' cy='102' r='2.8'/><circle cx='77' cy='105' r='2.5'/><circle cx='168' cy='112' r='2.8'/></g><ellipse cx='146' cy='28' rx='5' ry='2.5' transform='rotate(25 146 28)' fill='%2322c55e'/></svg>"),
+    /* Layer 3: Ugadi Pachadi Kalasham */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72'><polygon points='46,24 34,12 52,18' fill='%2316a34a'/><polygon points='74,24 86,12 68,18' fill='%2315803d'/><circle cx='60' cy='20' r='9' fill='%2392400e'/><ellipse cx='60' cy='46' rx='22' ry='18' fill='%23d97706' stroke='%23b45309' stroke-width='1.5'/><rect x='46' y='26' width='28' height='6' rx='2' fill='%23fbbf24'/><path d='M42,46 Q60,54 78,46' fill='none' stroke='%23ef4444' stroke-width='2.5'/><circle cx='60' cy='42' r='3' fill='%23fde047'/><ellipse cx='60' cy='67' rx='36' ry='4' fill='%23bbf7d0'/></svg>"),
+    /* Layer 4: Fresh Mangoes & Banana Leaf Platter */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 74'><path d='M24,18 Q56,12 88,20' fill='none' stroke='%2378350f' stroke-width='2.5'/><ellipse cx='40' cy='32' rx='10' ry='13' transform='rotate(-15 40 32)' fill='%23fbbf24' stroke='%23d97706' stroke-width='1.2'/><ellipse cx='66' cy='34' rx='10' ry='13' transform='rotate(15 66 34)' fill='%23f59e0b' stroke='%23b45309' stroke-width='1.2'/><ellipse cx='55' cy='60' rx='42' ry='10' fill='%2316a34a' stroke='%2314532d' stroke-width='1.5'/><circle cx='44' cy='58' r='5' fill='%23fde047'/><circle cx='62' cy='60' r='5' fill='%23f97316'/></svg>");
+  animation: tcUgadiStage 18s linear infinite;
 }
 
 html.dark header.apple-header::before { opacity: 0.90; }
 
-@keyframes tcHoliStage {
+@keyframes tcUgadiStage {
   0% { background-position: -210px 4px, 0px 0px, 10px bottom, calc(100% - 10px) bottom; }
-  100% { background-position: calc(100% + 210px) 4px, 30px 140px, 10px bottom, calc(100% - 10px) bottom; }
+  100% { background-position: calc(100% + 210px) 4px, 28px 140px, 10px bottom, calc(100% - 10px) bottom; }
 }
 
 @media (max-width: 640px) {
   header.apple-header { padding-top: 52px !important; }
   header.apple-header::before {
     opacity: 0.90;
-    background-size: 145px 44px, 180px 100px, 66px 42px, 64px 44px;
-    animation: tcHoliMobile 13s linear infinite;
+    background-size: 145px 42px, 180px 100px, 66px 42px, 64px 44px;
+    animation: tcUgadiMobile 14s linear infinite;
   }
 }
 
-@keyframes tcHoliMobile {
+@keyframes tcUgadiMobile {
   0% { background-position: -150px 4px, 0px 0px, 6px 52px, calc(100% - 6px) 52px; }
-  100% { background-position: calc(100% + 150px) 4px, 24px 100px, 6px 52px, calc(100% - 6px) 52px; }
+  100% { background-position: calc(100% + 150px) 4px, 20px 100px, 6px 52px, calc(100% - 6px) 52px; }
 }
 
 header.apple-header::after {
   content: "";
   position: absolute;
-  left: 0; right: 0; bottom: 0; height: 2.5px; z-index: 12; pointer-events: none;
-  background: linear-gradient(90deg, #ec4899, #fbbf24, #22c55e, #06b6d4, #a855f7, #ec4899);
+  left: 0; right: 0; bottom: 0; height: 2px; z-index: 12; pointer-events: none;
+  background: linear-gradient(90deg, transparent, #16a34a, #fbbf24, #f97316, #fbbf24, #16a34a, transparent);
   background-size: 200% 100%;
-  animation: tcHoliLine 6s linear infinite;
+  animation: tcUgadiLine 8s linear infinite;
 }
 
-@keyframes tcHoliLine { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
-body.net-normal .beacon-ring-outer, body.net-fast .beacon-ring-outer { border-color: #ec4899 !important; }
+@keyframes tcUgadiLine { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+body.net-normal .beacon-ring-outer, body.net-fast .beacon-ring-outer { border-color: #16a34a !important; }
 @media (prefers-reduced-motion: reduce) { header.apple-header::before, header.apple-header::after { animation: none; } }
