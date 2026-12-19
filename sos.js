@@ -41,7 +41,7 @@
       .replace(/'/g, '&#39;');
   }
 
-  function injectSosStyles() {
+function injectSosStyles() {
     if (document.getElementById('tc-sos-styles')) return;
     const style = document.createElement('style');
     style.id = 'tc-sos-styles';
@@ -49,31 +49,37 @@
       .tc-sos-pill {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        padding: 5px 12px;
+        gap: 5px;
+        padding: 3px 9px;
         border-radius: 9999px;
-        background: rgba(255, 59, 48, 0.14);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        border: 1px solid rgba(255, 59, 48, 0.42);
+        background: rgba(255, 59, 48, 0.13);
+        border: 1px solid rgba(255, 59, 48, 0.38);
         color: #ef4444;
-        font-size: 0.73rem;
+        font-size: 0.72rem;
         font-weight: 800;
-        letter-spacing: 0.4px;
+        letter-spacing: 0.35px;
+        line-height: 1.2;
         cursor: pointer;
-        box-shadow: 0 4px 14px rgba(255, 59, 48, 0.18);
         transition: transform 0.18s ease, background 0.18s ease;
         flex-shrink: 0;
       }
-      .tc-sos-pill:hover { background: rgba(255, 59, 48, 0.24); }
+      .tc-sos-pill:hover { background: rgba(255, 59, 48, 0.22); }
       .tc-sos-pill:active { transform: scale(0.94); }
       .tc-sos-dot {
-        width: 7px;
-        height: 7px;
+        width: 6px;
+        height: 6px;
         border-radius: 9999px;
         background: #ef4444;
-        box-shadow: 0 0 8px rgba(239, 68, 68, 0.85);
+        box-shadow: 0 0 6px rgba(239, 68, 68, 0.8);
         animation: tcSosPulse 1.6s infinite ease-in-out;
+        flex-shrink: 0;
+      }
+      .tc-sos-divider {
+        width: 1px;
+        height: 14px;
+        background: var(--border-color, rgba(148, 163, 184, 0.35));
+        margin: 0 4px;
+        flex-shrink: 0;
       }
       @keyframes tcSosPulse {
         0%, 100% { transform: scale(1); opacity: 1; }
@@ -84,14 +90,32 @@
   }
 
   function injectSosButtonAndModal() {
-    const solarPill = document.getElementById('apple-solar-pill');
-    if (solarPill && !document.getElementById('tc-sos-pill')) {
-      solarPill.insertAdjacentHTML('beforebegin', `
-        <button type="button" id="tc-sos-pill" onclick="openSosModal()" class="tc-sos-pill" title="Emergency &amp; Civic Helplines (Works Offline)">
-          <span class="tc-sos-dot"></span>
-          <span>SOS</span>
-        </button>
-      `);
+    if (!document.getElementById('tc-sos-pill')) {
+      const speedLabel = document.getElementById('net-speed-label');
+      const speedBtn = speedLabel ? (speedLabel.closest('button, [onclick]') || speedLabel.parentElement) : null;
+
+      if (speedBtn) {
+        // Places SOS inside the utility capsule right to the LEFT of Speed: [ • SOS | 🔄 Speed | ... ]
+        // (If you prefer it to the RIGHT of Speed, swap 'beforebegin' -> 'afterend' and put the divider before the button)
+        speedBtn.insertAdjacentHTML('beforebegin', `
+          <button type="button" id="tc-sos-pill" onclick="openSosModal()" class="tc-sos-pill" title="Emergency &amp; Civic Helplines (Works Offline)">
+            <span class="tc-sos-dot"></span>
+            <span>SOS</span>
+          </button>
+          <span class="tc-sos-divider" aria-hidden="true"></span>
+        `);
+      } else {
+        // Fallback if Speed button isn't found
+        const solarPill = document.getElementById('apple-solar-pill');
+        if (solarPill) {
+          solarPill.insertAdjacentHTML('beforebegin', `
+            <button type="button" id="tc-sos-pill" onclick="openSosModal()" class="tc-sos-pill" title="Emergency &amp; Civic Helplines (Works Offline)">
+              <span class="tc-sos-dot"></span>
+              <span>SOS</span>
+            </button>
+          `);
+        }
+      }
     }
 
     if (!document.getElementById('tc-sos-modal')) {
@@ -145,7 +169,7 @@
       `);
     }
   }
-
+  
   function loadIceContact() {
     try {
       const raw = JSON.parse(localStorage.getItem(ICE_STORAGE_KEY) || 'null');
