@@ -1552,6 +1552,36 @@ function toggleJobProfile(idx) {
       });
     }
     
+   function parseJobPhones(raw) {
+      return String(raw || '')
+        .split(/[\/,|]+/)
+        .map(chunk => {
+          const m = chunk.match(/(\+?\d[\d\s-]{3,}[\dxX]{4,})/);
+          if (!m) return '';
+          const val = m[1].trim();
+          return val.replace(/[^0-9xX]/g, '').length >= 10 ? val : '';
+        })
+        .filter(Boolean);
+    }
+
+    function isJobPhoneDialable(raw) {
+      return !/[xX]/.test(raw) && raw.replace(/\D/g, '').length >= 10;
+    }
+
+    function maskJobPhoneDisplay(raw) {
+      if (/[xX]/.test(raw)) return raw;
+      const digits = raw.replace(/\D/g, '');
+      const local = (digits.length === 12 && digits.startsWith('91')) ? digits.slice(2) : digits;
+      if (local.length === 10) return `+91 ${local.slice(0, 5)}XXXXX`;
+      return raw;
+    }
+
+    function buildAutoJobWhatsAppMessage(job) {
+      const greet = job.hrName ? `Hi ${job.hrName},` : 'Hello,';
+      const loc = job.location ? ` (${job.location})` : '';
+      return `${greet} I saw the "${job.title}" opening at ${job.company}${loc} on T&C News Hub. I am interested and would like to apply.`;
+    }
+
     async function fetchLiveJobs() {
       const container = document.getElementById('job-listings-container'), countBadge = document.getElementById('job-count-badge');
       if (!container) return;
@@ -1620,20 +1650,46 @@ function toggleJobProfile(idx) {
       };
 
       container.innerHTML = filtered.map((job, idx) => {
-        const rawContact = String(job.contact || '');
-        const phoneMatch = rawContact.match(/(\+?\d[\d\s-]{8,}\d)/);
-        const telHref = phoneMatch ? phoneMatch[1].replace(/[\s-]+/g, '') : '';
-        const contactBtn = telHref
-          ? `<a href="tel:${escapeHtml(telHref)}" class="px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-500 text-white font-bold text-[11px] shadow-sm flex items-center gap-1.5"><i class="fa-solid fa-phone text-[9px]"></i> Call: ${escapeHtml(rawContact)}</a>`
+        const rawContact = String(job.contact || '').trim();
+        const calls = parseJobPhones(rawContact);
+        const whatsapps = parseJobPhones(job.whatsapp);
+        const hrPrefix = job.hrName ? `${escapeHtml(job.hrName)} ` : '';
+        const prefill = encodeURIComponent(buildAutoJobWhatsAppMessage(job));
+
+        const callHtml = calls.map((num, i) => {
+          const label = `${i === 0 ? hrPrefix : ''}${escapeHtml(maskJobPhoneDisplay(num))}`.trim();
+          if (!isJobPhoneDialable(num)) {
+            return `<span class="px-3 py-1.5 rounded-lg bg-slate-500/15 text-slate-500 border border-slate-500/25 font-bold text-[11px] flex items-center gap-1.5 cursor-not-allowed" title="Masked contact / check walk-in details"><i class="fa-solid fa-phone-slash text-[9px]"></i> Call: ${label}</span>`;
+          }
+          const telHref = num.replace(/[^\d+]/g, '');
+          return `<a href="tel:${escapeHtml(telHref)}" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-[11px] shadow-sm flex items-center gap-1.5"><i class="fa-solid fa-phone text-[9px]"></i> Call: ${label}</a>`;
+        }).join('');
+
+        const waHtml = whatsapps.map((num, i) => {
+          const label = `${i === 0 ? hrPrefix : ''}${escapeHtml(maskJobPhoneDisplay(num))}`.trim();
+          if (!isJobPhoneDialable(num)) {
+            return `<span class="px-3 py-1.5 rounded-lg bg-slate-500/15 text-slate-500 border border-slate-500/25 font-bold text-[11px] flex items-center gap-1.5 cursor-not-allowed"><i class="fa-brands fa-whatsapp text-[11px]"></i> WhatsApp: ${label}</span>`;
+          }
+          let digits = num.replace(/\D/g, '');
+          if (digits.length === 10) digits = '91' + digits;
+          return `<a href="https://wa.me/${escapeHtml(digits)}?text=${prefill}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] shadow-sm flex items-center gap-1.5"><i class="fa-brands fa-whatsapp text-[11px]"></i> WhatsApp: ${label}</a>`;
+        }).join('');
+
+        const contactBtn = (callHtml || waHtml)
+          ? `${callHtml}${waHtml}`
           : `<span class="text-[11px] font-semibold text-amber-500"><i class="fa-solid fa-circle-info mr-1"></i>${escapeHtml(rawContact || 'Portal Verified')}</span>`;
+
+        const footerHint = (whatsapps.length > 0 && calls.length === 0)
+          ? 'WhatsApp HR directly'
+          : (whatsapps.length > 0 && calls.length > 0 ? 'Call or WhatsApp HR' : 'Walk-in / Call HR directly');
 
         const profileText = String(job.profile || job.description || '').trim();
         const profileHtml = profileText
           ? `<div class="mb-3 p-2.5 rounded-xl border text-[11px]" style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-sub);"><p id="job-prof-txt-${idx}" class="line-clamp-2 leading-relaxed"><b style="color: var(--text-main);"><i class="fa-solid fa-clipboard-list mr-1 text-blue-500"></i>Job Profile:</b> ${escapeHtml(profileText).replace(/\n/g, '<br>')}</p><button type="button" id="job-prof-btn-${idx}" onclick="toggleJobProfile(${idx})" class="hidden mt-1 text-[10.5px] font-bold text-blue-500 hover:underline">Read full profile ▾</button></div>`
           : '';
-        return `<div class="p-4 rounded-2xl border transition-all hover:border-blue-500/30" style="background-color: var(--bg-sub); border-color: var(--border-color);"><div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2"><div class="flex items-center gap-2 flex-wrap"><h4 class="text-xs sm:text-sm font-bold" style="color: var(--text-main);">${escapeHtml(job.title)}</h4>${sectorBadges[job.sector] || ''}${job.type ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded border" style="background-color: var(--bg-card); color: var(--text-sub); border-color: var(--border-color);">${escapeHtml(job.type)}</span>` : ''}</div><span class="text-[10px] font-semibold text-blue-500"><i class="fa-solid fa-clock-rotate-left mr-1"></i>${escapeHtml(job.date || 'Active')}</span></div><div class="text-[11px] space-y-1 mb-3" style="color: var(--text-sub);"><p><i class="fa-regular fa-building mr-1.5 text-blue-500"></i><b>${escapeHtml(job.company)}</b> • <i class="fa-solid fa-location-dot mx-1 text-red-500"></i>${escapeHtml(job.location)}</p><p><i class="fa-solid fa-graduation-cap mr-1.5 text-amber-500"></i><b>Eligibility:</b> ${escapeHtml(job.eligibility)} | <b>Salary:</b> ${escapeHtml(job.salary)}</p></div>${profileHtml}<div class="flex items-center justify-between gap-3 pt-2 border-t border-black/5 dark:border-white/5 flex-wrap"><div class="flex items-center gap-2">${contactBtn}</div>${job.applyUrl ? `<a href="${escapeHtml(job.applyUrl)}" target="_blank" rel="noopener" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-[11px] shadow-md flex items-center gap-1.5"><i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i> Official Apply Portal</a>` : '<span class="text-[10.5px] font-semibold" style="color: var(--text-sub);">Walk-in / Call HR directly</span>'}</div></div>`;
+        return `<div class="p-4 rounded-2xl border transition-all hover:border-blue-500/30" style="background-color: var(--bg-sub); border-color: var(--border-color);"><div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2"><div class="flex items-center gap-2 flex-wrap"><h4 class="text-xs sm:text-sm font-bold" style="color: var(--text-main);">${escapeHtml(job.title)}</h4>${sectorBadges[job.sector] || ''}${job.type ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded border" style="background-color: var(--bg-card); color: var(--text-sub); border-color: var(--border-color);">${escapeHtml(job.type)}</span>` : ''}</div><span class="text-[10px] font-semibold text-blue-500"><i class="fa-solid fa-clock-rotate-left mr-1"></i>${escapeHtml(job.date || 'Active')}</span></div><div class="text-[11px] space-y-1 mb-3" style="color: var(--text-sub);"><p><i class="fa-regular fa-building mr-1.5 text-blue-500"></i><b>${escapeHtml(job.company)}</b> • <i class="fa-solid fa-location-dot mx-1 text-red-500"></i>${escapeHtml(job.location)}</p><p><i class="fa-solid fa-graduation-cap mr-1.5 text-amber-500"></i><b>Eligibility:</b> ${escapeHtml(job.eligibility)} | <b>Salary:</b> ${escapeHtml(job.salary)}</p></div>${profileHtml}<div class="flex items-center justify-between gap-3 pt-2 border-t border-black/5 dark:border-white/5 flex-wrap"><div class="flex items-center gap-2 flex-wrap">${contactBtn}</div>${job.applyUrl ? `<a href="${escapeHtml(job.applyUrl)}" target="_blank" rel="noopener" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-[11px] shadow-md flex items-center gap-1.5"><i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i> Official Apply Portal</a>` : `<span class="text-[10.5px] font-semibold" style="color: var(--text-sub);">${footerHint}</span>`}</div></div>`;
       }).join('');
-  requestAnimationFrame(updateJobProfileButtons);
+      requestAnimationFrame(updateJobProfileButtons);
     }
     
     
