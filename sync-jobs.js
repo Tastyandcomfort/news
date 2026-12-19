@@ -83,16 +83,15 @@ async function fetchLatestJobs() {
       postedAt: new Date()
     },
     {
-      id: 'hyderabad-health-2026',
-      title: 'Customer Service & BPO',
-      company: 'Apollo & Care Allied Healthcare',
+      id: 'customer service & BPO-2026',
+      title: 'Customer Service | BPO',
+      company: 'Apollo Healthcare',
       location: 'Hitec City & Banjara Hills, Hyderabad',
       sector: 'healthcare',
       type: 'Shift-based',
       eligibility: '10+2 onwards',
       salary: 'Upto ₹3LPA',
       contact: 'Kanchana +91 91000 10172',
-      
       date: 'Immediate Joiners',
       postedAt: new Date()
     },
