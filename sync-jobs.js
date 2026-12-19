@@ -50,6 +50,7 @@ function loadManualJobs(todayIso) {
         applyUrl: j.applyUrl || 'https://www.ncs.gov.in',
         date: j.date || 'Active',
         expiresAt: j.expiresAt || '',
+        profile: j.profile || j.description || '',
         source: 'manual',
         postedAt: new Date(j.postedAt || Date.now())
       }));
@@ -72,6 +73,15 @@ async function fetchRemotiveJobs() {
       if (data && Array.isArray(data.jobs)) {
         fetchedOk = true;
         data.jobs.forEach(j => {
+          const cleanProfile = String(j.description || '')
+  .replace(/<[^>]+>/g, ' ')
+  .replace(/&nbsp;/gi, ' ')
+  .replace(/&amp;/gi, '&')
+  .replace(/&#0*39;|&rsquo;|&lsquo;/gi, "'")
+  .replace(/&quot;/gi, '"')
+  .replace(/\s+/g, ' ')
+  .trim()
+  .slice(0, 800);
           jobs.push({
             id: `tech-${j.id}`,
             title: j.title || 'Software Specialist',
@@ -85,6 +95,7 @@ async function fetchRemotiveJobs() {
             applyUrl: j.url || 'https://www.ncs.gov.in',
             date: 'Live Today',
             expiresAt: '',
+            profile: cleanProfile,
             source: 'remotive',
             postedAt: new Date(j.publication_date || Date.now())
           });
