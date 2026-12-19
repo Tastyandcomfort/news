@@ -1,18 +1,18 @@
-/* ================= REPUBLIC DAY (JAN 26) THEME (festival.css ONLY) ================= */
+/* ================= HOLI FESTIVAL THEME (Holi Theme.css) ================= */
 
 header.apple-header {
   position: relative;
   padding-top: 56px !important;
-  background: linear-gradient(135deg, rgba(255, 247, 237, 0.90), rgba(255, 255, 255, 0.92), rgba(240, 253, 244, 0.90)) !important;
+  background: linear-gradient(135deg, rgba(253, 242, 248, 0.90), rgba(254, 249, 195, 0.88), rgba(236, 253, 245, 0.90)) !important;
   backdrop-filter: blur(22px) saturate(165%) !important;
   -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
   border-bottom: none !important;
-  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 6px 24px rgba(236, 72, 153, 0.10);
 }
 
 html.dark header.apple-header {
-  background: linear-gradient(135deg, rgba(28, 16, 8, 0.90), rgba(15, 23, 42, 0.92), rgba(6, 28, 16, 0.90)) !important;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  background: linear-gradient(135deg, rgba(36, 12, 32, 0.90), rgba(24, 18, 42, 0.90), rgba(10, 26, 28, 0.90)) !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.48);
 }
 
 header.apple-header > div:first-child { position: relative; z-index: 10; }
@@ -24,51 +24,51 @@ header.apple-header::before {
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  opacity: 0.84;
+  opacity: 0.85;
   background-repeat: no-repeat, repeat, no-repeat, no-repeat;
-  background-size: 215px 54px, 240px 140px, 118px 72px, 110px 72px;
+  background-size: 200px 56px, 240px 140px, 118px 72px, 114px 72px;
   background-image:
-    /* Layer 1: 3 Fighter Jets with Saffron, White & Green Flypast Trails */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 56'><line x1='4' y1='14' x2='156' y2='14' stroke='%23ff9933' stroke-width='4' stroke-linecap='round'/><line x1='16' y1='28' x2='178' y2='28' stroke='%23e2e8f0' stroke-width='4' stroke-linecap='round'/><line x1='4' y1='42' x2='156' y2='42' stroke='%23138808' stroke-width='4' stroke-linecap='round'/><polygon points='154,8 176,14 154,20 158,14' fill='%23475569'/><polygon points='176,22 200,28 176,34 180,28' fill='%23334155'/><polygon points='154,36 176,42 154,48 158,42' fill='%23475569'/></svg>"),
-    /* Layer 2: Drifting Tricolor Petals */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 140'><ellipse cx='32' cy='24' rx='5' ry='3' transform='rotate(25 32 24)' fill='%23ff9933'/><ellipse cx='122' cy='54' rx='5' ry='3' transform='rotate(-20 122 54)' fill='%23e2e8f0'/><ellipse cx='194' cy='28' rx='5' ry='3' transform='rotate(35 194 28)' fill='%23138808'/><ellipse cx='74' cy='102' rx='5' ry='3' transform='rotate(-30 74 102)' fill='%23ff9933'/><ellipse cx='164' cy='108' rx='5' ry='3' transform='rotate(20 164 108)' fill='%23138808'/></svg>"),
-    /* Layer 3: India Gate & Waving Indian Flag */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72'><rect x='14' y='26' width='48' height='44' fill='%23d97706' stroke='%2392400e' stroke-width='1.2'/><rect x='10' y='20' width='56' height='7' rx='1' fill='%23b45309'/><path d='M28,70 L28,44 Q38,34 48,44 L48,70 Z' fill='%230f172a' opacity='0.35'/><line x1='74' y1='70' x2='74' y2='10' stroke='%2364748b' stroke-width='2.5'/><rect x='75' y='12' width='34' height='7' fill='%23ff9933'/><rect x='75' y='19' width='34' height='7' fill='%23ffffff'/><rect x='75' y='26' width='34' height='7' fill='%23138808'/><circle cx='92' cy='22.5' r='3' fill='none' stroke='%231d4ed8' stroke-width='1'/></svg>"),
-    /* Layer 4: Ashoka Chakra & Tricolor Balloons */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 72'><circle cx='34' cy='38' r='18' fill='none' stroke='%231d4ed8' stroke-width='2.5'/><circle cx='34' cy='38' r='3.5' fill='%231d4ed8'/><line x1='34' y1='20' x2='34' y2='56' stroke='%231d4ed8' stroke-width='1.2'/><line x1='16' y1='38' x2='52' y2='38' stroke='%231d4ed8' stroke-width='1.2'/><line x1='21' y1='25' x2='47' y2='51' stroke='%231d4ed8' stroke-width='1.2'/><line x1='47' y1='25' x2='21' y2='51' stroke='%231d4ed8' stroke-width='1.2'/><path d='M72,38 Q70,54 76,66' fill='none' stroke='%2394a3b8' stroke-width='1.2'/><path d='M90,42 Q86,58 80,66' fill='none' stroke='%2394a3b8' stroke-width='1.2'/><ellipse cx='72' cy='24' rx='10' ry='13' fill='%23ff9933'/><ellipse cx='90' cy='28' rx='10' ry='13' fill='%23138808'/></svg>");
-  animation: tcRepStage 15s linear infinite;
+    /* Layer 1: Flying Pichkari Spraying Gulal Colors & Water Balloons */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 60'><circle cx='28' cy='24' r='10' fill='%23ec4899' opacity='0.85'/><circle cx='46' cy='36' r='8' fill='%23f59e0b' opacity='0.85'/><circle cx='66' cy='20' r='9' fill='%2306b6d4' opacity='0.85'/><circle cx='86' cy='34' r='7' fill='%2322c55e' opacity='0.85'/><path d='M92,30 Q112,24 128,30' fill='none' stroke='%23ec4899' stroke-width='3' stroke-dasharray='5 3'/><rect x='128' y='24' width='48' height='12' rx='4' fill='%23f59e0b' stroke='%23b45309' stroke-width='1.5'/><rect x='176' y='27' width='14' height='6' rx='2' fill='%2394a3b8'/><rect x='188' y='23' width='6' height='14' rx='2' fill='%23dc2626'/><polygon points='128,27 116,30 128,33' fill='%23b45309'/><circle cx='160' cy='14' r='6' fill='%23a855f7'/><circle cx='178' cy='46' r='5.5' fill='%23ec4899'/></svg>"),
+    /* Layer 2: Colorful Holi Gulal Splashes */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 140'><circle cx='34' cy='28' r='6' fill='%23ec4899' opacity='0.7'/><circle cx='116' cy='58' r='5' fill='%23fbbf24' opacity='0.75'/><circle cx='192' cy='28' r='6' fill='%2306b6d4' opacity='0.7'/><circle cx='68' cy='106' r='5.5' fill='%2322c55e' opacity='0.7'/><circle cx='162' cy='112' r='6' fill='%23a855f7' opacity='0.7'/><circle cx='216' cy='86' r='4.5' fill='%23ef4444' opacity='0.75'/></svg>"),
+    /* Layer 3: Color Bucket (Balti) & Gulal Bowls */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72'><polygon points='22,28 54,28 48,66 28,66' fill='%230284c7' stroke='%230369a1' stroke-width='1.5'/><path d='M22,28 Q38,10 54,28' fill='none' stroke='%2364748b' stroke-width='2'/><ellipse cx='38' cy='28' rx='15' ry='5' fill='%23ec4899'/><path d='M62,62 Q76,44 90,62 Z' fill='%23f59e0b'/><path d='M84,64 Q98,48 112,64 Z' fill='%2322c55e'/><ellipse cx='76' cy='64' rx='16' ry='4' fill='%2394a3b8'/><ellipse cx='98' cy='66' rx='16' ry='4' fill='%2394a3b8'/></svg>"),
+    /* Layer 4: Crossed Pichkaris & Color Pots */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 72'><rect x='48' y='16' width='12' height='46' rx='3' transform='rotate(35 54 39)' fill='%23ec4899' stroke='%239d174d' stroke-width='1.2'/><rect x='48' y='16' width='12' height='46' rx='3' transform='rotate(-35 54 39)' fill='%23fbbf24' stroke='%23b45309' stroke-width='1.2'/><circle cx='28' cy='58' r='10' fill='%23a855f7'/><circle cx='82' cy='58' r='10' fill='%2306b6d4'/><ellipse cx='55' cy='66' rx='46' ry='5' fill='%23fce7f3'/></svg>");
+  animation: tcHoliStage 17s linear infinite;
 }
 
 html.dark header.apple-header::before { opacity: 0.90; }
 
-@keyframes tcRepStage {
-  0% { background-position: -220px 4px, 0px 0px, 10px bottom, calc(100% - 10px) bottom; }
-  100% { background-position: calc(100% + 220px) 4px, 28px 140px, 10px bottom, calc(100% - 10px) bottom; }
+@keyframes tcHoliStage {
+  0% { background-position: -210px 4px, 0px 0px, 10px bottom, calc(100% - 10px) bottom; }
+  100% { background-position: calc(100% + 210px) 4px, 30px 140px, 10px bottom, calc(100% - 10px) bottom; }
 }
 
 @media (max-width: 640px) {
   header.apple-header { padding-top: 52px !important; }
   header.apple-header::before {
     opacity: 0.90;
-    background-size: 148px 40px, 180px 100px, 66px 42px, 62px 42px;
-    animation: tcRepMobile 11s linear infinite;
+    background-size: 145px 44px, 180px 100px, 66px 42px, 64px 44px;
+    animation: tcHoliMobile 13s linear infinite;
   }
 }
 
-@keyframes tcRepMobile {
-  0% { background-position: -155px 4px, 0px 0px, 6px 52px, calc(100% - 6px) 52px; }
-  100% { background-position: calc(100% + 155px) 4px, 20px 100px, 6px 52px, calc(100% - 6px) 52px; }
+@keyframes tcHoliMobile {
+  0% { background-position: -150px 4px, 0px 0px, 6px 52px, calc(100% - 6px) 52px; }
+  100% { background-position: calc(100% + 150px) 4px, 24px 100px, 6px 52px, calc(100% - 6px) 52px; }
 }
 
 header.apple-header::after {
   content: "";
   position: absolute;
   left: 0; right: 0; bottom: 0; height: 2.5px; z-index: 12; pointer-events: none;
-  background: linear-gradient(90deg, #ff9933, #ffffff, #1d4ed8, #138808, #ff9933);
+  background: linear-gradient(90deg, #ec4899, #fbbf24, #22c55e, #06b6d4, #a855f7, #ec4899);
   background-size: 200% 100%;
-  animation: tcRepLine 7s linear infinite;
+  animation: tcHoliLine 6s linear infinite;
 }
 
-@keyframes tcRepLine { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
-body.net-normal .beacon-ring-outer, body.net-fast .beacon-ring-outer { border-color: #ff9933 !important; }
+@keyframes tcHoliLine { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+body.net-normal .beacon-ring-outer, body.net-fast .beacon-ring-outer { border-color: #ec4899 !important; }
 @media (prefers-reduced-motion: reduce) { header.apple-header::before, header.apple-header::after { animation: none; } }
