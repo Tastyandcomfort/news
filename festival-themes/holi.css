@@ -1,70 +1,74 @@
-/* =========================================================
-   HOLI FESTIVAL THEME (హోలీ రంగుల సంబరం)
-   ========================================================= */
+/* ================= HOLI FESTIVAL THEME (Holi Theme.css) ================= */
 
-@keyframes holiWave {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
-/* 1. Colorful Gulal Droplets Pattern Across the Top */
-body::before {
-  content: "";
-  display: block;
-  width: 100%;
-  height: 30px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30' width='100' height='30'%3E%3Ccircle cx='15' cy='15' r='8' fill='%23e91e63' opacity='0.9'/%3E%3Ccircle cx='38' cy='12' r='6' fill='%2300e5ff' opacity='0.9'/%3E%3Ccircle cx='62' cy='16' r='9' fill='%23ffea00' opacity='0.9'/%3E%3Ccircle cx='85' cy='13' r='7' fill='%2376ff03' opacity='0.9'/%3E%3C/svg%3E");
-  background-repeat: repeat-x;
-  background-size: 80px 30px;
-  background-color: #260533;
-  border-bottom: 2px solid #ff4081;
+header.apple-header {
   position: relative;
-  z-index: 100000;
+  padding-top: 56px !important;
+  background: linear-gradient(135deg, rgba(253, 242, 248, 0.90), rgba(254, 249, 195, 0.88), rgba(236, 253, 245, 0.90)) !important;
+  backdrop-filter: blur(22px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+  border-bottom: none !important;
+  box-shadow: 0 6px 24px rgba(236, 72, 153, 0.10);
 }
 
-/* 2. Vibrant Multi-Color Shimmer Banner */
-header::before, .header::before, .navbar::before {
-  content: "🎨 🌈 హ్యాపీ హోలీ • CELEBRATING THE FESTIVAL OF COLORS • HAPPY HOLI 💦 🌸";
-  display: block;
-  background: linear-gradient(90deg, #d81b60, #8e24aa, #1976d2, #00897b, #fbc02d, #d81b60);
-  background-size: 300% 300%;
-  animation: holiWave 8s ease infinite;
-  color: #ffffff !important;
-  text-align: center;
-  padding: 9px 14px;
-  font-size: 13.5px;
-  font-weight: 800;
-  letter-spacing: 0.8px;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+html.dark header.apple-header {
+  background: linear-gradient(135deg, rgba(36, 12, 32, 0.90), rgba(24, 18, 42, 0.90), rgba(10, 26, 28, 0.90)) !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.48);
 }
 
-/* 3. Navigation Rainbow Underline */
-header, nav, .navbar, .header {
-  border-bottom: 3px solid #d81b60 !important;
+header.apple-header > div:first-child { position: relative; z-index: 10; }
+header.apple-header > div:nth-child(2) { position: relative; z-index: 5; }
+
+header.apple-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.85;
+  background-repeat: no-repeat, repeat, no-repeat, no-repeat;
+  background-size: 200px 56px, 240px 140px, 118px 72px, 114px 72px;
+  background-image:
+    /* Layer 1: Flying Pichkari Spraying Gulal Colors & Water Balloons */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 60'><circle cx='28' cy='24' r='10' fill='%23ec4899' opacity='0.85'/><circle cx='46' cy='36' r='8' fill='%23f59e0b' opacity='0.85'/><circle cx='66' cy='20' r='9' fill='%2306b6d4' opacity='0.85'/><circle cx='86' cy='34' r='7' fill='%2322c55e' opacity='0.85'/><path d='M92,30 Q112,24 128,30' fill='none' stroke='%23ec4899' stroke-width='3' stroke-dasharray='5 3'/><rect x='128' y='24' width='48' height='12' rx='4' fill='%23f59e0b' stroke='%23b45309' stroke-width='1.5'/><rect x='176' y='27' width='14' height='6' rx='2' fill='%2394a3b8'/><rect x='188' y='23' width='6' height='14' rx='2' fill='%23dc2626'/><polygon points='128,27 116,30 128,33' fill='%23b45309'/><circle cx='160' cy='14' r='6' fill='%23a855f7'/><circle cx='178' cy='46' r='5.5' fill='%23ec4899'/></svg>"),
+    /* Layer 2: Colorful Holi Gulal Splashes */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 140'><circle cx='34' cy='28' r='6' fill='%23ec4899' opacity='0.7'/><circle cx='116' cy='58' r='5' fill='%23fbbf24' opacity='0.75'/><circle cx='192' cy='28' r='6' fill='%2306b6d4' opacity='0.7'/><circle cx='68' cy='106' r='5.5' fill='%2322c55e' opacity='0.7'/><circle cx='162' cy='112' r='6' fill='%23a855f7' opacity='0.7'/><circle cx='216' cy='86' r='4.5' fill='%23ef4444' opacity='0.75'/></svg>"),
+    /* Layer 3: Color Bucket (Balti) & Gulal Bowls */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72'><polygon points='22,28 54,28 48,66 28,66' fill='%230284c7' stroke='%230369a1' stroke-width='1.5'/><path d='M22,28 Q38,10 54,28' fill='none' stroke='%2364748b' stroke-width='2'/><ellipse cx='38' cy='28' rx='15' ry='5' fill='%23ec4899'/><path d='M62,62 Q76,44 90,62 Z' fill='%23f59e0b'/><path d='M84,64 Q98,48 112,64 Z' fill='%2322c55e'/><ellipse cx='76' cy='64' rx='16' ry='4' fill='%2394a3b8'/><ellipse cx='98' cy='66' rx='16' ry='4' fill='%2394a3b8'/></svg>"),
+    /* Layer 4: Crossed Pichkaris & Color Pots */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 72'><rect x='48' y='16' width='12' height='46' rx='3' transform='rotate(35 54 39)' fill='%23ec4899' stroke='%239d174d' stroke-width='1.2'/><rect x='48' y='16' width='12' height='46' rx='3' transform='rotate(-35 54 39)' fill='%23fbbf24' stroke='%23b45309' stroke-width='1.2'/><circle cx='28' cy='58' r='10' fill='%23a855f7'/><circle cx='82' cy='58' r='10' fill='%2306b6d4'/><ellipse cx='55' cy='66' rx='46' ry='5' fill='%23fce7f3'/></svg>");
+  animation: tcHoliStage 17s linear infinite;
 }
 
-/* 4. Badges in Bright Gulal Pink & Cyan */
-button, .badge, .category, .tag, .breaking-badge,
-[class*="category"], [class*="badge"], [class*="tag"] {
-  background: linear-gradient(135deg, #d81b60, #8e24aa) !important;
-  color: #ffffff !important;
-  border: none !important;
-  border-radius: 20px;
-  font-weight: bold;
+html.dark header.apple-header::before { opacity: 0.90; }
+
+@keyframes tcHoliStage {
+  0% { background-position: -210px 4px, 0px 0px, 10px bottom, calc(100% - 10px) bottom; }
+  100% { background-position: calc(100% + 210px) 4px, 30px 140px, 10px bottom, calc(100% - 10px) bottom; }
 }
 
-button:hover, .btn:hover {
-  background: linear-gradient(135deg, #00bcd4, #009688) !important;
+@media (max-width: 640px) {
+  header.apple-header { padding-top: 52px !important; }
+  header.apple-header::before {
+    opacity: 0.90;
+    background-size: 145px 44px, 180px 100px, 66px 42px, 64px 44px;
+    animation: tcHoliMobile 13s linear infinite;
+  }
 }
 
-/* 5. Article Cards Hover Glow */
-article:hover, .card:hover, .post:hover, .news-card:hover {
-  border-color: #d81b60 !important;
-  box-shadow: 0 8px 24px rgba(216, 27, 96, 0.22) !important;
-  transform: translateY(-2px);
+@keyframes tcHoliMobile {
+  0% { background-position: -150px 4px, 0px 0px, 6px 52px, calc(100% - 6px) 52px; }
+  100% { background-position: calc(100% + 150px) 4px, 24px 100px, 6px 52px, calc(100% - 6px) 52px; }
 }
 
-a:hover, h1 a:hover, h2 a:hover, h3 a:hover {
-  color: #d81b60 !important;
+header.apple-header::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0; height: 2.5px; z-index: 12; pointer-events: none;
+  background: linear-gradient(90deg, #ec4899, #fbbf24, #22c55e, #06b6d4, #a855f7, #ec4899);
+  background-size: 200% 100%;
+  animation: tcHoliLine 6s linear infinite;
 }
+
+@keyframes tcHoliLine { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+body.net-normal .beacon-ring-outer, body.net-fast .beacon-ring-outer { border-color: #ec4899 !important; }
+@media (prefers-reduced-motion: reduce) { header.apple-header::before, header.apple-header::after { animation: none; } }
