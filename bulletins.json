@@ -1,6 +1,54 @@
 [
 
     {
+    "id": "2026-12-19-INVEST TELANGANA",
+    "dateBadge": "19 DEC 26",
+    "city": "TELANGANA",
+    "category": "GLOBAL SUMMIT",
+    "title": "GLOBAL SUMMIT",
+    "dateText": "19 December 2026",
+    "paragraphs": [
+      "During the three-day Invest Telangana Global Summit (07–09 December 2026) at Bharat Future City, the Telangana government announced ₹9.70 lakh crore in investment commitments across 304 signed agreements (MoUs), projecting roughly 3.1 lakh jobs over the coming years. Ahead of the Assembly session starting 21 December 2026, opposition parties have formally demanded a white paper separating signed intent from projects actually executing on the ground.",
+      "WHY OPPOSITION DEMANDS A WHITE PAPER Both BJP and BRS leaders have questioned the ₹9.70 lakh crore headline figure and pressed the state government to table a comprehensive white paper in the Assembly beginning 21 December 2026. The demand specifically seeks project-by-project conversion data covering not only the December 2026 summit, but also prior commitments—including the ₹5.75 lakh crore 2025 summit and earlier Davos/overseas investment tours—clarifying how many MoUs have received clearances, broken ground, started commercial operations, and generated actual local employment."
+    ],
+    "checklistTitle": "HOW TO TRACK SUMMIT CLAIMS",
+    "checklist": [
+      "Separate MoUs from Disbursed Capital: Look for land allotment orders, statutory approvals, and construction milestones rather than headline totals alone.",
+      "Track Sector-Wise Job Ratios: Data centres and power projects involve high capital outlay with comparatively lower direct headcount than labour-intensive manufacturing.",
+      "Follow Official Assembly Disclosures: Watch for written replies and any white paper tabled during the December 21 legislative session for verified conversion rates."
+      
+    ],
+    
+    "closingNote": "   We present figures neutrally so citizens can tell announced intent apart from active groundwork. Transparent project tracking benefits both public accountability and genuine investor confidence.",
+    "disclaimer": "This is an independent public-awareness summary by T&C News based on reported summit disclosures and legislative statements. It is not an official government audit or policy directive.",
+    "pdfUrl": "T&C News Bulletin - Invest Telangana Global Summit.pdf"
+  },
+
+    
+{
+    "id": "2026-12-19-HYDERABAD METRO",
+    "dateBadge": "19 DEC 26",
+    "city": "TELANGANA",
+    "category": "Hyderabad Metro Rail",
+    "title": "HYDERABAD METRO TAKEOVER",
+    "dateText": "19 December 2026",
+    "paragraphs": [
+      "Effective 15 December 2026, Telangana’s state-owned Hyderabad Metro Rail Limited (HMRL) completed the acquisition of 100% of Larsen & Toubro’s (L&T) equity stake in L&T Metro Rail (Hyderabad) Limited. The transition transfers Hyderabad Metro Phase-I into full state ownership, placing daily transit operations and future expansion planning under unified government control."
+    ],
+    "checklistTitle": "CITIZEN & RIDER CHECKLIST",
+    "checklist": [
+      "Track Official Fare & Timing Notices: Check official HMRL station displays and verified channels before believing unverified rumors of ticket price hikes.",
+      "Plan Around Upcoming Capacity Upgrades: Keep an eye on the 13 January 2027 tender milestone for 60 new coaches aimed at easing peak-hour crowding.",
+      "Follow Phase 2 Approvals: Note that corridor extensions under Phase 2 remain subject to formal Union Cabinet clearance before construction begins."
+    ],
+    "contacts": "State Nipah Control Room: 8500434042 • Medical & Ambulance Assistance: 108 / 104 • Emergency Services: 112",
+    "closingNote": "   Clear facts help daily commuters separate operational continuity from long-term policy milestones. We will continue tracking official disclosures on financing terms, fare policy, and Phase 2 approvals.",
+    "disclaimer": "This is an independent public-awareness publication by T&C News based on reported transition disclosures. It is not an official HMRL or Telangana government notification.",
+    "pdfUrl": "T&C News Bulletin -  Hyderabad Metro Takeover.pdf"
+  },
+
+
+    {
     "id": "2026-12-08-NIPAH VIRUS",
     "dateBadge": "08 DEC 26",
     "city": "TELANGANA",
