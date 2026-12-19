@@ -92,6 +92,7 @@ async function fetchLatestJobs() {
       eligibility: '10+2 onwards',
       salary: 'Upto ₹3LPA',
       contact: 'Kanchana +91 91000 10172',
+      applyUrl: 'https://www.ncs.gov.in',
       date: 'Immediate Joiners',
       postedAt: new Date()
     },
