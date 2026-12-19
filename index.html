@@ -768,7 +768,7 @@
             </div>
             <div class="flex items-center gap-2 overflow-x-auto desktop-scrollbar pb-2.5 mb-4 scroll-smooth" style="-webkit-overflow-scrolling: touch;">
               <button onclick="filterJobs('all', this)" class="choice-pill selected">All Sectors</button>
-              <button onclick="filterJobs('tc', this)" class="choice-pill">T&amp;C Updated Jobs</button>
+              <button onclick="filterJobs('tc', this)" class="choice-pill">Posted by T&C</button>
               <button onclick="filterJobs('freshers', this)" class="choice-pill"> Freshers / Any Degree</button>
               <button onclick="filterJobs('it', this)" class="choice-pill"> IT &amp; Tech</button>
               <button onclick="filterJobs('govt', this)" class="choice-pill"> Govt &amp; Banking</button>
@@ -1531,7 +1531,16 @@
       { id: 'tc-job-2', title: 'Graduate Trainee / Field Executive', company: 'Southern Logistics & Operations', location: 'Secunderabad & Warangal', sector: 'freshers', type: 'Full-time', eligibility: 'Any Degree / Freshers (2024–2026)', salary: '₹2.8 - ₹3.4 LPA + Incentives', contact: '+91 0000000000', applyUrl: 'https://ncs.gov.in/job-listing', date: 'DEMO' }
     ];
 
-   async function fetchLiveJobs() {
+function toggleJobProfile(idx) {
+      const textEl = document.getElementById(`job-prof-txt-${idx}`);
+      const btnEl = document.getElementById(`job-prof-btn-${idx}`);
+      if (!textEl || !btnEl) return;
+      const expanded = !textEl.classList.contains('line-clamp-2');
+      textEl.classList.toggle('line-clamp-2', expanded);
+      btnEl.textContent = expanded ? 'Read full profile ▾' : 'Show less ▴';
+    }
+
+    async function fetchLiveJobs() {
       const container = document.getElementById('job-listings-container'), countBadge = document.getElementById('job-count-badge');
       if (!container) return;
       container.innerHTML = '<div class="text-center py-10 text-xs" style="color: var(--text-sub);"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Loading live verified vacancies...</div>';
@@ -1569,7 +1578,6 @@
         })()
       ]);
 
-      // Merge manual jobs first, then active Firestore jobs (skipping duplicates or manually closed IDs)
       const validFsJobs = firestoreJobs.filter(j => {
         if (manualAllIds.has(j.id)) return false;
         if (j.expiresAt && String(j.expiresAt) < todayIso) return false;
@@ -1582,7 +1590,7 @@
       const filtered = currentJobSector === 'all'
         ? jobsList
         : (currentJobSector === 'tc'
-            ? jobsList.filter(j => j.isManual || j.source === 'manual')
+            ? jobsList.filter(j => j.isManual === true)
             : jobsList.filter(j => j.sector === currentJobSector));
 
       countBadge.textContent = `${filtered.length} Openings Active`;
@@ -1599,7 +1607,7 @@
         'govt': '<span class="bg-amber-500/10 text-amber-500 border border-amber-500/20 px-2 py-0.5 rounded text-[10px] font-bold">Govt / Public</span>'
       };
 
-      container.innerHTML = filtered.map(job => {
+      container.innerHTML = filtered.map((job, idx) => {
         const rawContact = String(job.contact || '');
         const phoneMatch = rawContact.match(/(\+?\d[\d\s-]{8,}\d)/);
         const telHref = phoneMatch ? phoneMatch[1].replace(/[\s-]+/g, '') : '';
@@ -1607,7 +1615,13 @@
           ? `<a href="tel:${escapeHtml(telHref)}" class="px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-500 text-white font-bold text-[11px] shadow-sm flex items-center gap-1.5"><i class="fa-solid fa-phone text-[9px]"></i> Call: ${escapeHtml(rawContact)}</a>`
           : `<span class="text-[11px] font-semibold text-amber-500"><i class="fa-solid fa-circle-info mr-1"></i>${escapeHtml(rawContact || 'Portal Verified')}</span>`;
 
-        return `<div class="p-4 rounded-2xl border transition-all hover:border-blue-500/30" style="background-color: var(--bg-sub); border-color: var(--border-color);"><div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2"><div class="flex items-center gap-2 flex-wrap"><h4 class="text-xs sm:text-sm font-bold" style="color: var(--text-main);">${escapeHtml(job.title)}</h4>${sectorBadges[job.sector] || ''}${job.type ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded border" style="background-color: var(--bg-card); color: var(--text-sub); border-color: var(--border-color);">${escapeHtml(job.type)}</span>` : ''}</div><span class="text-[10px] font-semibold text-blue-500"><i class="fa-solid fa-clock-rotate-left mr-1"></i>${escapeHtml(job.date || 'Active')}</span></div><div class="text-[11px] space-y-1 mb-3" style="color: var(--text-sub);"><p><i class="fa-regular fa-building mr-1.5 text-blue-500"></i><b>${escapeHtml(job.company)}</b> • <i class="fa-solid fa-location-dot mx-1 text-red-500"></i>${escapeHtml(job.location)}</p><p><i class="fa-solid fa-graduation-cap mr-1.5 text-amber-500"></i><b>Eligibility:</b> ${escapeHtml(job.eligibility)} | <b>Salary:</b> ${escapeHtml(job.salary)}</p></div><div class="flex items-center justify-between gap-3 pt-2 border-t border-black/5 dark:border-white/5 flex-wrap"><div class="flex items-center gap-2">${contactBtn}</div>${job.applyUrl ? `<a href="${escapeHtml(job.applyUrl)}" target="_blank" rel="noopener" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-[11px] shadow-md flex items-center gap-1.5"><i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i> Official Apply Portal</a>` : '<span class="text-[10.5px] font-semibold" style="color: var(--text-sub);">Walk-in / Call HR directly</span>'}</div></div>`;
+        const profileText = String(job.profile || job.description || '').trim();
+        const isLongProfile = profileText.length > 140;
+        const profileHtml = profileText
+          ? `<div class="mb-3 p-2.5 rounded-xl border text-[11px]" style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-sub);"><p id="job-prof-txt-${idx}" class="${isLongProfile ? 'line-clamp-2' : ''} leading-relaxed"><b style="color: var(--text-main);"><i class="fa-solid fa-clipboard-list mr-1 text-blue-500"></i>Job Profile:</b> ${escapeHtml(profileText).replace(/\n/g, '<br>')}</p>${isLongProfile ? `<button type="button" id="job-prof-btn-${idx}" onclick="toggleJobProfile(${idx})" class="mt-1 text-[10.5px] font-bold text-blue-500 hover:underline">Read full profile ▾</button>` : ''}</div>`
+          : '';
+
+        return `<div class="p-4 rounded-2xl border transition-all hover:border-blue-500/30" style="background-color: var(--bg-sub); border-color: var(--border-color);"><div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2"><div class="flex items-center gap-2 flex-wrap"><h4 class="text-xs sm:text-sm font-bold" style="color: var(--text-main);">${escapeHtml(job.title)}</h4>${sectorBadges[job.sector] || ''}${job.type ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded border" style="background-color: var(--bg-card); color: var(--text-sub); border-color: var(--border-color);">${escapeHtml(job.type)}</span>` : ''}</div><span class="text-[10px] font-semibold text-blue-500"><i class="fa-solid fa-clock-rotate-left mr-1"></i>${escapeHtml(job.date || 'Active')}</span></div><div class="text-[11px] space-y-1 mb-3" style="color: var(--text-sub);"><p><i class="fa-regular fa-building mr-1.5 text-blue-500"></i><b>${escapeHtml(job.company)}</b> • <i class="fa-solid fa-location-dot mx-1 text-red-500"></i>${escapeHtml(job.location)}</p><p><i class="fa-solid fa-graduation-cap mr-1.5 text-amber-500"></i><b>Eligibility:</b> ${escapeHtml(job.eligibility)} | <b>Salary:</b> ${escapeHtml(job.salary)}</p></div>${profileHtml}<div class="flex items-center justify-between gap-3 pt-2 border-t border-black/5 dark:border-white/5 flex-wrap"><div class="flex items-center gap-2">${contactBtn}</div>${job.applyUrl ? `<a href="${escapeHtml(job.applyUrl)}" target="_blank" rel="noopener" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-[11px] shadow-md flex items-center gap-1.5"><i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i> Official Apply Portal</a>` : '<span class="text-[10.5px] font-semibold" style="color: var(--text-sub);">Walk-in / Call HR directly</span>'}</div></div>`;
       }).join('');
     }
     
