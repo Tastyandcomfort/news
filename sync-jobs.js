@@ -83,7 +83,7 @@ async function fetchLatestJobs() {
       postedAt: new Date()
     },
     {
-      id: 'customer-service-bpo-2026',
+      id: 'hyderabad-bpo-2026',
       title: 'Customer Service | BPO',
       company: 'Apollo Healthcare',
       location: 'Hitec City & Banjara Hills, Hyderabad',
