@@ -1,65 +1,74 @@
-/* =========================================================
-   UGADI THEME (శ్రీ శోభకృత్/క్రోధి నామ సంవత్సర ఉగాది వేడుకలు)
-   ========================================================= */
+/* ================= UGADI FESTIVAL THEME (Ugadi Theme.css) ================= */
 
-/* 1. Fresh Mangoes & Neem Leaves Garland Across Top */
-body::before {
-  content: "";
-  display: block;
-  width: 100%;
-  height: 38px;
-  /* Embedded SVG: Raw Mangoes (పచ్చి మామిడికాయలు) & Leaves */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 36' width='100' height='36'%3E%3Cpath d='M0,4 Q50,16 100,4' fill='none' stroke='%238d6e63' stroke-width='1.5'/%3E%3Cpath d='M25,8 Q15,22 25,32 Q35,22 25,8 Z' fill='%232e7d32'/%3E%3C!-- Raw Mango (మామిడి పిందె) --%3E%3Cpath d='M50,8 C40,12 40,26 50,32 C58,28 58,16 50,8 Z' fill='%237cb342' stroke='%2333691e' stroke-width='1'/%3E%3Cpath d='M75,8 Q65,22 75,32 Q85,22 75,8 Z' fill='%232e7d32'/%3E%3Ccircle cx='50' cy='6' r='3' fill='%23fbc02d'/%3E%3Ccircle cx='0' cy='4' r='3.5' fill='%23ff9800'/%3E%3Ccircle cx='100' cy='4' r='3.5' fill='%23ff9800'/%3E%3C/svg%3E");
-  background-repeat: repeat-x;
-  background-size: 85px 36px;
-  background-color: #123315;
-  border-bottom: 2px solid #fbc02d;
+header.apple-header {
   position: relative;
-  z-index: 100000;
+  padding-top: 56px !important;
+  background: linear-gradient(135deg, rgba(240, 253, 244, 0.90), rgba(254, 249, 195, 0.90)) !important;
+  backdrop-filter: blur(22px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+  border-bottom: none !important;
+  box-shadow: 0 6px 24px rgba(22, 163, 74, 0.08);
 }
 
-/* 2. Ugadi Shadvruchula Banner */
-header::before, .header::before, .navbar::before {
-  content: "🥭 🌸 ఉగాది పండుగ శుభాకాంక్షలు • HAPPY UGADI • షడ్రుచుల సమ్మేళనం 🌿 🍯";
-  display: block;
-  background: linear-gradient(90deg, #1b5e20, #2e7d32, #388e3c, #2e7d32, #1b5e20);
-  color: #fffde7 !important;
-  text-align: center;
-  padding: 9px 14px;
-  font-size: 13.5px;
-  font-weight: 700;
-  letter-spacing: 0.8px;
-  border-bottom: 2px solid #fbc02d;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+html.dark header.apple-header {
+  background: linear-gradient(135deg, rgba(8, 28, 16, 0.90), rgba(28, 22, 8, 0.90)) !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.48);
 }
 
-/* 3. Navigation Spring Green Trim */
-header, nav, .navbar, .header {
-  border-bottom: 3px solid #689f38 !important;
-  background-color: #fafffa !important;
+header.apple-header > div:first-child { position: relative; z-index: 10; }
+header.apple-header > div:nth-child(2) { position: relative; z-index: 5; }
+
+header.apple-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.84;
+  background-repeat: no-repeat, repeat, no-repeat, no-repeat;
+  background-size: 205px 54px, 240px 140px, 118px 72px, 112px 74px;
+  background-image:
+    /* Layer 1: Gliding Mango-Leaf Toran & Golden Ugadi Emblem */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 56'><path d='M10,20 Q105,36 200,20' fill='none' stroke='%23166534' stroke-width='2.5'/><polygon points='30,22 24,42 36,42' fill='%2316a34a'/><polygon points='54,25 48,45 60,45' fill='%2315803d'/><polygon points='156,25 150,45 162,45' fill='%2315803d'/><polygon points='180,22 174,42 186,42' fill='%2316a34a'/><circle cx='42' cy='24' r='5' fill='%23f59e0b'/><circle cx='168' cy='24' r='5' fill='%23f59e0b'/><rect x='68' y='13' width='74' height='28' rx='14' fill='%2314532d' stroke='%23fbbf24' stroke-width='1.8'/><text x='105' y='32' text-anchor='middle' font-family='Arial,sans-serif' font-size='13' font-weight='bold' fill='%23fde047'>UGADI</text></svg>"),
+    /* Layer 2: Neem Flowers & Mango Blossoms */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 140'><g fill='%23fde047'><circle cx='34' cy='26' r='3'/><circle cx='39' cy='29' r='2.5'/><circle cx='120' cy='58' r='3'/><circle cx='192' cy='32' r='3'/></g><g fill='%23ffffff'><circle cx='72' cy='102' r='2.8'/><circle cx='77' cy='105' r='2.5'/><circle cx='168' cy='112' r='2.8'/></g><ellipse cx='146' cy='28' rx='5' ry='2.5' transform='rotate(25 146 28)' fill='%2322c55e'/></svg>"),
+    /* Layer 3: Ugadi Pachadi Kalasham */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72'><polygon points='46,24 34,12 52,18' fill='%2316a34a'/><polygon points='74,24 86,12 68,18' fill='%2315803d'/><circle cx='60' cy='20' r='9' fill='%2392400e'/><ellipse cx='60' cy='46' rx='22' ry='18' fill='%23d97706' stroke='%23b45309' stroke-width='1.5'/><rect x='46' y='26' width='28' height='6' rx='2' fill='%23fbbf24'/><path d='M42,46 Q60,54 78,46' fill='none' stroke='%23ef4444' stroke-width='2.5'/><circle cx='60' cy='42' r='3' fill='%23fde047'/><ellipse cx='60' cy='67' rx='36' ry='4' fill='%23bbf7d0'/></svg>"),
+    /* Layer 4: Fresh Mangoes & Banana Leaf Platter */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 74'><path d='M24,18 Q56,12 88,20' fill='none' stroke='%2378350f' stroke-width='2.5'/><ellipse cx='40' cy='32' rx='10' ry='13' transform='rotate(-15 40 32)' fill='%23fbbf24' stroke='%23d97706' stroke-width='1.2'/><ellipse cx='66' cy='34' rx='10' ry='13' transform='rotate(15 66 34)' fill='%23f59e0b' stroke='%23b45309' stroke-width='1.2'/><ellipse cx='55' cy='60' rx='42' ry='10' fill='%2316a34a' stroke='%2314532d' stroke-width='1.5'/><circle cx='44' cy='58' r='5' fill='%23fde047'/><circle cx='62' cy='60' r='5' fill='%23f97316'/></svg>");
+  animation: tcUgadiStage 18s linear infinite;
 }
 
-/* 4. Badges in Spring Leaf Green & Mango Gold */
-button, .badge, .category, .tag, .breaking-badge,
-[class*="category"], [class*="badge"], [class*="tag"] {
-  background: linear-gradient(135deg, #2e7d32, #388e3c) !important;
-  color: #ffffff !important;
-  border: 1px solid #c0ca33 !important;
-  border-radius: 4px;
-  font-weight: bold;
+html.dark header.apple-header::before { opacity: 0.90; }
+
+@keyframes tcUgadiStage {
+  0% { background-position: -210px 4px, 0px 0px, 10px bottom, calc(100% - 10px) bottom; }
+  100% { background-position: calc(100% + 210px) 4px, 28px 140px, 10px bottom, calc(100% - 10px) bottom; }
 }
 
-button:hover, .btn:hover {
-  background: #1b5e20 !important;
+@media (max-width: 640px) {
+  header.apple-header { padding-top: 52px !important; }
+  header.apple-header::before {
+    opacity: 0.90;
+    background-size: 145px 42px, 180px 100px, 66px 42px, 64px 44px;
+    animation: tcUgadiMobile 14s linear infinite;
+  }
 }
 
-/* 5. Article Cards Hover */
-article:hover, .card:hover, .post:hover, .news-card:hover {
-  border-color: #689f38 !important;
-  box-shadow: 0 8px 24px rgba(56, 142, 60, 0.22) !important;
-  transform: translateY(-2px);
+@keyframes tcUgadiMobile {
+  0% { background-position: -150px 4px, 0px 0px, 6px 52px, calc(100% - 6px) 52px; }
+  100% { background-position: calc(100% + 150px) 4px, 20px 100px, 6px 52px, calc(100% - 6px) 52px; }
 }
 
-a:hover, h1 a:hover, h2 a:hover, h3 a:hover {
-  color: #2e7d32 !important;
+header.apple-header::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0; height: 2px; z-index: 12; pointer-events: none;
+  background: linear-gradient(90deg, transparent, #16a34a, #fbbf24, #f97316, #fbbf24, #16a34a, transparent);
+  background-size: 200% 100%;
+  animation: tcUgadiLine 8s linear infinite;
 }
+
+@keyframes tcUgadiLine { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+body.net-normal .beacon-ring-outer, body.net-fast .beacon-ring-outer { border-color: #16a34a !important; }
+@media (prefers-reduced-motion: reduce) { header.apple-header::before, header.apple-header::after { animation: none; } }
