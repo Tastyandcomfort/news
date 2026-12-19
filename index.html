@@ -1651,34 +1651,32 @@ function toggleJobProfile(idx) {
 
       container.innerHTML = filtered.map((job, idx) => {
         const rawContact = String(job.contact || '').trim();
-        const calls = parseJobPhones(rawContact);
-        const whatsapps = parseJobPhones(job.whatsapp);
-        const hrPrefix = job.hrName ? `${escapeHtml(job.hrName)} ` : '';
-        const prefill = encodeURIComponent(buildAutoJobWhatsAppMessage(job));
+        const hrLabel = job.hrName
+          ? `<span class="text-[11px] font-bold mr-0.5" style="color: var(--text-main);">${escapeHtml(job.hrName)}</span>`
+          : '';
 
         const callHtml = calls.map((num, i) => {
-          const label = `${i === 0 ? hrPrefix : ''}${escapeHtml(maskJobPhoneDisplay(num))}`.trim();
+          const numBadge = calls.length > 1 ? `<span class="text-[9.5px] font-extrabold leading-none">${i + 1}</span>` : '';
           if (!isJobPhoneDialable(num)) {
-            return `<span class="px-3 py-1.5 rounded-lg bg-slate-500/15 text-slate-500 border border-slate-500/25 font-bold text-[11px] flex items-center gap-1.5 cursor-not-allowed" title="Masked contact / check walk-in details"><i class="fa-solid fa-phone-slash text-[9px]"></i> Call: ${label}</span>`;
+            return `<span class="h-8 px-2.5 rounded-xl bg-slate-500/15 text-slate-500 border border-slate-500/25 inline-flex items-center justify-center gap-1 cursor-not-allowed" title="Contact masked — check walk-in details"><i class="fa-solid fa-phone-slash text-xs"></i>${numBadge}</span>`;
           }
           const telHref = num.replace(/[^\d+]/g, '');
-          return `<a href="tel:${escapeHtml(telHref)}" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-[11px] shadow-sm flex items-center gap-1.5"><i class="fa-solid fa-phone text-[9px]"></i> Call: ${label}</a>`;
+          return `<a href="tel:${escapeHtml(telHref)}" class="h-8 px-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white shadow-sm inline-flex items-center justify-center gap-1 transition-transform active:scale-95" title="Call ${escapeHtml(job.hrName || 'HR')}${calls.length > 1 ? ' (' + (i + 1) + ')' : ''}"><i class="fa-solid fa-phone text-xs"></i>${numBadge}</a>`;
         }).join('');
 
         const waHtml = whatsapps.map((num, i) => {
-          const label = `${i === 0 ? hrPrefix : ''}${escapeHtml(maskJobPhoneDisplay(num))}`.trim();
+          const numBadge = whatsapps.length > 1 ? `<span class="text-[9.5px] font-extrabold leading-none">${i + 1}</span>` : '';
           if (!isJobPhoneDialable(num)) {
-            return `<span class="px-3 py-1.5 rounded-lg bg-slate-500/15 text-slate-500 border border-slate-500/25 font-bold text-[11px] flex items-center gap-1.5 cursor-not-allowed"><i class="fa-brands fa-whatsapp text-[11px]"></i> WhatsApp: ${label}</span>`;
+            return `<span class="h-8 px-2.5 rounded-xl bg-slate-500/15 text-slate-500 border border-slate-500/25 inline-flex items-center justify-center gap-1 cursor-not-allowed" title="WhatsApp unavailable"><i class="fa-brands fa-whatsapp text-sm"></i>${numBadge}</span>`;
           }
           let digits = num.replace(/\D/g, '');
           if (digits.length === 10) digits = '91' + digits;
-          return `<a href="https://wa.me/${escapeHtml(digits)}?text=${prefill}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] shadow-sm flex items-center gap-1.5"><i class="fa-brands fa-whatsapp text-[11px]"></i> WhatsApp: ${label}</a>`;
+          return `<a href="https://wa.me/${escapeHtml(digits)}?text=${prefill}" target="_blank" rel="noopener" class="h-8 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm inline-flex items-center justify-center gap-1 transition-transform active:scale-95" title="WhatsApp ${escapeHtml(job.hrName || 'HR')}${whatsapps.length > 1 ? ' (' + (i + 1) + ')' : ''}"><i class="fa-brands fa-whatsapp text-sm"></i>${numBadge}</a>`;
         }).join('');
 
         const contactBtn = (callHtml || waHtml)
-          ? `${callHtml}${waHtml}`
+          ? `<div class="flex items-center gap-1.5 flex-wrap">${hrLabel}${callHtml}${waHtml}</div>`
           : `<span class="text-[11px] font-semibold text-amber-500"><i class="fa-solid fa-circle-info mr-1"></i>${escapeHtml(rawContact || 'Portal Verified')}</span>`;
-
         const footerHint = (whatsapps.length > 0 && calls.length === 0)
           ? 'WhatsApp HR directly'
           : (whatsapps.length > 0 && calls.length > 0 ? 'Call or WhatsApp HR' : 'Walk-in / Call HR directly');
