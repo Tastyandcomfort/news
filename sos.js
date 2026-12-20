@@ -217,7 +217,7 @@
 
       if (speedBtn) {
         speedBtn.insertAdjacentHTML('beforebegin', `
-          <button type="button" id="tc-sos-pill" onclick="openSosModal()" class="tc-sos-pill" title="Emergency &amp; Civic Helplines (Works Offline)">
+          <button type="button" id="tc-sos-pill" onclick="openSosModal()" class="tc-sos-pill" title="Emergency &amp; Helplines (Works Offline)">
             <span class="tc-sos-dot"></span>
             <span>SOS</span>
           </button>
@@ -227,7 +227,7 @@
         const solarPill = document.getElementById('apple-solar-pill');
         if (solarPill) {
           solarPill.insertAdjacentHTML('beforebegin', `
-            <button type="button" id="tc-sos-pill" onclick="openSosModal()" class="tc-sos-pill tc-sos-pill--standalone" title="Emergency &amp; Civic Helplines (Works Offline)">
+            <button type="button" id="tc-sos-pill" onclick="openSosModal()" class="tc-sos-pill tc-sos-pill--standalone" title="Emergency &amp; Helplines (Works Offline)">
               <span class="tc-sos-dot"></span>
               <span>SOS</span>
             </button>
@@ -256,7 +256,7 @@
             <!-- My Current Location Readout -->
             <div class="p-3 rounded-2xl border mb-3" style="background-color: var(--bg-sub); border-color: var(--border-color);">
               <div class="flex items-center justify-between gap-2 flex-wrap">
-                <span class="text-[11px] font-extrabold text-blue-500 flex items-center gap-1.5"><i class="fa-solid fa-location-crosshairs"></i> My Current Location (Read to 112 / 108)</span>
+                <span class="text-[11px] font-extrabold text-blue-500 flex items-center gap-1.5"><i class="fa-solid fa-location-crosshairs"></i> My Current Location (Inform to 112 / 108)</span>
                 <button type="button" onclick="refreshSosLocation(this)" id="tc-sos-loc-btn" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10.5px] font-bold flex items-center gap-1">
                   <i class="fa-solid fa-crosshairs text-[9px]"></i> Get GPS
                 </button>
@@ -303,13 +303,14 @@
             <!-- Spot B: Quick Emergency Tools Strip -->
             <div class="mb-3">
               <div class="text-[10px] font-extrabold uppercase tracking-wider mb-1.5 flex items-center gap-1.5" style="color: var(--text-sub);">
-                <i class="fa-solid fa-bolt text-amber-500"></i> Quick Emergency Tools
+                <i class="fa-solid fa-bolt text-amber-500"></i> Emergency Tools
               </div>
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5" id="tc-sos-quick-strip">
-                <button type="button" data-tool="nearby" onclick="toggleSosQuickTool('nearby')" class="tc-quick-pill"><i class="fa-solid fa-hospital text-rose-500"></i><span>Nearby GPS</span></button>
-                <button type="button" data-tool="firstaid" onclick="toggleSosQuickTool('firstaid')" class="tc-quick-pill"><i class="fa-solid fa-kit-medical text-emerald-500"></i><span>First Aid / SOS</span></button>
-                <button type="button" data-tool="lost" onclick="toggleSosQuickTool('lost')" class="tc-quick-pill"><i class="fa-solid fa-mobile-screen-button text-blue-500"></i><span>Lost / UPI</span></button>
                 <button type="button" data-tool="ride" onclick="toggleSosQuickTool('ride')" class="tc-quick-pill"><i class="fa-solid fa-car-side text-purple-500"></i><span>Share Ride</span></button>
+                <button type="button" data-tool="firstaid" onclick="toggleSosQuickTool('firstaid')" class="tc-quick-pill"><i class="fa-solid fa-kit-medical text-emerald-500"></i><span>First Aid / SOS</span></button>
+                <button type="button" data-tool="nearby" onclick="toggleSosQuickTool('nearby')" class="tc-quick-pill"><i class="fa-solid fa-hospital text-rose-500"></i><span>Nearby GPS</span></button>
+                <button type="button" data-tool="lost" onclick="toggleSosQuickTool('lost')" class="tc-quick-pill"><i class="fa-solid fa-mobile-screen-button text-blue-500"></i><span>Lost / UPI</span></button>
+                
               </div>
               <div id="tc-sos-tool-panel" class="hidden mt-2 p-3 rounded-2xl border" style="background-color: var(--bg-sub); border-color: var(--border-color);"></div>
             </div>
@@ -497,15 +498,15 @@
 
           <div id="tc-ride-wp-prompt" class="${savedRide ? '' : 'hidden'} p-2.5 rounded-xl border border-blue-500/30 bg-blue-500/10 flex items-center justify-between gap-2 flex-wrap">
             <div class="text-[11px]" style="color: var(--text-main);">
-              <b>Daylight Trip ICE Card:</b> Includes Time, From, To, Cab &amp; ICE contacts.
+              <b>Trip ICE Card:</b> Includes Time, From, To, Cab &amp; ICE contacts.
             </div>
             <div class="flex items-center gap-1.5 flex-wrap">
               <label class="px-2.5 py-1 rounded-lg border text-[10.5px] font-bold cursor-pointer inline-flex items-center gap-1" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);" title="Pick your own background photo">
-                <i class="fa-solid fa-camera text-[10px]"></i> Photo<input type="file" accept="image/*" class="hidden" onchange="handleIceBgUpload(this)">
+                <i class="fa-solid fa-camera text-[10px]"></i> Pick a Photo<input type="file" accept="image/*" class="hidden" onchange="handleIceBgUpload(this)">
               </label>
               <button type="button" onclick="clearCustomIceBg()" id="tc-ice-bg-clear" class="${localStorage.getItem(CUSTOM_WP_BG_KEY) ? '' : 'hidden'} px-2 py-1 rounded-lg bg-red-500/15 text-red-500 text-[10.5px] font-bold" title="Reset to default background">✕</button>
-              <button type="button" onclick="downloadTripWallpaper(this)" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10.5px] font-bold">Download PNG</button>
-              <button type="button" onclick="openFullScreenIceCard()" class="px-2.5 py-1 rounded-lg border text-[10.5px] font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">Full-Screen</button>
+              <button type="button" onclick="downloadTripWallpaper(this)" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10.5px] font-bold">Download</button>
+              <button type="button" onclick="openFullScreenIceCard()" class="px-2.5 py-1 rounded-lg border text-[10.5px] font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">View Card</button>
             </div>
           </div>
 
@@ -822,7 +823,7 @@
 
     body.innerHTML = `
       <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-200">
-        <span class="px-3 py-1 rounded-full bg-red-600 text-white text-[11px] font-black tracking-wide">EMERGENCY ICE CARD</span>
+        <span class="px-3 py-1 rounded-full bg-red-600 text-white text-[11px] font-black tracking-wide">EMERGENCY CARD - LOCK-SCREEN WALLPAPER</span>
         <button type="button" onclick="closeFullScreenIceCard()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-xs"><i class="fa-solid fa-xmark"></i></button>
       </div>
 
@@ -844,7 +845,7 @@
       ` : ''}
 
       <div class="space-y-2 mb-4">
-        <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">Family Emergency Contacts</div>
+        <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">Emergency Contacts</div>
         ${ice.contacts.length > 0 ? ice.contacts.map(c => {
           const tel = String(c.phone).replace(/[^\d+]/g, '');
           return `
@@ -865,7 +866,7 @@
       </div>
 
       <button type="button" onclick="downloadTripWallpaper(this)" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5">
-        <i class="fa-solid fa-image"></i> Download Daylight Lock-Screen PNG
+        <i class="fa-solid fa-image"></i> Save to Lock-Screen
       </button>
     `;
 
@@ -1111,7 +1112,7 @@
 
     ctx.fillStyle = '#475569';
     ctx.font = '900 26px system-ui, -apple-system, sans-serif';
-    ctx.fillText('FAMILY EMERGENCY CONTACTS (CALL IMMEDIATELY)', cardX + 44, y + 14);
+    ctx.fillText('EMERGENCY CONTACTS (CALL IMMEDIATELY)', cardX + 44, y + 14);
     y += 42;
 
     if (ice.contacts.length > 0) {
