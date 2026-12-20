@@ -1,10 +1,11 @@
-/* ticker-hub.js — Frosted Capsule (Updates/Jobs/Bulletins), Slide-X Pills, User-Location ISS, Clean Flights Radar & Cricket X Fix */
+/* ticker-hub.js — Frosted Capsule (Updates/Jobs/Bulletins), Slide-X Pills, User-Location ISS, Direct ISS Map Focus & Cricket X Fix */
 (function () {
   let quakesCache = null;
   let fxCache = null;
   let hubCache = null;
   let issCache = null;
   let activeModalKind = '';
+  let activeSkySource = 'flights'; // 'flights' or 'iss'
   let activeQuakeFilter = 'all';
   let fxAmount = 100;
   let fxFrom = 'USD';
@@ -14,7 +15,7 @@
   let trackedLeafletMaps = [];
   let quakeMarkerRef = null;
   let legacyUpdateFn = null;
-  let userLocation = null; // { lat, lon, label }
+  let userLocation = null;
 
   const PILL_SCHEDULES = {
     update:  { delay: 1200, interval: 5800, anim: 'tc-anim-slidex' },
@@ -34,7 +35,7 @@
       .replace(/'/g, '&#39;');
   }
 
-  /* ---------- User Location (No Hardcoded City) ---------- */
+  /* ---------- User Location ---------- */
   function loadSavedUserLocation() {
     const lat = parseFloat(localStorage.getItem('tc_gps_lat'));
     const lon = parseFloat(localStorage.getItem('tc_gps_lon'));
@@ -107,7 +108,7 @@
     return null;
   }
 
-  /* ---------- Fix Existing Cricket Modal's Centered X Button ---------- */
+  /* ---------- Fix Existing Cricket Modal Close Button ---------- */
   function fixLegacyCricketModalCloseBtn() {
     const nodes = Array.from(document.querySelectorAll('h2, h3, h4, div, span'));
     const titleNode = nodes.find(el => {
@@ -227,14 +228,12 @@
   function ensureHubGlassCapsule() {
     let updateEl = findPillElement(/T&C Update/i, /NEWS HUB|SOS|Headlines|06:40/i);
     if (updateEl) {
-      // Restyle existing blue T&C Update pill into matching frosted glass capsule
       updateEl.classList.add('tc-glass-capsule');
       updateEl.classList.remove('hidden');
       updateEl.style.display = 'inline-flex';
       return updateEl;
     }
 
-    // If T&C Update pill is missing/hidden, insert matching glass capsule right beside "T&C | NEWS HUB"
     const brandPill = findPillElement(/NEWS HUB/i, /SOS|Headlines|06:40|USD\/INR/i);
     if (brandPill && !document.getElementById('tc-hub-capsule')) {
       brandPill.insertAdjacentHTML('afterend', `
@@ -281,7 +280,6 @@
 
     el.addEventListener('click', (e) => {
       if (keepNativeClick) {
-        // Let index.html's richer Cricket modal open, and fix its X close button right after
         setTimeout(fixLegacyCricketModalCloseBtn, 30);
         setTimeout(fixLegacyCricketModalCloseBtn, 150);
         return;
@@ -290,6 +288,8 @@
       if (innerBtn && innerBtn !== el && el.contains(innerBtn)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
+      if (key === 'iss') activeSkySource = 'iss';
+      else if (key === 'flights') activeSkySource = 'flights';
       window.openTickerModal(modalKind);
     }, true);
 
@@ -345,40 +345,43 @@
     } catch {}
   }
 
-  function normalizeUpdateItems(raw) {
-    if (!raw) return [];
-    let arr = [];
-    if (Array.isArray(raw)) arr = raw;
-    else if (Array.isArray(raw.updates)) arr = raw.updates;
-    else if (Array.isArray(raw.items)) arr = raw.items;
-    else if (Array.isArray(raw.alerts)) arr = raw.alerts;
-    else if (Array.isArray(raw.notices)) arr = raw.notices;
-    else if (Array.isArray(raw.data)) arr = raw.data;
-    else if (typeof raw === 'object') arr = [raw];
+  function extractDomUpdates() {
+    const items = [];
+    // Check if an existing update modal/container exists inside index.html
+    const domModal = document.querySelector('[id*="update" i][id*="modal" i], [id*="tc-update" i]:not([data-tc-tick-key])');
+    if (domModal) {
+      const rows = Array.from(domModal.querySelectorAll('li, .p-3, .p-2\\.5, .rounded-xl, .rounded-2xl'));
+      rows.forEach(r => {
+        const txt = (r.textContent || '').replace(/\s+/g, ' ').trim();
+        if (txt && txt.length > 8 && txt.length < 300) {
+          items.push({ title: 'T&C Update', body: txt, date: '' });
+        }
+      });
+    }
 
-    return arr.map(u => {
-      if (typeof u === 'string') return { title: 'Platform Update', body: u, date: '' };
-      return {
-        title: u.title || u.heading || u.subject || u.tag || u.type || u.version || 'Platform Update',
-        body: u.message || u.description || u.desc || u.details || u.summary || u.text || u.body || u.content || '',
-        date: u.date || u.time || u.updatedAt || u.timestamp || ''
-      };
-    }).filter(x => x.title || x.body);
+    // Fallback: build clean live status entries so T&C Updates never shows (0)
+    if (items.length === 0) {
+      const pillTxt = (pillRegistry.update?.nativeSlot?.textContent || '').replace(/\s+/g, ' ').trim();
+      items.push({
+        title: pillTxt && !/T&C Updates$/i.test(pillTxt) ? pillTxt : 'T&C Hub Live',
+        body: 'Live News, Daylight & Weather Hub, Flights & ISS Radar, Verified Jobs & Offline SOS are active.',
+        date: 'Live'
+      });
+    }
+    return items;
   }
 
   async function fetchHubPulse() {
     try {
       const t = Date.now();
-      const [uRes, jRes, bRes] = await Promise.allSettled([
-        fetch(`./tc-update.json?t=${t}`, { cache: 'no-store' }),
+      const [jRes, bRes] = await Promise.allSettled([
         fetch(`./manual-jobs.json?t=${t}`, { cache: 'no-store' }),
         fetch(`./bulletins.json?t=${t}`, { cache: 'no-store' })
       ]);
-      const updatesRaw = (uRes.status === 'fulfilled' && uRes.value.ok) ? await uRes.value.json() : null;
-      const jobsRaw    = (jRes.status === 'fulfilled' && jRes.value.ok) ? await jRes.value.json() : [];
-      const bulRaw     = (bRes.status === 'fulfilled' && bRes.value.ok) ? await bRes.value.json() : [];
+      const jobsRaw = (jRes.status === 'fulfilled' && jRes.value.ok) ? await jRes.value.json() : [];
+      const bulRaw  = (bRes.status === 'fulfilled' && bRes.value.ok) ? await bRes.value.json() : [];
 
-      const updatesList = normalizeUpdateItems(updatesRaw);
+      const updatesList = extractDomUpdates();
       const jobsArr = Array.isArray(jobsRaw) ? jobsRaw : (Array.isArray(jobsRaw?.jobs) ? jobsRaw.jobs : []);
       const activeJobs = jobsArr.filter(j => !j?.status || String(j.status).toLowerCase() === 'active');
       const bulletins = Array.isArray(bulRaw) ? bulRaw : (Array.isArray(bulRaw?.bulletins) ? bulRaw.bulletins : []);
@@ -617,7 +620,7 @@
               ${legacyUpdateFn ? `<button type="button" onclick="openClassicTcUpdates()" class="text-[10.5px] font-bold text-blue-500 hover:underline">Classic Update Log ↗</button>` : ''}
             </div>
             <div class="space-y-1.5 max-h-32 overflow-y-auto pr-1">
-              ${hubCache.updatesList.length > 0 ? hubCache.updatesList.slice(0, 4).map(u => `
+              ${hubCache.updatesList.slice(0, 4).map(u => `
                 <div class="p-2 rounded-xl border" style="background-color: var(--bg-card); border-color: var(--border-color);">
                   <div class="flex items-center justify-between gap-2">
                     <span class="font-extrabold" style="color: var(--text-main);">${esc(u.title)}</span>
@@ -625,7 +628,7 @@
                   </div>
                   ${u.body ? `<div class="text-[11px] mt-0.5 leading-snug" style="color: var(--text-sub);">${esc(u.body)}</div>` : ''}
                 </div>
-              `).join('') : `<div class="text-[11px]" style="color: var(--text-sub);">All live news, radar &amp; safety services active.</div>`}
+              `).join('')}
             </div>
           </div>
 
@@ -675,7 +678,7 @@
     if (activeModalKind === 'sky') {
       iconEl.className = 'w-8 h-8 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center text-sm font-bold border border-indigo-500/25';
       iconEl.innerHTML = '<i class="fa-solid fa-satellite"></i>';
-      titleEl.textContent = 'Live Airspace & ISS Telemetry';
+      titleEl.textContent = activeSkySource === 'iss' ? 'ISS Live Orbital Telemetry' : 'Live Airspace & ISS Telemetry';
       subEl.textContent = 'Active Flights • International Space Station';
 
       const flightsTxt = (pillRegistry.flights?.nativeSlot?.textContent || 'Flights: Active').replace(/^Flights:\s*/i, '').trim();
@@ -685,12 +688,12 @@
 
       body.innerHTML = `
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
-          <div class="p-3.5 rounded-2xl border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+          <div class="p-3.5 rounded-2xl border ${activeSkySource === 'flights' ? 'border-blue-500/45' : ''}" style="background-color: var(--bg-sub); ${activeSkySource !== 'flights' ? 'border-color: var(--border-color);' : ''}">
             <div class="text-[10.5px] font-extrabold uppercase mb-1" style="color: var(--text-sub);">Airspace Monitor</div>
             <div class="text-lg font-black text-blue-500"> ${esc(flightsTxt)}</div>
             <div class="text-[11px] mt-1" style="color: var(--text-sub);">Tracked flights across region</div>
           </div>
-          <div class="p-3.5 rounded-2xl border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+          <div class="p-3.5 rounded-2xl border ${activeSkySource === 'iss' ? 'border-indigo-500/45' : ''}" style="background-color: var(--bg-sub); ${activeSkySource !== 'iss' ? 'border-color: var(--border-color);' : ''}">
             <div class="text-[10.5px] font-extrabold uppercase mb-1" style="color: var(--text-sub);">ISS Live Telemetry</div>
             ${issCache ? `
               <div class="text-xs font-black" style="color: var(--text-main);">${issCache.latitude.toFixed(2)}°, ${issCache.longitude.toFixed(2)}°</div>
@@ -701,7 +704,10 @@
             ` : `<div class="text-xs" style="color: var(--text-sub);">Syncing live ISS coordinates...</div>`}
           </div>
         </div>
-        <button type="button" onclick="openFlightRadarTab()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold">Open Flights &amp; ISS Radar ↗</button>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="openFlightRadarTab()" class="py-2.5 rounded-xl ${activeSkySource === 'flights' ? 'bg-blue-600 hover:bg-blue-500 text-white' : 'border'} text-xs font-extrabold" style="${activeSkySource !== 'flights' ? 'background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);' : ''}">✈️ Focus Flights ↗</button>
+          <button type="button" onclick="openIssOnRadarMap()" class="py-2.5 rounded-xl ${activeSkySource === 'iss' ? 'bg-indigo-600 hover:bg-indigo-500 text-white' : 'border'} text-xs font-extrabold" style="${activeSkySource !== 'iss' ? 'background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);' : ''}">🛰️ Focus ISS on Map ↗</button>
+        </div>
       `;
     }
   }
@@ -752,6 +758,42 @@
           lMap.setView([centerLat, centerLon], 4, { animate: true });
         }
       }, 280);
+    }, 140);
+  };
+
+  window.openIssOnRadarMap = function () {
+    window.jumpToTabByName('radar');
+    setTimeout(() => {
+      clickFlightsAndIssSubTab();
+      setTimeout(() => {
+        const lMap = findLeafletMapInstance();
+        if (lMap) {
+          try { lMap.closePopup(); } catch {}
+          if (quakeMarkerRef) {
+            try { lMap.removeLayer(quakeMarkerRef); } catch {}
+            quakeMarkerRef = null;
+          }
+          try { lMap.invalidateSize(); } catch {}
+
+          // Locate the existing green ISS Satellite marker on the Leaflet map
+          let issLayer = null;
+          try {
+            lMap.eachLayer(layer => {
+              const pop = layer && typeof layer.getPopup === 'function' ? layer.getPopup() : null;
+              const content = pop ? String(pop.getContent() || '') : '';
+              if (/ISS Satellite/i.test(content)) issLayer = layer;
+            });
+          } catch {}
+
+          if (issLayer && typeof issLayer.getLatLng === 'function') {
+            const ll = issLayer.getLatLng();
+            lMap.setView([ll.lat, ll.lng], 4, { animate: true });
+            issLayer.openPopup();
+          } else if (issCache && Number.isFinite(issCache.latitude) && Number.isFinite(issCache.longitude)) {
+            lMap.setView([issCache.latitude, issCache.longitude], 4, { animate: true });
+          }
+        }
+      }, 300);
     }, 140);
   };
 
