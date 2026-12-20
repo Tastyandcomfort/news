@@ -1,39 +1,26 @@
-/* ================= AI STUDIO ARCTIC FROSTED ICE + PIXEL FISHERMEN EDITION ================= */
+/* ================= GOOGLE AI STUDIO ARCTIC ICE GLASS EDITION ================= */
 
-/* 1. Frozen-Ice Frosted Glass Surface + Open Top Ice Lane + Gold Bottom Line */
+/* 1. Exact AI Studio Rounded Frosted Ice Box + Glowing Ice Rim */
 header.apple-header {
   position: relative;
-  padding-top: 54px !important;
+  margin: 6px 8px !important;
+  border-radius: 22px !important;
   background: linear-gradient(
     180deg,
-    rgba(186, 230, 253, 0.78) 0%,
-    rgba(224, 242, 254, 0.88) 55%,
-    rgba(240, 249, 255, 0.92) 100%
+    rgba(16, 40, 62, 0.90) 0%,
+    rgba(28, 64, 94, 0.86) 55%,
+    rgba(17, 44, 68, 0.92) 100%
   ) !important;
-  backdrop-filter: blur(22px) saturate(165%) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
-  border-bottom: 2px solid #d97706 !important;
+  backdrop-filter: blur(22px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+  border: 1px solid rgba(186, 230, 253, 0.42) !important;
   box-shadow:
-    inset 0 0 26px rgba(14, 165, 233, 0.28),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
-    0 6px 24px rgba(15, 23, 42, 0.08) !important;
+    inset 0 0 26px rgba(186, 230, 253, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 10px 28px rgba(8, 22, 36, 0.30) !important;
 }
 
-html.dark header.apple-header {
-  background: linear-gradient(
-    180deg,
-    rgba(14, 34, 52, 0.92) 0%,
-    rgba(22, 52, 76, 0.88) 52%,
-    rgba(13, 31, 48, 0.94) 100%
-  ) !important;
-  border-bottom: 2px solid #f59e0b !important;
-  box-shadow:
-    inset 0 0 28px rgba(125, 211, 252, 0.30),
-    inset 0 1px 0 rgba(186, 230, 253, 0.60),
-    0 10px 32px rgba(0, 0, 0, 0.55) !important;
-}
-
-/* Keep logo, dropdowns, pills & nav tabs crisply above the ice backdrop */
+/* Keep logo, pills, dropdowns & nav tabs crisply above the ice */
 header.apple-header > div:first-child {
   position: relative;
   z-index: 10;
@@ -44,103 +31,69 @@ header.apple-header > div:nth-child(2) {
   z-index: 5;
 }
 
-/* 2. Light Mode: High-Contrast Glacier Frost Cracks, Ice Bubbles & Pixel Fishermen in Top Lane */
+/* 2. Radial Corner Ice Web, Skate Scratches, Isometric Figures & Ice Bubbles */
 header.apple-header::before {
   content: "";
   position: absolute;
   inset: 0;
+  border-radius: 22px;
   z-index: 2;
   pointer-events: none;
-  opacity: 0.95;
-  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
-  background-size: 165px 88px, 165px 88px, 260px 48px, 210px 100px;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+  background-size: 180px 110px, 145px 95px, 68px 68px, 68px 68px, 220px 110px;
   background-image:
-    /* Layer 1: Left Corner Ice Cracks & Skate Marks */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 165 88'><g fill='none' stroke-linecap='round'><path d='M0,18 L24,26 L44,15 L62,28' stroke='%230284c7' stroke-width='1.1' opacity='0.48'/><path d='M12,0 L24,26 L18,46 L36,64' stroke='%23ffffff' stroke-width='1.3' opacity='0.9'/><path d='M12,0 L24,26 L18,46 L36,64' stroke='%230369a1' stroke-width='0.7' opacity='0.35'/><path d='M0,66 L82,84' stroke='%230284c7' stroke-width='0.9' opacity='0.38'/><path d='M16,84 L106,68' stroke='%23ffffff' stroke-width='1' opacity='0.75'/></g></svg>"),
-    /* Layer 2: Right Corner Crystalline Frost Web */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 165 88'><g fill='none' stroke-linecap='round'><path d='M165,14 L138,22 L118,9 L98,20' stroke='%230284c7' stroke-width='1.1' opacity='0.48'/><path d='M150,0 L138,22 L146,44 L126,60' stroke='%23ffffff' stroke-width='1.3' opacity='0.9'/><path d='M150,0 L138,22 L146,44 L126,60' stroke='%230369a1' stroke-width='0.7' opacity='0.35'/><path d='M165,36 L138,22 L118,34' stroke='%230284c7' stroke-width='0.85' opacity='0.4'/><path d='M128,0 L118,9 L104,2' stroke='%23ffffff' stroke-width='0.9' opacity='0.8'/></g></svg>"),
-    /* Layer 3: Pixel-Art Winter Ice Fishermen & Skaters */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 48' shape-rendering='crispEdges'><ellipse cx='38' cy='43' rx='11' ry='2.8' fill='%230f172a' opacity='0.28'/><ellipse cx='55' cy='43' rx='5.5' ry='2' fill='%230369a1' stroke='%23ffffff' stroke-width='0.9'/><rect x='33' y='37' width='4' height='5' fill='%230f172a'/><rect x='39' y='37' width='4' height='5' fill='%230f172a'/><rect x='31' y='23' width='14' height='14' fill='%23dc2626'/><rect x='36' y='23' width='4' height='14' fill='%23ffffff'/><rect x='31' y='34' width='14' height='3' fill='%23e2e8f0'/><rect x='33' y='14' width='10' height='9' fill='%23fed7aa'/><rect x='32' y='9' width='12' height='6' fill='%23dc2626'/><rect x='31' y='13' width='14' height='3' fill='%23ffffff'/><rect x='35' y='17' width='2' height='2' fill='%230f172a'/><rect x='40' y='17' width='2' height='2' fill='%230f172a'/><line x1='44' y1='28' x2='55' y2='18' stroke='%23334155' stroke-width='1.3'/><line x1='55' y1='18' x2='55' y2='42' stroke='%230284c7' stroke-width='0.9'/><ellipse cx='132' cy='42' rx='10' ry='2.6' fill='%230f172a' opacity='0.26'/><line x1='94' y1='42' x2='130' y2='42' stroke='%230284c7' stroke-width='1' opacity='0.45'/><rect x='128' y='36' width='3.5' height='5' fill='%230f172a'/><rect x='133' y='36' width='3.5' height='5' fill='%230f172a'/><rect x='126' y='22' width='12' height='14' fill='%230f766e'/><rect x='126' y='22' width='12' height='3' fill='%23ffffff'/><rect x='131' y='25' width='3' height='11' fill='%2399f6e4' opacity='0.7'/><rect x='128' y='14' width='8' height='8' fill='%23fed7aa'/><rect x='127' y='9' width='10' height='6' fill='%230d9488'/><rect x='127' y='13' width='10' height='2.5' fill='%23ffffff'/><rect x='130' y='7' width='4' height='2.5' fill='%23ffffff'/><rect x='130' y='17' width='1.5' height='1.8' fill='%230f172a'/><rect x='134' y='17' width='1.5' height='1.8' fill='%230f172a'/><line x1='137' y1='28' x2='148' y2='21' stroke='%23334155' stroke-width='1.2'/><line x1='148' y1='21' x2='148' y2='41' stroke='%230284c7' stroke-width='0.85'/><ellipse cx='222' cy='43' rx='11' ry='2.8' fill='%230f172a' opacity='0.28'/><rect x='201' y='34' width='9' height='7' fill='%23ffffff' stroke='%2394a3b8' stroke-width='0.7'/><rect x='201' y='34' width='9' height='2' fill='%23dc2626'/><rect x='217' y='37' width='4' height='5' fill='%230f172a'/><rect x='223' y='37' width='4' height='5' fill='%230f172a'/><rect x='215' y='23' width='14' height='14' fill='%23e11d48'/><rect x='219' y='23' width='5' height='14' fill='%23ffffff'/><rect x='217' y='14' width='10' height='9' fill='%23fed7aa'/><rect x='216' y='9' width='12' height='6' fill='%230f766e'/><rect x='215' y='13' width='14' height='3' fill='%23ffffff'/><rect x='219' y='17' width='1.8' height='2' fill='%230f172a'/><rect x='224' y='17' width='1.8' height='2' fill='%230f172a'/><line x1='228' y1='28' x2='238' y2='18' stroke='%23334155' stroke-width='1.2'/><line x1='238' y1='18' x2='238' y2='42' stroke='%230284c7' stroke-width='0.85'/></svg>"),
-    /* Layer 4: Frozen Ice Bubbles & Snow Bokeh */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 100'><circle cx='34' cy='22' r='2.8' fill='none' stroke='%230284c7' stroke-width='0.9' opacity='0.45'/><circle cx='39' cy='16' r='1.4' fill='%23ffffff' opacity='0.85'/><circle cx='116' cy='38' r='3.2' fill='none' stroke='%230ea5e9' stroke-width='0.9' opacity='0.4'/><circle cx='122' cy='30' r='1.6' fill='%23ffffff' opacity='0.9'/><circle cx='178' cy='20' r='2.4' fill='none' stroke='%230284c7' stroke-width='0.85' opacity='0.4'/><circle cx='78' cy='72' r='2.4' fill='%2338bdf8' opacity='0.38'/><circle cx='158' cy='78' r='2' fill='%23ffffff' opacity='0.75'/></svg>");
-  animation: tcAiStudioIceStage 24s ease-in-out infinite alternate;
+    /* Layer 1: Bottom-Left Curved Skate Blade Marks */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 110'><g fill='none' stroke-linecap='round'><path d='M-4,76 Q62,92 146,108' stroke='%23e0f2fe' stroke-width='1.1' opacity='0.52'/><path d='M10,104 Q72,82 132,58' stroke='%23bae6fd' stroke-width='0.75' opacity='0.34'/><path d='M26,48 L48,66 L62,60' stroke='%23ffffff' stroke-width='0.8' opacity='0.38'/><circle cx='54' cy='89' r='1.6' fill='%23ffffff' opacity='0.75'/></g></svg>"),
+    /* Layer 2: Top-Right Radial Spiderweb Ice Fracture */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 145 95'><g fill='none' stroke='%23e0f2fe' stroke-linecap='round'><path d='M145,8 L108,22 L72,18 L44,28' stroke-width='0.95' opacity='0.55'/><path d='M145,28 L108,22 L92,46 L68,68' stroke-width='0.85' opacity='0.48'/><path d='M126,0 L108,22 L124,52 L114,76' stroke-width='0.8' opacity='0.45'/><path d='M94,0 L108,22 L138,44' stroke-width='0.7' opacity='0.38'/><path d='M96,12 Q104,28 118,34' stroke-width='0.65' opacity='0.42'/><path d='M82,10 Q94,38 126,46' stroke-width='0.6' opacity='0.34'/><path d='M68,14 Q86,48 136,56' stroke-width='0.55' opacity='0.26'/></g></svg>"),
+    /* Layer 3: Left Isometric 3D-Shaded Voxel Figure */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 68 68'><ellipse cx='32' cy='52' rx='12' ry='4.5' fill='%23020617' opacity='0.48'/><ellipse cx='48' cy='53' rx='5' ry='2.2' fill='%23082f49' stroke='%23bae6fd' stroke-width='0.7' opacity='0.85'/><polygon points='26,44 31,46 31,51 26,49' fill='%231e293b'/><polygon points='33,44 38,42 38,47 33,49' fill='%230f172a'/><polygon points='24,30 32,34 32,46 24,42' fill='%23dc2626'/><polygon points='28,32 32,34 32,46 28,44' fill='%23f8fafc'/><polygon points='32,34 40,30 40,42 32,46' fill='%23991b1b'/><polygon points='32,26 40,30 32,34 24,30' fill='%23f8fafc'/><polygon points='26,20 32,23 32,29 26,26' fill='%23fed7aa'/><polygon points='32,23 38,20 38,26 32,29' fill='%23fdba74'/><polygon points='25,17 32,20 32,23 25,20' fill='%23ffffff'/><polygon points='32,20 39,17 39,20 32,23' fill='%23cbd5e1'/><polygon points='32,14 39,17 32,20 25,17' fill='%23ef4444'/><line x1='38' y1='35' x2='48' y2='25' stroke='%23e2e8f0' stroke-width='1.1' stroke-linecap='round'/><line x1='48' y1='25' x2='48' y2='52' stroke='%23bae6fd' stroke-width='0.7' opacity='0.75'/></svg>"),
+    /* Layer 4: Right Isometric 3D-Shaded Voxel Figure */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 68 68'><ellipse cx='36' cy='52' rx='11' ry='4.2' fill='%23020617' opacity='0.46'/><polygon points='30,44 35,46 35,51 30,49' fill='%230f172a'/><polygon points='37,44 42,42 42,47 37,49' fill='%231e293b'/><polygon points='28,30 36,34 36,46 28,42' fill='%230d9488'/><polygon points='36,34 44,30 44,42 36,46' fill='%23115e59'/><polygon points='36,26 44,30 36,34 28,30' fill='%23f1f5f9'/><polygon points='30,20 36,23 36,29 30,26' fill='%23fed7aa'/><polygon points='36,23 42,20 42,26 36,29' fill='%23fdba74'/><polygon points='29,17 36,20 36,23 29,20' fill='%23ffffff'/><polygon points='36,20 43,17 43,20 36,23' fill='%23cbd5e1'/><polygon points='36,14 43,17 36,20 29,17' fill='%230f766e'/><line x1='30' y1='35' x2='20' y2='26' stroke='%23e2e8f0' stroke-width='1.1' stroke-linecap='round'/><line x1='20' y1='26' x2='20' y2='51' stroke='%23bae6fd' stroke-width='0.7' opacity='0.7'/></svg>"),
+    /* Layer 5: Clustered Trapped Ice Bubbles & Frost Bokeh */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 110'><g fill='none' stroke='%23bae6fd'><circle cx='112' cy='22' r='2.6' stroke-width='0.8' opacity='0.45'/><circle cx='119' cy='18' r='1.5' stroke-width='0.7' opacity='0.35'/><circle cx='124' cy='25' r='1.2' fill='%23e0f2fe' stroke='none' opacity='0.5'/><circle cx='44' cy='68' r='2.2' stroke-width='0.75' opacity='0.38'/><circle cx='50' cy='63' r='1.3' fill='%23ffffff' stroke='none' opacity='0.42'/><circle cx='178' cy='74' r='2.8' stroke-width='0.8' opacity='0.4'/><circle cx='185' cy='68' r='1.4' fill='%23bae6fd' stroke='none' opacity='0.48'/></g></svg>");
+  animation: tcAiIceFloat 24s ease-in-out infinite alternate;
 }
 
-/* Dark Mode: Matches Google AI Studio's Glowing White-on-Arctic-Slate Cracks */
-html.dark header.apple-header::before {
-  opacity: 0.96;
-  background-image:
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 165 88'><g stroke='%23ffffff' fill='none' stroke-linecap='round' opacity='0.52'><path d='M0,18 L24,26 L44,15 L62,28' stroke-width='1'/><path d='M12,0 L24,26 L18,46 L36,64' stroke-width='0.85'/><path d='M0,66 L82,84' stroke-width='0.85' opacity='0.6'/><path d='M16,84 L106,68' stroke-width='0.75' opacity='0.45'/></g></svg>"),
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 165 88'><g stroke='%23e0f2fe' fill='none' stroke-linecap='round' opacity='0.58'><path d='M165,14 L138,22 L118,9 L98,20' stroke-width='1'/><path d='M150,0 L138,22 L146,44 L126,60' stroke-width='0.9'/><path d='M165,36 L138,22 L118,34' stroke-width='0.8'/><path d='M128,0 L118,9 L104,2' stroke-width='0.7'/></g></svg>"),
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 48' shape-rendering='crispEdges'><ellipse cx='38' cy='43' rx='11' ry='2.8' fill='%23020617' opacity='0.48'/><ellipse cx='55' cy='43' rx='5.5' ry='2' fill='%230c4a6e' stroke='%23bae6fd' stroke-width='0.9'/><rect x='33' y='37' width='4' height='5' fill='%231e293b'/><rect x='39' y='37' width='4' height='5' fill='%231e293b'/><rect x='31' y='23' width='14' height='14' fill='%23ef4444'/><rect x='36' y='23' width='4' height='14' fill='%23ffffff'/><rect x='31' y='34' width='14' height='3' fill='%23e2e8f0'/><rect x='33' y='14' width='10' height='9' fill='%23fed7aa'/><rect x='32' y='9' width='12' height='6' fill='%23ef4444'/><rect x='31' y='13' width='14' height='3' fill='%23ffffff'/><rect x='35' y='17' width='2' height='2' fill='%230f172a'/><rect x='40' y='17' width='2' height='2' fill='%230f172a'/><line x1='44' y1='28' x2='55' y2='18' stroke='%23e2e8f0' stroke-width='1.3'/><line x1='55' y1='18' x2='55' y2='42' stroke='%23bae6fd' stroke-width='0.85'/><ellipse cx='132' cy='42' rx='10' ry='2.6' fill='%23020617' opacity='0.45'/><line x1='94' y1='42' x2='130' y2='42' stroke='%23bae6fd' stroke-width='1' opacity='0.55'/><rect x='128' y='36' width='3.5' height='5' fill='%230f172a'/><rect x='133' y='36' width='3.5' height='5' fill='%230f172a'/><rect x='126' y='22' width='12' height='14' fill='%2314b8a6'/><rect x='126' y='22' width='12' height='3' fill='%23ffffff'/><rect x='131' y='25' width='3' height='11' fill='%23ccfbf1' opacity='0.65'/><rect x='128' y='14' width='8' height='8' fill='%23fed7aa'/><rect x='127' y='9' width='10' height='6' fill='%230d9488'/><rect x='127' y='13' width='10' height='2.5' fill='%23ffffff'/><rect x='130' y='7' width='4' height='2.5' fill='%23ffffff'/><rect x='130' y='17' width='1.5' height='1.8' fill='%230f172a'/><rect x='134' y='17' width='1.5' height='1.8' fill='%230f172a'/><line x1='137' y1='28' x2='148' y2='21' stroke='%23e2e8f0' stroke-width='1.2'/><line x1='148' y1='21' x2='148' y2='41' stroke='%23bae6fd' stroke-width='0.8'/><ellipse cx='222' cy='43' rx='11' ry='2.8' fill='%23020617' opacity='0.48'/><rect x='201' y='34' width='9' height='7' fill='%23f8fafc'/><rect x='201' y='34' width='9' height='2' fill='%23ef4444'/><rect x='217' y='37' width='4' height='5' fill='%231e293b'/><rect x='223' y='37' width='4' height='5' fill='%231e293b'/><rect x='215' y='23' width='14' height='14' fill='%23f43f5e'/><rect x='219' y='23' width='5' height='14' fill='%23ffffff'/><rect x='217' y='14' width='10' height='9' fill='%23fed7aa'/><rect x='216' y='9' width='12' height='6' fill='%230f766e'/><rect x='215' y='13' width='14' height='3' fill='%23ffffff'/><rect x='219' y='17' width='1.8' height='2' fill='%230f172a'/><rect x='224' y='17' width='1.8' height='2' fill='%230f172a'/><line x1='228' y1='28' x2='238' y2='18' stroke='%23e2e8f0' stroke-width='1.2'/><line x1='238' y1='18' x2='238' y2='42' stroke='%23bae6fd' stroke-width='0.8'/></svg>"),
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 100'><circle cx='34' cy='22' r='2.8' fill='none' stroke='%23e0f2fe' stroke-width='0.9' opacity='0.5'/><circle cx='39' cy='16' r='1.4' fill='%23ffffff' opacity='0.65'/><circle cx='116' cy='38' r='3.2' fill='none' stroke='%23bae6fd' stroke-width='0.9' opacity='0.45'/><circle cx='122' cy='30' r='1.6' fill='%23e0f2fe' opacity='0.65'/><circle cx='178' cy='20' r='2.4' fill='none' stroke='%23ffffff' stroke-width='0.85' opacity='0.45'/><circle cx='78' cy='72' r='2.4' fill='%23bae6fd' opacity='0.35'/><circle cx='158' cy='78' r='2' fill='%23ffffff' opacity='0.48'/></svg>");
-}
-
-@keyframes tcAiStudioIceStage {
+@keyframes tcAiIceFloat {
   0% {
     background-position:
-      left top,
+      left bottom,
       right top,
-      12% 4px,
+      6px 26px,
+      calc(100% - 6px) 26px,
       0px 0px;
   }
   100% {
     background-position:
-      left top,
+      left bottom,
       right top,
-      88% 4px,
-      60px 44px;
+      14px 30px,
+      calc(100% - 14px) 22px,
+      36px 24px;
   }
 }
 
-/* Mobile: Open 48px Ice Lane at Top so Fishermen Stay 100% Visible */
+/* Mobile Scaling */
 @media (max-width: 640px) {
   header.apple-header {
-    padding-top: 48px !important;
+    margin: 4px 6px !important;
+    border-radius: 18px !important;
   }
   header.apple-header::before {
-    background-size: 115px 66px, 115px 66px, 210px 40px, 165px 82px;
+    border-radius: 18px;
+    background-size: 130px 85px, 110px 75px, 52px 52px, 52px 52px, 170px 85px;
   }
 }
 
-/* 3. Shimmering Bloomberg Gold Accent Hairline Along Bottom Edge */
-header.apple-header::after {
-  content: "" !important;
-  display: block !important;
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -2px;
-  height: 2.5px;
-  z-index: 30;
-  pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    #b45309 0%,
-    #f59e0b 28%,
-    #fde047 50%,
-    #f59e0b 72%,
-    #b45309 100%
-  );
-  background-size: 200% 100%;
-  box-shadow: 0 1px 8px rgba(217, 119, 6, 0.42);
-  animation: tcGoldHairlineSheen 10s linear infinite;
-}
-
-@keyframes tcGoldHairlineSheen {
-  0%   { background-position: 0% 50%; }
-  100% { background-position: 200% 50%; }
-}
-
-/* Gold Online Status Ring on Logo */
+/* Subtle Frost-Rim Edge Highlight (Optional Gold Ring on Online Dot) */
 body.net-normal .beacon-ring-outer,
 body.net-fast .beacon-ring-outer {
-  border-color: #d97706 !important;
+  border-color: #7dd3fc !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  header.apple-header::before,
-  header.apple-header::after {
+  header.apple-header::before {
     animation: none;
   }
 }
