@@ -478,16 +478,20 @@
         ${closeHeader('Travel & Women Safety Ride Check-In', 'fa-solid fa-car-side text-purple-500')}
         <div class="space-y-2 text-xs">
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <input type="text" id="tc-ride-from" required value="${esc(defaultFrom)}" placeholder="From * (e.g. Panjagutta)" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
-            <input type="text" id="tc-ride-dest" required value="${esc(savedRide?.dest || '')}" placeholder="To * (e.g. LB Nagar)" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
-            <input type="text" id="tc-ride-vehicle" required value="${esc(savedRide?.vehicle || '')}" placeholder="Cab / Auto No. *" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
+            <input type="text" id="tc-ride-from" oninput="onRideInputChange()" required value="${esc(defaultFrom)}" placeholder="From * (e.g. Panjagutta)" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
+            <input type="text" id="tc-ride-dest" oninput="onRideInputChange()" required value="${esc(savedRide?.dest || '')}" placeholder="To * (e.g. LB Nagar)" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
+            <input type="text" id="tc-ride-vehicle" oninput="onRideInputChange()" required value="${esc(savedRide?.vehicle || '')}" placeholder="Cab / Auto No. *" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
           </div>
           <div id="tc-ride-err" class="hidden text-[11px] font-bold text-red-500"></div>
+          <div id="tc-ride-save-hint" class="${savedRide ? 'hidden' : ''} text-[10.5px] font-semibold text-blue-500">
+            Save Trip to turn on Ride Bar &amp; ICE Card — sharing via WhatsApp/SMS is optional (you can share later anytime).
+          </div>
           <div class="flex items-center justify-between gap-2 flex-wrap">
-            <span class="text-[10.5px]" style="color: var(--text-sub);">${iceCount > 0 ? 'All 3 fields required • Sends to 1st ICE contact.' : 'All 3 fields required • Add ICE above or pick contact.'}</span>
+            <span class="text-[10.5px]" style="color: var(--text-sub);">${iceCount > 0 ? 'All 3 fields required • ICE ready.' : 'All 3 fields required.'}</span>
             <div class="flex items-center gap-1.5 flex-wrap">
-              <button type="button" onclick="sendRideCheckIn('whatsapp', this)" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1"><i class="fa-brands fa-whatsapp"></i> WhatsApp Ride</button>
-              <button type="button" onclick="sendRideCheckIn('sms', this)" class="px-2.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-[11px] font-bold flex items-center gap-1"><i class="fa-solid fa-comment-sms"></i> SMS Ride</button>
+              <button type="button" onclick="saveRideOnly(this)" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold flex items-center gap-1"><i class="fa-solid fa-bookmark"></i> ${savedRide ? 'Update Trip' : 'Save Trip'}</button>
+              <button type="button" onclick="sendRideCheckIn('whatsapp', this)" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
+              <button type="button" onclick="sendRideCheckIn('sms', this)" class="px-2.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-[11px] font-bold flex items-center gap-1"><i class="fa-solid fa-comment-sms"></i> SMS</button>
             </div>
           </div>
 
@@ -649,7 +653,7 @@
     setTimeout(() => toast.remove(), 5000);
   }
 
-  function renderActiveRideBar() {
+function renderActiveRideBar() {
     const existing = document.getElementById('tc-ride-active-bar');
     const ride = loadActiveRide();
     if (!ride) {
@@ -671,14 +675,33 @@
           <span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse flex-shrink-0"></span>
           <span data-ride-label class="text-xs font-extrabold truncate">${esc(label)}</span>
         </div>
-        <div class="flex items-center gap-1.5 flex-shrink-0">
+        <div class="flex items-center gap-1 flex-shrink-0">
+          <button type="button" onclick="openSosRideTool()" class="px-2 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-white text-[10.5px] font-bold">Share</button>
           <button type="button" onclick="openFullScreenIceCard()" class="px-2 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-white text-[10.5px] font-bold">ICE Card</button>
-          <button type="button" onclick="openSosModal()" class="px-2.5 py-1 rounded-lg bg-white text-red-700 text-[10.5px] font-black">SOS</button>
-          <button type="button" onclick="endActiveRide()" class="px-2.5 py-1 rounded-lg bg-black/35 hover:bg-black/50 text-white text-[10.5px] font-bold">Reached Safely ✓</button>
+          <button type="button" onclick="openSosModal()" class="px-2 py-1 rounded-lg bg-white text-red-700 text-[10.5px] font-black">SOS</button>
+          <button type="button" onclick="endActiveRide()" class="px-2 py-1 rounded-lg bg-black/35 hover:bg-black/50 text-white text-[10.5px] font-bold">Reached ✓</button>
         </div>
       </div>
     `);
   }
+
+  window.openSosRideTool = function () {
+    activeQuickTool = 'ride';
+    window.openSosModal();
+    document.querySelectorAll('#tc-sos-quick-strip .tc-quick-pill').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-tool') === 'ride');
+    });
+  };
+
+  window.onRideInputChange = function () {
+    document.getElementById('tc-ride-err')?.classList.add('hidden');
+    const saved = loadActiveRide();
+    const f = (document.getElementById('tc-ride-from')?.value || '').trim();
+    const d = (document.getElementById('tc-ride-dest')?.value || '').trim();
+    const v = (document.getElementById('tc-ride-vehicle')?.value || '').trim();
+    const dirty = !saved || saved.from !== f || saved.dest !== d || saved.vehicle !== v;
+    document.getElementById('tc-ride-save-hint')?.classList.toggle('hidden', !dirty);
+  };
 
   window.endActiveRide = function () {
     localStorage.removeItem(RIDE_STORAGE_KEY);
@@ -698,7 +721,7 @@
     }
   };
 
-  window.sendRideCheckIn = function (mode, btnEl) {
+  function validateAndSaveRide(btnEl, callback) {
     const fEl = document.getElementById('tc-ride-from');
     const dEl = document.getElementById('tc-ride-dest');
     const vEl = document.getElementById('tc-ride-vehicle');
@@ -713,35 +736,66 @@
         errEl.classList.remove('hidden');
       }
       (!fromLoc ? fEl : (!dest ? dEl : vEl))?.focus();
-      return;
+      return false;
     }
     if (errEl) errEl.classList.add('hidden');
 
-    const startedAt = Date.now();
-    const saveRideRecord = (coords) => {
+    const existing = loadActiveRide();
+    const isSameRide = existing && existing.from === fromLoc && existing.dest === dest && existing.vehicle === vehicle;
+    const startedAt = isSameRide ? existing.startedAt : Date.now();
+
+    const commit = (coords) => {
       const rideObj = {
         from: fromLoc,
         dest,
         vehicle,
         startedAt,
-        lat: coords ? Number(coords.latitude.toFixed(6)) : null,
-        lng: coords ? Number(coords.longitude.toFixed(6)) : null
+        lat: coords ? Number(coords.latitude.toFixed(6)) : (isSameRide ? existing.lat : null),
+        lng: coords ? Number(coords.longitude.toFixed(6)) : (isSameRide ? existing.lng : null)
       };
       localStorage.setItem(RIDE_STORAGE_KEY, JSON.stringify(rideObj));
       renderActiveRideBar();
       document.getElementById('tc-ride-wp-prompt')?.classList.remove('hidden');
-      return rideObj;
+      document.getElementById('tc-ride-save-hint')?.classList.add('hidden');
+      if (typeof callback === 'function') callback(rideObj);
     };
 
-    const firstIce = loadIceData().contacts[0];
-    const targetPhone = firstIce?.phone ? String(firstIce.phone).replace(/[^\d+]/g, '') : '';
+    if (cachedCoords || !navigator.geolocation || (isSameRide && existing.lat)) {
+      commit(cachedCoords);
+      return true;
+    }
+    const old = btnEl ? btnEl.innerHTML : '';
+    if (btnEl) { btnEl.disabled = true; btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> GPS...'; }
+    let done = false;
+    const finish = (coords) => {
+      if (done) return;
+      done = true;
+      if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = old; }
+      commit(coords);
+    };
+    const timer = setTimeout(() => finish(null), 2000);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { clearTimeout(timer); cachedCoords = pos.coords; renderLocationBox(); finish(pos.coords); },
+      () => { clearTimeout(timer); finish(null); },
+      { enableHighAccuracy: true, timeout: 1900, maximumAge: 60000 }
+    );
+    return true;
+  }
 
-    const dispatch = (coords) => {
-      saveRideRecord(coords);
-      const startedStr = formatTripTimestamp(startedAt);
-      let msg = `Ride Safety Check-in (T&C News Hub):\nTrip Started: ${startedStr}\nFrom: ${fromLoc}\nTo: ${dest}\nCab/Auto: ${vehicle}`;
-      if (coords && typeof coords.latitude === 'number') {
-        msg += `\nLive location: https://maps.google.com/?q=${coords.latitude.toFixed(6)},${coords.longitude.toFixed(6)}`;
+  window.saveRideOnly = function (btnEl) {
+    validateAndSaveRide(btnEl, () => {
+      showSosToast('Trip saved! Ride Bar & ICE Card active — share via WhatsApp/SMS anytime.');
+    });
+  };
+
+  window.sendRideCheckIn = function (mode, btnEl) {
+    validateAndSaveRide(btnEl, (rideObj) => {
+      const firstIce = loadIceData().contacts[0];
+      const targetPhone = firstIce?.phone ? String(firstIce.phone).replace(/[^\d+]/g, '') : '';
+      const startedStr = formatTripTimestamp(rideObj.startedAt);
+      let msg = `Ride Safety Check-in (T&C News Hub):\nTrip Started: ${startedStr}\nFrom: ${rideObj.from}\nTo: ${rideObj.dest}\nCab/Auto: ${rideObj.vehicle}`;
+      if (rideObj.lat && rideObj.lng) {
+        msg += `\nLive location: https://maps.google.com/?q=${rideObj.lat},${rideObj.lng}`;
       }
       const encoded = encodeURIComponent(msg);
       if (mode === 'whatsapp') {
@@ -754,8 +808,9 @@
       }
       const sep = /iPad|iPhone|iPod/.test(navigator.userAgent) ? '&' : '?';
       window.location.href = `sms:${targetPhone}${sep}body=${encoded}`;
-    };
-
+    });
+  };
+  
     if (cachedCoords || !navigator.geolocation) {
       dispatch(cachedCoords);
       return;
@@ -1499,6 +1554,24 @@
   };
 
   window.closeSosModal = function () {
+    const fEl = document.getElementById('tc-ride-from');
+    const dEl = document.getElementById('tc-ride-dest');
+    const vEl = document.getElementById('tc-ride-vehicle');
+    if (activeQuickTool === 'ride' && (fEl || dEl || vEl)) {
+      const f = (fEl?.value || '').trim();
+      const d = (dEl?.value || '').trim();
+      const v = (vEl?.value || '').trim();
+      const saved = loadActiveRide();
+      const userTypedSomething = Boolean(d || v || (f && f !== cachedAreaName));
+      const isUnsaved = userTypedSomething && (!saved || saved.from !== f || saved.dest !== d || saved.vehicle !== v);
+      if (isUnsaved && window.confirm('You entered trip details. Save this trip before closing?')) {
+        if (!f || !d || !v) {
+          validateAndSaveRide(null);
+          return;
+        }
+        validateAndSaveRide(null, () => showSosToast('Trip saved!'));
+      }
+    }
     stopSosWhistle();
     window.stopSosStrobe();
     document.getElementById('tc-sos-modal')?.classList.add('hidden');
