@@ -1,4 +1,4 @@
-/* sos.js — Offline-Ready India & Telangana Emergency Hub + GPS + 3 ICE + Quick Tools + Mandatory Ride Check-In & Trip ICE Card */
+/* sos.js — Offline-Ready India & Telangana Emergency Hub + GPS + 3 ICE + Quick Tools + Daylight Trip ICE Wallpaper */
 (function () {
   const ICE_STORAGE_KEY = 'tc_ice_contacts_v1';
   const RIDE_STORAGE_KEY = 'tc_active_ride_v1';
@@ -99,6 +99,21 @@
       .replace(/'/g, '&#39;');
   }
 
+  function formatTripTimestamp(ms) {
+    const d = new Date(ms || Date.now());
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const day = String(d.getDate()).padStart(2, '0');
+    const mon = months[d.getMonth()];
+    const yr = d.getFullYear();
+    let hrs = d.getHours();
+    const ampm = hrs >= 12 ? 'PM' : 'AM';
+    hrs = hrs % 12 || 12;
+    const hh = String(hrs).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    const ss = String(d.getSeconds()).padStart(2, '0');
+    return `${day} ${mon} ${yr} | ${hh}:${mm}:${ss} ${ampm}`;
+  }
+
   function injectSosStyles() {
     if (document.getElementById('tc-sos-styles')) return;
     const style = document.createElement('style');
@@ -171,7 +186,7 @@
         left: 50%;
         transform: translateX(-50%);
         z-index: 132;
-        width: min(95vw, 580px);
+        width: min(95vw, 600px);
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -319,8 +334,8 @@
 
     if (!document.getElementById('tc-ice-fullscreen-modal')) {
       document.body.insertAdjacentHTML('beforeend', `
-        <div id="tc-ice-fullscreen-modal" class="hidden fixed inset-0 z-[142] flex items-center justify-center p-3 sm:p-5 bg-slate-950/95 backdrop-blur-md overflow-y-auto" onclick="if(event.target===this) closeFullScreenIceCard()">
-          <div id="tc-ice-fullscreen-body" class="max-w-md w-full rounded-3xl border border-red-500/40 bg-slate-900 text-white p-5 sm:p-6 shadow-2xl my-auto"></div>
+        <div id="tc-ice-fullscreen-modal" class="hidden fixed inset-0 z-[142] flex items-center justify-center p-3 sm:p-5 bg-slate-900/90 backdrop-blur-md overflow-y-auto" onclick="if(event.target===this) closeFullScreenIceCard()">
+          <div id="tc-ice-fullscreen-body" class="max-w-md w-full rounded-3xl border-2 border-red-600 bg-white text-slate-900 p-5 sm:p-6 shadow-2xl my-auto"></div>
         </div>
       `);
     }
@@ -456,26 +471,27 @@
     if (activeQuickTool === 'ride') {
       const savedRide = loadActiveRide();
       const iceCount = loadIceData().contacts.length;
+      const defaultFrom = savedRide?.from || cachedAreaName || '';
       panel.innerHTML = `
         ${closeHeader('Travel & Women Safety Ride Check-In', 'fa-solid fa-car-side text-purple-500')}
         <div class="space-y-2 text-xs">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <input type="text" id="tc-ride-vehicle" required value="${esc(savedRide?.vehicle || '')}" placeholder="Cab / Auto No. * (e.g. TS 09 AB 1234)" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
-            <input type="text" id="tc-ride-dest" required value="${esc(savedRide?.dest || '')}" placeholder="Destination / Landmark *" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input type="text" id="tc-ride-from" required value="${esc(defaultFrom)}" placeholder="From * (e.g. Panjagutta)" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
+            <input type="text" id="tc-ride-dest" required value="${esc(savedRide?.dest || '')}" placeholder="To * (e.g. LB Nagar)" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
+            <input type="text" id="tc-ride-vehicle" required value="${esc(savedRide?.vehicle || '')}" placeholder="Cab / Auto No. *" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
           </div>
           <div id="tc-ride-err" class="hidden text-[11px] font-bold text-red-500"></div>
           <div class="flex items-center justify-between gap-2 flex-wrap">
-            <span class="text-[10.5px]" style="color: var(--text-sub);">${iceCount > 0 ? 'Both fields required • Sends to 1st ICE contact.' : 'Both fields required • Add ICE above or pick contact.'}</span>
+            <span class="text-[10.5px]" style="color: var(--text-sub);">${iceCount > 0 ? 'All 3 fields required • Sends to 1st ICE contact.' : 'All 3 fields required • Add ICE above or pick contact.'}</span>
             <div class="flex items-center gap-1.5 flex-wrap">
               <button type="button" onclick="sendRideCheckIn('whatsapp', this)" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1"><i class="fa-brands fa-whatsapp"></i> WhatsApp Ride</button>
               <button type="button" onclick="sendRideCheckIn('sms', this)" class="px-2.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-[11px] font-bold flex items-center gap-1"><i class="fa-solid fa-comment-sms"></i> SMS Ride</button>
             </div>
           </div>
 
-          <!-- Optional Trip Lock-Screen Wallpaper Prompt -->
           <div id="tc-ride-wp-prompt" class="${savedRide ? '' : 'hidden'} p-2.5 rounded-xl border border-blue-500/30 bg-blue-500/10 flex items-center justify-between gap-2 flex-wrap">
             <div class="text-[11px]" style="color: var(--text-main);">
-              <b>📱 Trip Lock-Screen Card:</b> Keep Cab No., Destination &amp; ICE visible while locked.
+              <b>📱 Daylight Trip ICE Card:</b> Includes Time, From, To, Cab &amp; ICE contacts.
             </div>
             <div class="flex items-center gap-1.5">
               <button type="button" onclick="downloadTripWallpaper(this)" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10.5px] font-bold">Download PNG</button>
@@ -609,7 +625,7 @@
     }, 180);
   };
 
-  /* ---------- Sticky "Ride Active" Bar + Mandatory Share Ride + Full-Screen ICE + Trip Wallpaper PNG ---------- */
+  /* ---------- Sticky "Ride Active" Bar + Mandatory Share Ride + Daylight Full-Screen ICE & Wallpaper ---------- */
   function loadActiveRide() {
     try {
       const raw = JSON.parse(localStorage.getItem(RIDE_STORAGE_KEY) || 'null');
@@ -634,7 +650,8 @@
       if (existing) existing.remove();
       return;
     }
-    const label = `${ride.vehicle} → ${ride.dest}`;
+    const route = ride.from ? `${ride.from} → ${ride.dest}` : ride.dest;
+    const label = `${ride.vehicle} • ${route}`;
 
     if (existing) {
       const txt = existing.querySelector('[data-ride-label]');
@@ -661,10 +678,10 @@
     localStorage.removeItem(RIDE_STORAGE_KEY);
     renderActiveRideBar();
     window.closeFullScreenIceCard();
-    const vEl = document.getElementById('tc-ride-vehicle');
-    const dEl = document.getElementById('tc-ride-dest');
-    if (vEl) vEl.value = '';
-    if (dEl) dEl.value = '';
+    ['tc-ride-vehicle', 'tc-ride-from', 'tc-ride-dest'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
     document.getElementById('tc-ride-wp-prompt')?.classList.add('hidden');
 
     if (localStorage.getItem(TRIP_WP_FLAG_KEY) === '1') {
@@ -676,31 +693,47 @@
   };
 
   window.sendRideCheckIn = function (mode, btnEl) {
-    const vEl = document.getElementById('tc-ride-vehicle');
+    const fEl = document.getElementById('tc-ride-from');
     const dEl = document.getElementById('tc-ride-dest');
+    const vEl = document.getElementById('tc-ride-vehicle');
     const errEl = document.getElementById('tc-ride-err');
-    const vehicle = (vEl?.value || '').trim();
+    const fromLoc = (fEl?.value || '').trim();
     const dest = (dEl?.value || '').trim();
+    const vehicle = (vEl?.value || '').trim();
 
-    if (!vehicle || !dest) {
+    if (!fromLoc || !dest || !vehicle) {
       if (errEl) {
-        errEl.textContent = 'Both Cab/Auto Number and Destination are mandatory.';
+        errEl.textContent = 'From, To, and Cab/Auto Number are all mandatory.';
         errEl.classList.remove('hidden');
       }
-      (!vehicle ? vEl : dEl)?.focus();
+      (!fromLoc ? fEl : (!dest ? dEl : vEl))?.focus();
       return;
     }
     if (errEl) errEl.classList.add('hidden');
 
-    localStorage.setItem(RIDE_STORAGE_KEY, JSON.stringify({ vehicle, dest, startedAt: Date.now() }));
-    renderActiveRideBar();
-    document.getElementById('tc-ride-wp-prompt')?.classList.remove('hidden');
+    const startedAt = Date.now();
+    const saveRideRecord = (coords) => {
+      const rideObj = {
+        from: fromLoc,
+        dest,
+        vehicle,
+        startedAt,
+        lat: coords ? Number(coords.latitude.toFixed(6)) : null,
+        lng: coords ? Number(coords.longitude.toFixed(6)) : null
+      };
+      localStorage.setItem(RIDE_STORAGE_KEY, JSON.stringify(rideObj));
+      renderActiveRideBar();
+      document.getElementById('tc-ride-wp-prompt')?.classList.remove('hidden');
+      return rideObj;
+    };
 
     const firstIce = loadIceData().contacts[0];
     const targetPhone = firstIce?.phone ? String(firstIce.phone).replace(/[^\d+]/g, '') : '';
 
     const dispatch = (coords) => {
-      let msg = `Ride Safety Check-in (T&C News Hub):\nCab/Auto: ${vehicle}\nDestination: ${dest}`;
+      saveRideRecord(coords);
+      const startedStr = formatTripTimestamp(startedAt);
+      let msg = `Ride Safety Check-in (T&C News Hub):\nTrip Started: ${startedStr}\nFrom: ${fromLoc}\nTo: ${dest}\nCab/Auto: ${vehicle}`;
       if (coords && typeof coords.latitude === 'number') {
         msg += `\nLive location: https://maps.google.com/?q=${coords.latitude.toFixed(6)},${coords.longitude.toFixed(6)}`;
       }
@@ -745,45 +778,45 @@
 
     const ice = loadIceData();
     const ride = loadActiveRide();
-    const startedTime = ride?.startedAt
-      ? new Date(ride.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      : '';
+    const startedStr = ride?.startedAt ? formatTripTimestamp(ride.startedAt) : '';
 
     body.innerHTML = `
-      <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-white/10">
-        <span class="px-2.5 py-1 rounded-full bg-red-600 text-white text-[11px] font-black tracking-wide">EMERGENCY ICE CARD</span>
-        <button type="button" onclick="closeFullScreenIceCard()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-xs"><i class="fa-solid fa-xmark"></i></button>
+      <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-200">
+        <span class="px-3 py-1 rounded-full bg-red-600 text-white text-[11px] font-black tracking-wide">EMERGENCY ICE CARD</span>
+        <button type="button" onclick="closeFullScreenIceCard()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-xs"><i class="fa-solid fa-xmark"></i></button>
       </div>
 
       ${ride ? `
-        <div class="p-3.5 rounded-2xl bg-red-600/20 border border-red-500/45 mb-3">
-          <div class="text-[10px] font-black uppercase tracking-wider text-red-300 mb-1">Active Ride (${esc(startedTime)})</div>
-          <div class="text-sm font-black">Cab / Auto: ${esc(ride.vehicle)}</div>
-          <div class="text-xs font-bold text-slate-200 mt-0.5">Destination: ${esc(ride.dest)}</div>
+        <div class="p-3.5 rounded-2xl bg-red-50 border-2 border-red-200 mb-3 space-y-1 text-slate-900">
+          <div class="text-[10.5px] font-black uppercase tracking-wider text-red-700">Trip Started: ${esc(startedStr)}</div>
+          <div class="text-xs font-extrabold">From: <span class="font-bold">${esc(ride.from || 'N/A')}</span></div>
+          <div class="text-xs font-extrabold">To: <span class="font-bold">${esc(ride.dest || 'N/A')}</span></div>
+          <div class="text-sm font-black text-red-700">Cab / Auto: ${esc(ride.vehicle)}</div>
+          ${(ride.lat && ride.lng) ? `<div class="text-[11px] font-bold text-slate-600">GPS: ${esc(ride.lat)}, ${esc(ride.lng)}</div>` : ''}
         </div>
       ` : ''}
 
       ${(ice.bloodGroup || ice.medicalNote) ? `
-        <div class="p-3 rounded-2xl bg-white/5 border border-white/10 mb-3 space-y-1">
-          ${ice.bloodGroup ? `<div class="text-sm font-black text-rose-400">Blood Group: ${esc(ice.bloodGroup)}</div>` : ''}
-          ${ice.medicalNote ? `<div class="text-xs text-slate-200"><b>Medical Note:</b> ${esc(ice.medicalNote)}</div>` : ''}
+        <div class="p-3 rounded-2xl bg-rose-50 border border-rose-200 mb-3 space-y-1">
+          ${ice.bloodGroup ? `<div class="text-sm font-black text-rose-700">Blood Group: ${esc(ice.bloodGroup)}</div>` : ''}
+          ${ice.medicalNote ? `<div class="text-xs text-slate-800"><b>Medical Note:</b> ${esc(ice.medicalNote)}</div>` : ''}
         </div>
       ` : ''}
 
       <div class="space-y-2 mb-4">
-        <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400">Family Emergency Contacts</div>
+        <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">Family Emergency Contacts</div>
         ${ice.contacts.length > 0 ? ice.contacts.map(c => {
           const tel = String(c.phone).replace(/[^\d+]/g, '');
           return `
-            <a href="tel:${esc(tel)}" class="p-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 flex items-center justify-between gap-2">
+            <a href="tel:${esc(tel)}" class="p-3 rounded-2xl bg-slate-100 hover:bg-slate-200 border border-slate-300 flex items-center justify-between gap-2 text-slate-900">
               <div>
-                <div class="text-xs font-bold text-slate-300">${esc(c.name)}</div>
-                <div class="text-sm font-black text-white">${esc(c.phone)}</div>
+                <div class="text-xs font-bold text-slate-600">${esc(c.name)}</div>
+                <div class="text-sm font-black">${esc(c.phone)}</div>
               </div>
               <span class="px-3 py-1.5 rounded-xl bg-red-600 text-white text-xs font-black"><i class="fa-solid fa-phone mr-1"></i> Call</span>
             </a>
           `;
-        }).join('') : `<div class="text-xs text-slate-400 p-2 rounded-xl bg-white/5">No ICE contacts saved yet. Add them in SOS → Family ICE.</div>`}
+        }).join('') : `<div class="text-xs text-slate-500 p-2 rounded-xl bg-slate-100">No ICE contacts saved yet. Add them in SOS → Family ICE.</div>`}
       </div>
 
       <div class="grid grid-cols-2 gap-2 mb-3">
@@ -792,7 +825,7 @@
       </div>
 
       <button type="button" onclick="downloadTripWallpaper(this)" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5">
-        <i class="fa-solid fa-image"></i> Download Lock-Screen Wallpaper PNG
+        <i class="fa-solid fa-image"></i> Download Daylight Lock-Screen PNG
       </button>
     `;
 
@@ -802,6 +835,21 @@
   window.closeFullScreenIceCard = function () {
     document.getElementById('tc-ice-fullscreen-modal')?.classList.add('hidden');
   };
+
+  function drawRoundRect(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.lineTo(x + w - rad, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+    ctx.lineTo(x + w, y + h - rad);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    ctx.lineTo(x + rad, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+    ctx.lineTo(x, y + rad);
+    ctx.quadraticCurveTo(x, y, x + rad, y);
+    ctx.closePath();
+  }
 
   function drawWrappedLines(ctx, text, x, y, maxW, lineH, maxLines) {
     const words = String(text || '').split(/\s+/);
@@ -828,98 +876,160 @@
   window.downloadTripWallpaper = function (btnEl) {
     const ice = loadIceData();
     const ride = loadActiveRide();
-    const vInput = (document.getElementById('tc-ride-vehicle')?.value || '').trim();
+    const fInput = (document.getElementById('tc-ride-from')?.value || '').trim();
     const dInput = (document.getElementById('tc-ride-dest')?.value || '').trim();
-    const vehicle = ride?.vehicle || vInput;
+    const vInput = (document.getElementById('tc-ride-vehicle')?.value || '').trim();
+
+    const fromLoc = ride?.from || fInput;
     const dest = ride?.dest || dInput;
+    const vehicle = ride?.vehicle || vInput;
+    const startedStr = formatTripTimestamp(ride?.startedAt || Date.now());
+    const gpsLat = ride?.lat || (cachedCoords ? Number(cachedCoords.latitude.toFixed(6)) : null);
+    const gpsLng = ride?.lng || (cachedCoords ? Number(cachedCoords.longitude.toFixed(6)) : null);
 
     const canvas = document.createElement('canvas');
     canvas.width = 1080;
     canvas.height = 2400;
     const ctx = canvas.getContext('2d');
 
-    // Dark sleek background (top ~36% left clean for lock-screen clock)
-    const bg = ctx.createLinearGradient(0, 0, 0, 2400);
-    bg.addColorStop(0, '#020617');
-    bg.addColorStop(0.55, '#0f172a');
-    bg.addColorStop(1, '#1e1b4b');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, 1080, 2400);
+    // Top dark band (~30%) keeps phone clock crisp; bright daylight canvas below for direct sunlight legibility
+    const topGrad = ctx.createLinearGradient(0, 0, 0, 740);
+    topGrad.addColorStop(0, '#0f172a');
+    topGrad.addColorStop(1, '#1e293b');
+    ctx.fillStyle = topGrad;
+    ctx.fillRect(0, 0, 1080, 740);
 
-    // Subtle card in lower-middle safe zone
-    const cardX = 72, cardY = 920, cardW = 936, cardH = 1140, r = 44;
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-    ctx.strokeStyle = 'rgba(239, 68, 68, 0.75)';
+    const dayGrad = ctx.createLinearGradient(0, 740, 0, 2400);
+    dayGrad.addColorStop(0, '#e2e8f0');
+    dayGrad.addColorStop(1, '#cbd5e1');
+    ctx.fillStyle = dayGrad;
+    ctx.fillRect(0, 740, 1080, 1660);
+
+    // Pure white high-contrast daylight ICE card
+    const cardX = 52, cardY = 760, cardW = 976, cardH = 1440;
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#94a3b8';
     ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.roundRect(cardX, cardY, cardW, cardH, r);
+    drawRoundRect(ctx, cardX, cardY, cardW, cardH, 40);
     ctx.fill();
     ctx.stroke();
 
-    let y = cardY + 86;
-    ctx.fillStyle = '#ef4444';
-    ctx.font = '900 36px system-ui, -apple-system, sans-serif';
-    ctx.fillText('IN CASE OF EMERGENCY (ICE)', cardX + 52, y);
-    y += 52;
+    // Solid Crimson Header Bar inside card
+    ctx.fillStyle = '#dc2626';
+    drawRoundRect(ctx, cardX, cardY, cardW, 134, 40);
+    ctx.fill();
+    ctx.fillRect(cardX, cardY + 80, cardW, 54);
 
-    if (vehicle || dest) {
-      ctx.fillStyle = 'rgba(220, 38, 38, 0.18)';
-      ctx.beginPath();
-      ctx.roundRect(cardX + 48, y, cardW - 96, 200, 26);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 38px system-ui, -apple-system, sans-serif';
+    ctx.fillText('IN CASE OF EMERGENCY (ICE)', cardX + 44, cardY + 62);
+    ctx.fillStyle = '#fee2e2';
+    ctx.font = '700 24px system-ui, -apple-system, sans-serif';
+    ctx.fillText('T&C NEWS HUB  •  TRAVEL & MEDICAL SAFETY CARD', cardX + 44, cardY + 104);
+
+    let y = cardY + 170;
+
+    // Active Trip Box (Daylight Red-Tint Box with Bold Ink)
+    if (vehicle || fromLoc || dest) {
+      const boxH = (gpsLat && gpsLng) ? 350 : 300;
+      ctx.fillStyle = '#fef2f2';
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 3;
+      drawRoundRect(ctx, cardX + 40, y, cardW - 80, boxH, 24);
       ctx.fill();
-      ctx.fillStyle = '#fca5a5';
-      ctx.font = '800 26px system-ui, -apple-system, sans-serif';
-      ctx.fillText('ACTIVE RIDE DETAILS', cardX + 76, y + 48);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '900 38px system-ui, -apple-system, sans-serif';
-      ctx.fillText(`CAB / AUTO: ${vehicle || 'N/A'}`, cardX + 76, y + 105);
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = '700 32px system-ui, -apple-system, sans-serif';
-      drawWrappedLines(ctx, `TO: ${dest || 'N/A'}`, cardX + 76, y + 158, cardW - 152, 38, 1);
-      y += 238;
-    }
+      ctx.stroke();
 
-    if (ice.bloodGroup || ice.medicalNote) {
-      ctx.fillStyle = '#fb7185';
+      // Solid left accent bar
+      ctx.fillStyle = '#dc2626';
+      drawRoundRect(ctx, cardX + 40, y, 16, boxH, 8);
+      ctx.fill();
+
+      let ty = y + 48;
+      ctx.fillStyle = '#b91c1c';
+      ctx.font = '900 26px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`TRIP STARTED: ${startedStr}`, cardX + 78, ty);
+      ty += 56;
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '800 32px system-ui, -apple-system, sans-serif';
+      drawWrappedLines(ctx, `FROM: ${fromLoc || 'N/A'}`, cardX + 78, ty, cardW - 140, 38, 1);
+      ty += 50;
+
+      drawWrappedLines(ctx, `TO: ${dest || 'N/A'}`, cardX + 78, ty, cardW - 140, 38, 1);
+      ty += 56;
+
+      ctx.fillStyle = '#991b1b';
       ctx.font = '900 36px system-ui, -apple-system, sans-serif';
-      ctx.fillText(`BLOOD GROUP: ${ice.bloodGroup || 'Not set'}`, cardX + 52, y + 12);
-      y += 54;
-      if (ice.medicalNote) {
-        ctx.fillStyle = '#cbd5e1';
-        ctx.font = '600 30px system-ui, -apple-system, sans-serif';
-        const used = drawWrappedLines(ctx, `Note: ${ice.medicalNote}`, cardX + 52, y + 10, cardW - 104, 38, 2);
-        y += used * 38 + 26;
+      ctx.fillText(`CAB / AUTO: ${vehicle || 'N/A'}`, cardX + 78, ty);
+      ty += 46;
+
+      if (gpsLat && gpsLng) {
+        ctx.fillStyle = '#334155';
+        ctx.font = '700 25px system-ui, -apple-system, sans-serif';
+        ctx.fillText(`START GPS: ${gpsLat}, ${gpsLng}`, cardX + 78, ty);
       }
-      y += 14;
+
+      y += boxH + 34;
     }
 
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '800 28px system-ui, -apple-system, sans-serif';
-    ctx.fillText('EMERGENCY CONTACTS', cardX + 52, y + 10);
-    y += 52;
+    // Blood Group & Medical Note
+    if (ice.bloodGroup || ice.medicalNote) {
+      ctx.fillStyle = '#be123c';
+      drawRoundRect(ctx, cardX + 40, y, 310, 62, 16);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 30px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`BLOOD: ${ice.bloodGroup || 'N/A'}`, cardX + 64, y + 42);
+      y += 88;
+
+      if (ice.medicalNote) {
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 29px system-ui, -apple-system, sans-serif';
+        const used = drawWrappedLines(ctx, `Medical Note: ${ice.medicalNote}`, cardX + 44, y + 6, cardW - 88, 36, 2);
+        y += used * 36 + 24;
+      }
+    }
+
+    // Emergency Contacts Section
+    ctx.fillStyle = '#475569';
+    ctx.font = '900 26px system-ui, -apple-system, sans-serif';
+    ctx.fillText('FAMILY EMERGENCY CONTACTS (CALL IMMEDIATELY)', cardX + 44, y + 14);
+    y += 42;
 
     if (ice.contacts.length > 0) {
       ice.contacts.slice(0, 3).forEach(c => {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
-        ctx.beginPath();
-        ctx.roundRect(cardX + 48, y, cardW - 96, 108, 22);
-        ctx.fill();
         ctx.fillStyle = '#f8fafc';
-        ctx.font = '800 34px system-ui, -apple-system, sans-serif';
-        ctx.fillText(`${c.name}: ${c.phone}`, cardX + 76, y + 66);
-        y += 128;
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2.5;
+        drawRoundRect(ctx, cardX + 40, y, cardW - 80, 108, 20);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 33px system-ui, -apple-system, sans-serif';
+        ctx.fillText(`${c.name}:`, cardX + 70, y + 64);
+
+        const nameW = ctx.measureText(`${c.name}: `).width;
+        ctx.fillStyle = '#b91c1c';
+        ctx.font = '900 35px system-ui, -apple-system, sans-serif';
+        ctx.fillText(`${c.phone}`, cardX + 70 + Math.min(nameW, 380), y + 65);
+        y += 126;
       });
     } else {
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = '600 30px system-ui, -apple-system, sans-serif';
-      ctx.fillText('Add Family ICE contacts inside T&C News Hub → SOS', cardX + 52, y + 40);
+      ctx.fillStyle = '#334155';
+      ctx.font = '700 28px system-ui, -apple-system, sans-serif';
+      ctx.fillText('Add Family ICE contacts inside T&C News Hub → SOS', cardX + 44, y + 40);
     }
 
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '700 26px system-ui, -apple-system, sans-serif';
-    ctx.fillText('India Emergency: 112  •  Women Helpline: 181  •  T&C News Hub', cardX + 52, cardY + cardH - 46);
+    // High-Contrast Footer Strip
+    ctx.fillStyle = '#0f172a';
+    drawRoundRect(ctx, cardX + 40, cardY + cardH - 96, cardW - 80, 68, 18);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 26px system-ui, -apple-system, sans-serif';
+    ctx.fillText('EMERGENCY: 112   •   AMBULANCE: 108   •   WOMEN: 181', cardX + 94, cardY + cardH - 53);
 
-    if (vehicle || dest) {
+    if (vehicle || fromLoc || dest) {
       localStorage.setItem(TRIP_WP_FLAG_KEY, '1');
     }
 
@@ -1006,6 +1116,8 @@
         const parts = [a.suburb || a.neighbourhood || a.road, a.city || a.town || a.village || a.state_district, a.state].filter(Boolean);
         cachedAreaName = parts.join(', ') || (data.display_name ? data.display_name.split(',').slice(0, 3).join(',') : '');
         renderLocationBox();
+        const fEl = document.getElementById('tc-ride-from');
+        if (fEl && !fEl.value.trim() && cachedAreaName) fEl.value = cachedAreaName;
       }
     } catch {}
   }
