@@ -54,6 +54,18 @@
           "sizes": "192x192"
         }
       ]
+    },
+    {
+      "name": "Find Jobs",
+      "short_name": "Jobs",
+      "description": "Browse verified job openings",
+      "url": "/news/?tab=jobs",
+      "icons": [
+        {
+          "src": "https://tastyandcomfort.github.io/news/android-chrome.v1-192x192.png?v=1.2",
+          "sizes": "192x192"
+        }
+      ]
     }
   ],
   "related_applications": [],
