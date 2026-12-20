@@ -1,26 +1,22 @@
-/* ================= GOOGLE AI STUDIO ARCTIC ICE GLASS EDITION ================= */
+/* ================= APPLE FROSTED GLASS HEADER FESTIVE EDITION (festival.css ONLY) ================= */
 
-/* 1. Exact AI Studio Rounded Frosted Ice Box + Glowing Ice Rim */
+/* 1. Frosted Winter Glass Surface + Open Sky Lane for Santa */
 header.apple-header {
   position: relative;
-  margin: 6px 8px !important;
-  border-radius: 22px !important;
-  background: linear-gradient(
-    180deg,
-    rgba(16, 40, 62, 0.90) 0%,
-    rgba(28, 64, 94, 0.86) 55%,
-    rgba(17, 44, 68, 0.92) 100%
-  ) !important;
-  backdrop-filter: blur(22px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
-  border: 1px solid rgba(186, 230, 253, 0.42) !important;
-  box-shadow:
-    inset 0 0 26px rgba(186, 230, 253, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    0 10px 28px rgba(8, 22, 36, 0.30) !important;
+  padding-top: 56px !important;
+  background: linear-gradient(135deg, rgba(240, 249, 255, 0.88), rgba(255, 251, 235, 0.88)) !important;
+  backdrop-filter: blur(22px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+  border-bottom: none !important;
+  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
 }
 
-/* Keep logo, pills, dropdowns & nav tabs crisply above the ice */
+html.dark header.apple-header {
+  background: linear-gradient(135deg, rgba(10, 16, 32, 0.90), rgba(24, 16, 28, 0.90)) !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+}
+
+/* Keep logo, dropdowns & nav tabs crisply interactive above header backdrop */
 header.apple-header > div:first-child {
   position: relative;
   z-index: 10;
@@ -31,69 +27,110 @@ header.apple-header > div:nth-child(2) {
   z-index: 5;
 }
 
-/* 2. Radial Corner Ice Web, Skate Scratches, Isometric Figures & Ice Bubbles */
+/* 2. Animated Winter Stage Strictly Inside Header (Bold Santa + Reindeer + Snow + Trees) */
 header.apple-header::before {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: 22px;
-  z-index: 2;
+  z-index: 1;
   pointer-events: none;
-  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat;
-  background-size: 180px 110px, 145px 95px, 68px 68px, 68px 68px, 220px 110px;
+  opacity: 0.78;
+  background-repeat: no-repeat, repeat, no-repeat, no-repeat;
+  background-size: 210px 66px, 240px 140px, 122px 74px, 112px 76px;
   background-image:
-    /* Layer 1: Bottom-Left Curved Skate Blade Marks */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 110'><g fill='none' stroke-linecap='round'><path d='M-4,76 Q62,92 146,108' stroke='%23e0f2fe' stroke-width='1.1' opacity='0.52'/><path d='M10,104 Q72,82 132,58' stroke='%23bae6fd' stroke-width='0.75' opacity='0.34'/><path d='M26,48 L48,66 L62,60' stroke='%23ffffff' stroke-width='0.8' opacity='0.38'/><circle cx='54' cy='89' r='1.6' fill='%23ffffff' opacity='0.75'/></g></svg>"),
-    /* Layer 2: Top-Right Radial Spiderweb Ice Fracture */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 145 95'><g fill='none' stroke='%23e0f2fe' stroke-linecap='round'><path d='M145,8 L108,22 L72,18 L44,28' stroke-width='0.95' opacity='0.55'/><path d='M145,28 L108,22 L92,46 L68,68' stroke-width='0.85' opacity='0.48'/><path d='M126,0 L108,22 L124,52 L114,76' stroke-width='0.8' opacity='0.45'/><path d='M94,0 L108,22 L138,44' stroke-width='0.7' opacity='0.38'/><path d='M96,12 Q104,28 118,34' stroke-width='0.65' opacity='0.42'/><path d='M82,10 Q94,38 126,46' stroke-width='0.6' opacity='0.34'/><path d='M68,14 Q86,48 136,56' stroke-width='0.55' opacity='0.26'/></g></svg>"),
-    /* Layer 3: Left Isometric 3D-Shaded Voxel Figure */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 68 68'><ellipse cx='32' cy='52' rx='12' ry='4.5' fill='%23020617' opacity='0.48'/><ellipse cx='48' cy='53' rx='5' ry='2.2' fill='%23082f49' stroke='%23bae6fd' stroke-width='0.7' opacity='0.85'/><polygon points='26,44 31,46 31,51 26,49' fill='%231e293b'/><polygon points='33,44 38,42 38,47 33,49' fill='%230f172a'/><polygon points='24,30 32,34 32,46 24,42' fill='%23dc2626'/><polygon points='28,32 32,34 32,46 28,44' fill='%23f8fafc'/><polygon points='32,34 40,30 40,42 32,46' fill='%23991b1b'/><polygon points='32,26 40,30 32,34 24,30' fill='%23f8fafc'/><polygon points='26,20 32,23 32,29 26,26' fill='%23fed7aa'/><polygon points='32,23 38,20 38,26 32,29' fill='%23fdba74'/><polygon points='25,17 32,20 32,23 25,20' fill='%23ffffff'/><polygon points='32,20 39,17 39,20 32,23' fill='%23cbd5e1'/><polygon points='32,14 39,17 32,20 25,17' fill='%23ef4444'/><line x1='38' y1='35' x2='48' y2='25' stroke='%23e2e8f0' stroke-width='1.1' stroke-linecap='round'/><line x1='48' y1='25' x2='48' y2='52' stroke='%23bae6fd' stroke-width='0.7' opacity='0.75'/></svg>"),
-    /* Layer 4: Right Isometric 3D-Shaded Voxel Figure */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 68 68'><ellipse cx='36' cy='52' rx='11' ry='4.2' fill='%23020617' opacity='0.46'/><polygon points='30,44 35,46 35,51 30,49' fill='%230f172a'/><polygon points='37,44 42,42 42,47 37,49' fill='%231e293b'/><polygon points='28,30 36,34 36,46 28,42' fill='%230d9488'/><polygon points='36,34 44,30 44,42 36,46' fill='%23115e59'/><polygon points='36,26 44,30 36,34 28,30' fill='%23f1f5f9'/><polygon points='30,20 36,23 36,29 30,26' fill='%23fed7aa'/><polygon points='36,23 42,20 42,26 36,29' fill='%23fdba74'/><polygon points='29,17 36,20 36,23 29,20' fill='%23ffffff'/><polygon points='36,20 43,17 43,20 36,23' fill='%23cbd5e1'/><polygon points='36,14 43,17 36,20 29,17' fill='%230f766e'/><line x1='30' y1='35' x2='20' y2='26' stroke='%23e2e8f0' stroke-width='1.1' stroke-linecap='round'/><line x1='20' y1='26' x2='20' y2='51' stroke='%23bae6fd' stroke-width='0.7' opacity='0.7'/></svg>"),
-    /* Layer 5: Clustered Trapped Ice Bubbles & Frost Bokeh */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 110'><g fill='none' stroke='%23bae6fd'><circle cx='112' cy='22' r='2.6' stroke-width='0.8' opacity='0.45'/><circle cx='119' cy='18' r='1.5' stroke-width='0.7' opacity='0.35'/><circle cx='124' cy='25' r='1.2' fill='%23e0f2fe' stroke='none' opacity='0.5'/><circle cx='44' cy='68' r='2.2' stroke-width='0.75' opacity='0.38'/><circle cx='50' cy='63' r='1.3' fill='%23ffffff' stroke='none' opacity='0.42'/><circle cx='178' cy='74' r='2.8' stroke-width='0.8' opacity='0.4'/><circle cx='185' cy='68' r='1.4' fill='%23bae6fd' stroke='none' opacity='0.48'/></g></svg>");
-  animation: tcAiIceFloat 24s ease-in-out infinite alternate;
+    /* Layer 1: Bold Santa, Gift Sleigh & Two Leaping Reindeer */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 72'><line x1='74' y1='40' x2='196' y2='33' stroke='%23f59e0b' stroke-width='1.8'/><path d='M8,57 Q36,62 68,54' fill='none' stroke='%23f59e0b' stroke-width='3' stroke-linecap='round'/><line x1='22' y1='57' x2='24' y2='50' stroke='%23f59e0b' stroke-width='2.5'/><line x1='52' y1='55' x2='54' y2='48' stroke='%23f59e0b' stroke-width='2.5'/><path d='M12,50 L62,50 L72,33 L46,35 L36,28 L16,30 Z' fill='%23dc2626' stroke='%23fbbf24' stroke-width='2'/><rect x='18' y='21' width='14' height='12' rx='2' fill='%2316a34a'/><rect x='24' y='21' width='3' height='12' fill='%23fde047'/><rect x='30' y='24' width='12' height='10' rx='2' fill='%232563eb'/><circle cx='50' cy='24' r='7.5' fill='%23fed7aa'/><path d='M42,21 C44,10 58,10 58,21 Z' fill='%23dc2626'/><rect x='41' y='19' width='18' height='4' rx='2' fill='%23ffffff'/><circle cx='58' cy='12' r='3' fill='%23ffffff'/><path d='M43,26 Q50,36 57,26 Z' fill='%23ffffff'/><circle cx='47' cy='23' r='1.2' fill='%23111827'/><circle cx='53' cy='23' r='1.2' fill='%23111827'/><ellipse cx='116' cy='41' rx='15' ry='8' fill='%2392400e'/><path d='M126,38 L134,26 L140,29 L132,42 Z' fill='%2392400e'/><ellipse cx='137' cy='25' rx='7' ry='4.5' fill='%2392400e'/><ellipse cx='100' cy='38' rx='3.5' ry='2.5' fill='%23fef3c7'/><path d='M136,21 L133,10 M135,16 L140,12 M138,21 L143,11 M140,16 L146,14' fill='none' stroke='%2378350f' stroke-width='2' stroke-linecap='round'/><path d='M106,46 L96,57 M112,47 L107,59 M123,46 L133,55 M128,44 L142,50' stroke='%2378350f' stroke-width='3' stroke-linecap='round'/><circle cx='139' cy='24' r='1.3' fill='%23111827'/><ellipse cx='172' cy='37' rx='15' ry='8' fill='%23b45309'/><path d='M182,34 L190,22 L196,25 L188,38 Z' fill='%23b45309'/><ellipse cx='193' cy='21' rx='7' ry='4.5' fill='%23b45309'/><ellipse cx='156' cy='34' rx='3.5' ry='2.5' fill='%23fef3c7'/><circle cx='201' cy='21' r='3' fill='%23ef4444'/><path d='M192,17 L189,6 M191,12 L196,8 M194,17 L199,7 M196,12 L202,10' fill='none' stroke='%2378350f' stroke-width='2' stroke-linecap='round'/><path d='M162,42 L152,53 M168,43 L163,55 M179,42 L189,51 M184,40 L198,46' stroke='%2378350f' stroke-width='3' stroke-linecap='round'/><circle cx='195' cy='20' r='1.3' fill='%23111827'/></svg>"),
+    /* Layer 2: Soft Falling Header Snow */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 140'><g stroke='%237dd3fc' stroke-width='1.3' stroke-linecap='round'><g transform='translate(36,26)'><line x1='-6' y1='0' x2='6' y2='0'/><line x1='0' y1='-6' x2='0' y2='6'/><line x1='-4' y1='-4' x2='4' y2='4'/><line x1='-4' y1='4' x2='4' y2='-4'/><circle cx='0' cy='0' r='1.8' fill='%23ffffff'/></g><g transform='translate(162,82)'><line x1='-6' y1='0' x2='6' y2='0'/><line x1='0' y1='-6' x2='0' y2='6'/><line x1='-4' y1='-4' x2='4' y2='4'/><line x1='-4' y1='4' x2='4' y2='-4'/><circle cx='0' cy='0' r='1.8' fill='%23ffffff'/></g><circle cx='96' cy='108' r='2.8' fill='%23ffffff'/><circle cx='208' cy='32' r='2.5' fill='%23ffffff'/><circle cx='60' cy='72' r='2.2' fill='%23ffffff'/><circle cx='126' cy='20' r='2.2' fill='%23bae6fd'/></g></svg>"),
+    /* Layer 3: Snowy Cabin & Pine Tree */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 70'><polygon points='22,16 6,64 38,64' fill='%23166534'/><polygon points='22,6 10,42 34,42' fill='%2315803d'/><polygon points='22,6 15,24 29,24' fill='%23e0f2fe'/><rect x='46' y='34' width='48' height='32' rx='2' fill='%2378350f'/><polygon points='38,36 70,12 102,36' fill='%23991b1b'/><path d='M38,36 Q54,28 70,12 Q86,28 102,36' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round'/><rect x='54' y='44' width='12' height='12' rx='2' fill='%23fde047'/><rect x='74' y='44' width='12' height='12' rx='2' fill='%23fde047'/><ellipse cx='60' cy='68' rx='56' ry='6' fill='%23e0f2fe'/></svg>"),
+    /* Layer 4: Glowing Christmas Tree & Gifts */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 72'><rect x='58' y='54' width='8' height='14' fill='%2378350f'/><polygon points='62,6 38,38 50,38 30,58 94,58 74,38 86,38' fill='%2315803d'/><circle cx='62' cy='5' r='3.5' fill='%23fde047'/><circle cx='54' cy='30' r='2.2' fill='%23ef4444'/><circle cx='70' cy='34' r='2.2' fill='%23fde047'/><circle cx='46' cy='48' r='2.2' fill='%2338bdf8'/><circle cx='64' cy='45' r='2.2' fill='%23fde047'/><circle cx='78' cy='50' r='2.2' fill='%23ef4444'/><rect x='14' y='50' width='16' height='16' rx='2' fill='%23dc2626'/><rect x='21' y='50' width='2.5' height='16' fill='%23fde047'/><rect x='14' y='57' width='16' height='2.5' fill='%23fde047'/><rect x='33' y='54' width='14' height='12' rx='2' fill='%232563eb'/><rect x='39' y='54' width='2.2' height='12' fill='%23ffffff'/><ellipse cx='55' cy='69' rx='50' ry='5' fill='%23e0f2fe'/></svg>");
+  animation: tcHeaderWinterStage 20s linear infinite;
 }
 
-@keyframes tcAiIceFloat {
+html.dark header.apple-header::before {
+  opacity: 0.88;
+}
+
+@keyframes tcHeaderWinterStage {
   0% {
     background-position:
-      left bottom,
-      right top,
-      6px 26px,
-      calc(100% - 6px) 26px,
-      0px 0px;
+      -220px 2px,
+      0px 0px,
+      10px bottom,
+      calc(100% - 10px) bottom;
   }
   100% {
     background-position:
-      left bottom,
-      right top,
-      14px 30px,
-      calc(100% - 14px) 22px,
-      36px 24px;
+      calc(100% + 220px) 2px,
+      36px 140px,
+      10px bottom,
+      calc(100% - 10px) bottom;
   }
 }
 
-/* Mobile Scaling */
+/* Mobile: Open 50px top sky lane so Santa, Reindeer & Trees are 100% visible */
 @media (max-width: 640px) {
   header.apple-header {
-    margin: 4px 6px !important;
-    border-radius: 18px !important;
+    padding-top: 52px !important;
   }
   header.apple-header::before {
-    border-radius: 18px;
-    background-size: 130px 85px, 110px 75px, 52px 52px, 52px 52px, 170px 85px;
+    opacity: 0.88;
+    background-size: 148px 48px, 180px 100px, 68px 44px, 62px 46px;
+    animation: tcHeaderWinterStageMobile 14s linear infinite;
+  }
+  html.dark header.apple-header::before {
+    opacity: 0.94;
   }
 }
 
-/* Subtle Frost-Rim Edge Highlight (Optional Gold Ring on Online Dot) */
+@keyframes tcHeaderWinterStageMobile {
+  0% {
+    background-position:
+      -155px 2px,
+      0px 0px,
+      6px 52px,
+      calc(100% - 6px) 52px;
+  }
+  100% {
+    background-position:
+      calc(100% + 155px) 2px,
+      24px 100px,
+      6px 52px,
+      calc(100% - 6px) 52px;
+  }
+}
+
+/* 3. Sleek Shimmering Gold & Ice Hairline Under Header */
+header.apple-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  z-index: 12;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, #38bdf8, #fbbf24, #ef4444, #fbbf24, #38bdf8, transparent);
+  background-size: 200% 100%;
+  animation: tcHeaderLineShimmer 8s linear infinite;
+}
+
+@keyframes tcHeaderLineShimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+/* Subtle festive ring on logo when online */
 body.net-normal .beacon-ring-outer,
 body.net-fast .beacon-ring-outer {
-  border-color: #7dd3fc !important;
+  border-color: #f59e0b !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  header.apple-header::before {
+  header.apple-header::before,
+  header.apple-header::after {
     animation: none;
   }
 }
