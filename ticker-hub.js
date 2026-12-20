@@ -1,4 +1,4 @@
-/* ticker-hub.js — Staggered Multi-Animation Pills + Rich Popups (Leaflet Quake Map, FX Converter, 3-Box Hub Pulse, Cricket, Flight Radar & ISS) */
+/* ticker-hub.js — Staggered Slide-X Pills + Rich Popups (Cricket Fix, Leaflet Flights & ISS Map, 3-Box Hub Pulse, FX Converter) */
 (function () {
   const DEFAULT_HYD = { name: 'Hyderabad', lat: 17.3850, lon: 78.4867 };
 
@@ -18,11 +18,11 @@
   let legacyUpdateFn = null;
 
   const PILL_SCHEDULES = {
-    update:  { delay: 1200, interval: 6200, anim: 'tc-anim-pop'    },
+    update:  { delay: 1200, interval: 6200, anim: 'tc-anim-slidex' },
     fx:      { delay: 2300, interval: 4800, anim: 'tc-anim-slidex' },
-    quakes:  { delay: 3400, interval: 5700, anim: 'tc-anim-zoom'   },
-    cricket: { delay: 4100, interval: 5100, anim: 'tc-anim-slidey' },
-    flights: { delay: 2900, interval: 6800, anim: 'tc-anim-drift'  },
+    quakes:  { delay: 3400, interval: 5700, anim: 'tc-anim-slidex' },
+    cricket: { delay: 4100, interval: 5100, anim: 'tc-anim-slidex' },
+    flights: { delay: 2900, interval: 6800, anim: 'tc-anim-slidex' },
     iss:     { delay: 4800, interval: 5400, anim: 'tc-anim-slidex' }
   };
 
@@ -35,7 +35,6 @@
       .replace(/'/g, '&#39;');
   }
 
-  // Hook Leaflet if loaded so lazy-initialized maps are captured automatically
   function hookLeafletInit() {
     if (typeof window.L !== 'undefined' && window.L.Map && !window.L.Map._tcHooked) {
       window.L.Map._tcHooked = true;
@@ -72,27 +71,11 @@
     style.textContent = `
       .tc-tick-bound {
         cursor: pointer;
-        transition: opacity 0.15s ease, transform 0.15s ease;
+        transition: opacity 0.15s ease;
       }
-      .tc-tick-bound:active { transform: scale(0.97); }
-      @keyframes tcAnimPop {
-        0%   { opacity: 0; transform: scale(0.92); }
-        100% { opacity: 1; transform: scale(1); }
-      }
+      .tc-tick-bound:active { opacity: 0.78; }
       @keyframes tcAnimSlideX {
         0%   { opacity: 0; transform: translateX(10px); }
-        100% { opacity: 1; transform: translateX(0); }
-      }
-      @keyframes tcAnimSlideY {
-        0%   { opacity: 0; transform: translateY(7px); }
-        100% { opacity: 1; transform: translateY(0); }
-      }
-      @keyframes tcAnimZoom {
-        0%   { opacity: 0; transform: scale(1.06); }
-        100% { opacity: 1; transform: scale(1); }
-      }
-      @keyframes tcAnimDrift {
-        0%   { opacity: 0; transform: translateX(-8px); }
         100% { opacity: 1; transform: translateX(0); }
       }
       .tc-tick-slot {
@@ -101,11 +84,7 @@
         gap: 5px;
       }
       .tc-tick-slot.active { display: inline-flex; }
-      .tc-tick-slot.active.tc-anim-pop    { animation: tcAnimPop    0.36s cubic-bezier(0.22, 1, 0.36, 1) both; }
       .tc-tick-slot.active.tc-anim-slidex { animation: tcAnimSlideX 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
-      .tc-tick-slot.active.tc-anim-slidey { animation: tcAnimSlideY 0.36s cubic-bezier(0.22, 1, 0.36, 1) both; }
-      .tc-tick-slot.active.tc-anim-zoom   { animation: tcAnimZoom   0.38s ease-out both; }
-      .tc-tick-slot.active.tc-anim-drift  { animation: tcAnimDrift  0.40s ease-out both; }
     `;
     document.head.appendChild(style);
   }
@@ -114,18 +93,18 @@
     if (document.getElementById('tc-ticker-modal')) return;
     document.body.insertAdjacentHTML('beforeend', `
       <div id="tc-ticker-modal" class="hidden fixed inset-0 z-[135] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" onclick="if(event.target===this) closeTickerModal()">
-        <div class="apple-card p-4 sm:p-6 shadow-2xl border my-auto max-h-[92vh] overflow-y-auto" style="width: 100%; max-width: 36rem; border-color: var(--border-color);">
-          <div class="pb-3 border-b mb-3" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; border-color: var(--border-color);">
-            <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
-              <div id="tc-ticker-modal-icon" class="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-500 flex items-center justify-center text-sm font-bold border border-blue-500/25" style="flex-shrink: 0;">
-                <i class="fa-solid fa-bolt"></i>
-              </div>
-              <div style="min-width: 0;">
-                <h3 id="tc-ticker-modal-title" class="text-sm font-extrabold" style="color: var(--text-main);">Live Feed</h3>
-                <p id="tc-ticker-modal-sub" class="text-[10.5px]" style="color: var(--text-sub);">Real-time telemetry</p>
-              </div>
+        <div class="apple-card p-4 sm:p-6 shadow-2xl border my-auto max-h-[92vh] overflow-y-auto" style="position: relative; width: min(94vw, 36rem); border-color: var(--border-color);">
+          <button type="button" onclick="closeTickerModal()" aria-label="Close popup" style="position: absolute; top: 16px; right: 16px; width: 28px; height: 28px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 12px; background-color: var(--bg-sub); color: var(--text-sub); border: none; cursor: pointer; z-index: 2;">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+          <div class="pb-3 border-b mb-3" style="display: flex; align-items: center; gap: 10px; padding-right: 40px; border-color: var(--border-color);">
+            <div id="tc-ticker-modal-icon" class="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-500 flex items-center justify-center text-sm font-bold border border-blue-500/25" style="flex-shrink: 0;">
+              <i class="fa-solid fa-bolt"></i>
             </div>
-            <button type="button" onclick="closeTickerModal()" class="w-7 h-7 rounded-full flex items-center justify-center text-xs" style="margin-left: auto; flex-shrink: 0; background-color: var(--bg-sub); color: var(--text-sub);"><i class="fa-solid fa-xmark"></i></button>
+            <div style="min-width: 0;">
+              <h3 id="tc-ticker-modal-title" class="text-sm font-extrabold" style="color: var(--text-main);">Live Feed</h3>
+              <p id="tc-ticker-modal-sub" class="text-[10.5px]" style="color: var(--text-sub);">Real-time telemetry</p>
+            </div>
           </div>
           <div id="tc-ticker-modal-body" style="width: 100%;"></div>
         </div>
@@ -162,13 +141,12 @@
     el.dataset.tcTickKey = key;
     el.classList.add('tc-tick-bound');
 
-    // Save legacy T&C Update handler before replacing so users can still view classic log if needed
     if (key === 'update' && typeof el.onclick === 'function') {
       legacyUpdateFn = el.onclick.bind(el);
     }
     if (el.hasAttribute('onclick')) el.removeAttribute('onclick');
 
-    const sched = PILL_SCHEDULES[key] || { delay: 2000, interval: 5500, anim: 'tc-anim-slidey' };
+    const sched = PILL_SCHEDULES[key] || { delay: 2000, interval: 5500, anim: 'tc-anim-slidex' };
 
     const nativeSlot = document.createElement('span');
     nativeSlot.className = `tc-tick-slot active ${sched.anim}`;
@@ -421,7 +399,7 @@
       iconEl.className = 'w-8 h-8 rounded-xl bg-red-500/15 text-red-500 flex items-center justify-center text-sm font-bold border border-red-500/25';
       iconEl.innerHTML = '<i class="fa-solid fa-house-crack"></i>';
       titleEl.textContent = 'USGS Live Earthquakes (24h)';
-      subEl.textContent = 'Click any quake to view it on your Radar Leaflet Map';
+      subEl.textContent = 'Click any quake to view it on your Flights & ISS Radar Map';
 
       if (!quakesCache) {
         body.innerHTML = `<div class="p-6 text-center text-xs" style="color: var(--text-sub);"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Loading USGS earthquake feed...</div>`;
@@ -610,7 +588,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
           <div class="p-3.5 rounded-2xl border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
             <div class="text-[10.5px] font-extrabold uppercase mb-1" style="color: var(--text-sub);">Airspace Monitor</div>
-            <div class="text-lg font-black text-blue-500">✈️ ${esc(flightsTxt)}</div>
+            <div class="text-lg font-black text-blue-500"> ${esc(flightsTxt)}</div>
             <div class="text-[11px] mt-1" style="color: var(--text-sub);">Tracked flights across region</div>
           </div>
           <div class="p-3.5 rounded-2xl border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
@@ -622,7 +600,7 @@
             ` : `<div class="text-xs" style="color: var(--text-sub);">Syncing live ISS coordinates...</div>`}
           </div>
         </div>
-        <button type="button" onclick="openFlightRadarTab()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold">Open Flight Radar ↗</button>
+        <button type="button" onclick="openFlightRadarTab()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold">Open Flights &amp; ISS Radar ↗</button>
       `;
     }
   }
@@ -645,47 +623,46 @@
     if (btn) btn.click();
   };
 
-  function clickRadarSubTab(subRegex) {
-    const radarView = document.querySelector('[id*="radar" i]:not(button):not(a)') || document.body;
-    const subBtns = Array.from(radarView.querySelectorAll('button, a'));
-    const match = subBtns.find(b => {
+  function clickFlightsAndIssSubTab() {
+    const btns = Array.from(document.querySelectorAll('button, a'));
+    const match = btns.find(b => {
       if (b.closest('.tc-tick-bound, nav, header, #tc-ticker-modal, #tc-solar-modal, #tc-sos-modal')) return false;
-      const txt = (b.textContent || '').trim();
-      return txt.length < 40 && subRegex.test(txt);
+      const txt = (b.textContent || '').replace(/\s+/g, ' ').trim();
+      return /flights\s*&\s*iss/i.test(txt) && txt.length < 40;
     });
     if (match) match.click();
   }
 
   window.openFlightRadarTab = function () {
     window.jumpToTabByName('radar');
-    setTimeout(() => clickRadarSubTab(/flight|aircraft|airspace|ads-b/i), 150);
+    setTimeout(clickFlightsAndIssSubTab, 140);
   };
 
   window.openQuakeOnRadarLeaflet = function (lat, lon, mag, place) {
     window.jumpToTabByName('radar');
     setTimeout(() => {
-      clickRadarSubTab(/quake|earthquake|seismic|leaflet|live map/i);
+      clickFlightsAndIssSubTab();
       setTimeout(() => {
         const lMap = findLeafletMapInstance();
         if (lMap && typeof window.L !== 'undefined') {
           try { lMap.invalidateSize(); } catch {}
-          lMap.setView([lat, lon], 6, { animate: true });
+          lMap.setView([lat, lon], 5, { animate: true });
           if (quakeMarkerRef) {
             try { lMap.removeLayer(quakeMarkerRef); } catch {}
           }
           quakeMarkerRef = window.L.circleMarker([lat, lon], {
-            radius: 11,
+            radius: 12,
             color: '#dc2626',
             weight: 3,
             fillColor: '#ef4444',
-            fillOpacity: 0.55
+            fillOpacity: 0.6
           }).addTo(lMap);
           quakeMarkerRef.bindPopup(`<b>M${esc(mag)} Earthquake</b><br>${esc(place)}`).openPopup();
         } else {
           window.open(`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=6/${lat}/${lon}`, '_blank', 'noopener');
         }
-      }, 280);
-    }, 120);
+      }, 320);
+    }, 140);
   };
 
   window.jumpToBulletin = function (titleText) {
