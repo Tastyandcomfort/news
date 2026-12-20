@@ -3,6 +3,8 @@
   const ICE_STORAGE_KEY = 'tc_ice_contacts_v1';
   const RIDE_STORAGE_KEY = 'tc_active_ride_v1';
   const TRIP_WP_FLAG_KEY = 'tc_trip_wp_used_v1';
+  const DEFAULT_WALLPAPER_URL = './ice-bg.jpg'; // Upload your default photo to GitHub repo with this name
+  const CUSTOM_WP_BG_KEY = 'tc_ice_custom_bg_v1';
   const MAX_ICE_CONTACTS = 3;
 
   const HELPLINES = [
@@ -491,9 +493,13 @@
 
           <div id="tc-ride-wp-prompt" class="${savedRide ? '' : 'hidden'} p-2.5 rounded-xl border border-blue-500/30 bg-blue-500/10 flex items-center justify-between gap-2 flex-wrap">
             <div class="text-[11px]" style="color: var(--text-main);">
-              <b>📱 Daylight Trip ICE Card:</b> Includes Time, From, To, Cab &amp; ICE contacts.
+              <b> Daylight Trip ICE Card:</b> Includes Time, From, To, Cab &amp; ICE contacts.
             </div>
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <label class="px-2.5 py-1 rounded-lg border text-[10.5px] font-bold cursor-pointer" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);" title="Pick your own background photo">
+                 Photo<input type="file" accept="image/*" class="hidden" onchange="handleIceBgUpload(this)">
+              </label>
+              <button type="button" onclick="clearCustomIceBg()" id="tc-ice-bg-clear" class="${localStorage.getItem(CUSTOM_WP_BG_KEY) ? '' : 'hidden'} px-2 py-1 rounded-lg bg-red-500/15 text-red-500 text-[10.5px] font-bold" title="Reset to default background">✕</button>
               <button type="button" onclick="downloadTripWallpaper(this)" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10.5px] font-bold">Download PNG</button>
               <button type="button" onclick="openFullScreenIceCard()" class="px-2.5 py-1 rounded-lg border text-[10.5px] font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">Full-Screen</button>
             </div>
@@ -873,7 +879,73 @@
     return linesDrawn;
   }
 
-  window.downloadTripWallpaper = function (btnEl) {
+  function loadImageSafe(src, timeoutMs = 2500) {
+    return new Promise((resolve) => {
+      if (!src) { resolve(null); return; }
+      const img = new Image();
+      let done = false;
+      const finish = (val) => { if (!done) { done = true; resolve(val); } };
+      const timer = setTimeout(() => finish(null), timeoutMs);
+      img.onload = () => { clearTimeout(timer); finish(img); };
+      img.onerror = () => { clearTimeout(timer); finish(null); };
+      img.src = src;
+    });
+  }
+
+  function drawImageCover(ctx, img, x, y, w, h) {
+    const imgRatio = img.naturalWidth / img.naturalHeight;
+    const targetRatio = w / h;
+    let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+    if (imgRatio > targetRatio) {
+      sw = img.naturalHeight * targetRatio;
+      sx = (img.naturalWidth - sw) / 2;
+    } else {
+      sh = img.naturalWidth / targetRatio;
+      sy = (img.naturalHeight - sh) / 2;
+    }
+    ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+  }
+
+  window.handleIceBgUpload = function (inputEl) {
+    const file = inputEl?.files?.[0];
+    if (!file) return;
+    const objUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const off = document.createElement('canvas');
+        off.width = 1080;
+        off.height = 2400;
+        const octx = off.getContext('2d');
+        drawImageCover(octx, img, 0, 0, 1080, 2400);
+        const compressed = off.toDataURL('image/jpeg', 0.84);
+        localStorage.setItem(CUSTOM_WP_BG_KEY, compressed);
+        document.getElementById('tc-ice-bg-clear')?.classList.remove('hidden');
+        showSosToast('Custom wallpaper photo saved! Tap Download PNG to generate.');
+      } catch {
+        showSosToast('Could not save photo (try a smaller image).');
+      } finally {
+        URL.revokeObjectURL(objUrl);
+        inputEl.value = '';
+      }
+    };
+    img.onerror = () => { URL.revokeObjectURL(objUrl); };
+    img.src = objUrl;
+  };
+
+  window.clearCustomIceBg = function () {
+    localStorage.removeItem(CUSTOM_WP_BG_KEY);
+    document.getElementById('tc-ice-bg-clear')?.classList.add('hidden');
+    showSosToast('Wallpaper background reset to default.');
+  };
+
+  window.downloadTripWallpaper = async function (btnEl) {
+    const oldBtnHtml = btnEl ? btnEl.innerHTML : '';
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.innerHTML = 'Generating...';
+    }
+
     const ice = loadIceData();
     const ride = loadActiveRide();
     const fInput = (document.getElementById('tc-ride-from')?.value || '').trim();
@@ -887,31 +959,51 @@
     const gpsLat = ride?.lat || (cachedCoords ? Number(cachedCoords.latitude.toFixed(6)) : null);
     const gpsLng = ride?.lng || (cachedCoords ? Number(cachedCoords.longitude.toFixed(6)) : null);
 
+    // Priority: User's uploaded photo -> Repo default ./ice-bg.jpg -> Fallback gradient
+    const customSrc = localStorage.getItem(CUSTOM_WP_BG_KEY);
+    const bgImg = (customSrc ? await loadImageSafe(customSrc, 1500) : null) || await loadImageSafe(DEFAULT_WALLPAPER_URL, 2500);
+
     const canvas = document.createElement('canvas');
     canvas.width = 1080;
     canvas.height = 2400;
     const ctx = canvas.getContext('2d');
 
-    // Top dark band (~30%) keeps phone clock crisp; bright daylight canvas below for direct sunlight legibility
-    const topGrad = ctx.createLinearGradient(0, 0, 0, 740);
-    topGrad.addColorStop(0, '#0f172a');
-    topGrad.addColorStop(1, '#1e293b');
-    ctx.fillStyle = topGrad;
-    ctx.fillRect(0, 0, 1080, 740);
+    if (bgImg) {
+      drawImageCover(ctx, bgImg, 0, 0, 1080, 2400);
+      // Subtle top scrim so phone lock-screen clock stays legible over bright photos
+      const topScrim = ctx.createLinearGradient(0, 0, 0, 620);
+      topScrim.addColorStop(0, 'rgba(2, 6, 23, 0.55)');
+      topScrim.addColorStop(1, 'rgba(2, 6, 23, 0)');
+      ctx.fillStyle = topScrim;
+      ctx.fillRect(0, 0, 1080, 620);
+    } else {
+      const topGrad = ctx.createLinearGradient(0, 0, 0, 740);
+      topGrad.addColorStop(0, '#0f172a');
+      topGrad.addColorStop(1, '#1e293b');
+      ctx.fillStyle = topGrad;
+      ctx.fillRect(0, 0, 1080, 740);
 
-    const dayGrad = ctx.createLinearGradient(0, 740, 0, 2400);
-    dayGrad.addColorStop(0, '#e2e8f0');
-    dayGrad.addColorStop(1, '#cbd5e1');
-    ctx.fillStyle = dayGrad;
-    ctx.fillRect(0, 740, 1080, 1660);
+      const dayGrad = ctx.createLinearGradient(0, 740, 0, 2400);
+      dayGrad.addColorStop(0, '#e2e8f0');
+      dayGrad.addColorStop(1, '#cbd5e1');
+      ctx.fillStyle = dayGrad;
+      ctx.fillRect(0, 740, 1080, 1660);
+    }
 
-    // Pure white high-contrast daylight ICE card
+    // Pure white high-contrast daylight ICE card with soft drop shadow over photo
     const cardX = 52, cardY = 760, cardW = 976, cardH = 1440;
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 4;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+    ctx.shadowBlur = 34;
+    ctx.shadowOffsetY = 12;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
     drawRoundRect(ctx, cardX, cardY, cardW, cardH, 40);
     ctx.fill();
+    ctx.restore();
+
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 3;
+    drawRoundRect(ctx, cardX, cardY, cardW, cardH, 40);
     ctx.stroke();
 
     // Solid Crimson Header Bar inside card
@@ -929,7 +1021,6 @@
 
     let y = cardY + 170;
 
-    // Active Trip Box (Daylight Red-Tint Box with Bold Ink)
     if (vehicle || fromLoc || dest) {
       const boxH = (gpsLat && gpsLng) ? 350 : 300;
       ctx.fillStyle = '#fef2f2';
@@ -939,7 +1030,6 @@
       ctx.fill();
       ctx.stroke();
 
-      // Solid left accent bar
       ctx.fillStyle = '#dc2626';
       drawRoundRect(ctx, cardX + 40, y, 16, boxH, 8);
       ctx.fill();
@@ -968,11 +1058,9 @@
         ctx.font = '700 25px system-ui, -apple-system, sans-serif';
         ctx.fillText(`START GPS: ${gpsLat}, ${gpsLng}`, cardX + 78, ty);
       }
-
       y += boxH + 34;
     }
 
-    // Blood Group & Medical Note
     if (ice.bloodGroup || ice.medicalNote) {
       ctx.fillStyle = '#be123c';
       drawRoundRect(ctx, cardX + 40, y, 310, 62, 16);
@@ -990,7 +1078,6 @@
       }
     }
 
-    // Emergency Contacts Section
     ctx.fillStyle = '#475569';
     ctx.font = '900 26px system-ui, -apple-system, sans-serif';
     ctx.fillText('FAMILY EMERGENCY CONTACTS (CALL IMMEDIATELY)', cardX + 44, y + 14);
@@ -1021,7 +1108,6 @@
       ctx.fillText('Add Family ICE contacts inside T&C News Hub → SOS', cardX + 44, y + 40);
     }
 
-    // High-Contrast Footer Strip
     ctx.fillStyle = '#0f172a';
     drawRoundRect(ctx, cardX + 40, cardY + cardH - 96, cardW - 80, 68, 18);
     ctx.fill();
@@ -1034,7 +1120,13 @@
     }
 
     canvas.toBlob(async (blob) => {
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.innerHTML = blob ? 'Downloaded ✓' : oldBtnHtml;
+        if (blob) setTimeout(() => { btnEl.innerHTML = oldBtnHtml; }, 1800);
+      }
       if (!blob) return;
+
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -1042,12 +1134,6 @@
       document.body.appendChild(a);
       a.click();
       a.remove();
-
-      if (btnEl) {
-        const old = btnEl.innerHTML;
-        btnEl.innerHTML = 'Downloaded ✓';
-        setTimeout(() => { btnEl.innerHTML = old; }, 1800);
-      }
 
       const isTouchMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
       try {
@@ -1061,7 +1147,7 @@
       setTimeout(() => URL.revokeObjectURL(url), 10000);
     }, 'image/png');
   };
-
+  
   /* ---------- Location Readout Helpers ---------- */
   function renderLocationBox(errorMsg) {
     const box = document.getElementById('tc-sos-loc-box');
