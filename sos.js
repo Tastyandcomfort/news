@@ -273,8 +273,8 @@
                   <i class="fa-solid fa-heart-pulse"></i> Saved Contacts (<span id="tc-ice-count">0</span>/3) &amp; Medical Note
                 </span>
                 <div class="flex items-center gap-2.5 flex-wrap">
-                  <button type="button" onclick="openFullScreenIceCard()" class="text-[10.5px] font-bold text-emerald-600 hover:underline">ICE Card</button>
-                  <button type="button" onclick="toggleMedicalForm()" class="text-[10.5px] font-bold text-rose-500 hover:underline">Blood / Note</button>
+                  <button type="button" onclick="openFullScreenIceCard()" class="text-[10.5px] font-bold text-emerald-600 hover:underline">View ICE Card</button>
+                  <button type="button" onclick="toggleMedicalForm()" class="text-[10.5px] font-bold text-rose-500 hover:underline">+ Add Blood / Note</button>
                   <button type="button" onclick="toggleIceForm()" id="tc-ice-add-btn" class="text-[10.5px] font-bold text-blue-500 hover:underline">+ Add Contact</button>
                 </div>
               </div>
