@@ -271,27 +271,116 @@
     return curr;
   }
 
+  function findSunrisePill() {
+    const excludeSel = '#tc-solar-modal, #tc-sos-modal, #tc-ticker-modal, script, style, .tc-tick-bound';
+    const forbidTxt = /NEWS HUB|T&C Update|SOS|Headlines|USGS Quakes|USD\/INR|Live Cricket|Flights|ISS Cord/i;
+
+    const normalizePill = (el) => {
+      if (!el) return null;
+      const clickable = el.closest('button, a, [onclick]');
+      if (clickable && !clickable.closest(excludeSel) && !forbidTxt.test(clickable.textContent || '')) {
+        return clickable;
+      }
+      let curr = el;
+      while (curr.parentElement && curr.parentElement !== document.body) {
+        const p = curr.parentElement;
+        const pTxt = (p.textContent || '').trim();
+        if (pTxt.length > 90 || forbidTxt.test(pTxt)) break;
+        if (p.tagName === 'HEADER' || p.tagName === 'NAV') break;
+        curr = p;
+      }
+      return curr;
+    };
+
+    // 1. Direct match on solar/sunrise IDs or onclick handlers
+    const attrMatches = Array.from(
+      document.querySelectorAll('[onclick*="solar" i], [onclick*="sunrise" i], [id*="solar" i], [id*="sunrise" i]')
+    );
+    for (const el of attrMatches) {
+      if (el.closest(excludeSel)) continue;
+      if (forbidTxt.test(el.textContent || '')) continue;
+      return normalizePill(el);
+    }
+
+    // 2. Match by sun icon or Sunrise/Sunset/time text in the top bar
+    const candidates = Array.from(document.querySelectorAll('button, a, span, div'));
+    for (const el of candidates) {
+      if (el.closest(excludeSel)) continue;
+      if (el.tagName !== 'BUTTON' && el.tagName !== 'A' && el.querySelector('button, a')) continue;
+
+      const txt = (el.textContent || '').trim();
+      if (txt.length > 80 || forbidTxt.test(txt)) continue;
+
+      const hasSunIcon = !!el.querySelector('i[class*="fa-sun"], i[class*="sun"]') || /🌅|☀️|🌞/.test(txt);
+      const hasSunText = /sunrise|sunset|\b0?[4-8]:\d{2}\b/i.test(txt);
+      if (!hasSunIcon && !hasSunText) continue;
+
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0 || rect.top > 220) continue;
+
+      return normalizePill(el);
+    }
+
+    return null;
+  }
+
+  function placeBesideSunrise(el, sunrisePill) {
+    if (!el || !sunrisePill || !sunrisePill.parentElement) return false;
+    if (el === sunrisePill || el.contains(sunrisePill) || sunrisePill.contains(el)) return false;
+
+    el.classList.remove('ml-2');
+    const pStyle = window.getComputedStyle(sunrisePill.parentElement);
+    const gap = parseFloat(pStyle.columnGap || pStyle.gap || '0') || 0;
+    el.style.marginRight = gap === 0 ? '6px' : '';
+
+    // 'beforebegin' puts it directly in front (left) of Sunrise.
+    // Change to 'afterend' if you want it on the right side of Sunrise.
+    sunrisePill.insertAdjacentElement('beforebegin', el);
+    return true;
+  }
+
   function ensureHubGlassCapsule() {
-    let updateEl = findPillElement(/T&C Update/i, /NEWS HUB|SOS|Headlines|06:40/i);
+    const sunrisePill = findSunrisePill();
+    let updateEl = findPillElement(/T&C Update/i, /NEWS HUB|SOS|Headlines|06:40|Sunrise|Sunset/i);
+
     if (updateEl) {
       updateEl.classList.add('tc-glass-capsule');
       updateEl.classList.remove('hidden');
       updateEl.style.display = 'inline-flex';
       updateEl.innerHTML = `<i class="fa-solid fa-bullhorn text-blue-500 text-[11px]"></i><span>T&amp;C Update</span>`;
-      return updateEl;
+      if (sunrisePill) placeBesideSunrise(updateEl, sunrisePill);
+    } else {
+      updateEl = document.getElementById('tc-hub-capsule');
+      if (!updateEl) {
+        updateEl = document.createElement('button');
+        updateEl.type = 'button';
+        updateEl.id = 'tc-hub-capsule';
+        updateEl.className = 'tc-glass-capsule';
+        updateEl.innerHTML = `<i class="fa-solid fa-bullhorn text-blue-500 text-[11px]"></i><span>T&amp;C Update</span>`;
+
+        if (!sunrisePill || !placeBesideSunrise(updateEl, sunrisePill)) {
+          const brandPill = findPillElement(/NEWS HUB/i, /SOS|Headlines|06:40|USD\/INR/i);
+          if (brandPill) {
+            updateEl.classList.add('ml-2');
+            brandPill.insertAdjacentElement('afterend', updateEl);
+          } else {
+            return null;
+          }
+        }
+      } else if (sunrisePill) {
+        placeBesideSunrise(updateEl, sunrisePill);
+      }
     }
 
-    const brandPill = findPillElement(/NEWS HUB/i, /SOS|Headlines|06:40|USD\/INR/i);
-    if (brandPill && !document.getElementById('tc-hub-capsule')) {
-      brandPill.insertAdjacentHTML('afterend', `
-        <button type="button" id="tc-hub-capsule" class="tc-glass-capsule ml-2">
-          <i class="fa-solid fa-bullhorn text-blue-500 text-[11px]"></i>
-          <span>T&amp;C Update</span>
-        </button>
-      `);
-      return document.getElementById('tc-hub-capsule');
+    // Retry once in case the Sunrise pill renders slightly later
+    if (!sunrisePill && updateEl) {
+      setTimeout(() => {
+        const delayedSun = findSunrisePill();
+        if (delayedSun) placeBesideSunrise(updateEl, delayedSun);
+      }, 1500);
     }
-    return null;
+
+    return updateEl;
   }
 
   function bindPill(key, el, modalKind, keepNativeClick) {
