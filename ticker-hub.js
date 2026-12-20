@@ -1,12 +1,44 @@
-/* ticker-hub.js — Frosted Capsule (Updates/Jobs/Bulletins), Slide-X Pills, User-Location ISS, Direct ISS Map Focus & Cricket X Fix */
+/* ticker-hub.js — Easy TC_ANNOUNCEMENTS + Compact 3-Box Hub + Slide-X Pills + User-Location ISS + Direct ISS/Quake Map Focus + Cricket X Fix */
 (function () {
+  /* =========================================================================
+     MANUAL ANNOUNCEMENTS & DEVELOPER UPDATES
+     Only 'title' and 'text' are required. Everything else is 100% optional!
+     ========================================================================= */
+  const TC_ANNOUNCEMENTS = [
+    {
+      active: true, // Change to false to turn off
+      tone: 'amber', // 'blue' (dev update), 'amber' (alert), or 'red' (urgent)
+      tag: 'Public Advisory', // Optional small badge
+      title: 'Hyderabad Water Crisis Alert',
+      text: 'The T&C News Hub Intell Brief: Water reserves in the Singur and Manjeera reservoirs may reach critically low levels around December 15, 2026. However, a complete citywide water shutdown has not been officially confirmed. Residents are advised to conserve water and follow official updates.',
+      // Optional stats box (remove or leave empty [] if not needed)
+      details: [
+        { label: 'Hyderabad', value: '0-Day estimated 15th December onwards' },
+        { label: 'Water Levels', value: 'VERY LOW' }
+      ],
+      // Optional advisory note (remove or leave '' if not needed)
+      note: 'Public Advisory: Residents are advised to conserve water, avoid unnecessary wastage, and follow official updates from HMWSSB. Stay informed. Save water. Stay prepared.',
+      // Optional acknowledge button (remove or leave '' if you don't want a button)
+      buttonText: 'I Save Water'
+    },
+    {
+      active: false, // Example simple Developer Update — set true when needed!
+      tone: 'blue',
+      title: 'New Weather & Sky Hub Live',
+      text: 'Tap the Sunrise/Sunset pill in the top bar for 3-day forecasts, AQI, and Moon phases.'
+    }
+  ];
+
   let quakesCache = null;
   let fxCache = null;
   let hubCache = null;
   let issCache = null;
   let activeModalKind = '';
-  let activeSkySource = 'flights'; // 'flights' or 'iss'
+  let activeSkySource = 'flights';
   let activeQuakeFilter = 'all';
+  let selectedAnnouncementIdx = null;
+  const dismissedAnnouncements = new Set();
+
   let fxAmount = 100;
   let fxFrom = 'USD';
 
@@ -14,7 +46,6 @@
   const pillTimers = [];
   let trackedLeafletMaps = [];
   let quakeMarkerRef = null;
-  let legacyUpdateFn = null;
   let userLocation = null;
 
   const PILL_SCHEDULES = {
@@ -231,6 +262,8 @@
       updateEl.classList.add('tc-glass-capsule');
       updateEl.classList.remove('hidden');
       updateEl.style.display = 'inline-flex';
+      // Replace old text inside pill cleanly without dots/lights
+      updateEl.innerHTML = `<i class="fa-solid fa-bullhorn text-blue-500 text-[11px]"></i><span>T&amp;C Updates</span>`;
       return updateEl;
     }
 
@@ -252,9 +285,6 @@
     el.dataset.tcTickKey = key;
     el.classList.add('tc-tick-bound');
 
-    if (key === 'update' && typeof el.onclick === 'function') {
-      legacyUpdateFn = el.onclick.bind(el);
-    }
     if (!keepNativeClick && el.hasAttribute('onclick')) {
       el.removeAttribute('onclick');
     }
@@ -320,6 +350,17 @@
     bindPill('iss',     findPillElement(/ISS Cord/i, /USD\/INR|USGS Quakes|Live Cricket|Flights/i), 'sky', false);
   }
 
+  /* ---------- Announcements Helper ---------- */
+  function getActiveAnnouncements() {
+    const list = [];
+    TC_ANNOUNCEMENTS.forEach((item, idx) => {
+      if (item && item.active && !dismissedAnnouncements.has(idx)) {
+        list.push({ ...item, _idx: idx });
+      }
+    });
+    return list;
+  }
+
   /* ---------- Data Fetchers ---------- */
   async function fetchQuakes() {
     try {
@@ -345,32 +386,6 @@
     } catch {}
   }
 
-  function extractDomUpdates() {
-    const items = [];
-    // Check if an existing update modal/container exists inside index.html
-    const domModal = document.querySelector('[id*="update" i][id*="modal" i], [id*="tc-update" i]:not([data-tc-tick-key])');
-    if (domModal) {
-      const rows = Array.from(domModal.querySelectorAll('li, .p-3, .p-2\\.5, .rounded-xl, .rounded-2xl'));
-      rows.forEach(r => {
-        const txt = (r.textContent || '').replace(/\s+/g, ' ').trim();
-        if (txt && txt.length > 8 && txt.length < 300) {
-          items.push({ title: 'T&C Update', body: txt, date: '' });
-        }
-      });
-    }
-
-    // Fallback: build clean live status entries so T&C Updates never shows (0)
-    if (items.length === 0) {
-      const pillTxt = (pillRegistry.update?.nativeSlot?.textContent || '').replace(/\s+/g, ' ').trim();
-      items.push({
-        title: pillTxt && !/T&C Updates$/i.test(pillTxt) ? pillTxt : 'T&C Hub Live',
-        body: 'Live News, Daylight & Weather Hub, Flights & ISS Radar, Verified Jobs & Offline SOS are active.',
-        date: 'Live'
-      });
-    }
-    return items;
-  }
-
   async function fetchHubPulse() {
     try {
       const t = Date.now();
@@ -381,12 +396,11 @@
       const jobsRaw = (jRes.status === 'fulfilled' && jRes.value.ok) ? await jRes.value.json() : [];
       const bulRaw  = (bRes.status === 'fulfilled' && bRes.value.ok) ? await bRes.value.json() : [];
 
-      const updatesList = extractDomUpdates();
       const jobsArr = Array.isArray(jobsRaw) ? jobsRaw : (Array.isArray(jobsRaw?.jobs) ? jobsRaw.jobs : []);
       const activeJobs = jobsArr.filter(j => !j?.status || String(j.status).toLowerCase() === 'active');
       const bulletins = Array.isArray(bulRaw) ? bulRaw : (Array.isArray(bulRaw?.bulletins) ? bulRaw.bulletins : []);
 
-      hubCache = { updatesList, activeJobs, bulletins };
+      hubCache = { activeJobs, bulletins };
       if (activeModalKind === 'hub') renderTickerModalBody();
     } catch {}
   }
@@ -437,7 +451,7 @@
       });
       const m = Number(maxQ.properties?.mag || 0).toFixed(1);
       const place = String(maxQ.properties?.place || 'Global').split(' of ').pop().slice(0, 18);
-      frames.push({ type: 'alt', html: `<span class="text-red-500"> Max M${esc(m)} • ${esc(place)}</span>` });
+      frames.push({ type: 'alt', html: `<span class="text-red-500">⚠️ Max M${esc(m)} • ${esc(place)}</span>` });
       frames.push({ type: 'alt', html: `<span class="${indiaCount > 0 ? 'text-amber-500' : 'text-emerald-600'}">🇮🇳 India Region: ${indiaCount} Quake${indiaCount === 1 ? '' : 's'}</span>` });
     }
 
@@ -451,28 +465,37 @@
       frames.push({ type: 'alt', html: `<span style="color: var(--text-main);">£ GBP/INR: <b class="text-emerald-600">₹${gbpInr}</b></span>` });
     }
 
-    if (key === 'update' && hubCache) {
-      frames.push({ type: 'alt', html: `<i class="fa-solid fa-briefcase text-emerald-600 text-[11px]"></i><span>${hubCache.activeJobs.length} Jobs Active</span>` });
-      frames.push({ type: 'alt', html: `<i class="fa-solid fa-newspaper text-amber-500 text-[11px]"></i><span>${hubCache.bulletins.length} Bulletins</span>` });
+    if (key === 'update') {
+      const activeAnn = getActiveAnnouncements();
+      if (activeAnn.length > 0) {
+        const a0 = activeAnn[0];
+        const shortTitle = String(a0.title || 'Update').slice(0, 24) + (String(a0.title || '').length > 24 ? '…' : '');
+        const iconCls = a0.tone === 'amber' ? 'fa-triangle-exclamation text-amber-500' : (a0.tone === 'red' ? 'fa-circle-exclamation text-red-500' : 'fa-bullhorn text-blue-500');
+        frames.push({ type: 'alt', html: `<i class="fa-solid ${iconCls} text-[11px]"></i><span>${esc(shortTitle)}</span>` });
+      }
+      if (hubCache) {
+        frames.push({ type: 'alt', html: `<i class="fa-solid fa-briefcase text-emerald-600 text-[11px]"></i><span>${hubCache.activeJobs.length} Jobs Active</span>` });
+        frames.push({ type: 'alt', html: `<i class="fa-solid fa-newspaper text-amber-500 text-[11px]"></i><span>${hubCache.bulletins.length} Bulletins</span>` });
+      }
     }
 
     if (key === 'cricket') {
       const parsed = parseCricketText(nativeTxt);
       if (parsed.parts.length >= 2) {
-        frames.push({ type: 'alt', html: `<span class="text-emerald-600"> ${esc(parsed.parts[0].slice(0, 34))}</span>` });
-        frames.push({ type: 'alt', html: `<span class="text-blue-500"> ${esc(parsed.parts[1].slice(0, 34))}</span>` });
+        frames.push({ type: 'alt', html: `<span class="text-emerald-600">🏏 ${esc(parsed.parts[0].slice(0, 34))}</span>` });
+        frames.push({ type: 'alt', html: `<span class="text-blue-500">⚡ ${esc(parsed.parts[1].slice(0, 34))}</span>` });
       }
     }
 
     if (key === 'flights') {
-      frames.push({ type: 'alt', html: `<span class="text-blue-500"> Live Airspace • Tap for Sky</span>` });
+      frames.push({ type: 'alt', html: `<span class="text-blue-500">✈️ Live Airspace • Tap for Sky</span>` });
     }
 
     if (key === 'iss' && issCache) {
-      frames.push({ type: 'alt', html: `<span class="text-indigo-500"> Alt ${Math.round(issCache.altitude)} km • ${Math.round(issCache.velocity).toLocaleString()} km/h</span>` });
+      frames.push({ type: 'alt', html: `<span class="text-indigo-500">🛰️ Alt ${Math.round(issCache.altitude)} km • ${Math.round(issCache.velocity).toLocaleString()} km/h</span>` });
       if (userLocation) {
         const dist = haversineKm(userLocation.lat, userLocation.lon, issCache.latitude, issCache.longitude);
-        frames.push({ type: 'alt', html: `<span class="text-blue-500"> ${dist.toLocaleString()} km from you</span>` });
+        frames.push({ type: 'alt', html: `<span class="text-blue-500">📍 ${dist.toLocaleString()} km from you</span>` });
       }
     }
 
@@ -602,43 +625,113 @@
     }
 
     if (activeModalKind === 'hub') {
+      const activeAnn = getActiveAnnouncements();
+
+      // Detail View when user clicks an Update / Announcement
+      if (selectedAnnouncementIdx !== null) {
+        const ann = TC_ANNOUNCEMENTS[selectedAnnouncementIdx];
+        if (ann && ann.active) {
+          const isAmber = ann.tone === 'amber';
+          const isRed = ann.tone === 'red';
+          const badgeCls = isAmber
+            ? 'bg-amber-500/15 text-amber-600 border-amber-500/35'
+            : (isRed ? 'bg-red-500/15 text-red-500 border-red-500/35' : 'bg-blue-500/15 text-blue-500 border-blue-500/35');
+
+          iconEl.className = `w-8 h-8 rounded-xl flex items-center justify-center text-sm font-bold border ${badgeCls}`;
+          iconEl.innerHTML = `<i class="fa-solid ${isAmber ? 'fa-clock-rotate-left' : (isRed ? 'fa-circle-exclamation' : 'fa-bullhorn')}"></i>`;
+          titleEl.textContent = ann.tag || 'Announcement';
+          subEl.textContent = 'From T&C News Hub';
+
+          body.innerHTML = `
+            <div class="space-y-3 text-xs">
+              <button type="button" onclick="backToHubOverview()" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-blue-500 hover:underline">
+                <i class="fa-solid fa-arrow-left text-[10px]"></i> Back to All Updates
+              </button>
+
+              <div class="px-3 py-2 rounded-xl border font-extrabold text-xs ${badgeCls}">
+                ${esc(ann.title)}
+              </div>
+
+              <p class="leading-relaxed text-xs" style="color: var(--text-main);">${esc(ann.text)}</p>
+
+              ${Array.isArray(ann.details) && ann.details.length > 0 ? `
+                <div class="p-3 rounded-2xl border space-y-1.5 font-mono text-[11px]" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+                  ${ann.details.map(d => `
+                    <div class="flex items-center justify-between gap-2">
+                      <span style="color: var(--text-sub);">${esc(d.label)}:</span>
+                      <b style="color: var(--text-main);">${esc(d.value)}</b>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+
+              ${ann.note ? `
+                <p class="text-[11px] italic leading-relaxed" style="color: var(--text-sub);">${esc(ann.note)}</p>
+              ` : ''}
+
+              ${ann.buttonText ? `
+                <button type="button" onclick="acknowledgeAnnouncement(${selectedAnnouncementIdx})" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
+                  <i class="fa-solid fa-circle-check"></i> ${esc(ann.buttonText)}
+                </button>
+              ` : ''}
+            </div>
+          `;
+          return;
+        }
+        selectedAnnouncementIdx = null;
+      }
+
+      // Main Compact 3-Container Overview
       iconEl.className = 'w-8 h-8 rounded-xl bg-blue-500/15 text-blue-500 flex items-center justify-center text-sm font-bold border border-blue-500/25';
       iconEl.innerHTML = '<i class="fa-solid fa-bullhorn"></i>';
       titleEl.textContent = 'Today on T&C News Hub';
-      subEl.textContent = 'Platform Updates • Bulletins • Posted Jobs';
+      subEl.textContent = 'T&C Updates • Bulletins • Posted Jobs';
 
       if (!hubCache) {
         body.innerHTML = `<div class="p-6 text-center text-xs" style="color: var(--text-sub);"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Loading hub digest...</div>`;
         return;
       }
 
+      const displayUpdates = activeAnn.length > 0
+        ? activeAnn.map(a => ({ idx: a._idx, title: a.title, preview: a.text, tone: a.tone || 'blue', clickable: true }))
+        : [{ idx: null, title: 'T&C Hub Live', preview: 'Live News, Radar, Jobs & Offline SOS active.', tone: 'blue', clickable: false }];
+
       body.innerHTML = `
         <div class="space-y-3 text-xs">
+          <!-- Container 1: T&C Updates (Compact Clickable Rows) -->
           <div class="p-3 rounded-2xl border border-blue-500/30 bg-blue-500/5">
             <div class="flex items-center justify-between gap-2 mb-2">
-              <span class="text-[10.5px] font-extrabold text-blue-500 uppercase flex items-center gap-1.5"><i class="fa-solid fa-sparkles"></i> T&amp;C Updates (${hubCache.updatesList.length})</span>
-              ${legacyUpdateFn ? `<button type="button" onclick="openClassicTcUpdates()" class="text-[10.5px] font-bold text-blue-500 hover:underline">Classic Update Log ↗</button>` : ''}
+              <span class="text-[10.5px] font-extrabold text-blue-500 uppercase flex items-center gap-1.5"><i class="fa-solid fa-sparkles"></i> T&amp;C Updates (${activeAnn.length || 1})</span>
             </div>
-            <div class="space-y-1.5 max-h-32 overflow-y-auto pr-1">
-              ${hubCache.updatesList.slice(0, 4).map(u => `
-                <div class="p-2 rounded-xl border" style="background-color: var(--bg-card); border-color: var(--border-color);">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="font-extrabold" style="color: var(--text-main);">${esc(u.title)}</span>
-                    ${u.date ? `<span class="text-[10px] font-semibold text-blue-500">${esc(u.date)}</span>` : ''}
+            <div class="space-y-1.5">
+              ${displayUpdates.map(u => {
+                const arrowColor = u.tone === 'amber' ? 'text-amber-500' : (u.tone === 'red' ? 'text-red-500' : 'text-blue-500');
+                return u.clickable ? `
+                  <button type="button" onclick="openHubAnnouncement(${u.idx})" class="w-full text-left p-2 rounded-xl border hover:border-blue-500/50 flex items-center justify-between gap-2 transition-colors" style="background-color: var(--bg-card); border-color: var(--border-color);">
+                    <div class="min-w-0">
+                      <div class="font-extrabold truncate" style="color: var(--text-main);">${esc(u.title)}</div>
+                      <div class="text-[10.5px] mt-0.5 line-clamp-1" style="color: var(--text-sub);">${esc(u.preview)}</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-[10px] ${arrowColor} flex-shrink-0"></i>
+                  </button>
+                ` : `
+                  <div class="p-2 rounded-xl border" style="background-color: var(--bg-card); border-color: var(--border-color);">
+                    <div class="font-extrabold" style="color: var(--text-main);">${esc(u.title)}</div>
+                    <div class="text-[10.5px] mt-0.5" style="color: var(--text-sub);">${esc(u.preview)}</div>
                   </div>
-                  ${u.body ? `<div class="text-[11px] mt-0.5 leading-snug" style="color: var(--text-sub);">${esc(u.body)}</div>` : ''}
-                </div>
-              `).join('')}
+                `;
+              }).join('')}
             </div>
           </div>
 
+          <!-- Container 2: T&C Bulletins -->
           <div class="p-3 rounded-2xl border border-amber-500/30 bg-amber-500/5">
             <div class="flex items-center justify-between gap-2 mb-2">
               <span class="text-[10.5px] font-extrabold text-amber-600 uppercase flex items-center gap-1.5"><i class="fa-solid fa-newspaper"></i> T&amp;C Bulletins (${hubCache.bulletins.length})</span>
               <button type="button" onclick="jumpToBulletin('')" class="text-[10.5px] font-bold text-amber-600 hover:underline">View All ↗</button>
             </div>
             <div class="space-y-1.5">
-              ${hubCache.bulletins.slice(0, 3).map(b => {
+              ${hubCache.bulletins.slice(0, 2).map(b => {
                 const bTitle = b.title || b.headline || 'Bulletin';
                 return `
                   <button type="button" onclick="jumpToBulletin('${esc(bTitle)}')" class="w-full text-left p-2 rounded-xl border hover:border-amber-500/50 flex items-center justify-between gap-2 transition-colors" style="background-color: var(--bg-card); border-color: var(--border-color);">
@@ -653,6 +746,7 @@
             </div>
           </div>
 
+          <!-- Container 3: Posted Jobs -->
           <div class="p-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/5">
             <div class="flex items-center justify-between gap-2 mb-2">
               <span class="text-[10.5px] font-extrabold text-emerald-600 uppercase flex items-center gap-1.5"><i class="fa-solid fa-briefcase"></i> Posted Jobs (${hubCache.activeJobs.length})</span>
@@ -690,7 +784,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
           <div class="p-3.5 rounded-2xl border ${activeSkySource === 'flights' ? 'border-blue-500/45' : ''}" style="background-color: var(--bg-sub); ${activeSkySource !== 'flights' ? 'border-color: var(--border-color);' : ''}">
             <div class="text-[10.5px] font-extrabold uppercase mb-1" style="color: var(--text-sub);">Airspace Monitor</div>
-            <div class="text-lg font-black text-blue-500"> ${esc(flightsTxt)}</div>
+            <div class="text-lg font-black text-blue-500">✈️ ${esc(flightsTxt)}</div>
             <div class="text-[11px] mt-1" style="color: var(--text-sub);">Tracked flights across region</div>
           </div>
           <div class="p-3.5 rounded-2xl border ${activeSkySource === 'iss' ? 'border-indigo-500/45' : ''}" style="background-color: var(--bg-sub); ${activeSkySource !== 'iss' ? 'border-color: var(--border-color);' : ''}">
@@ -712,16 +806,25 @@
     }
   }
 
+  window.openHubAnnouncement = function (idx) {
+    selectedAnnouncementIdx = idx;
+    renderTickerModalBody();
+  };
+
+  window.backToHubOverview = function () {
+    selectedAnnouncementIdx = null;
+    renderTickerModalBody();
+  };
+
+  window.acknowledgeAnnouncement = function (idx) {
+    dismissedAnnouncements.add(idx);
+    selectedAnnouncementIdx = null;
+    renderTickerModalBody();
+  };
+
   window.setQuakeFilter = function (f) { activeQuakeFilter = f; renderTickerModalBody(); };
   window.updateFxAmount = function (val) { fxAmount = Math.max(0, parseFloat(val) || 0); renderTickerModalBody(); };
   window.updateFxFrom = function (cur) { fxFrom = cur; renderTickerModalBody(); };
-
-  window.openClassicTcUpdates = function () {
-    window.closeTickerModal();
-    if (typeof legacyUpdateFn === 'function') {
-      try { legacyUpdateFn(); } catch {}
-    }
-  };
 
   window.jumpToTabByName = function (name) {
     window.closeTickerModal();
@@ -775,7 +878,6 @@
           }
           try { lMap.invalidateSize(); } catch {}
 
-          // Locate the existing green ISS Satellite marker on the Leaflet map
           let issLayer = null;
           try {
             lMap.eachLayer(layer => {
@@ -867,6 +969,7 @@
 
   window.openTickerModal = function (kind) {
     activeModalKind = kind;
+    selectedAnnouncementIdx = null;
     renderTickerModalBody();
     document.getElementById('tc-ticker-modal')?.classList.remove('hidden');
     if (kind === 'quakes' && !quakesCache) fetchQuakes();
@@ -877,6 +980,7 @@
 
   window.closeTickerModal = function () {
     activeModalKind = '';
+    selectedAnnouncementIdx = null;
     document.getElementById('tc-ticker-modal')?.classList.add('hidden');
   };
 
