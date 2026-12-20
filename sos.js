@@ -496,17 +496,37 @@
             </div>
           </div>
 
-          <div id="tc-ride-wp-prompt" class="${savedRide ? '' : 'hidden'} p-2.5 rounded-xl border border-blue-500/30 bg-blue-500/10 flex items-center justify-between gap-2 flex-wrap">
-            <div class="text-[11px]" style="color: var(--text-main);">
-              <b>Trip ICE Card:</b> Includes Time, From, To, Cab &amp; ICE contacts.
+         <div id="tc-ride-wp-prompt" class="${savedRide ? '' : 'hidden'} p-2.5 rounded-xl border border-blue-500/30 bg-blue-500/10 space-y-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="text-[11px]" style="color: var(--text-main);">
+                <b>Trip ICE Card:</b> Includes Time, From, To, Cab &amp; ICE contacts.
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <label class="px-2.5 py-1 rounded-lg border text-[10.5px] font-bold cursor-pointer inline-flex items-center gap-1" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);" title="Pick your own background photo">
+                  <i class="fa-solid fa-camera text-[10px]"></i> Pick a Photo<input type="file" accept="image/*" class="hidden" onchange="handleIceBgUpload(this)">
+                </label>
+                <button type="button" onclick="clearCustomIceBg()" id="tc-ice-bg-clear" class="${localStorage.getItem(CUSTOM_WP_BG_KEY) ? '' : 'hidden'} px-2 py-1 rounded-lg bg-red-500/15 text-red-500 text-[10.5px] font-bold" title="Reset to default background">✕</button>
+                <button type="button" onclick="downloadTripWallpaper(this)" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10.5px] font-bold">Download</button>
+                <button type="button" onclick="openFullScreenIceCard()" class="px-2.5 py-1 rounded-lg border text-[10.5px] font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">View Card</button>
+              </div>
             </div>
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <label class="px-2.5 py-1 rounded-lg border text-[10.5px] font-bold cursor-pointer inline-flex items-center gap-1" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);" title="Pick your own background photo">
-                <i class="fa-solid fa-camera text-[10px]"></i> Pick a Photo<input type="file" accept="image/*" class="hidden" onchange="handleIceBgUpload(this)">
+            <div class="flex items-center gap-2 flex-wrap text-[10.5px]">
+              <label class="flex items-center gap-1 font-bold" style="color: var(--text-sub);">
+                Position:
+                <select onchange="localStorage.setItem('tc_wp_pos_v1', this.value)" class="px-2 py-0.5 rounded-lg border font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
+                  <option value="low" ${(localStorage.getItem('tc_wp_pos_v1') || 'low') === 'low' ? 'selected' : ''}>Bottom (Show Photo)</option>
+                  <option value="mid" ${localStorage.getItem('tc_wp_pos_v1') === 'mid' ? 'selected' : ''}>Middle</option>
+                  <option value="high" ${localStorage.getItem('tc_wp_pos_v1') === 'high' ? 'selected' : ''}>Top (Below Clock)</option>
+                </select>
               </label>
-              <button type="button" onclick="clearCustomIceBg()" id="tc-ice-bg-clear" class="${localStorage.getItem(CUSTOM_WP_BG_KEY) ? '' : 'hidden'} px-2 py-1 rounded-lg bg-red-500/15 text-red-500 text-[10.5px] font-bold" title="Reset to default background">✕</button>
-              <button type="button" onclick="downloadTripWallpaper(this)" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10.5px] font-bold">Download</button>
-              <button type="button" onclick="openFullScreenIceCard()" class="px-2.5 py-1 rounded-lg border text-[10.5px] font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">View Card</button>
+              <label class="flex items-center gap-1 font-bold" style="color: var(--text-sub);">
+                Card Glass:
+                <select onchange="localStorage.setItem('tc_wp_alpha_v1', this.value)" class="px-2 py-0.5 rounded-lg border font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
+                  <option value="0.62" ${localStorage.getItem('tc_wp_alpha_v1') === '0.62' ? 'selected' : ''}>62% (More Photo)</option>
+                  <option value="0.74" ${(localStorage.getItem('tc_wp_alpha_v1') || '0.74') === '0.74' ? 'selected' : ''}>74% (Balanced)</option>
+                  <option value="0.92" ${localStorage.getItem('tc_wp_alpha_v1') === '0.92' ? 'selected' : ''}>92% (Max Sunlight)</option>
+                </select>
+              </label>
             </div>
           </div>
 
@@ -521,6 +541,7 @@
       `;
     }
   }
+  
 
   window.openNearbyMaps = function (query, btnEl) {
     if (cachedCoords) {
@@ -994,7 +1015,10 @@
     const gpsLat = ride?.lat || (cachedCoords ? Number(cachedCoords.latitude.toFixed(6)) : null);
     const gpsLng = ride?.lng || (cachedCoords ? Number(cachedCoords.longitude.toFixed(6)) : null);
 
-    // Priority: User's uploaded photo -> Repo default ./ice-bg.jpg -> Fallback gradient
+    const wpPos = localStorage.getItem('tc_wp_pos_v1') || 'low';
+    const cardAlpha = Math.min(0.96, Math.max(0.50, parseFloat(localStorage.getItem('tc_wp_alpha_v1')) || 0.74));
+    const innerAlpha = Math.min(0.92, cardAlpha + 0.06);
+
     const customSrc = localStorage.getItem(CUSTOM_WP_BG_KEY);
     const bgImg = (customSrc ? await loadImageSafe(customSrc, 1500) : null) || await loadImageSafe(DEFAULT_WALLPAPER_URL, 2500);
 
@@ -1005,11 +1029,11 @@
 
     if (bgImg) {
       drawImageCover(ctx, bgImg, 0, 0, 1080, 2400);
-      const topScrim = ctx.createLinearGradient(0, 0, 0, 620);
-      topScrim.addColorStop(0, 'rgba(2, 6, 23, 0.55)');
+      const topScrim = ctx.createLinearGradient(0, 0, 0, 560);
+      topScrim.addColorStop(0, 'rgba(2, 6, 23, 0.48)');
       topScrim.addColorStop(1, 'rgba(2, 6, 23, 0)');
       ctx.fillStyle = topScrim;
-      ctx.fillRect(0, 0, 1080, 620);
+      ctx.fillRect(0, 0, 1080, 560);
     } else {
       const topGrad = ctx.createLinearGradient(0, 0, 0, 740);
       topGrad.addColorStop(0, '#0f172a');
@@ -1024,132 +1048,164 @@
       ctx.fillRect(0, 740, 1080, 1660);
     }
 
-    const cardX = 52, cardY = 760, cardW = 976, cardH = 1440;
+    // Calculate compact card height dynamically so extra blank space doesn't hide your photo
+    const hasTrip = Boolean(vehicle || fromLoc || dest);
+    const tripBoxH = hasTrip ? ((gpsLat && gpsLng) ? 316 : 272) : 0;
+    const hasMed = Boolean(ice.bloodGroup || ice.medicalNote);
+    const contactCount = Math.max(1, Math.min(3, ice.contacts.length));
+
+    let calcH = 122 + 28; // Header + top padding
+    if (hasTrip) calcH += tripBoxH + 26;
+    if (hasMed) {
+      calcH += 76;
+      if (ice.medicalNote) calcH += 82;
+    }
+    calcH += 44 + contactCount * 108 + 104; // Contacts title + rows + footer
+
+    const cardX = 52;
+    const cardW = 976;
+    const cardH = Math.min(1560, calcH);
+
+    // Position: high (below clock), mid, or low (above bottom lock icons)
+    let cardY = 2230 - cardH;
+    if (wpPos === 'high') cardY = 640;
+    else if (wpPos === 'mid') cardY = Math.round((2240 - cardH) / 2);
+    cardY = Math.max(580, Math.min(2240 - cardH, cardY));
+
+    // Frosted glass blur behind card when a photo is present
+    if (bgImg) {
+      ctx.save();
+      drawRoundRect(ctx, cardX, cardY, cardW, cardH, 40);
+      ctx.clip();
+      if ('filter' in ctx) ctx.filter = 'blur(14px)';
+      drawImageCover(ctx, bgImg, 0, 0, 1080, 2400);
+      ctx.restore();
+    }
+
+    // Semi-transparent white glass card
     ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
-    ctx.shadowBlur = 34;
-    ctx.shadowOffsetY = 12;
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+    ctx.shadowBlur = 32;
+    ctx.shadowOffsetY = 10;
+    ctx.fillStyle = `rgba(255, 255, 255, ${cardAlpha})`;
     drawRoundRect(ctx, cardX, cardY, cardW, cardH, 40);
     ctx.fill();
     ctx.restore();
 
-    ctx.strokeStyle = '#94a3b8';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
     ctx.lineWidth = 3;
     drawRoundRect(ctx, cardX, cardY, cardW, cardH, 40);
     ctx.stroke();
 
-    ctx.fillStyle = '#dc2626';
-    drawRoundRect(ctx, cardX, cardY, cardW, 134, 40);
+    // Crimson Header Bar
+    ctx.fillStyle = 'rgba(220, 38, 38, 0.90)';
+    drawRoundRect(ctx, cardX, cardY, cardW, 122, 40);
     ctx.fill();
-    ctx.fillRect(cardX, cardY + 80, cardW, 54);
+    ctx.fillRect(cardX, cardY + 72, cardW, 50);
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 38px system-ui, -apple-system, sans-serif';
-    ctx.fillText('IN CASE OF EMERGENCY (ICE)', cardX + 44, cardY + 62);
+    ctx.font = '900 36px system-ui, -apple-system, sans-serif';
+    ctx.fillText('IN CASE OF EMERGENCY (ICE)', cardX + 42, cardY + 56);
     ctx.fillStyle = '#fee2e2';
-    ctx.font = '700 24px system-ui, -apple-system, sans-serif';
-    ctx.fillText('T&C NEWS HUB  •  TRAVEL & MEDICAL SAFETY CARD', cardX + 44, cardY + 104);
+    ctx.font = '700 23px system-ui, -apple-system, sans-serif';
+    ctx.fillText('T&C NEWS HUB  •  TRAVEL & MEDICAL SAFETY CARD', cardX + 42, cardY + 95);
 
-    let y = cardY + 170;
+    let y = cardY + 152;
 
-    if (vehicle || fromLoc || dest) {
-      const boxH = (gpsLat && gpsLng) ? 350 : 300;
-      ctx.fillStyle = '#fef2f2';
-      ctx.strokeStyle = '#dc2626';
-      ctx.lineWidth = 3;
-      drawRoundRect(ctx, cardX + 40, y, cardW - 80, boxH, 24);
+    if (hasTrip) {
+      ctx.fillStyle = `rgba(254, 242, 242, ${innerAlpha})`;
+      ctx.strokeStyle = 'rgba(220, 38, 38, 0.75)';
+      ctx.lineWidth = 2.5;
+      drawRoundRect(ctx, cardX + 38, y, cardW - 76, tripBoxH, 22);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = '#dc2626';
-      drawRoundRect(ctx, cardX + 40, y, 16, boxH, 8);
+      drawRoundRect(ctx, cardX + 38, y, 14, tripBoxH, 7);
       ctx.fill();
 
-      let ty = y + 48;
+      let ty = y + 44;
       ctx.fillStyle = '#b91c1c';
-      ctx.font = '900 26px system-ui, -apple-system, sans-serif';
-      ctx.fillText(`TRIP STARTED: ${startedStr}`, cardX + 78, ty);
-      ty += 56;
-
-      ctx.fillStyle = '#0f172a';
-      ctx.font = '800 32px system-ui, -apple-system, sans-serif';
-      drawWrappedLines(ctx, `FROM: ${fromLoc || 'N/A'}`, cardX + 78, ty, cardW - 140, 38, 1);
+      ctx.font = '900 24px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`TRIP STARTED: ${startedStr}`, cardX + 72, ty);
       ty += 50;
 
-      drawWrappedLines(ctx, `TO: ${dest || 'N/A'}`, cardX + 78, ty, cardW - 140, 38, 1);
-      ty += 56;
-
-      ctx.fillStyle = '#991b1b';
-      ctx.font = '900 36px system-ui, -apple-system, sans-serif';
-      ctx.fillText(`CAB / AUTO: ${vehicle || 'N/A'}`, cardX + 78, ty);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '800 30px system-ui, -apple-system, sans-serif';
+      drawWrappedLines(ctx, `FROM: ${fromLoc || 'N/A'}`, cardX + 72, ty, cardW - 134, 36, 1);
       ty += 46;
 
+      drawWrappedLines(ctx, `TO: ${dest || 'N/A'}`, cardX + 72, ty, cardW - 134, 36, 1);
+      ty += 52;
+
+      ctx.fillStyle = '#991b1b';
+      ctx.font = '900 34px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`CAB / AUTO: ${vehicle || 'N/A'}`, cardX + 72, ty);
+      ty += 42;
+
       if (gpsLat && gpsLng) {
-        ctx.fillStyle = '#334155';
-        ctx.font = '700 25px system-ui, -apple-system, sans-serif';
-        ctx.fillText(`START GPS: ${gpsLat}, ${gpsLng}`, cardX + 78, ty);
+        ctx.fillStyle = '#1e293b';
+        ctx.font = '700 24px system-ui, -apple-system, sans-serif';
+        ctx.fillText(`START GPS: ${gpsLat}, ${gpsLng}`, cardX + 72, ty);
       }
-      y += boxH + 34;
+      y += tripBoxH + 26;
     }
 
-    if (ice.bloodGroup || ice.medicalNote) {
-      ctx.fillStyle = '#be123c';
-      drawRoundRect(ctx, cardX + 40, y, 310, 62, 16);
+    if (hasMed) {
+      ctx.fillStyle = 'rgba(190, 18, 60, 0.92)';
+      drawRoundRect(ctx, cardX + 38, y, 300, 56, 14);
       ctx.fill();
       ctx.fillStyle = '#ffffff';
-      ctx.font = '900 30px system-ui, -apple-system, sans-serif';
-      ctx.fillText(`BLOOD: ${ice.bloodGroup || 'N/A'}`, cardX + 64, y + 42);
-      y += 88;
+      ctx.font = '900 28px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`BLOOD: ${ice.bloodGroup || 'N/A'}`, cardX + 60, y + 38);
+      y += 78;
 
       if (ice.medicalNote) {
         ctx.fillStyle = '#0f172a';
-        ctx.font = '700 29px system-ui, -apple-system, sans-serif';
-        const used = drawWrappedLines(ctx, `Medical Note: ${ice.medicalNote}`, cardX + 44, y + 6, cardW - 88, 36, 2);
-        y += used * 36 + 24;
+        ctx.font = '700 27px system-ui, -apple-system, sans-serif';
+        const used = drawWrappedLines(ctx, `Note: ${ice.medicalNote}`, cardX + 42, y + 4, cardW - 84, 34, 2);
+        y += used * 34 + 18;
       }
     }
 
-    ctx.fillStyle = '#475569';
-    ctx.font = '900 26px system-ui, -apple-system, sans-serif';
-    ctx.fillText('EMERGENCY CONTACTS (CALL IMMEDIATELY)', cardX + 44, y + 14);
-    y += 42;
+    ctx.fillStyle = '#1e293b';
+    ctx.font = '900 24px system-ui, -apple-system, sans-serif';
+    ctx.fillText('FAMILY EMERGENCY CONTACTS (CALL IMMEDIATELY)', cardX + 42, y + 10);
+    y += 34;
 
     if (ice.contacts.length > 0) {
       ice.contacts.slice(0, 3).forEach(c => {
-        ctx.fillStyle = '#f8fafc';
-        ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 2.5;
-        drawRoundRect(ctx, cardX + 40, y, cardW - 80, 108, 20);
+        ctx.fillStyle = `rgba(248, 250, 252, ${innerAlpha})`;
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)';
+        ctx.lineWidth = 2;
+        drawRoundRect(ctx, cardX + 38, y, cardW - 76, 94, 18);
         ctx.fill();
         ctx.stroke();
 
         ctx.fillStyle = '#0f172a';
-        ctx.font = '800 33px system-ui, -apple-system, sans-serif';
-        ctx.fillText(`${c.name}:`, cardX + 70, y + 64);
+        ctx.font = '800 31px system-ui, -apple-system, sans-serif';
+        ctx.fillText(`${c.name}:`, cardX + 66, y + 57);
 
         const nameW = ctx.measureText(`${c.name}: `).width;
         ctx.fillStyle = '#b91c1c';
-        ctx.font = '900 35px system-ui, -apple-system, sans-serif';
-        ctx.fillText(`${c.phone}`, cardX + 70 + Math.min(nameW, 380), y + 65);
-        y += 126;
+        ctx.font = '900 33px system-ui, -apple-system, sans-serif';
+        ctx.fillText(`${c.phone}`, cardX + 66 + Math.min(nameW, 380), y + 58);
+        y += 108;
       });
     } else {
-      ctx.fillStyle = '#334155';
-      ctx.font = '700 28px system-ui, -apple-system, sans-serif';
-      ctx.fillText('Add Family ICE contacts inside T&C News Hub → SOS', cardX + 44, y + 40);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 26px system-ui, -apple-system, sans-serif';
+      ctx.fillText('Add Family ICE contacts inside T&C News Hub → SOS', cardX + 42, y + 40);
     }
 
-    ctx.fillStyle = '#0f172a';
-    drawRoundRect(ctx, cardX + 40, cardY + cardH - 96, cardW - 80, 68, 18);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.90)';
+    drawRoundRect(ctx, cardX + 38, cardY + cardH - 86, cardW - 76, 60, 16);
     ctx.fill();
     ctx.fillStyle = '#ffffff';
-    ctx.font = '800 26px system-ui, -apple-system, sans-serif';
-    ctx.fillText('EMERGENCY: 112   •   AMBULANCE: 108   •   WOMEN: 181', cardX + 94, cardY + cardH - 53);
+    ctx.font = '800 24px system-ui, -apple-system, sans-serif';
+    ctx.fillText('EMERGENCY: 112   •   AMBULANCE: 108   •   WOMEN: 181', cardX + 114, cardY + cardH - 48);
 
-    if (vehicle || fromLoc || dest) {
-      localStorage.setItem(TRIP_WP_FLAG_KEY, '1');
-    }
+    if (hasTrip) localStorage.setItem(TRIP_WP_FLAG_KEY, '1');
 
     canvas.toBlob(async (blob) => {
       if (btnEl) {
@@ -1179,7 +1235,7 @@
       setTimeout(() => URL.revokeObjectURL(url), 10000);
     }, 'image/png');
   };
-
+  
   /* ---------- Location Readout Helpers ---------- */
   function renderLocationBox(errorMsg) {
     const box = document.getElementById('tc-sos-loc-box');
