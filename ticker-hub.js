@@ -1,4 +1,4 @@
-/* ticker-hub.js — Auto-Rotating Header & Ticker Pills + Rich Popups (Quakes, FX Converter, Hub Pulse, Cricket, Flights & ISS) */
+/* ticker-hub.js — Staggered Multi-Animation Pills + Rich Popups (Quakes, FX Converter, Hub Pulse, Cricket, Flights & ISS) */
 (function () {
   const DEFAULT_HYD = { name: 'Hyderabad', lat: 17.3850, lon: 78.4867 };
 
@@ -12,7 +12,16 @@
   let fxFrom = 'USD';
 
   const pillRegistry = {};
-  let rotateTimer = null;
+  const pillTimers = [];
+
+  const PILL_SCHEDULES = {
+    update:  { delay: 1200, interval: 6200, anim: 'tc-anim-pop'   },
+    fx:      { delay: 2300, interval: 4800, anim: 'tc-anim-slidex' },
+    quakes:  { delay: 3400, interval: 5700, anim: 'tc-anim-zoom'  },
+    cricket: { delay: 4100, interval: 5100, anim: 'tc-anim-slidey' },
+    flights: { delay: 2900, interval: 6800, anim: 'tc-anim-drift' },
+    iss:     { delay: 4800, interval: 5400, anim: 'tc-anim-slidex' }
+  };
 
   function esc(str) {
     return String(str ?? '')
@@ -33,19 +42,37 @@
         transition: opacity 0.15s ease, transform 0.15s ease;
       }
       .tc-tick-bound:active { transform: scale(0.97); }
-      @keyframes tcTickSlideIn {
-        0% { opacity: 0; transform: translateY(5px); }
+      @keyframes tcAnimPop {
+        0%   { opacity: 0; transform: scale(0.92); }
+        100% { opacity: 1; transform: scale(1); }
+      }
+      @keyframes tcAnimSlideX {
+        0%   { opacity: 0; transform: translateX(10px); }
+        100% { opacity: 1; transform: translateX(0); }
+      }
+      @keyframes tcAnimSlideY {
+        0%   { opacity: 0; transform: translateY(7px); }
         100% { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes tcAnimZoom {
+        0%   { opacity: 0; transform: scale(1.06); }
+        100% { opacity: 1; transform: scale(1); }
+      }
+      @keyframes tcAnimDrift {
+        0%   { opacity: 0; transform: translateX(-8px); }
+        100% { opacity: 1; transform: translateX(0); }
       }
       .tc-tick-slot {
         display: none;
         align-items: center;
         gap: 5px;
       }
-      .tc-tick-slot.active {
-        display: inline-flex;
-        animation: tcTickSlideIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
-      }
+      .tc-tick-slot.active { display: inline-flex; }
+      .tc-tick-slot.active.tc-anim-pop    { animation: tcAnimPop    0.36s cubic-bezier(0.22, 1, 0.36, 1) both; }
+      .tc-tick-slot.active.tc-anim-slidex { animation: tcAnimSlideX 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
+      .tc-tick-slot.active.tc-anim-slidey { animation: tcAnimSlideY 0.36s cubic-bezier(0.22, 1, 0.36, 1) both; }
+      .tc-tick-slot.active.tc-anim-zoom   { animation: tcAnimZoom   0.38s ease-out both; }
+      .tc-tick-slot.active.tc-anim-drift  { animation: tcAnimDrift  0.40s ease-out both; }
     `;
     document.head.appendChild(style);
   }
@@ -83,12 +110,10 @@
       if (!txt || txt.length > 160) continue;
       if (!targetRegex.test(txt)) continue;
       if (forbidRegex && forbidRegex.test(txt)) continue;
-      // Keep digging down to find the tightest match first
       leaf = el;
     }
     if (!leaf) return null;
 
-    // Walk up to the pill wrapper (highest ancestor that only contains this single item)
     let curr = leaf;
     while (curr.parentElement && curr.parentElement !== document.body) {
       const p = curr.parentElement;
@@ -104,14 +129,19 @@
     el.dataset.tcTickKey = key;
     el.classList.add('tc-tick-bound');
 
+    // Prevent legacy inline onclick (fixes double popup on T&C Update)
+    if (el.hasAttribute('onclick')) el.removeAttribute('onclick');
+
+    const sched = PILL_SCHEDULES[key] || { delay: 2000, interval: 5500, anim: 'tc-anim-slidey' };
+
     const nativeSlot = document.createElement('span');
-    nativeSlot.className = 'tc-tick-slot active';
+    nativeSlot.className = `tc-tick-slot active ${sched.anim}`;
     nativeSlot.setAttribute('data-slot', 'native');
     while (el.firstChild) {
       nativeSlot.appendChild(el.firstChild);
     }
     const altSlot = document.createElement('span');
-    altSlot.className = 'tc-tick-slot text-[11px] font-bold';
+    altSlot.className = `tc-tick-slot text-[11px] font-bold ${sched.anim}`;
     altSlot.setAttribute('data-slot', 'alt');
 
     el.appendChild(nativeSlot);
@@ -120,22 +150,33 @@
     let paused = false;
     el.addEventListener('mouseenter', () => { paused = true; });
     el.addEventListener('mouseleave', () => { paused = false; });
+
+    // Capture-phase listener stops any older JS click handlers on the pill itself
     el.addEventListener('click', (e) => {
-      // Do not hijack inner refresh buttons (like the cricket refresh icon)
       const innerBtn = e.target.closest('button, a');
-      if (innerBtn && innerBtn !== el && el.contains(innerBtn)) return;
-      if (el.tagName === 'A') e.preventDefault();
+      if (innerBtn && innerBtn !== el && el.contains(innerBtn)) return; // Keep inner refresh buttons working
+      e.preventDefault();
+      e.stopImmediatePropagation();
       window.openTickerModal(modalKind);
-    });
+    }, true);
 
     pillRegistry[key] = {
       el,
       nativeSlot,
       altSlot,
       modalKind,
+      animClass: sched.anim,
       idx: 0,
       isPaused: () => paused
     };
+
+    // Start independent staggered timer for this pill
+    const tId = setTimeout(() => {
+      stepSinglePill(key);
+      const iId = setInterval(() => stepSinglePill(key), sched.interval);
+      pillTimers.push(iId);
+    }, sched.delay);
+    pillTimers.push(tId);
   }
 
   function bindAllPills() {
@@ -147,7 +188,7 @@
     bindPill('iss',     findPillElement(/ISS Cord/i, /USD\/INR|USGS Quakes|Live Cricket|Flights/i), 'sky');
   }
 
-  /* ---------- Data Fetchers (Free, No API Keys) ---------- */
+  /* ---------- Data Fetchers ---------- */
   async function fetchQuakes() {
     try {
       const res = await fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson');
@@ -203,7 +244,7 @@
     } catch {}
   }
 
-  /* ---------- Auto-Rotating Frames Builder ---------- */
+  /* ---------- Rotation Logic (Per Pill) ---------- */
   function isIndiaRegion(lat, lon) {
     return lat >= 6 && lat <= 37 && lon >= 65 && lon <= 99;
   }
@@ -279,31 +320,30 @@
     return frames;
   }
 
-  function stepAllPillRotations() {
+  function stepSinglePill(key) {
     const modalOpen = !document.getElementById('tc-ticker-modal')?.classList.contains('hidden');
     if (modalOpen || document.hidden) return;
 
-    Object.keys(pillRegistry).forEach(key => {
-      const reg = pillRegistry[key];
-      if (!reg || reg.isPaused()) return;
-      const frames = getFramesForKey(key);
-      if (frames.length <= 1) return;
+    const reg = pillRegistry[key];
+    if (!reg || reg.isPaused()) return;
+    const frames = getFramesForKey(key);
+    if (frames.length <= 1) return;
 
-      reg.idx = (reg.idx + 1) % frames.length;
-      const f = frames[reg.idx];
-      if (f.type === 'native') {
-        reg.altSlot.classList.remove('active');
-        reg.nativeSlot.classList.remove('active');
-        void reg.nativeSlot.offsetWidth;
-        reg.nativeSlot.classList.add('active');
-      } else {
-        reg.nativeSlot.classList.remove('active');
-        reg.altSlot.innerHTML = f.html;
-        reg.altSlot.classList.remove('active');
-        void reg.altSlot.offsetWidth;
-        reg.altSlot.classList.add('active');
-      }
-    });
+    reg.idx = (reg.idx + 1) % frames.length;
+    const f = frames[reg.idx];
+
+    if (f.type === 'native') {
+      reg.altSlot.classList.remove('active');
+      reg.nativeSlot.classList.remove('active');
+      void reg.nativeSlot.offsetWidth;
+      reg.nativeSlot.classList.add('active');
+    } else {
+      reg.nativeSlot.classList.remove('active');
+      reg.altSlot.innerHTML = f.html;
+      reg.altSlot.classList.remove('active');
+      void reg.altSlot.offsetWidth;
+      reg.altSlot.classList.add('active');
+    }
   }
 
   /* ---------- Modal Renderers ---------- */
@@ -373,7 +413,7 @@
       iconEl.className = 'w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center text-sm font-bold border border-emerald-500/25';
       iconEl.innerHTML = '<i class="fa-solid fa-coins"></i>';
       titleEl.textContent = 'Live Currency Converter';
-      subEl.textContent = 'USD • EUR • AED • SAR • GBP • SGD → INR';
+      subEl.textContent = fxCache ? 'Live API Rates • USD, EUR, AED, SAR, GBP, SGD → INR' : 'Offline Fallback Rates';
 
       const rates = fxCache || { USD: 1, INR: 92.47, EUR: 0.935, AED: 3.6725, SAR: 3.75, GBP: 0.79, SGD: 1.35 };
       const currencies = ['USD', 'INR', 'AED', 'SAR', 'EUR', 'GBP', 'SGD'];
@@ -386,7 +426,7 @@
             ${currencies.map(c => `<option value="${c}" ${c === fxFrom ? 'selected' : ''}>${c}</option>`).join('')}
           </select>
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="tc-fx-grid">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
           ${currencies.filter(c => c !== fxFrom).map(c => {
             const val = (baseUsd * (rates[c] || 1)).toLocaleString('en-IN', { maximumFractionDigits: 2 });
             return `
@@ -423,14 +463,21 @@
           <div>
             <div class="flex items-center justify-between mb-1.5">
               <span class="text-[10.5px] font-extrabold uppercase" style="color: var(--text-sub);">Recent T&amp;C Bulletins (${hubCache.bulletins.length})</span>
+              <button type="button" onclick="jumpToBulletin('')" class="text-[10.5px] font-bold text-amber-500 hover:underline">View Bulletins ↗</button>
             </div>
             <div class="space-y-1.5">
-              ${hubCache.bulletins.slice(0, 2).map(b => `
-                <div class="p-2.5 rounded-xl border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
-                  <div class="font-extrabold" style="color: var(--text-main);">${esc(b.title || b.headline || 'Bulletin')}</div>
-                  <div class="text-[10.5px] mt-0.5 line-clamp-2" style="color: var(--text-sub);">${esc(b.summary || b.description || '')}</div>
-                </div>
-              `).join('') || `<div class="text-[11px]" style="color: var(--text-sub);">No bulletins loaded.</div>`}
+              ${hubCache.bulletins.slice(0, 3).map(b => {
+                const bTitle = b.title || b.headline || 'Bulletin';
+                return `
+                  <button type="button" onclick="jumpToBulletin('${esc(bTitle)}')" class="w-full text-left p-2.5 rounded-xl border hover:border-amber-500/45 flex items-center justify-between gap-2 transition-colors" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+                    <div class="min-w-0">
+                      <div class="font-extrabold truncate" style="color: var(--text-main);">${esc(bTitle)}</div>
+                      <div class="text-[10.5px] mt-0.5 line-clamp-1" style="color: var(--text-sub);">${esc(b.summary || b.description || b.category || 'Tap to read bulletin')}</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-[10px] text-amber-500 flex-shrink-0"></i>
+                  </button>
+                `;
+              }).join('') || `<div class="text-[11px]" style="color: var(--text-sub);">No bulletins loaded.</div>`}
             </div>
           </div>
 
@@ -441,9 +488,12 @@
             </div>
             <div class="space-y-1.5">
               ${hubCache.activeJobs.slice(0, 2).map(j => `
-                <button type="button" onclick="jumpToSpecificJob('${esc(j.id || '')}')" class="w-full text-left p-2.5 rounded-xl border hover:border-blue-500/40" style="background-color: var(--bg-sub); border-color: var(--border-color);">
-                  <div class="font-extrabold" style="color: var(--text-main);">${esc(j.title)} <span class="text-blue-500">• ${esc(j.company)}</span></div>
-                  <div class="text-[10.5px]" style="color: var(--text-sub);">${esc(j.location)} • ${esc(j.salary || '')}</div>
+                <button type="button" onclick="jumpToSpecificJob('${esc(j.id || '')}')" class="w-full text-left p-2.5 rounded-xl border hover:border-blue-500/45 flex items-center justify-between gap-2 transition-colors" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+                  <div class="min-w-0">
+                    <div class="font-extrabold truncate" style="color: var(--text-main);">${esc(j.title)} <span class="text-blue-500">• ${esc(j.company)}</span></div>
+                    <div class="text-[10.5px] truncate" style="color: var(--text-sub);">${esc(j.location)} • ${esc(j.salary || '')}</div>
+                  </div>
+                  <i class="fa-solid fa-chevron-right text-[10px] text-blue-500 flex-shrink-0"></i>
                 </button>
               `).join('') || `<div class="text-[11px]" style="color: var(--text-sub);">No active manual jobs.</div>`}
             </div>
@@ -516,6 +566,33 @@
     if (btn) btn.click();
   };
 
+  window.jumpToBulletin = function (titleText) {
+    window.jumpToTabByName('headlines');
+    setTimeout(() => {
+      const norm = String(titleText || '').trim().toLowerCase();
+      const blocks = Array.from(document.querySelectorAll('div, article, section'));
+      let target = norm ? blocks.find(el => {
+        if (el.closest('#tc-ticker-modal, #tc-solar-modal, #tc-sos-modal, nav, header')) return false;
+        const t = (el.textContent || '').toLowerCase();
+        return t.includes(norm) && t.length < 700;
+      }) : null;
+
+      if (!target) {
+        target = blocks.find(el => {
+          if (el.closest('#tc-ticker-modal, #tc-solar-modal, #tc-sos-modal')) return false;
+          const t = el.textContent || '';
+          return /T&C NEWS \| BULLETINS/i.test(t) && t.length < 1500;
+        });
+      }
+
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        target.classList.add('ring-2', 'ring-amber-500');
+        setTimeout(() => target.classList.remove('ring-2', 'ring-amber-500'), 3500);
+      }
+    }, 250);
+  };
+
   window.jumpToSpecificJob = function (jobId) {
     window.jumpToTabByName('find jobs');
     if (!jobId) return;
@@ -555,15 +632,12 @@
   function init() {
     injectTickerStyles();
     injectTickerModal();
-    // Wait briefly so index.html finishes any initial DOM render
     setTimeout(() => {
       bindAllPills();
       fetchQuakes();
       fetchFxRates();
       fetchHubPulse();
       fetchIss();
-      clearInterval(rotateTimer);
-      rotateTimer = setInterval(stepAllPillRotations, 4500);
     }, 800);
 
     document.addEventListener('keydown', (e) => {
