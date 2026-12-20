@@ -246,8 +246,8 @@
                   <i class="fa-solid fa-phone-volume"></i>
                 </div>
                 <div>
-                  <h3 class="text-sm font-extrabold text-red-500">Emergency &amp; Civic Helplines</h3>
-                  <p class="text-[10.5px]" style="color: var(--text-sub);">1-Tap Dial • India &amp; Telangana • Works Offline</p>
+                  <h3 class="text-sm font-extrabold text-red-500">Emergency &amp; Helplines</h3>
+                  <p class="text-[10.5px]" style="color: var(--text-sub);">• Contacts Available Offline</p>
                 </div>
               </div>
               <button type="button" onclick="closeSosModal()" class="w-7 h-7 rounded-full flex items-center justify-center text-xs" style="background-color: var(--bg-sub); color: var(--text-sub);"><i class="fa-solid fa-xmark"></i></button>
@@ -270,7 +270,7 @@
             <div class="p-3 rounded-2xl border border-red-500/25 bg-red-500/5 mb-3">
               <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
                 <span class="text-[11px] font-extrabold text-red-500 flex items-center gap-1.5">
-                  <i class="fa-solid fa-heart-pulse"></i> Family ICE (<span id="tc-ice-count">0</span>/3) &amp; Medical ID
+                  <i class="fa-solid fa-heart-pulse"></i> Saved Contacts (<span id="tc-ice-count">0</span>/3) &amp; Medical Note
                 </span>
                 <div class="flex items-center gap-2.5 flex-wrap">
                   <button type="button" onclick="openFullScreenIceCard()" class="text-[10.5px] font-bold text-emerald-600 hover:underline">ICE Card</button>
@@ -288,7 +288,7 @@
                   <option value="O+">O+</option><option value="O-">O-</option>
                   <option value="AB+">AB+</option><option value="AB-">AB-</option>
                 </select>
-                <input type="text" id="tc-ice-note" maxlength="90" placeholder="Medical note / allergy (optional)" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
+                <input type="text" id="tc-ice-note" maxlength="90" placeholder="Medical note Blind/Dumb/Deaf/Heart (optional)" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
                 <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold">Save Info</button>
               </form>
 
@@ -485,7 +485,7 @@
           </div>
           <div id="tc-ride-err" class="hidden text-[11px] font-bold text-red-500"></div>
           <div id="tc-ride-save-hint" class="${savedRide ? 'hidden' : ''} text-[10.5px] font-semibold text-blue-500">
-            Save Trip to turn on Ride Bar &amp; ICE Card — sharing via WhatsApp/SMS is optional (you can share later anytime).
+            Click on save trip &amp; share via WhatsApp/SMS later anytime
           </div>
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <span class="text-[10.5px]" style="color: var(--text-sub);">${iceCount > 0 ? 'All 3 fields required • ICE ready.' : 'All 3 fields required.'}</span>
