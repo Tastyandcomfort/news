@@ -1,4 +1,4 @@
-/* solar-hub.js — Auto-Rotating Sunrise/Sunset Pill + Daylight Bar + Live Weather/AQI + Moon/ISS + Global Day/Night Clock */
+/* solar-hub.js — Auto-Rotating Pill + Daylight Bar + 3-Day Weather & AQI + Weather Radar Jump + Moon & Tomorrow Sky Forecast + Global Day/Night */
 (function () {
   const CITY_PRESETS = {
     Hyderabad: { name: 'Hyderabad', lat: 17.3850, lon: 78.4867 },
@@ -9,7 +9,7 @@
   };
 
   const WORLD_CITIES = [
-    { name: 'Hyderabad',     zone: 'Asia/Kolkata',        code: 'IST' },
+    { name: 'India',         zone: 'Asia/Kolkata',        code: 'IST' },
     { name: 'Dubai',         zone: 'Asia/Dubai',          code: 'GST' },
     { name: 'Singapore',     zone: 'Asia/Singapore',      code: 'SGT' },
     { name: 'London',        zone: 'Europe/London',       code: 'UK'  },
@@ -23,7 +23,6 @@
   let pillHoverPaused = false;
   let pillFrameIdx = 0;
   let weatherCache = null;
-  let issCache = null;
 
   function esc(str) {
     return String(str ?? '')
@@ -51,8 +50,8 @@
         transform: scale(0.96);
       }
       @keyframes tcSolarSlideIn {
-        0% { opacity: 0; transform: translateY(6px); }
-        100% { opacity: 1; transform: translateY(0); }
+        0% { opacity: 0; transform: translateX(10px); }
+        100% { opacity: 1; transform: translateX(0); }
       }
       .tc-solar-slot {
         display: none;
@@ -89,25 +88,25 @@
     if (!document.getElementById('tc-solar-modal')) {
       document.body.insertAdjacentHTML('beforeend', `
         <div id="tc-solar-modal" class="hidden fixed inset-0 z-[133] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" onclick="if(event.target===this) closeSolarModal()">
-          <div class="apple-card max-w-xl w-full p-4 sm:p-6 shadow-2xl border my-auto max-h-[92vh] overflow-y-auto" style="border-color: var(--border-color);">
-            <div class="flex items-center justify-between pb-3 border-b mb-3" style="border-color: var(--border-color);">
-              <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center text-sm font-bold border border-amber-500/25">
-                  <i class="fa-solid fa-sun"></i>
-                </div>
-                <div>
-                  <h3 class="text-sm font-extrabold" style="color: var(--text-main);">Daylight, Weather &amp; Sky Hub</h3>
-                  <p class="text-[10.5px]" style="color: var(--text-sub);">Live Weather • AQI • Moon &amp; ISS • World Day/Night</p>
-                </div>
+          <div class="apple-card max-w-xl w-full p-4 sm:p-6 shadow-2xl border my-auto max-h-[92vh] overflow-y-auto" style="position: relative; border-color: var(--border-color);">
+            <button type="button" onclick="closeSolarModal()" aria-label="Close" style="position: absolute; top: 16px; right: 16px; width: 28px; height: 28px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 12px; background-color: var(--bg-sub); color: var(--text-sub); border: none; cursor: pointer;">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="pb-3 border-b mb-3" style="display: flex; align-items: center; gap: 10px; padding-right: 40px; border-color: var(--border-color);">
+              <div class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center text-sm font-bold border border-amber-500/25" style="flex-shrink: 0;">
+                <i class="fa-solid fa-sun"></i>
               </div>
-              <button type="button" onclick="closeSolarModal()" class="w-7 h-7 rounded-full flex items-center justify-center text-xs" style="background-color: var(--bg-sub); color: var(--text-sub);"><i class="fa-solid fa-xmark"></i></button>
+              <div>
+                <h3 class="text-sm font-extrabold" style="color: var(--text-main);">Daylight, Weather &amp; Sky Hub</h3>
+                <p class="text-[10.5px]" style="color: var(--text-sub);">3-Day Weather • AQI • Moon &amp; Tomorrow Sky • World Day/Night</p>
+              </div>
             </div>
 
             <div id="tc-solar-daylight-box" class="p-3 rounded-2xl border mb-3" style="background-color: var(--bg-sub); border-color: var(--border-color);"></div>
 
             <div class="flex items-center gap-1.5 overflow-x-auto pb-2 mb-3">
               <button type="button" data-stab="weather" onclick="setSolarTab('weather')" class="tc-solar-tab active"><i class="fa-solid fa-cloud-sun mr-1"></i>Weather &amp; AQI</button>
-              <button type="button" data-stab="sky" onclick="setSolarTab('sky')" class="tc-solar-tab"><i class="fa-solid fa-moon mr-1"></i>Moon &amp; ISS Sky</button>
+              <button type="button" data-stab="sky" onclick="setSolarTab('sky')" class="tc-solar-tab"><i class="fa-solid fa-moon mr-1"></i>Moon &amp; Sky Forecast</button>
               <button type="button" data-stab="world" onclick="setSolarTab('world')" class="tc-solar-tab"><i class="fa-solid fa-earth-asia mr-1"></i>Global Day/Night</button>
             </div>
 
@@ -120,9 +119,8 @@
     const pill = document.getElementById('apple-solar-pill');
     if (pill && !pill.dataset.solarBound) {
       pill.dataset.solarBound = '1';
-      pill.setAttribute('title', 'Tap for Daylight, Weather, AQI, Moon/ISS & World Clock');
+      pill.setAttribute('title', 'Tap for Daylight, 3-Day Weather, AQI, Moon Forecast & World Clock');
 
-      // Wrap original Sunrise/Sunset children safely without losing #pill-sunrise / #pill-sunset IDs
       const nativeSlot = document.createElement('span');
       nativeSlot.id = 'tc-solar-slot-native';
       nativeSlot.className = 'tc-solar-slot active';
@@ -167,14 +165,24 @@
     return h > 0 ? `${h}h ${rem}m` : `${rem}m`;
   }
 
+  function formatIsoTime12h(isoStr) {
+    const m = String(isoStr || '').match(/T(\d{2}):(\d{2})/);
+    if (!m) return '—';
+    let h = parseInt(m[1], 10);
+    const min = m[2];
+    const ap = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return `${String(h).padStart(2, '0')}:${min} ${ap}`;
+  }
+
   function getDaylightStats() {
     const riseTxt = (document.getElementById('pill-sunrise')?.textContent || '').trim();
     const setTxt = (document.getElementById('pill-sunset')?.textContent || '').trim();
     const riseLabel = /AM|PM/i.test(riseTxt) ? riseTxt : '06:40 AM';
-    const setLabel = /AM|PM/i.test(setTxt) ? setTxt : '05:45 PM';
+    const setLabel = /AM|PM/i.test(setTxt) ? setTxt : '05:46 PM';
 
     const riseMins = parseTimeToTodayMinutes(riseLabel, 6, 40);
-    const setMins = parseTimeToTodayMinutes(setLabel, 17, 45);
+    const setMins = parseTimeToTodayMinutes(setLabel, 17, 46);
     const now = new Date();
     const nowMins = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
 
@@ -218,7 +226,7 @@
       const wMeta = decodeWeatherCode(cur.weather_code);
       const aqiVal = weatherCache?.aqi?.current?.us_aqi;
       const aqiPart = Number.isFinite(Number(aqiVal)) ? ` • AQI ${Math.round(aqiVal)}` : '';
-      const shortCity = String(weatherCache.loc.name || '').replace('My GPS Location', 'GPS').slice(0, 10);
+      const shortCity = weatherCache.loc.name === 'Your Location' ? 'GPS' : String(weatherCache.loc.name || '').slice(0, 10);
       frames.push({
         type: 'alt',
         html: `<i class="fa-solid ${wMeta.icon} text-[11px]"></i><span style="color: var(--text-main);">${Math.round(cur.temperature_2m)}°C ${esc(shortCity)}${esc(aqiPart)}</span>`
@@ -248,25 +256,41 @@
     if (frame.type === 'native') {
       altSlot.classList.remove('active');
       nativeSlot.classList.remove('active');
-      void nativeSlot.offsetWidth; // Retrigger smooth slide animation
+      void nativeSlot.offsetWidth;
       nativeSlot.classList.add('active');
     } else {
       nativeSlot.classList.remove('active');
       altSlot.innerHTML = frame.html;
       altSlot.classList.remove('active');
-      void altSlot.offsetWidth; // Retrigger smooth slide animation
+      void altSlot.offsetWidth;
       altSlot.classList.add('active');
     }
   }
 
   function startPillAutoRotation() {
     clearInterval(pillRotateInterval);
-    pillRotateInterval = setInterval(advancePillFrame, 4500);
+    pillRotateInterval = setInterval(advancePillFrame, 4600);
 
-    // Silent background fetch after 1.5s so Temp & AQI slide joins rotation automatically
     setTimeout(() => {
-      if (!weatherCache) fetchWeatherAndAqi(false);
-    }, 1500);
+      if (navigator.permissions && navigator.geolocation) {
+        navigator.permissions.query({ name: 'geolocation' }).then(res => {
+          if (res.state === 'granted' && !localStorage.getItem('tc_gps_lat')) {
+            navigator.geolocation.getCurrentPosition(pos => {
+              localStorage.setItem('tc_gps_lat', pos.coords.latitude.toFixed(4));
+              localStorage.setItem('tc_gps_lon', pos.coords.longitude.toFixed(4));
+              if (!localStorage.getItem('tc_pref_weather-city')) {
+                localStorage.setItem('tc_pref_weather-city', 'GPS_Auto');
+              }
+              fetchWeatherAndAqi(false);
+            }, () => { fetchWeatherAndAqi(false); }, { timeout: 3000 });
+            return;
+          }
+          if (!weatherCache) fetchWeatherAndAqi(false);
+        }).catch(() => { if (!weatherCache) fetchWeatherAndAqi(false); });
+      } else if (!weatherCache) {
+        fetchWeatherAndAqi(false);
+      }
+    }, 1400);
   }
 
   function renderDaylightBar() {
@@ -291,13 +315,13 @@
     `;
   }
 
-  /* ---------- Weather & AQI (Option 1) ---------- */
+  /* ---------- Weather & AQI (3-Day Forecast + Open Weather Radar) ---------- */
   function getActiveWeatherLocation() {
     const gpsLat = parseFloat(localStorage.getItem('tc_gps_lat'));
     const gpsLon = parseFloat(localStorage.getItem('tc_gps_lon'));
-    const prefCity = localStorage.getItem('tc_pref_weather-city') || 'Hyderabad';
-    if (prefCity === 'GPS_Auto' && Number.isFinite(gpsLat) && Number.isFinite(gpsLon)) {
-      return { name: 'My GPS Location', lat: gpsLat, lon: gpsLon };
+    const prefCity = localStorage.getItem('tc_pref_weather-city');
+    if ((prefCity === 'GPS_Auto' || !prefCity) && Number.isFinite(gpsLat) && Number.isFinite(gpsLon)) {
+      return { name: 'Your Location', lat: gpsLat, lon: gpsLon };
     }
     return CITY_PRESETS[prefCity] || CITY_PRESETS.Hyderabad;
   }
@@ -332,11 +356,11 @@
         localStorage.setItem('tc_gps_lat', pos.coords.latitude.toFixed(4));
         localStorage.setItem('tc_gps_lon', pos.coords.longitude.toFixed(4));
         localStorage.setItem('tc_pref_weather-city', 'GPS_Auto');
-        loc = { name: 'My GPS Location', lat: pos.coords.latitude, lon: pos.coords.longitude };
+        loc = { name: 'Your Location', lat: pos.coords.latitude, lon: pos.coords.longitude };
       } catch {}
     }
 
-    const wUrl = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,uv_index&hourly=precipitation_probability&timezone=auto&forecast_days=1`;
+    const wUrl = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,uv_index,cloud_cover&hourly=precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=auto&forecast_days=3`;
     const aUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${loc.lat}&longitude=${loc.lon}&current=us_aqi,pm2_5`;
 
     try {
@@ -346,7 +370,7 @@
       if (aRes.status === 'fulfilled' && aRes.value.ok) aqi = await aRes.value.json();
 
       weatherCache = { loc, weather, aqi, fetchedAt: Date.now() };
-      if (!document.getElementById('tc-solar-modal')?.classList.contains('hidden') && activeSolarTab === 'weather') {
+      if (!document.getElementById('tc-solar-modal')?.classList.contains('hidden')) {
         renderSolarTabBody();
       }
     } catch {}
@@ -365,7 +389,24 @@
     fetchWeatherAndAqi(true);
   };
 
-  /* ---------- Moon Phase & ISS Sky (Option 2) ---------- */
+  window.openWeatherRadarTab = function () {
+    window.closeSolarModal();
+    const radarNav = Array.from(document.querySelectorAll('nav button, button, a'))
+      .find(el => !el.closest('#tc-solar-modal, #tc-sos-modal, #tc-ticker-modal') && (el.textContent || '').trim().toLowerCase() === 'radar');
+    if (radarNav) radarNav.click();
+
+    setTimeout(() => {
+      const btns = Array.from(document.querySelectorAll('button, a'));
+      const weatherSub = btns.find(b => {
+        if (b.closest('nav, header, #tc-solar-modal, #tc-sos-modal, #tc-ticker-modal')) return false;
+        const txt = (b.textContent || '').replace(/\s+/g, ' ').trim();
+        return /^weather$/i.test(txt);
+      });
+      if (weatherSub) weatherSub.click();
+    }, 160);
+  };
+
+  /* ---------- Moon Phase & Next-Day Sky Prediction ---------- */
   function getMoonPhaseInfo(date) {
     const knownNewMoon = Date.UTC(2000, 0, 6, 18, 14, 0);
     const synodicMonth = 29.530588853;
@@ -374,6 +415,12 @@
     const frac = lunations - Math.floor(lunations);
     const ageDays = frac * synodicMonth;
     const illumPct = Math.round(((1 - Math.cos(frac * 2 * Math.PI)) / 2) * 100);
+
+    const daysToFull = frac <= 0.5 ? (0.5 - frac) * synodicMonth : (1.5 - frac) * synodicMonth;
+    const daysToNew = (1.0 - frac) * synodicMonth;
+    const fullDate = new Date(date.getTime() + daysToFull * 86400000);
+    const newDate = new Date(date.getTime() + daysToNew * 86400000);
+    const fmtShort = (d) => new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short' }).format(d);
 
     let name = 'New Moon', emoji = '🌑';
     if (frac < 0.03 || frac > 0.97) { name = 'New Moon'; emoji = '🌑'; }
@@ -385,48 +432,29 @@
     else if (frac < 0.78) { name = 'Last Quarter'; emoji = '🌗'; }
     else { name = 'Waning Crescent'; emoji = '🌘'; }
 
-    return { name, emoji, illumPct, ageDays: ageDays.toFixed(1) };
+    return {
+      name,
+      emoji,
+      illumPct,
+      ageDays: ageDays.toFixed(1),
+      daysToFull: Math.round(daysToFull),
+      fullDateStr: fmtShort(fullDate),
+      daysToNew: Math.round(daysToNew),
+      newDateStr: fmtShort(newDate)
+    };
   }
 
-  function haversineKm(lat1, lon1, lat2, lon2) {
-    const R = 6371;
-    const dLat = (lat2 - lat1) * Math.PI / 180;
-    const dLon = (lon2 - lon1) * Math.PI / 180;
-    const a = Math.sin(dLat / 2) ** 2 +
-      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
-    return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
-  }
-
-  async function fetchIssLive() {
-    try {
-      const res = await fetch('https://api.wheretheiss.at/v1/satellites/25544');
-      if (res.ok) {
-        issCache = await res.json();
-        if (!document.getElementById('tc-solar-modal')?.classList.contains('hidden') && activeSolarTab === 'sky') {
-          renderSolarTabBody();
-        }
-      }
-    } catch {}
-  }
-
-  window.jumpToRadarTab = function () {
-    window.closeSolarModal();
-    const radarBtn = document.querySelector('[onclick*="\'radar\'"], [onclick*="\\"radar\\""]')
-      || Array.from(document.querySelectorAll('button, a')).find(el => (el.textContent || '').trim().toLowerCase() === 'radar');
-    if (radarBtn) radarBtn.click();
-  };
-
-  /* ---------- Global Day/Night Clock (Option 3) ---------- */
+  /* ---------- Global Day/Night Clock ---------- */
   function getCityClockStatus(zone) {
     const now = new Date();
     const timeStr = new Intl.DateTimeFormat('en-US', { timeZone: zone, hour: '2-digit', minute: '2-digit', hour12: true }).format(now);
     const dayStr = new Intl.DateTimeFormat('en-GB', { timeZone: zone, weekday: 'short', day: '2-digit', month: 'short' }).format(now);
     const hour24 = parseInt(new Intl.DateTimeFormat('en-US', { timeZone: zone, hour: 'numeric', hour12: false }).format(now), 10) % 24;
 
-    let badge = '🌙 Night', badgeCls = 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30', note = 'Sleeping hours';
-    if (hour24 >= 6 && hour24 < 9) { badge = '🌅 Morning'; badgeCls = 'bg-amber-500/15 text-amber-500 border-amber-500/30'; note = 'Morning start'; }
-    else if (hour24 >= 9 && hour24 < 18) { badge = '☀️ Daytime'; badgeCls = 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30'; note = 'Active / Office hours'; }
-    else if (hour24 >= 18 && hour24 < 22) { badge = '🌆 Evening'; badgeCls = 'bg-orange-500/15 text-orange-500 border-orange-500/30'; note = 'Evening hours'; }
+    let badge = ' Night', badgeCls = 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30', note = 'Sleeping hours';
+    if (hour24 >= 6 && hour24 < 9) { badge = ' Morning'; badgeCls = 'bg-amber-500/15 text-amber-500 border-amber-500/30'; note = 'Morning start'; }
+    else if (hour24 >= 9 && hour24 < 18) { badge = ' Daytime'; badgeCls = 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30'; note = 'Active / Office hours'; }
+    else if (hour24 >= 18 && hour24 < 22) { badge = ' Evening'; badgeCls = 'bg-orange-500/15 text-orange-500 border-orange-500/30'; note = 'Evening hours'; }
 
     return { timeStr, dayStr, badge, badgeCls, note };
   }
@@ -437,15 +465,16 @@
     if (!body) return;
 
     if (activeSolarTab === 'weather') {
-      const activeCity = localStorage.getItem('tc_pref_weather-city') || 'Hyderabad';
+      const activeLoc = getActiveWeatherLocation();
+      const prefCity = localStorage.getItem('tc_pref_weather-city') || (activeLoc.name === 'Your Location' ? 'GPS_Auto' : 'Hyderabad');
       const citySelector = `
         <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
           <div class="flex items-center gap-1.5 flex-wrap">
             ${Object.keys(CITY_PRESETS).map(c => `
-              <button type="button" onclick="switchSolarCity('${c}')" class="px-2 py-1 rounded-lg text-[10.5px] font-bold border ${activeCity === c ? 'bg-blue-600 text-white border-blue-600' : ''}" style="${activeCity !== c ? 'background-color: var(--bg-sub); color: var(--text-sub); border-color: var(--border-color);' : ''}">${c}</button>
+              <button type="button" onclick="switchSolarCity('${c}')" class="px-2 py-1 rounded-lg text-[10.5px] font-bold border ${prefCity === c ? 'bg-blue-600 text-white border-blue-600' : ''}" style="${prefCity !== c ? 'background-color: var(--bg-sub); color: var(--text-sub); border-color: var(--border-color);' : ''}">${c}</button>
             `).join('')}
           </div>
-          <button type="button" onclick="useSolarGps()" class="px-2.5 py-1 rounded-lg bg-blue-600/15 text-blue-500 border border-blue-500/25 text-[10.5px] font-bold"><i class="fa-solid fa-crosshairs mr-1"></i>Use GPS</button>
+          <button type="button" onclick="useSolarGps()" class="px-2.5 py-1 rounded-lg ${prefCity === 'GPS_Auto' ? 'bg-blue-600 text-white' : 'bg-blue-600/15 text-blue-500 border border-blue-500/25'} text-[10.5px] font-bold"><i class="fa-solid fa-crosshairs mr-1"></i>Use GPS</button>
         </div>
       `;
 
@@ -455,8 +484,9 @@
       }
 
       const cur = weatherCache.weather?.current;
+      const daily = weatherCache.weather?.daily;
       if (!cur) {
-        body.innerHTML = `${citySelector}<div class="p-4 text-center text-xs rounded-2xl border text-amber-500" style="background-color: var(--bg-sub); border-color: var(--border-color);">Weather feed offline right now. Daylight bar, Moon &amp; World Clock still work!</div>`;
+        body.innerHTML = `${citySelector}<div class="p-4 text-center text-xs rounded-2xl border text-amber-500 mb-3" style="background-color: var(--bg-sub); border-color: var(--border-color);">Weather feed offline right now. Daylight bar, Moon &amp; World Clock still work!</div><button type="button" onclick="openWeatherRadarTab()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold">🗺️ Open Weather Radar ↗</button>`;
         return;
       }
 
@@ -466,6 +496,15 @@
       const usAqi = weatherCache.aqi?.current?.us_aqi;
       const pm25 = weatherCache.aqi?.current?.pm2_5;
       const aqiInfo = describeAqi(usAqi);
+
+      const forecastDays = Array.isArray(daily?.time) ? daily.time.slice(0, 3).map((iso, i) => {
+        const dLabel = i === 0 ? 'Today' : (i === 1 ? 'Tomorrow' : new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric' }).format(new Date(iso + 'T12:00:00')));
+        const dm = decodeWeatherCode(daily.weather_code?.[i] ?? 0);
+        const hi = Math.round(daily.temperature_2m_max?.[i] ?? cur.temperature_2m);
+        const lo = Math.round(daily.temperature_2m_min?.[i] ?? cur.temperature_2m);
+        const rp = daily.precipitation_probability_max?.[i] ?? 0;
+        return { dLabel, dm, hi, lo, rp };
+      }) : [];
 
       body.innerHTML = `
         ${citySelector}
@@ -478,21 +517,36 @@
             </div>
           </div>
           <div class="grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] font-bold" style="color: var(--text-main);">
-            <span>🌧️ Rain: ${rainProb}%</span>
-            <span>💧 Humidity: ${cur.relative_humidity_2m}%</span>
-            <span>💨 Wind: ${Math.round(cur.wind_speed_10m)} km/h</span>
-            <span>☀️ UV Index: ${cur.uv_index ?? '—'}</span>
+            <span> Rain: ${rainProb}%</span>
+            <span> Humidity: ${cur.relative_humidity_2m}%</span>
+            <span> Wind: ${Math.round(cur.wind_speed_10m)} km/h</span>
+            <span> UV Index: ${cur.uv_index ?? '—'}</span>
           </div>
         </div>
 
-        <div class="p-3 rounded-2xl border flex items-center justify-between gap-3 flex-wrap" style="background-color: var(--bg-sub); border-color: var(--border-color);">
-          <div>
-            <div class="text-xs font-extrabold" style="color: var(--text-main);">
-              Air Quality (AQI): <span class="${aqiInfo.cls} font-black">${Number.isFinite(Number(usAqi)) ? Math.round(usAqi) : '—'} (${aqiInfo.label})</span>
-            </div>
-            <div class="text-[11px] mt-0.5" style="color: var(--text-sub);">${aqiInfo.tip}${pm25 != null ? ` • PM2.5: ${pm25} µg/m³` : ''}</div>
+        <div class="p-3 rounded-2xl border mb-2.5" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+          <div class="text-xs font-extrabold" style="color: var(--text-main);">
+            Air Quality (AQI): <span class="${aqiInfo.cls} font-black">${Number.isFinite(Number(usAqi)) ? Math.round(usAqi) : '—'} (${aqiInfo.label})</span>
           </div>
+          <div class="text-[11px] mt-0.5" style="color: var(--text-sub);">${aqiInfo.tip}${pm25 != null ? ` • PM2.5: ${pm25} µg/m³` : ''}</div>
         </div>
+
+        ${forecastDays.length > 0 ? `
+          <div class="grid grid-cols-3 gap-2 mb-3">
+            ${forecastDays.map(d => `
+              <div class="p-2.5 rounded-2xl border text-center" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+                <div class="text-[10.5px] font-extrabold" style="color: var(--text-sub);">${esc(d.dLabel)}</div>
+                <i class="fa-solid ${d.dm.icon} text-lg my-1"></i>
+                <div class="text-xs font-black" style="color: var(--text-main);">${d.hi}° / <span style="color: var(--text-sub);">${d.lo}°</span></div>
+                <div class="text-[10px] font-bold text-blue-500"> ${d.rp}%</div>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+
+        <button type="button" onclick="openWeatherRadarTab()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-cloud-sun-rain"></i> Open Weather Radar ↗
+        </button>
       `;
       return;
     }
@@ -500,41 +554,60 @@
     if (activeSolarTab === 'sky') {
       const moon = getMoonPhaseInfo(new Date());
       const setTxt = (document.getElementById('pill-sunset')?.textContent || '').trim();
-      const setMins = parseTimeToTodayMinutes(/AM|PM/i.test(setTxt) ? setTxt : '05:45 PM', 17, 45);
+      const setMins = parseTimeToTodayMinutes(/AM|PM/i.test(setTxt) ? setTxt : '05:46 PM', 17, 46);
       const darkMins = setMins + 26;
       const dh = Math.floor(darkMins / 60) % 24;
       const dm = String(darkMins % 60).padStart(2, '0');
       const darkStr = `${String(dh % 12 || 12).padStart(2, '0')}:${dm} ${dh >= 12 ? 'PM' : 'AM'}`;
 
-      const loc = getActiveWeatherLocation();
-      const issDist = issCache ? haversineKm(loc.lat, loc.lon, issCache.latitude, issCache.longitude) : null;
+      const daily = weatherCache?.weather?.daily;
+      const tmrRise = daily?.sunrise?.[1] ? formatIsoTime12h(daily.sunrise[1]) : null;
+      const tmrSet = daily?.sunset?.[1] ? formatIsoTime12h(daily.sunset[1]) : null;
+      const tmrMax = daily?.temperature_2m_max?.[1] != null ? Math.round(daily.temperature_2m_max[1]) : null;
+      const tmrMin = daily?.temperature_2m_min?.[1] != null ? Math.round(daily.temperature_2m_min[1]) : null;
+      const tmrRain = daily?.precipitation_probability_max?.[1] ?? null;
+      const cloudPct = weatherCache?.weather?.current?.cloud_cover;
+
+      let skyVisText = 'Connect online for cloud cover';
+      if (Number.isFinite(Number(cloudPct))) {
+        const c = Math.round(cloudPct);
+        skyVisText = c <= 25 ? `Clear Sky (${c}% clouds) • Ideal for moon viewing` : (c <= 60 ? `Partly Clear (${c}% clouds)` : `Overcast (${c}% clouds)`);
+      }
 
       body.innerHTML = `
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div class="p-3.5 rounded-2xl border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
-            <div class="text-[10.5px] font-extrabold uppercase tracking-wider mb-1.5" style="color: var(--text-sub);">Tonight's Moon Phase</div>
-            <div class="flex items-center gap-3">
-              <span class="text-3xl">${moon.emoji}</span>
-              <div>
-                <div class="text-xs font-black" style="color: var(--text-main);">${esc(moon.name)}</div>
-                <div class="text-[11px]" style="color: var(--text-sub);">${moon.illumPct}% Illuminated • Age ${moon.ageDays}d</div>
+          <div class="p-3.5 rounded-2xl border flex flex-col justify-between" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+            <div>
+              <div class="text-[10.5px] font-extrabold uppercase tracking-wider mb-1.5" style="color: var(--text-sub);">Tonight's Moon Phase</div>
+              <div class="flex items-center gap-3">
+                <span class="text-3xl">${moon.emoji}</span>
+                <div>
+                  <div class="text-xs font-black" style="color: var(--text-main);">${esc(moon.name)}</div>
+                  <div class="text-[11px]" style="color: var(--text-sub);">${moon.illumPct}% Illuminated • Age ${moon.ageDays}d</div>
+                </div>
               </div>
             </div>
-            <div class="text-[10.5px] mt-2.5 pt-2 border-t" style="border-color: var(--border-color); color: var(--text-sub);">
-              🌌 Dark Sky starts around <b style="color: var(--text-main);">${esc(darkStr)}</b>
+            <div class="text-[10.5px] mt-3 pt-2 border-t space-y-1" style="border-color: var(--border-color); color: var(--text-sub);">
+              <div> Full Moon: <b style="color: var(--text-main);">${moon.daysToFull === 0 ? 'Tonight!' : `in ${moon.daysToFull}d (${esc(moon.fullDateStr)})`}</b></div>
+              <div> New Moon: <b style="color: var(--text-main);">${moon.daysToNew === 0 ? 'Tonight!' : `in ${moon.daysToNew}d (${esc(moon.newDateStr)})`}</b></div>
+              <div> Dark Sky starts: <b style="color: var(--text-main);">${esc(darkStr)}</b></div>
             </div>
           </div>
 
           <div class="p-3.5 rounded-2xl border flex flex-col justify-between" style="background-color: var(--bg-sub); border-color: var(--border-color);">
             <div>
-              <div class="text-[10.5px] font-extrabold uppercase tracking-wider mb-1.5" style="color: var(--text-sub);">Live ISS Space Station</div>
-              ${issCache ? `
-                <div class="text-xs font-black" style="color: var(--text-main);">${issCache.latitude.toFixed(2)}°, ${issCache.longitude.toFixed(2)}°</div>
-                <div class="text-[11px] mt-0.5" style="color: var(--text-sub);">Alt: ${Math.round(issCache.altitude)} km • ${Math.round(issCache.velocity).toLocaleString()} km/h</div>
-                <div class="text-[11px] mt-0.5 font-bold text-blue-500">${issDist != null ? `${issDist.toLocaleString()} km from ${esc(loc.name)}` : ''}</div>
-              ` : `<div class="text-[11px]" style="color: var(--text-sub);">Connecting to live ISS telemetry...</div>`}
+              <div class="text-[10.5px] font-extrabold uppercase tracking-wider mb-1.5" style="color: var(--text-sub);">Tomorrow's Sun &amp; Sky</div>
+              ${tmrRise ? `
+                <div class="text-xs font-extrabold space-y-1" style="color: var(--text-main);">
+                  <div> Tomorrow Sunrise: <span class="text-amber-500">${esc(tmrRise)}</span></div>
+                  <div> Tomorrow Sunset: <span class="text-orange-500">${esc(tmrSet)}</span></div>
+                  ${tmrMax !== null ? `<div> Forecast: ${tmrMax}° / ${tmrMin}°C •  ${tmrRain}%</div>` : ''}
+                </div>
+              ` : `<div class="text-[11px]" style="color: var(--text-sub);">Connect online to load tomorrow's exact sunrise &amp; weather prediction.</div>`}
             </div>
-            <button type="button" onclick="jumpToRadarTab()" class="mt-2.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold w-full">Open Live Radar Tab ↗</button>
+            <div class="text-[10.5px] mt-3 pt-2 border-t" style="border-color: var(--border-color); color: var(--text-sub);">
+               <b style="color: var(--text-main);">Visibility:</b> ${esc(skyVisText)}
+            </div>
           </div>
         </div>
       `;
@@ -570,8 +643,7 @@
       b.classList.toggle('active', b.getAttribute('data-stab') === tab);
     });
     renderSolarTabBody();
-    if (tab === 'weather' && !weatherCache) fetchWeatherAndAqi(false);
-    if (tab === 'sky' && !issCache) fetchIssLive();
+    if ((tab === 'weather' || tab === 'sky') && !weatherCache) fetchWeatherAndAqi(false);
   };
 
   window.openSolarModal = function () {
@@ -583,7 +655,6 @@
     document.getElementById('tc-solar-modal')?.classList.remove('hidden');
 
     if (!weatherCache) fetchWeatherAndAqi(false);
-    if (!issCache) fetchIssLive();
 
     clearInterval(clockInterval);
     clockInterval = setInterval(() => {
