@@ -1,17 +1,16 @@
-/* sos.js — Offline-Ready India & Telangana Emergency Hub + GPS + 3 ICE + Quick Tools + Ride Active Bar */
+/* sos.js — Offline-Ready India & Telangana Emergency Hub + GPS + 3 ICE + Quick Tools + Mandatory Ride Check-In & Trip ICE Card */
 (function () {
   const ICE_STORAGE_KEY = 'tc_ice_contacts_v1';
   const RIDE_STORAGE_KEY = 'tc_active_ride_v1';
+  const TRIP_WP_FLAG_KEY = 'tc_trip_wp_used_v1';
   const MAX_ICE_CONTACTS = 3;
 
   const HELPLINES = [
-    // Immediate SOS
     { cat: 'sos', num: '112', name: 'National Emergency (All-in-One)', desc: 'Police, Fire & Ambulance integrated emergency response across India.' },
     { cat: 'sos', num: '108', name: 'Ambulance / Medical Emergency', desc: '24x7 emergency ambulance & trauma medical support.' },
     { cat: 'sos', num: '101', name: 'Fire Service', desc: 'Fire & rescue emergency response.' },
     { cat: 'sos', num: '100', name: 'Police Control Room', desc: 'Direct police emergency control room.' },
 
-    // Cyber Fraud, Safety & Care
     { cat: 'safety', num: '1930', name: 'Cyber Crime & UPI Fraud', desc: 'Report online financial/UPI scams immediately.', url: 'https://cybercrime.gov.in/' },
     { cat: 'safety', num: '181', name: 'Women Helpline', desc: '24x7 support for women facing distress or domestic abuse.' },
     { cat: 'safety', num: '1091', name: 'Women Police Helpline', desc: 'Direct police assistance for women safety.' },
@@ -19,13 +18,11 @@
     { cat: 'safety', num: '14567', name: 'Senior Citizen Helpline (Elder Line)', desc: 'Support, legal guidance & rescue for elderly citizens.' },
     { cat: 'safety', num: '14416', name: 'Mental Health (Tele-MANAS)', desc: 'Free 24x7 confidential mental health counselling.' },
 
-    // Telangana / Hyderabad Civic
     { cat: 'civic', num: '1070', name: 'HYDRAA Disaster & Rain Alert', desc: 'Telangana/Hyderabad flooding, waterlogging & disaster response.', url: 'https://hydraa.telangana.gov.in/' },
     { cat: 'civic', num: '040-21111111', name: 'GHMC Municipal Helpline', desc: 'Greater Hyderabad civic issues, fallen trees & sanitation.' },
     { cat: 'civic', num: '155313', name: 'HMWSSB Water & Sewerage', desc: 'Hyderabad water supply, pipeline leaks & drainage complaints.' },
     { cat: 'civic', num: '1912', name: 'Electricity / Power (TGSPDCL)', desc: 'Power outage, transformer fault & downed wire emergency.' },
 
-    // Travel, Gas & Consumer
     { cat: 'utility', num: '1906', name: 'LPG Gas Leak Emergency', desc: '24x7 emergency helpline for domestic LPG cylinder/pipe leaks.' },
     { cat: 'utility', num: '139', name: 'Indian Railways Helpline', desc: 'Train security, medical help & passenger complaints.' },
     { cat: 'utility', num: '1033', name: 'National Highway Accident', desc: '24x7 highway accident ambulance & crane rescue.' },
@@ -87,7 +84,6 @@
   let cachedCoords = null;
   let cachedAreaName = '';
 
-  // Audio Whistle & Strobe state
   let whistleCtx = null;
   let whistleTimer = null;
   let isWhistleOn = false;
@@ -175,11 +171,11 @@
         left: 50%;
         transform: translateX(-50%);
         z-index: 132;
-        width: min(94vw, 520px);
+        width: min(95vw, 580px);
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
+        gap: 8px;
         padding: 9px 12px;
         border-radius: 16px;
         background: rgba(185, 28, 28, 0.96);
@@ -253,13 +249,14 @@
               </div>
             </div>
 
-            <!-- Private Family ICE Section (Up to 3 Contacts + Blood Group / Medical Note) -->
+            <!-- Private Family ICE Section -->
             <div class="p-3 rounded-2xl border border-red-500/25 bg-red-500/5 mb-3">
               <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
                 <span class="text-[11px] font-extrabold text-red-500 flex items-center gap-1.5">
                   <i class="fa-solid fa-heart-pulse"></i> Family ICE (<span id="tc-ice-count">0</span>/3) &amp; Medical ID
                 </span>
-                <div class="flex items-center gap-2.5">
+                <div class="flex items-center gap-2.5 flex-wrap">
+                  <button type="button" onclick="openFullScreenIceCard()" class="text-[10.5px] font-bold text-emerald-600 hover:underline">ICE Card</button>
                   <button type="button" onclick="toggleMedicalForm()" class="text-[10.5px] font-bold text-rose-500 hover:underline">Blood / Note</button>
                   <button type="button" onclick="toggleIceForm()" id="tc-ice-add-btn" class="text-[10.5px] font-bold text-blue-500 hover:underline">+ Add Contact</button>
                 </div>
@@ -319,9 +316,17 @@
         </div>
       `);
     }
+
+    if (!document.getElementById('tc-ice-fullscreen-modal')) {
+      document.body.insertAdjacentHTML('beforeend', `
+        <div id="tc-ice-fullscreen-modal" class="hidden fixed inset-0 z-[142] flex items-center justify-center p-3 sm:p-5 bg-slate-950/95 backdrop-blur-md overflow-y-auto" onclick="if(event.target===this) closeFullScreenIceCard()">
+          <div id="tc-ice-fullscreen-body" class="max-w-md w-full rounded-3xl border border-red-500/40 bg-slate-900 text-white p-5 sm:p-6 shadow-2xl my-auto"></div>
+        </div>
+      `);
+    }
   }
 
-  /* ---------- Quick Emergency Tools Panel (Spot B) ---------- */
+  /* ---------- Quick Emergency Tools Panel ---------- */
   window.toggleSosQuickTool = function (toolKey) {
     activeQuickTool = (activeQuickTool === toolKey) ? '' : toolKey;
     document.querySelectorAll('#tc-sos-quick-strip .tc-quick-pill').forEach(btn => {
@@ -455,16 +460,29 @@
         ${closeHeader('Travel & Women Safety Ride Check-In', 'fa-solid fa-car-side text-purple-500')}
         <div class="space-y-2 text-xs">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <input type="text" id="tc-ride-vehicle" value="${esc(savedRide?.vehicle || '')}" placeholder="Cab / Auto No. (e.g. TS 09 AB 1234)" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
-            <input type="text" id="tc-ride-dest" value="${esc(savedRide?.dest || '')}" placeholder="Destination / Landmark" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
+            <input type="text" id="tc-ride-vehicle" required value="${esc(savedRide?.vehicle || '')}" placeholder="Cab / Auto No. * (e.g. TS 09 AB 1234)" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
+            <input type="text" id="tc-ride-dest" required value="${esc(savedRide?.dest || '')}" placeholder="Destination / Landmark *" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
           </div>
+          <div id="tc-ride-err" class="hidden text-[11px] font-bold text-red-500"></div>
           <div class="flex items-center justify-between gap-2 flex-wrap">
-            <span class="text-[10.5px]" style="color: var(--text-sub);">${iceCount > 0 ? 'Sends to your 1st saved ICE contact + activates Ride Bar.' : 'Add an ICE contact above or pick recipient in WhatsApp/SMS.'}</span>
-            <div class="flex items-center gap-1.5">
+            <span class="text-[10.5px]" style="color: var(--text-sub);">${iceCount > 0 ? 'Both fields required • Sends to 1st ICE contact.' : 'Both fields required • Add ICE above or pick contact.'}</span>
+            <div class="flex items-center gap-1.5 flex-wrap">
               <button type="button" onclick="sendRideCheckIn('whatsapp', this)" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1"><i class="fa-brands fa-whatsapp"></i> WhatsApp Ride</button>
               <button type="button" onclick="sendRideCheckIn('sms', this)" class="px-2.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-[11px] font-bold flex items-center gap-1"><i class="fa-solid fa-comment-sms"></i> SMS Ride</button>
             </div>
           </div>
+
+          <!-- Optional Trip Lock-Screen Wallpaper Prompt -->
+          <div id="tc-ride-wp-prompt" class="${savedRide ? '' : 'hidden'} p-2.5 rounded-xl border border-blue-500/30 bg-blue-500/10 flex items-center justify-between gap-2 flex-wrap">
+            <div class="text-[11px]" style="color: var(--text-main);">
+              <b>📱 Trip Lock-Screen Card:</b> Keep Cab No., Destination &amp; ICE visible while locked.
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="downloadTripWallpaper(this)" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10.5px] font-bold">Download PNG</button>
+              <button type="button" onclick="openFullScreenIceCard()" class="px-2.5 py-1 rounded-lg border text-[10.5px] font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">Full-Screen</button>
+            </div>
+          </div>
+
           <div class="pt-2 border-t flex items-center gap-1.5 flex-wrap text-[10.5px]" style="border-color: var(--border-color);">
             <a href="tel:181" class="px-2 py-1 rounded-lg bg-red-600 text-white font-bold">Women 181</a>
             <a href="tel:112" class="px-2 py-1 rounded-lg bg-red-600 text-white font-bold">Police 112</a>
@@ -496,10 +514,7 @@
     const go = (coords) => {
       if (done) return;
       done = true;
-      if (btnEl) {
-        btnEl.disabled = false;
-        btnEl.innerHTML = old;
-      }
+      if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = old; }
       const url = coords
         ? `https://www.google.com/maps/search/${encodeURIComponent(query)}/@${coords.latitude.toFixed(6)},${coords.longitude.toFixed(6)},15z`
         : `https://www.google.com/maps/search/${encodeURIComponent(query + ' near me')}`;
@@ -523,10 +538,7 @@
   function stopSosWhistle() {
     isWhistleOn = false;
     if (whistleTimer) { clearTimeout(whistleTimer); whistleTimer = null; }
-    if (whistleCtx) {
-      try { whistleCtx.close(); } catch {}
-      whistleCtx = null;
-    }
+    if (whistleCtx) { try { whistleCtx.close(); } catch {} whistleCtx = null; }
     const btn = document.getElementById('tc-whistle-btn');
     if (btn) {
       btn.className = 'px-3 py-2 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1.5 bg-amber-500/15 text-amber-600 border border-amber-500/35';
@@ -536,7 +548,6 @@
 
   function playMorseCycle() {
     if (!isWhistleOn || !whistleCtx) return;
-    // Morse SOS: ... --- ...
     const pattern = [140, 100, 140, 100, 140, 220, 380, 120, 380, 120, 380, 220, 140, 100, 140, 100, 140, 650];
     let t = whistleCtx.currentTime + 0.02;
     let totalMs = 20;
@@ -562,10 +573,7 @@
   }
 
   window.toggleSosWhistle = function () {
-    if (isWhistleOn) {
-      stopSosWhistle();
-      return;
-    }
+    if (isWhistleOn) { stopSosWhistle(); return; }
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     whistleCtx = new AudioCtx();
@@ -601,12 +609,22 @@
     }, 180);
   };
 
-  /* ---------- Sticky "Ride Active" Bar + Share Ride ---------- */
+  /* ---------- Sticky "Ride Active" Bar + Mandatory Share Ride + Full-Screen ICE + Trip Wallpaper PNG ---------- */
   function loadActiveRide() {
     try {
       const raw = JSON.parse(localStorage.getItem(RIDE_STORAGE_KEY) || 'null');
       return raw && raw.startedAt ? raw : null;
     } catch { return null; }
+  }
+
+  function showSosToast(msg) {
+    document.getElementById('tc-sos-toast')?.remove();
+    const toast = document.createElement('div');
+    toast.id = 'tc-sos-toast';
+    toast.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:150;max-width:92vw;padding:10px 16px;border-radius:14px;background:rgba(15,23,42,0.95);color:#fff;font-size:12px;font-weight:700;border:1px solid rgba(255,255,255,0.2);box-shadow:0 10px 25px rgba(0,0,0,0.35);text-align:center;';
+    toast.textContent = msg;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 5000);
   }
 
   function renderActiveRideBar() {
@@ -616,9 +634,7 @@
       if (existing) existing.remove();
       return;
     }
-    const label = ride.vehicle
-      ? `Ride Active: ${ride.vehicle}`
-      : (ride.dest ? `Ride Active → ${ride.dest}` : 'Ride Check-In Active');
+    const label = `${ride.vehicle} → ${ride.dest}`;
 
     if (existing) {
       const txt = existing.querySelector('[data-ride-label]');
@@ -633,8 +649,9 @@
           <span data-ride-label class="text-xs font-extrabold truncate">${esc(label)}</span>
         </div>
         <div class="flex items-center gap-1.5 flex-shrink-0">
-          <button type="button" onclick="openSosModal()" class="px-2.5 py-1 rounded-lg bg-white text-red-700 text-[11px] font-black">SOS</button>
-          <button type="button" onclick="endActiveRide()" class="px-2.5 py-1 rounded-lg bg-black/30 hover:bg-black/45 text-white text-[11px] font-bold">Reached Safely ✓</button>
+          <button type="button" onclick="openFullScreenIceCard()" class="px-2 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-white text-[10.5px] font-bold">ICE Card</button>
+          <button type="button" onclick="openSosModal()" class="px-2.5 py-1 rounded-lg bg-white text-red-700 text-[10.5px] font-black">SOS</button>
+          <button type="button" onclick="endActiveRide()" class="px-2.5 py-1 rounded-lg bg-black/35 hover:bg-black/50 text-white text-[10.5px] font-bold">Reached Safely ✓</button>
         </div>
       </div>
     `);
@@ -643,26 +660,47 @@
   window.endActiveRide = function () {
     localStorage.removeItem(RIDE_STORAGE_KEY);
     renderActiveRideBar();
+    window.closeFullScreenIceCard();
+    const vEl = document.getElementById('tc-ride-vehicle');
+    const dEl = document.getElementById('tc-ride-dest');
+    if (vEl) vEl.value = '';
+    if (dEl) dEl.value = '';
+    document.getElementById('tc-ride-wp-prompt')?.classList.add('hidden');
+
+    if (localStorage.getItem(TRIP_WP_FLAG_KEY) === '1') {
+      localStorage.removeItem(TRIP_WP_FLAG_KEY);
+      showSosToast('Reached Safely! Remember to switch your Lock Screen back to your normal wallpaper.');
+    } else {
+      showSosToast('Ride marked completed — stay safe!');
+    }
   };
 
   window.sendRideCheckIn = function (mode, btnEl) {
-    const vehicle = (document.getElementById('tc-ride-vehicle')?.value || '').trim();
-    const dest = (document.getElementById('tc-ride-dest')?.value || '').trim();
-    if (!vehicle && !dest) {
-      document.getElementById('tc-ride-vehicle')?.focus();
+    const vEl = document.getElementById('tc-ride-vehicle');
+    const dEl = document.getElementById('tc-ride-dest');
+    const errEl = document.getElementById('tc-ride-err');
+    const vehicle = (vEl?.value || '').trim();
+    const dest = (dEl?.value || '').trim();
+
+    if (!vehicle || !dest) {
+      if (errEl) {
+        errEl.textContent = 'Both Cab/Auto Number and Destination are mandatory.';
+        errEl.classList.remove('hidden');
+      }
+      (!vehicle ? vEl : dEl)?.focus();
       return;
     }
+    if (errEl) errEl.classList.add('hidden');
 
     localStorage.setItem(RIDE_STORAGE_KEY, JSON.stringify({ vehicle, dest, startedAt: Date.now() }));
     renderActiveRideBar();
+    document.getElementById('tc-ride-wp-prompt')?.classList.remove('hidden');
 
     const firstIce = loadIceData().contacts[0];
     const targetPhone = firstIce?.phone ? String(firstIce.phone).replace(/[^\d+]/g, '') : '';
 
     const dispatch = (coords) => {
-      let msg = 'Ride Safety Check-in (T&C News Hub):';
-      if (vehicle) msg += `\nVehicle: ${vehicle}`;
-      if (dest) msg += `\nGoing to: ${dest}`;
+      let msg = `Ride Safety Check-in (T&C News Hub):\nCab/Auto: ${vehicle}\nDestination: ${dest}`;
       if (coords && typeof coords.latitude === 'number') {
         msg += `\nLive location: https://maps.google.com/?q=${coords.latitude.toFixed(6)},${coords.longitude.toFixed(6)}`;
       }
@@ -698,6 +736,220 @@
       () => { clearTimeout(timer); finish(null); },
       { enableHighAccuracy: true, timeout: 1900, maximumAge: 60000 }
     );
+  };
+
+  window.openFullScreenIceCard = function () {
+    const body = document.getElementById('tc-ice-fullscreen-body');
+    const modal = document.getElementById('tc-ice-fullscreen-modal');
+    if (!body || !modal) return;
+
+    const ice = loadIceData();
+    const ride = loadActiveRide();
+    const startedTime = ride?.startedAt
+      ? new Date(ride.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      : '';
+
+    body.innerHTML = `
+      <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-white/10">
+        <span class="px-2.5 py-1 rounded-full bg-red-600 text-white text-[11px] font-black tracking-wide">EMERGENCY ICE CARD</span>
+        <button type="button" onclick="closeFullScreenIceCard()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-xs"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      ${ride ? `
+        <div class="p-3.5 rounded-2xl bg-red-600/20 border border-red-500/45 mb-3">
+          <div class="text-[10px] font-black uppercase tracking-wider text-red-300 mb-1">Active Ride (${esc(startedTime)})</div>
+          <div class="text-sm font-black">Cab / Auto: ${esc(ride.vehicle)}</div>
+          <div class="text-xs font-bold text-slate-200 mt-0.5">Destination: ${esc(ride.dest)}</div>
+        </div>
+      ` : ''}
+
+      ${(ice.bloodGroup || ice.medicalNote) ? `
+        <div class="p-3 rounded-2xl bg-white/5 border border-white/10 mb-3 space-y-1">
+          ${ice.bloodGroup ? `<div class="text-sm font-black text-rose-400">Blood Group: ${esc(ice.bloodGroup)}</div>` : ''}
+          ${ice.medicalNote ? `<div class="text-xs text-slate-200"><b>Medical Note:</b> ${esc(ice.medicalNote)}</div>` : ''}
+        </div>
+      ` : ''}
+
+      <div class="space-y-2 mb-4">
+        <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400">Family Emergency Contacts</div>
+        ${ice.contacts.length > 0 ? ice.contacts.map(c => {
+          const tel = String(c.phone).replace(/[^\d+]/g, '');
+          return `
+            <a href="tel:${esc(tel)}" class="p-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-slate-300">${esc(c.name)}</div>
+                <div class="text-sm font-black text-white">${esc(c.phone)}</div>
+              </div>
+              <span class="px-3 py-1.5 rounded-xl bg-red-600 text-white text-xs font-black"><i class="fa-solid fa-phone mr-1"></i> Call</span>
+            </a>
+          `;
+        }).join('') : `<div class="text-xs text-slate-400 p-2 rounded-xl bg-white/5">No ICE contacts saved yet. Add them in SOS → Family ICE.</div>`}
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 mb-3">
+        <a href="tel:112" class="py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-black text-center">Call 112 (Emergency)</a>
+        <a href="tel:181" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black text-center">Call 181 (Women)</a>
+      </div>
+
+      <button type="button" onclick="downloadTripWallpaper(this)" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5">
+        <i class="fa-solid fa-image"></i> Download Lock-Screen Wallpaper PNG
+      </button>
+    `;
+
+    modal.classList.remove('hidden');
+  };
+
+  window.closeFullScreenIceCard = function () {
+    document.getElementById('tc-ice-fullscreen-modal')?.classList.add('hidden');
+  };
+
+  function drawWrappedLines(ctx, text, x, y, maxW, lineH, maxLines) {
+    const words = String(text || '').split(/\s+/);
+    let line = '';
+    let linesDrawn = 0;
+    for (let i = 0; i < words.length; i++) {
+      const test = line ? `${line} ${words[i]}` : words[i];
+      if (ctx.measureText(test).width > maxW && line) {
+        ctx.fillText(line, x, y + linesDrawn * lineH);
+        linesDrawn++;
+        if (linesDrawn >= maxLines) return linesDrawn;
+        line = words[i];
+      } else {
+        line = test;
+      }
+    }
+    if (line && linesDrawn < maxLines) {
+      ctx.fillText(line, x, y + linesDrawn * lineH);
+      linesDrawn++;
+    }
+    return linesDrawn;
+  }
+
+  window.downloadTripWallpaper = function (btnEl) {
+    const ice = loadIceData();
+    const ride = loadActiveRide();
+    const vInput = (document.getElementById('tc-ride-vehicle')?.value || '').trim();
+    const dInput = (document.getElementById('tc-ride-dest')?.value || '').trim();
+    const vehicle = ride?.vehicle || vInput;
+    const dest = ride?.dest || dInput;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 1080;
+    canvas.height = 2400;
+    const ctx = canvas.getContext('2d');
+
+    // Dark sleek background (top ~36% left clean for lock-screen clock)
+    const bg = ctx.createLinearGradient(0, 0, 0, 2400);
+    bg.addColorStop(0, '#020617');
+    bg.addColorStop(0.55, '#0f172a');
+    bg.addColorStop(1, '#1e1b4b');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 1080, 2400);
+
+    // Subtle card in lower-middle safe zone
+    const cardX = 72, cardY = 920, cardW = 936, cardH = 1140, r = 44;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+    ctx.strokeStyle = 'rgba(239, 68, 68, 0.75)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(cardX, cardY, cardW, cardH, r);
+    ctx.fill();
+    ctx.stroke();
+
+    let y = cardY + 86;
+    ctx.fillStyle = '#ef4444';
+    ctx.font = '900 36px system-ui, -apple-system, sans-serif';
+    ctx.fillText('IN CASE OF EMERGENCY (ICE)', cardX + 52, y);
+    y += 52;
+
+    if (vehicle || dest) {
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.18)';
+      ctx.beginPath();
+      ctx.roundRect(cardX + 48, y, cardW - 96, 200, 26);
+      ctx.fill();
+      ctx.fillStyle = '#fca5a5';
+      ctx.font = '800 26px system-ui, -apple-system, sans-serif';
+      ctx.fillText('ACTIVE RIDE DETAILS', cardX + 76, y + 48);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 38px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`CAB / AUTO: ${vehicle || 'N/A'}`, cardX + 76, y + 105);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '700 32px system-ui, -apple-system, sans-serif';
+      drawWrappedLines(ctx, `TO: ${dest || 'N/A'}`, cardX + 76, y + 158, cardW - 152, 38, 1);
+      y += 238;
+    }
+
+    if (ice.bloodGroup || ice.medicalNote) {
+      ctx.fillStyle = '#fb7185';
+      ctx.font = '900 36px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`BLOOD GROUP: ${ice.bloodGroup || 'Not set'}`, cardX + 52, y + 12);
+      y += 54;
+      if (ice.medicalNote) {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '600 30px system-ui, -apple-system, sans-serif';
+        const used = drawWrappedLines(ctx, `Note: ${ice.medicalNote}`, cardX + 52, y + 10, cardW - 104, 38, 2);
+        y += used * 38 + 26;
+      }
+      y += 14;
+    }
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '800 28px system-ui, -apple-system, sans-serif';
+    ctx.fillText('EMERGENCY CONTACTS', cardX + 52, y + 10);
+    y += 52;
+
+    if (ice.contacts.length > 0) {
+      ice.contacts.slice(0, 3).forEach(c => {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+        ctx.beginPath();
+        ctx.roundRect(cardX + 48, y, cardW - 96, 108, 22);
+        ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '800 34px system-ui, -apple-system, sans-serif';
+        ctx.fillText(`${c.name}: ${c.phone}`, cardX + 76, y + 66);
+        y += 128;
+      });
+    } else {
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '600 30px system-ui, -apple-system, sans-serif';
+      ctx.fillText('Add Family ICE contacts inside T&C News Hub → SOS', cardX + 52, y + 40);
+    }
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '700 26px system-ui, -apple-system, sans-serif';
+    ctx.fillText('India Emergency: 112  •  Women Helpline: 181  •  T&C News Hub', cardX + 52, cardY + cardH - 46);
+
+    if (vehicle || dest) {
+      localStorage.setItem(TRIP_WP_FLAG_KEY, '1');
+    }
+
+    canvas.toBlob(async (blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'tc-ice-lockscreen.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+
+      if (btnEl) {
+        const old = btnEl.innerHTML;
+        btnEl.innerHTML = 'Downloaded ✓';
+        setTimeout(() => { btnEl.innerHTML = old; }, 1800);
+      }
+
+      const isTouchMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      try {
+        const file = new File([blob], 'tc-ice-lockscreen.png', { type: 'image/png' });
+        if (isTouchMobile && navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: 'Emergency ICE Lock-Screen' });
+        } else {
+          showSosToast('Saved tc-ice-lockscreen.png — open it in Gallery/Photos to set as Lock Screen.');
+        }
+      } catch {}
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }, 'image/png');
   };
 
   /* ---------- Location Readout Helpers ---------- */
@@ -913,32 +1165,20 @@
     const finish = (coords) => {
       if (done) return;
       done = true;
-      if (btnEl) {
-        btnEl.disabled = false;
-        btnEl.innerHTML = oldHtml;
-      }
+      if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = oldHtml; }
       openSosLink(mode, contact.phone, coords, data.bloodGroup);
     };
 
     const timer = setTimeout(() => finish(null), 2000);
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        clearTimeout(timer);
-        cachedCoords = pos.coords;
-        renderLocationBox();
-        finish(pos.coords);
-      },
-      () => {
-        clearTimeout(timer);
-        finish(null);
-      },
+      (pos) => { clearTimeout(timer); cachedCoords = pos.coords; renderLocationBox(); finish(pos.coords); },
+      () => { clearTimeout(timer); finish(null); },
       { enableHighAccuracy: true, timeout: 1900, maximumAge: 60000 }
     );
   };
 
   window.toggleIceForm = function () {
-    const form = document.getElementById('tc-ice-form');
-    if (form) form.classList.toggle('hidden');
+    document.getElementById('tc-ice-form')?.classList.toggle('hidden');
   };
 
   window.toggleMedicalForm = function () {
@@ -1073,6 +1313,10 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         if (isStrobeOn) { window.stopSosStrobe(); return; }
+        if (!document.getElementById('tc-ice-fullscreen-modal')?.classList.contains('hidden')) {
+          window.closeFullScreenIceCard();
+          return;
+        }
         window.closeSosModal();
       }
     });
