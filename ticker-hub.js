@@ -1,7 +1,5 @@
-/* ticker-hub.js — Staggered Slide-X Pills + Rich Popups (Cricket Fix, Leaflet Flights & ISS Map, 3-Box Hub Pulse, FX Converter) */
+/* ticker-hub.js — Frosted Capsule (Updates/Jobs/Bulletins), Slide-X Pills, User-Location ISS, Clean Flights Radar & Cricket X Fix */
 (function () {
-  const DEFAULT_HYD = { name: 'Hyderabad', lat: 17.3850, lon: 78.4867 };
-
   let quakesCache = null;
   let fxCache = null;
   let hubCache = null;
@@ -16,9 +14,10 @@
   let trackedLeafletMaps = [];
   let quakeMarkerRef = null;
   let legacyUpdateFn = null;
+  let userLocation = null; // { lat, lon, label }
 
   const PILL_SCHEDULES = {
-    update:  { delay: 1200, interval: 6200, anim: 'tc-anim-slidex' },
+    update:  { delay: 1200, interval: 5800, anim: 'tc-anim-slidex' },
     fx:      { delay: 2300, interval: 4800, anim: 'tc-anim-slidex' },
     quakes:  { delay: 3400, interval: 5700, anim: 'tc-anim-slidex' },
     cricket: { delay: 4100, interval: 5100, anim: 'tc-anim-slidex' },
@@ -35,6 +34,52 @@
       .replace(/'/g, '&#39;');
   }
 
+  /* ---------- User Location (No Hardcoded City) ---------- */
+  function loadSavedUserLocation() {
+    const lat = parseFloat(localStorage.getItem('tc_gps_lat'));
+    const lon = parseFloat(localStorage.getItem('tc_gps_lon'));
+    if (Number.isFinite(lat) && Number.isFinite(lon)) {
+      userLocation = { lat, lon, label: 'Your Location' };
+      return;
+    }
+    if (navigator.permissions && navigator.geolocation) {
+      navigator.permissions.query({ name: 'geolocation' }).then(res => {
+        if (res.state === 'granted') {
+          navigator.geolocation.getCurrentPosition(pos => {
+            userLocation = { lat: pos.coords.latitude, lon: pos.coords.longitude, label: 'Your Location' };
+            localStorage.setItem('tc_gps_lat', pos.coords.latitude.toFixed(4));
+            localStorage.setItem('tc_gps_lon', pos.coords.longitude.toFixed(4));
+            if (activeModalKind === 'sky') renderTickerModalBody();
+          }, () => {}, { maximumAge: 60000, timeout: 3000 });
+        }
+      }).catch(() => {});
+    }
+  }
+
+  window.detectUserLocForSky = function (btnEl) {
+    if (!navigator.geolocation) return;
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i>Locating...';
+    }
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        userLocation = { lat: pos.coords.latitude, lon: pos.coords.longitude, label: 'Your Location' };
+        localStorage.setItem('tc_gps_lat', pos.coords.latitude.toFixed(4));
+        localStorage.setItem('tc_gps_lon', pos.coords.longitude.toFixed(4));
+        if (activeModalKind === 'sky') renderTickerModalBody();
+      },
+      () => {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.innerHTML = '<i class="fa-solid fa-crosshairs mr-1"></i>GPS Denied';
+        }
+      },
+      { enableHighAccuracy: true, timeout: 5000 }
+    );
+  };
+
+  /* ---------- Leaflet Hook ---------- */
   function hookLeafletInit() {
     if (typeof window.L !== 'undefined' && window.L.Map && !window.L.Map._tcHooked) {
       window.L.Map._tcHooked = true;
@@ -51,9 +96,7 @@
 
     const knownKeys = ['radarMap', 'map', 'leafletMap', 'flightMap', 'weatherMap', 'quakeMap', 'mainMap'];
     for (const k of knownKeys) {
-      try {
-        if (window[k] instanceof window.L.Map) return window[k];
-      } catch {}
+      try { if (window[k] instanceof window.L.Map) return window[k]; } catch {}
     }
     for (const k of Object.keys(window)) {
       try {
@@ -64,6 +107,31 @@
     return null;
   }
 
+  /* ---------- Fix Existing Cricket Modal's Centered X Button ---------- */
+  function fixLegacyCricketModalCloseBtn() {
+    const nodes = Array.from(document.querySelectorAll('h2, h3, h4, div, span'));
+    const titleNode = nodes.find(el => {
+      if (el.closest('#tc-ticker-modal')) return false;
+      return (el.textContent || '').trim() === 'Live Cricket Match Center';
+    });
+    if (!titleNode) return;
+
+    let row = titleNode.parentElement;
+    for (let i = 0; i < 4 && row; i++) {
+      const btns = row.querySelectorAll('button');
+      if (btns.length === 1) {
+        row.style.display = 'flex';
+        row.style.alignItems = 'center';
+        row.style.justifyContent = 'space-between';
+        row.style.width = '100%';
+        btns[0].style.marginLeft = 'auto';
+        btns[0].style.flexShrink = '0';
+        break;
+      }
+      row = row.parentElement;
+    }
+  }
+
   function injectTickerStyles() {
     if (document.getElementById('tc-ticker-styles')) return;
     const style = document.createElement('style');
@@ -71,9 +139,29 @@
     style.textContent = `
       .tc-tick-bound {
         cursor: pointer;
-        transition: opacity 0.15s ease;
+        transition: opacity 0.15s ease, transform 0.15s ease;
       }
-      .tc-tick-bound:active { opacity: 0.78; }
+      .tc-tick-bound:active { opacity: 0.8; }
+      .tc-glass-capsule {
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+        padding: 6px 14px !important;
+        border-radius: 9999px !important;
+        background: var(--bg-card, rgba(255, 255, 255, 0.78)) !important;
+        background-image: none !important;
+        backdrop-filter: blur(18px) !important;
+        -webkit-backdrop-filter: blur(18px) !important;
+        border: 1px solid var(--border-color, rgba(148, 163, 184, 0.35)) !important;
+        color: var(--text-main, #0f172a) !important;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08) !important;
+        font-size: 12px !important;
+        font-weight: 700 !important;
+        line-height: 1.2 !important;
+      }
+      .tc-glass-capsule:hover {
+        box-shadow: 0 6px 18px rgba(37, 99, 235, 0.16) !important;
+      }
       @keyframes tcAnimSlideX {
         0%   { opacity: 0; transform: translateX(10px); }
         100% { opacity: 1; transform: translateX(0); }
@@ -112,7 +200,7 @@
     `);
   }
 
-  /* ---------- Safe Pill Finder & Non-Destructive Wrapper ---------- */
+  /* ---------- Safe Pill Finder & Capsule Builder ---------- */
   function findPillElement(targetRegex, forbidRegex) {
     const all = Array.from(document.querySelectorAll('a, button, span, div'));
     let leaf = null;
@@ -136,7 +224,31 @@
     return curr;
   }
 
-  function bindPill(key, el, modalKind) {
+  function ensureHubGlassCapsule() {
+    let updateEl = findPillElement(/T&C Update/i, /NEWS HUB|SOS|Headlines|06:40/i);
+    if (updateEl) {
+      // Restyle existing blue T&C Update pill into matching frosted glass capsule
+      updateEl.classList.add('tc-glass-capsule');
+      updateEl.classList.remove('hidden');
+      updateEl.style.display = 'inline-flex';
+      return updateEl;
+    }
+
+    // If T&C Update pill is missing/hidden, insert matching glass capsule right beside "T&C | NEWS HUB"
+    const brandPill = findPillElement(/NEWS HUB/i, /SOS|Headlines|06:40|USD\/INR/i);
+    if (brandPill && !document.getElementById('tc-hub-capsule')) {
+      brandPill.insertAdjacentHTML('afterend', `
+        <button type="button" id="tc-hub-capsule" class="tc-glass-capsule ml-2">
+          <i class="fa-solid fa-bullhorn text-blue-500 text-[11px]"></i>
+          <span>T&amp;C Updates</span>
+        </button>
+      `);
+      return document.getElementById('tc-hub-capsule');
+    }
+    return null;
+  }
+
+  function bindPill(key, el, modalKind, keepNativeClick) {
     if (!el || el.dataset.tcTickKey) return;
     el.dataset.tcTickKey = key;
     el.classList.add('tc-tick-bound');
@@ -144,7 +256,9 @@
     if (key === 'update' && typeof el.onclick === 'function') {
       legacyUpdateFn = el.onclick.bind(el);
     }
-    if (el.hasAttribute('onclick')) el.removeAttribute('onclick');
+    if (!keepNativeClick && el.hasAttribute('onclick')) {
+      el.removeAttribute('onclick');
+    }
 
     const sched = PILL_SCHEDULES[key] || { delay: 2000, interval: 5500, anim: 'tc-anim-slidex' };
 
@@ -155,7 +269,7 @@
       nativeSlot.appendChild(el.firstChild);
     }
     const altSlot = document.createElement('span');
-    altSlot.className = `tc-tick-slot text-[11px] font-bold ${sched.anim}`;
+    altSlot.className = `tc-tick-slot text-[11.5px] font-bold ${sched.anim}`;
     altSlot.setAttribute('data-slot', 'alt');
 
     el.appendChild(nativeSlot);
@@ -166,6 +280,12 @@
     el.addEventListener('mouseleave', () => { paused = false; });
 
     el.addEventListener('click', (e) => {
+      if (keepNativeClick) {
+        // Let index.html's richer Cricket modal open, and fix its X close button right after
+        setTimeout(fixLegacyCricketModalCloseBtn, 30);
+        setTimeout(fixLegacyCricketModalCloseBtn, 150);
+        return;
+      }
       const innerBtn = e.target.closest('button, a');
       if (innerBtn && innerBtn !== el && el.contains(innerBtn)) return;
       e.preventDefault();
@@ -192,12 +312,12 @@
   }
 
   function bindAllPills() {
-    bindPill('quakes',  findPillElement(/USGS Quakes/i, /USD\/INR|Live Cricket|Flights|ISS Cord/i), 'quakes');
-    bindPill('fx',      findPillElement(/USD\/INR/i, /USGS Quakes|Live Cricket|Flights|ISS Cord|LIVE EXCHANGE/i), 'fx');
-    bindPill('update',  findPillElement(/T&C Update/i, /NEWS HUB|SOS|Headlines|06:40/i), 'hub');
-    bindPill('cricket', findPillElement(/Live Cricket/i, /USD\/INR|USGS Quakes|Flights|ISS Cord/i), 'cricket');
-    bindPill('flights', findPillElement(/Flights\s*:/i, /USD\/INR|USGS Quakes|Live Cricket|ISS Cord/i), 'sky');
-    bindPill('iss',     findPillElement(/ISS Cord/i, /USD\/INR|USGS Quakes|Live Cricket|Flights/i), 'sky');
+    bindPill('quakes',  findPillElement(/USGS Quakes/i, /USD\/INR|Live Cricket|Flights|ISS Cord/i), 'quakes', false);
+    bindPill('fx',      findPillElement(/USD\/INR/i, /USGS Quakes|Live Cricket|Flights|ISS Cord|LIVE EXCHANGE/i), 'fx', false);
+    bindPill('update',  ensureHubGlassCapsule(), 'hub', false);
+    bindPill('cricket', findPillElement(/Live Cricket/i, /USD\/INR|USGS Quakes|Flights|ISS Cord/i), 'cricket', true);
+    bindPill('flights', findPillElement(/Flights\s*:/i, /USD\/INR|USGS Quakes|Live Cricket|ISS Cord/i), 'sky', false);
+    bindPill('iss',     findPillElement(/ISS Cord/i, /USD\/INR|USGS Quakes|Live Cricket|Flights/i), 'sky', false);
   }
 
   /* ---------- Data Fetchers ---------- */
@@ -329,8 +449,8 @@
     }
 
     if (key === 'update' && hubCache) {
-      frames.push({ type: 'alt', html: `<span> ${hubCache.activeJobs.length} T&amp;C Jobs Active</span>` });
-      frames.push({ type: 'alt', html: `<span> ${hubCache.bulletins.length} Bulletins Live</span>` });
+      frames.push({ type: 'alt', html: `<i class="fa-solid fa-briefcase text-emerald-600 text-[11px]"></i><span>${hubCache.activeJobs.length} Jobs Active</span>` });
+      frames.push({ type: 'alt', html: `<i class="fa-solid fa-newspaper text-amber-500 text-[11px]"></i><span>${hubCache.bulletins.length} Bulletins</span>` });
     }
 
     if (key === 'cricket') {
@@ -346,9 +466,11 @@
     }
 
     if (key === 'iss' && issCache) {
-      const dist = haversineKm(DEFAULT_HYD.lat, DEFAULT_HYD.lon, issCache.latitude, issCache.longitude);
       frames.push({ type: 'alt', html: `<span class="text-indigo-500"> Alt ${Math.round(issCache.altitude)} km • ${Math.round(issCache.velocity).toLocaleString()} km/h</span>` });
-      frames.push({ type: 'alt', html: `<span class="text-blue-500"> ${dist.toLocaleString()} km from Hyd</span>` });
+      if (userLocation) {
+        const dist = haversineKm(userLocation.lat, userLocation.lon, issCache.latitude, issCache.longitude);
+        frames.push({ type: 'alt', html: `<span class="text-blue-500"> ${dist.toLocaleString()} km from you</span>` });
+      }
     }
 
     return frames;
@@ -489,7 +611,6 @@
 
       body.innerHTML = `
         <div class="space-y-3 text-xs">
-          <!-- Container 1: T&C Updates -->
           <div class="p-3 rounded-2xl border border-blue-500/30 bg-blue-500/5">
             <div class="flex items-center justify-between gap-2 mb-2">
               <span class="text-[10.5px] font-extrabold text-blue-500 uppercase flex items-center gap-1.5"><i class="fa-solid fa-sparkles"></i> T&amp;C Updates (${hubCache.updatesList.length})</span>
@@ -508,7 +629,6 @@
             </div>
           </div>
 
-          <!-- Container 2: T&C Bulletins -->
           <div class="p-3 rounded-2xl border border-amber-500/30 bg-amber-500/5">
             <div class="flex items-center justify-between gap-2 mb-2">
               <span class="text-[10.5px] font-extrabold text-amber-600 uppercase flex items-center gap-1.5"><i class="fa-solid fa-newspaper"></i> T&amp;C Bulletins (${hubCache.bulletins.length})</span>
@@ -530,7 +650,6 @@
             </div>
           </div>
 
-          <!-- Container 3: Jobs -->
           <div class="p-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/5">
             <div class="flex items-center justify-between gap-2 mb-2">
               <span class="text-[10.5px] font-extrabold text-emerald-600 uppercase flex items-center gap-1.5"><i class="fa-solid fa-briefcase"></i> Posted Jobs (${hubCache.activeJobs.length})</span>
@@ -553,28 +672,6 @@
       return;
     }
 
-    if (activeModalKind === 'cricket') {
-      iconEl.className = 'w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center text-sm font-bold border border-emerald-500/25';
-      iconEl.innerHTML = '<i class="fa-solid fa-baseball-bat-ball"></i>';
-      titleEl.textContent = 'Live Cricket Match Center';
-      subEl.textContent = 'Auto-Synced from T&C Cricket Feed';
-
-      const nativeTxt = (pillRegistry.cricket?.nativeSlot?.textContent || '').trim();
-      const parsed = parseCricketText(nativeTxt);
-      body.innerHTML = `
-        <div class="p-4 rounded-2xl border mb-3" style="background-color: var(--bg-sub); border-color: var(--border-color);">
-          <div class="text-[10.5px] font-extrabold uppercase text-emerald-600 mb-1.5">Live Match Status</div>
-          <div class="text-sm font-black leading-snug" style="color: var(--text-main);">${esc(parsed.parts[0] || parsed.raw)}</div>
-          ${parsed.parts[1] ? `<div class="text-xs font-bold text-blue-500 mt-1.5">${esc(parsed.parts[1])}</div>` : ''}
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" onclick="refreshCricketFromModal()" class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"><i class="fa-solid fa-rotate mr-1"></i>Refresh Score</button>
-          <a href="https://www.icc-cricket.com/fixtures-and-results" target="_blank" rel="noopener" class="py-2 rounded-xl border text-center text-xs font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">ICC Fixtures ↗</a>
-        </div>
-      `;
-      return;
-    }
-
     if (activeModalKind === 'sky') {
       iconEl.className = 'w-8 h-8 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center text-sm font-bold border border-indigo-500/25';
       iconEl.innerHTML = '<i class="fa-solid fa-satellite"></i>';
@@ -582,7 +679,9 @@
       subEl.textContent = 'Active Flights • International Space Station';
 
       const flightsTxt = (pillRegistry.flights?.nativeSlot?.textContent || 'Flights: Active').replace(/^Flights:\s*/i, '').trim();
-      const issDist = issCache ? haversineKm(DEFAULT_HYD.lat, DEFAULT_HYD.lon, issCache.latitude, issCache.longitude) : null;
+      const issDist = (issCache && userLocation)
+        ? haversineKm(userLocation.lat, userLocation.lon, issCache.latitude, issCache.longitude)
+        : null;
 
       body.innerHTML = `
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
@@ -596,7 +695,9 @@
             ${issCache ? `
               <div class="text-xs font-black" style="color: var(--text-main);">${issCache.latitude.toFixed(2)}°, ${issCache.longitude.toFixed(2)}°</div>
               <div class="text-[11px]" style="color: var(--text-sub);">Alt: ${Math.round(issCache.altitude)} km • ${Math.round(issCache.velocity).toLocaleString()} km/h</div>
-              <div class="text-[11px] font-bold text-indigo-500 mt-0.5">${issDist.toLocaleString()} km from Hyderabad</div>
+              ${issDist !== null
+                ? `<div class="text-[11px] font-bold text-indigo-500 mt-1">${issDist.toLocaleString()} km from your location</div>`
+                : `<button type="button" onclick="detectUserLocForSky(this)" class="mt-1.5 px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-500 text-[10.5px] font-bold"><i class="fa-solid fa-crosshairs mr-1"></i>Distance from my location</button>`}
             ` : `<div class="text-xs" style="color: var(--text-sub);">Syncing live ISS coordinates...</div>`}
           </div>
         </div>
@@ -635,7 +736,23 @@
 
   window.openFlightRadarTab = function () {
     window.jumpToTabByName('radar');
-    setTimeout(clickFlightsAndIssSubTab, 140);
+    setTimeout(() => {
+      clickFlightsAndIssSubTab();
+      setTimeout(() => {
+        const lMap = findLeafletMapInstance();
+        if (lMap) {
+          try { lMap.closePopup(); } catch {}
+          if (quakeMarkerRef) {
+            try { lMap.removeLayer(quakeMarkerRef); } catch {}
+            quakeMarkerRef = null;
+          }
+          try { lMap.invalidateSize(); } catch {}
+          const centerLat = userLocation ? userLocation.lat : 20.5937;
+          const centerLon = userLocation ? userLocation.lon : 78.9629;
+          lMap.setView([centerLat, centerLon], 4, { animate: true });
+        }
+      }, 280);
+    }, 140);
   };
 
   window.openQuakeOnRadarLeaflet = function (lat, lon, mag, place) {
@@ -706,13 +823,6 @@
     }, 250);
   };
 
-  window.refreshCricketFromModal = function () {
-    const crEl = pillRegistry.cricket?.el;
-    const refreshBtn = crEl?.parentElement?.querySelector('button[onclick*="Cricket"], button[onclick*="cricket"], button i.fa-rotate, button i.fa-arrows-rotate')?.closest('button');
-    if (refreshBtn) refreshBtn.click();
-    setTimeout(renderTickerModalBody, 900);
-  };
-
   window.openTickerModal = function (kind) {
     activeModalKind = kind;
     renderTickerModalBody();
@@ -729,9 +839,11 @@
   };
 
   function init() {
+    loadSavedUserLocation();
     hookLeafletInit();
     injectTickerStyles();
     injectTickerModal();
+    fixLegacyCricketModalCloseBtn();
     setTimeout(() => {
       hookLeafletInit();
       bindAllPills();
