@@ -1,6 +1,7 @@
-/* sos.js — Offline-Ready India & Telangana Emergency Contacts + Private Family ICE */
+/* sos.js — Offline-Ready India & Telangana Emergency Contacts + GPS Readout + 3 ICE Contacts & Medical ID */
 (function () {
   const ICE_STORAGE_KEY = 'tc_ice_contacts_v1';
+  const MAX_ICE_CONTACTS = 3;
 
   const HELPLINES = [
     // Immediate SOS
@@ -32,6 +33,7 @@
 
   let activeCat = 'all';
   let cachedCoords = null;
+  let cachedAreaName = '';
 
   function esc(str) {
     return String(str ?? '')
@@ -138,18 +140,49 @@
               <button type="button" onclick="closeSosModal()" class="w-7 h-7 rounded-full flex items-center justify-center text-xs" style="background-color: var(--bg-sub); color: var(--text-sub);"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
-            <!-- Private Family ICE Section (Stored only in this browser) -->
+            <!-- My Current Location Readout -->
+            <div class="p-3 rounded-2xl border mb-3" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-[11px] font-extrabold text-blue-500 flex items-center gap-1.5"><i class="fa-solid fa-location-crosshairs"></i> My Current Location (Read to 112 / 108)</span>
+                <button type="button" onclick="refreshSosLocation(this)" id="tc-sos-loc-btn" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10.5px] font-bold flex items-center gap-1">
+                  <i class="fa-solid fa-crosshairs text-[9px]"></i> Get GPS
+                </button>
+              </div>
+              <div id="tc-sos-loc-box" class="mt-1.5 text-[11px]" style="color: var(--text-sub);">
+                Tap "Get GPS" to read your exact coordinates &amp; nearby landmark.
+              </div>
+            </div>
+
+            <!-- Private Family ICE Section (Up to 3 Contacts + Blood Group / Medical Note) -->
             <div class="p-3 rounded-2xl border border-red-500/25 bg-red-500/5 mb-3.5">
-              <div class="flex items-center justify-between gap-2 mb-2">
-                <span class="text-[11px] font-extrabold text-red-500 flex items-center gap-1.5"><i class="fa-solid fa-heart-pulse"></i> My Family ICE Contact (Private to This Device)</span>
+              <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
+                <span class="text-[11px] font-extrabold text-red-500 flex items-center gap-1.5">
+                  <i class="fa-solid fa-heart-pulse"></i> Family ICE (<span id="tc-ice-count">0</span>/3) &amp; Medical ID
+                </span>
                 <div class="flex items-center gap-2.5">
-                  <button type="button" onclick="toggleIceForm()" id="tc-ice-edit-btn" class="text-[10.5px] font-bold text-blue-500 hover:underline">Edit</button>
-                  <button type="button" onclick="deleteIceContact()" id="tc-ice-delete-btn" class="hidden text-[10.5px] font-bold text-red-500 hover:underline">Delete</button>
+                  <button type="button" onclick="toggleMedicalForm()" class="text-[10.5px] font-bold text-rose-500 hover:underline">Blood / Note</button>
+                  <button type="button" onclick="toggleIceForm()" id="tc-ice-add-btn" class="text-[10.5px] font-bold text-blue-500 hover:underline">+ Add Contact</button>
                 </div>
               </div>
-              <div id="tc-ice-display"></div>
+
+              <!-- Medical ID Display & Form -->
+              <div id="tc-ice-medical-display" class="mb-2"></div>
+              <form id="tc-ice-medical-form" onsubmit="saveMedicalInfo(event)" class="hidden mb-2.5 p-2 rounded-xl border grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs" style="background-color: var(--bg-card); border-color: var(--border-color);">
+                <select id="tc-ice-blood" class="px-2 py-1.5 rounded-lg border focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
+                  <option value="">Blood Group</option>
+                  <option value="A+">A+</option><option value="A-">A-</option>
+                  <option value="B+">B+</option><option value="B-">B-</option>
+                  <option value="O+">O+</option><option value="O-">O-</option>
+                  <option value="AB+">AB+</option><option value="AB-">AB-</option>
+                </select>
+                <input type="text" id="tc-ice-note" maxlength="90" placeholder="Medical note / allergy (optional)" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
+                <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold">Save Info</button>
+              </form>
+
+              <!-- Contacts List & Add Form -->
+              <div id="tc-ice-display" class="space-y-2"></div>
               <form id="tc-ice-form" onsubmit="saveIceContact(event)" class="hidden mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                <input type="text" id="tc-ice-name" required placeholder="Family Name (e.g. Mom)" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
+                <input type="text" id="tc-ice-name" required placeholder="Name (e.g. Mom)" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
                 <input type="tel" id="tc-ice-phone" required placeholder="+91 98XXXXXXXX" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
                 <button type="submit" class="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold">Save ICE</button>
               </form>
@@ -169,63 +202,199 @@
               <button type="button" onclick="setSosCategory('utility', this)" class="choice-pill">Gas, Rail &amp; Consumer</button>
             </div>
 
-            <div id="tc-sos-list" class="space-y-2.5 max-h-[48vh] overflow-y-auto pr-1"></div>
+            <div id="tc-sos-list" class="space-y-2.5 max-h-[40vh] overflow-y-auto pr-1"></div>
           </div>
         </div>
       `);
     }
   }
 
-  function loadIceContact() {
-    try {
-      const raw = JSON.parse(localStorage.getItem(ICE_STORAGE_KEY) || 'null');
-      return raw && raw.phone ? raw : null;
-    } catch { return null; }
-  }
-
-  function renderIceContact() {
-    const box = document.getElementById('tc-ice-display');
-    const editBtn = document.getElementById('tc-ice-edit-btn');
-    const delBtn = document.getElementById('tc-ice-delete-btn');
+  /* ---------- Location Readout Helpers ---------- */
+  function renderLocationBox(errorMsg) {
+    const box = document.getElementById('tc-sos-loc-box');
+    const btn = document.getElementById('tc-sos-loc-btn');
     if (!box) return;
-    const ice = loadIceContact();
-    if (!ice) {
-      if (editBtn) editBtn.textContent = '+ Add Family Contact';
-      if (delBtn) delBtn.classList.add('hidden');
-      box.innerHTML = `<p class="text-[11px]" style="color: var(--text-sub);">Save a personal emergency contact locally on your device for 1-tap calling &amp; SOS messaging.</p>`;
+
+    if (errorMsg) {
+      box.innerHTML = `<span class="text-amber-500 font-semibold">${esc(errorMsg)}</span>`;
       return;
     }
-    if (editBtn) editBtn.textContent = 'Edit';
-    if (delBtn) delBtn.classList.remove('hidden');
-    const tel = String(ice.phone).replace(/[^\d+]/g, '');
+
+    if (!cachedCoords) {
+      box.innerHTML = `Tap "Get GPS" to read your exact coordinates &amp; nearby landmark.`;
+      return;
+    }
+
+    if (btn) btn.innerHTML = `<i class="fa-solid fa-rotate text-[9px]"></i> Refresh`;
+
+    const lat = cachedCoords.latitude.toFixed(6);
+    const lng = cachedCoords.longitude.toFixed(6);
+    const acc = cachedCoords.accuracy ? `±${Math.round(cachedCoords.accuracy)}m` : '';
+    const mapUrl = `https://maps.google.com/?q=${lat},${lng}`;
+    const copyPayload = `${lat}, ${lng}${cachedAreaName ? ' (' + cachedAreaName + ')' : ''} - ${mapUrl}`;
+
     box.innerHTML = `
       <div class="flex items-center justify-between gap-2 flex-wrap">
-        <div class="text-xs font-bold" style="color: var(--text-main);">${esc(ice.name)} • <span class="text-red-500">${esc(ice.phone)}</span></div>
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <a href="tel:${esc(tel)}" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white text-[11px] font-bold flex items-center gap-1 shadow-sm"><i class="fa-solid fa-phone text-[9px]"></i> Call</a>
-          <button type="button" onclick="sendIceSos('sms', this)" class="px-2.5 py-1 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-[11px] font-bold flex items-center gap-1 shadow-sm" title="Open SMS app with pre-filled SOS + location"><i class="fa-solid fa-comment-sms text-[9px]"></i> SOS SMS</button>
-          <button type="button" onclick="sendIceSos('whatsapp', this)" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1 shadow-sm" title="Open WhatsApp with pre-filled SOS + location"><i class="fa-brands fa-whatsapp text-[10px]"></i> WhatsApp</button>
+        <div class="min-w-0">
+          <div class="font-extrabold text-xs" style="color: var(--text-main);">
+            ${esc(lat)}, ${esc(lng)} ${acc ? `<span class="text-[10px] font-semibold" style="color: var(--text-sub);">(${esc(acc)})</span>` : ''}
+          </div>
+          ${cachedAreaName ? `<div class="text-[10.5px] mt-0.5 leading-snug" style="color: var(--text-sub);"><i class="fa-solid fa-map-pin text-red-500 mr-1"></i>${esc(cachedAreaName)}</div>` : ''}
+        </div>
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+          <button type="button" onclick="copySosLocation('${esc(copyPayload)}', this)" class="px-2 py-1 rounded-lg border text-[10.5px] font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">Copy</button>
+          <a href="${esc(mapUrl)}" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-blue-600/15 text-blue-500 border border-blue-500/25 text-[10.5px] font-bold">Map ↗</a>
         </div>
       </div>
     `;
   }
 
-  function buildSosMessage(coords) {
+  async function resolveAreaName(lat, lng) {
+    if (!navigator.onLine) return;
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 3000);
+      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`, {
+        signal: ctrl.signal,
+        headers: { 'Accept': 'application/json' }
+      });
+      clearTimeout(t);
+      if (res.ok) {
+        const data = await res.json();
+        const a = data.address || {};
+        const parts = [a.suburb || a.neighbourhood || a.road, a.city || a.town || a.village || a.state_district, a.state].filter(Boolean);
+        cachedAreaName = parts.join(', ') || (data.display_name ? data.display_name.split(',').slice(0, 3).join(',') : '');
+        renderLocationBox();
+      }
+    } catch {}
+  }
+
+  window.refreshSosLocation = function (btnEl) {
+    if (!navigator.geolocation) {
+      renderLocationBox('GPS is not supported on this browser.');
+      return;
+    }
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[9px]"></i> Locating...';
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        cachedCoords = pos.coords;
+        if (btnEl) btnEl.disabled = false;
+        renderLocationBox();
+        resolveAreaName(pos.coords.latitude, pos.coords.longitude);
+      },
+      () => {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.innerHTML = '<i class="fa-solid fa-crosshairs text-[9px]"></i> Retry GPS';
+        }
+        renderLocationBox('Location permission denied or GPS unavailable.');
+      },
+      { enableHighAccuracy: true, timeout: 6000, maximumAge: 15000 }
+    );
+  };
+
+  window.copySosLocation = async function (text, btnEl) {
+    try {
+      await navigator.clipboard.writeText(text);
+      const old = btnEl.textContent;
+      btnEl.textContent = 'Copied ✓';
+      setTimeout(() => { btnEl.textContent = old; }, 1400);
+    } catch {}
+  };
+
+  /* ---------- Multiple ICE Contacts (Up to 3) + Medical ID ---------- */
+  function loadIceData() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(ICE_STORAGE_KEY) || 'null');
+      if (!raw) return { bloodGroup: '', medicalNote: '', contacts: [] };
+      // Migrate old single-contact format { name, phone } -> new structure
+      if (raw.phone && !Array.isArray(raw.contacts)) {
+        return { bloodGroup: '', medicalNote: '', contacts: [{ name: raw.name || 'Family', phone: raw.phone }] };
+      }
+      return {
+        bloodGroup: String(raw.bloodGroup || ''),
+        medicalNote: String(raw.medicalNote || ''),
+        contacts: Array.isArray(raw.contacts) ? raw.contacts.slice(0, MAX_ICE_CONTACTS) : []
+      };
+    } catch {
+      return { bloodGroup: '', medicalNote: '', contacts: [] };
+    }
+  }
+
+  function saveIceData(data) {
+    localStorage.setItem(ICE_STORAGE_KEY, JSON.stringify({
+      bloodGroup: data.bloodGroup || '',
+      medicalNote: data.medicalNote || '',
+      contacts: (data.contacts || []).slice(0, MAX_ICE_CONTACTS)
+    }));
+  }
+
+  function renderIceSection() {
+    const data = loadIceData();
+    const box = document.getElementById('tc-ice-display');
+    const medBox = document.getElementById('tc-ice-medical-display');
+    const countEl = document.getElementById('tc-ice-count');
+    const addBtn = document.getElementById('tc-ice-add-btn');
+    if (!box) return;
+
+    if (countEl) countEl.textContent = String(data.contacts.length);
+    if (addBtn) addBtn.classList.toggle('hidden', data.contacts.length >= MAX_ICE_CONTACTS);
+
+    if (medBox) {
+      if (data.bloodGroup || data.medicalNote) {
+        medBox.innerHTML = `
+          <div class="flex items-center gap-2 flex-wrap text-[11px] p-2 rounded-xl border" style="background-color: var(--bg-card); border-color: var(--border-color);">
+            ${data.bloodGroup ? `<span class="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-500 border border-rose-500/30 font-black">Blood: ${esc(data.bloodGroup)}</span>` : ''}
+            ${data.medicalNote ? `<span style="color: var(--text-main);"><b>Note:</b> ${esc(data.medicalNote)}</span>` : ''}
+          </div>
+        `;
+      } else {
+        medBox.innerHTML = '';
+      }
+    }
+
+    if (data.contacts.length === 0) {
+      box.innerHTML = `<p class="text-[11px]" style="color: var(--text-sub);">Save up to 3 personal emergency contacts locally on this device for 1-tap calling &amp; SOS messaging.</p>`;
+      return;
+    }
+
+    box.innerHTML = data.contacts.map((c, idx) => {
+      const tel = String(c.phone).replace(/[^\d+]/g, '');
+      return `
+        <div class="flex items-center justify-between gap-2 flex-wrap p-2 rounded-xl border" style="background-color: var(--bg-card); border-color: var(--border-color);">
+          <div class="text-xs font-bold min-w-0" style="color: var(--text-main);">
+            ${esc(c.name)} • <span class="text-red-500">${esc(c.phone)}</span>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <a href="tel:${esc(tel)}" class="px-2 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white text-[10.5px] font-bold flex items-center gap-1"><i class="fa-solid fa-phone text-[9px]"></i> Call</a>
+            <button type="button" onclick="sendIceSos(${idx}, 'sms', this)" class="px-2 py-1 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-[10.5px] font-bold flex items-center gap-1" title="Send SMS with location"><i class="fa-solid fa-comment-sms text-[9px]"></i> SMS</button>
+            <button type="button" onclick="sendIceSos(${idx}, 'whatsapp', this)" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10.5px] font-bold flex items-center gap-1" title="Send WhatsApp with location"><i class="fa-brands fa-whatsapp text-[10px]"></i> WA</button>
+            <button type="button" onclick="deleteIceContact(${idx})" class="w-6 h-6 rounded-lg border text-red-500 hover:bg-red-500/10 flex items-center justify-center text-[10px]" style="border-color: var(--border-color);" title="Delete contact"><i class="fa-solid fa-trash-can"></i></button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function buildSosMessage(coords, bloodGroup) {
     let msg = 'SOS! Emergency — I need urgent help. Please contact me immediately.';
+    if (bloodGroup) msg += `\nBlood Group: ${bloodGroup}`;
     if (coords && typeof coords.latitude === 'number' && typeof coords.longitude === 'number') {
       msg += `\nMy location: https://maps.google.com/?q=${coords.latitude.toFixed(6)},${coords.longitude.toFixed(6)}`;
     }
     return msg;
   }
 
-  function openSosLink(mode, rawPhone, coords) {
+  function openSosLink(mode, rawPhone, coords, bloodGroup) {
     const tel = String(rawPhone).replace(/[^\d+]/g, '');
-    const msg = buildSosMessage(coords);
-    const encoded = encodeURIComponent(msg);
+    const encoded = encodeURIComponent(buildSosMessage(coords, bloodGroup));
 
     if (mode === 'whatsapp') {
       let digits = tel.replace(/\D/g, '');
-      if (digits.length === 10) digits = '91' + digits; // Default India country code for 10-digit numbers
+      if (digits.length === 10) digits = '91' + digits;
       const waUrl = `https://wa.me/${digits}?text=${encoded}`;
       const win = window.open(waUrl, '_blank', 'noopener');
       if (!win) window.location.href = waUrl;
@@ -236,19 +405,20 @@
     window.location.href = `sms:${tel}${sep}body=${encoded}`;
   }
 
-  window.sendIceSos = function (mode, btnEl) {
-    const ice = loadIceContact();
-    if (!ice || !ice.phone) return;
+  window.sendIceSos = function (idx, mode, btnEl) {
+    const data = loadIceData();
+    const contact = data.contacts[idx];
+    if (!contact || !contact.phone) return;
 
     if (cachedCoords || !navigator.geolocation) {
-      openSosLink(mode, ice.phone, cachedCoords);
+      openSosLink(mode, contact.phone, cachedCoords, data.bloodGroup);
       return;
     }
 
     const oldHtml = btnEl ? btnEl.innerHTML : '';
     if (btnEl) {
       btnEl.disabled = true;
-      btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[9px]"></i> Locating...';
+      btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[9px]"></i>';
     }
 
     let done = false;
@@ -259,7 +429,7 @@
         btnEl.disabled = false;
         btnEl.innerHTML = oldHtml;
       }
-      openSosLink(mode, ice.phone, coords);
+      openSosLink(mode, contact.phone, coords, data.bloodGroup);
     };
 
     const timer = setTimeout(() => finish(null), 2000);
@@ -267,6 +437,7 @@
       (pos) => {
         clearTimeout(timer);
         cachedCoords = pos.coords;
+        renderLocationBox();
         finish(pos.coords);
       },
       () => {
@@ -279,13 +450,28 @@
 
   window.toggleIceForm = function () {
     const form = document.getElementById('tc-ice-form');
+    if (form) form.classList.toggle('hidden');
+  };
+
+  window.toggleMedicalForm = function () {
+    const form = document.getElementById('tc-ice-medical-form');
     if (!form) return;
     form.classList.toggle('hidden');
-    const ice = loadIceContact();
-    if (ice && !form.classList.contains('hidden')) {
-      document.getElementById('tc-ice-name').value = ice.name || '';
-      document.getElementById('tc-ice-phone').value = ice.phone || '';
+    if (!form.classList.contains('hidden')) {
+      const data = loadIceData();
+      document.getElementById('tc-ice-blood').value = data.bloodGroup || '';
+      document.getElementById('tc-ice-note').value = data.medicalNote || '';
     }
+  };
+
+  window.saveMedicalInfo = function (e) {
+    e.preventDefault();
+    const data = loadIceData();
+    data.bloodGroup = document.getElementById('tc-ice-blood').value;
+    data.medicalNote = document.getElementById('tc-ice-note').value.trim();
+    saveIceData(data);
+    document.getElementById('tc-ice-medical-form').classList.add('hidden');
+    renderIceSection();
   };
 
   window.saveIceContact = function (e) {
@@ -293,22 +479,24 @@
     const name = document.getElementById('tc-ice-name').value.trim();
     const phone = document.getElementById('tc-ice-phone').value.trim();
     if (!name || !phone) return;
-    localStorage.setItem(ICE_STORAGE_KEY, JSON.stringify({ name, phone }));
+    const data = loadIceData();
+    if (data.contacts.length >= MAX_ICE_CONTACTS) return;
+    data.contacts.push({ name, phone });
+    saveIceData(data);
+    document.getElementById('tc-ice-name').value = '';
+    document.getElementById('tc-ice-phone').value = '';
     document.getElementById('tc-ice-form').classList.add('hidden');
-    renderIceContact();
+    renderIceSection();
   };
 
-  window.deleteIceContact = function () {
-    localStorage.removeItem(ICE_STORAGE_KEY);
-    const form = document.getElementById('tc-ice-form');
-    if (form) form.classList.add('hidden');
-    const nameInput = document.getElementById('tc-ice-name');
-    const phoneInput = document.getElementById('tc-ice-phone');
-    if (nameInput) nameInput.value = '';
-    if (phoneInput) phoneInput.value = '';
-    renderIceContact();
+  window.deleteIceContact = function (idx) {
+    const data = loadIceData();
+    data.contacts.splice(idx, 1);
+    saveIceData(data);
+    renderIceSection();
   };
 
+  /* ---------- Helplines List ---------- */
   window.setSosCategory = function (cat, btnEl) {
     activeCat = cat;
     document.querySelectorAll('#tc-sos-pills .choice-pill').forEach(b => b.classList.remove('selected-red', 'selected'));
@@ -361,16 +549,20 @@
   };
 
   window.openSosModal = function () {
-    renderIceContact();
+    renderIceSection();
+    renderLocationBox();
     window.renderSosList();
     document.getElementById('tc-sos-modal')?.classList.remove('hidden');
 
-    // Silently pre-cache GPS only if permission was already granted
     if (navigator.permissions && navigator.geolocation) {
       navigator.permissions.query({ name: 'geolocation' }).then((res) => {
         if (res.state === 'granted') {
           navigator.geolocation.getCurrentPosition(
-            (pos) => { cachedCoords = pos.coords; },
+            (pos) => {
+              cachedCoords = pos.coords;
+              renderLocationBox();
+              resolveAreaName(pos.coords.latitude, pos.coords.longitude);
+            },
             () => {},
             { maximumAge: 60000, timeout: 3000 }
           );
