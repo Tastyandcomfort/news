@@ -497,11 +497,11 @@
 
           <div id="tc-ride-wp-prompt" class="${savedRide ? '' : 'hidden'} p-2.5 rounded-xl border border-blue-500/30 bg-blue-500/10 flex items-center justify-between gap-2 flex-wrap">
             <div class="text-[11px]" style="color: var(--text-main);">
-              <b> Daylight Trip ICE Card:</b> Includes Time, From, To, Cab &amp; ICE contacts.
+              <b>Daylight Trip ICE Card:</b> Includes Time, From, To, Cab &amp; ICE contacts.
             </div>
             <div class="flex items-center gap-1.5 flex-wrap">
-              <label class="px-2.5 py-1 rounded-lg border text-[10.5px] font-bold cursor-pointer" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);" title="Pick your own background photo">
-                 Photo<input type="file" accept="image/*" class="hidden" onchange="handleIceBgUpload(this)">
+              <label class="px-2.5 py-1 rounded-lg border text-[10.5px] font-bold cursor-pointer inline-flex items-center gap-1" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);" title="Pick your own background photo">
+                <i class="fa-solid fa-camera text-[10px]"></i> Photo<input type="file" accept="image/*" class="hidden" onchange="handleIceBgUpload(this)">
               </label>
               <button type="button" onclick="clearCustomIceBg()" id="tc-ice-bg-clear" class="${localStorage.getItem(CUSTOM_WP_BG_KEY) ? '' : 'hidden'} px-2 py-1 rounded-lg bg-red-500/15 text-red-500 text-[10.5px] font-bold" title="Reset to default background">✕</button>
               <button type="button" onclick="downloadTripWallpaper(this)" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10.5px] font-bold">Download PNG</button>
@@ -653,7 +653,7 @@
     setTimeout(() => toast.remove(), 5000);
   }
 
-function renderActiveRideBar() {
+  function renderActiveRideBar() {
     const existing = document.getElementById('tc-ride-active-bar');
     const ride = loadActiveRide();
     if (!ride) {
@@ -809,27 +809,6 @@ function renderActiveRideBar() {
       const sep = /iPad|iPhone|iPod/.test(navigator.userAgent) ? '&' : '?';
       window.location.href = `sms:${targetPhone}${sep}body=${encoded}`;
     });
-  };
-  
-    if (cachedCoords || !navigator.geolocation) {
-      dispatch(cachedCoords);
-      return;
-    }
-    const old = btnEl ? btnEl.innerHTML : '';
-    if (btnEl) { btnEl.disabled = true; btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> GPS...'; }
-    let done = false;
-    const finish = (coords) => {
-      if (done) return;
-      done = true;
-      if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = old; }
-      dispatch(coords);
-    };
-    const timer = setTimeout(() => finish(null), 2000);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => { clearTimeout(timer); cachedCoords = pos.coords; renderLocationBox(); finish(pos.coords); },
-      () => { clearTimeout(timer); finish(null); },
-      { enableHighAccuracy: true, timeout: 1900, maximumAge: 60000 }
-    );
   };
 
   window.openFullScreenIceCard = function () {
@@ -1025,7 +1004,6 @@ function renderActiveRideBar() {
 
     if (bgImg) {
       drawImageCover(ctx, bgImg, 0, 0, 1080, 2400);
-      // Subtle top scrim so phone lock-screen clock stays legible over bright photos
       const topScrim = ctx.createLinearGradient(0, 0, 0, 620);
       topScrim.addColorStop(0, 'rgba(2, 6, 23, 0.55)');
       topScrim.addColorStop(1, 'rgba(2, 6, 23, 0)');
@@ -1045,7 +1023,6 @@ function renderActiveRideBar() {
       ctx.fillRect(0, 740, 1080, 1660);
     }
 
-    // Pure white high-contrast daylight ICE card with soft drop shadow over photo
     const cardX = 52, cardY = 760, cardW = 976, cardH = 1440;
     ctx.save();
     ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
@@ -1061,7 +1038,6 @@ function renderActiveRideBar() {
     drawRoundRect(ctx, cardX, cardY, cardW, cardH, 40);
     ctx.stroke();
 
-    // Solid Crimson Header Bar inside card
     ctx.fillStyle = '#dc2626';
     drawRoundRect(ctx, cardX, cardY, cardW, 134, 40);
     ctx.fill();
@@ -1202,7 +1178,7 @@ function renderActiveRideBar() {
       setTimeout(() => URL.revokeObjectURL(url), 10000);
     }, 'image/png');
   };
-  
+
   /* ---------- Location Readout Helpers ---------- */
   function renderLocationBox(errorMsg) {
     const box = document.getElementById('tc-sos-loc-box');
