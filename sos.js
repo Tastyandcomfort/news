@@ -522,7 +522,7 @@
               <label class="flex items-center gap-1 font-bold" style="color: var(--text-sub);">
                 Card Glass:
                 <select onchange="localStorage.setItem('tc_wp_alpha_v1', this.value)" class="px-2 py-0.5 rounded-lg border font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
-                  <option value="0.62" ${localStorage.getItem('tc_wp_alpha_v1') === '0.62' ? 'selected' : ''}>62% (More Photo)</option>
+                  <option value="0.50" ${localStorage.getItem('tc_wp_alpha_v1') === '0.50' ? 'selected' : ''}>50% (More Photo)</option>
                   <option value="0.74" ${(localStorage.getItem('tc_wp_alpha_v1') || '0.74') === '0.74' ? 'selected' : ''}>74% (Balanced)</option>
                   <option value="0.92" ${localStorage.getItem('tc_wp_alpha_v1') === '0.92' ? 'selected' : ''}>92% (Max Sunlight)</option>
                 </select>
