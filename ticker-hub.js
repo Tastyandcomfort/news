@@ -1,4 +1,4 @@
-/* ticker-hub.js — Staggered Multi-Animation Pills + Rich Popups (Quakes, FX Converter, Hub Pulse, Cricket, Flights & ISS) */
+/* ticker-hub.js — Staggered Multi-Animation Pills + Rich Popups (Leaflet Quake Map, FX Converter, 3-Box Hub Pulse, Cricket, Flight Radar & ISS) */
 (function () {
   const DEFAULT_HYD = { name: 'Hyderabad', lat: 17.3850, lon: 78.4867 };
 
@@ -13,13 +13,16 @@
 
   const pillRegistry = {};
   const pillTimers = [];
+  let trackedLeafletMaps = [];
+  let quakeMarkerRef = null;
+  let legacyUpdateFn = null;
 
   const PILL_SCHEDULES = {
-    update:  { delay: 1200, interval: 6200, anim: 'tc-anim-pop'   },
+    update:  { delay: 1200, interval: 6200, anim: 'tc-anim-pop'    },
     fx:      { delay: 2300, interval: 4800, anim: 'tc-anim-slidex' },
-    quakes:  { delay: 3400, interval: 5700, anim: 'tc-anim-zoom'  },
+    quakes:  { delay: 3400, interval: 5700, anim: 'tc-anim-zoom'   },
     cricket: { delay: 4100, interval: 5100, anim: 'tc-anim-slidey' },
-    flights: { delay: 2900, interval: 6800, anim: 'tc-anim-drift' },
+    flights: { delay: 2900, interval: 6800, anim: 'tc-anim-drift'  },
     iss:     { delay: 4800, interval: 5400, anim: 'tc-anim-slidex' }
   };
 
@@ -30,6 +33,36 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+
+  // Hook Leaflet if loaded so lazy-initialized maps are captured automatically
+  function hookLeafletInit() {
+    if (typeof window.L !== 'undefined' && window.L.Map && !window.L.Map._tcHooked) {
+      window.L.Map._tcHooked = true;
+      window.L.Map.addInitHook(function () {
+        if (!trackedLeafletMaps.includes(this)) trackedLeafletMaps.push(this);
+      });
+    }
+  }
+
+  function findLeafletMapInstance() {
+    if (window._tcRadarMap && typeof window._tcRadarMap.setView === 'function') return window._tcRadarMap;
+    if (trackedLeafletMaps.length > 0) return trackedLeafletMaps[trackedLeafletMaps.length - 1];
+    if (typeof window.L === 'undefined' || !window.L.Map) return null;
+
+    const knownKeys = ['radarMap', 'map', 'leafletMap', 'flightMap', 'weatherMap', 'quakeMap', 'mainMap'];
+    for (const k of knownKeys) {
+      try {
+        if (window[k] instanceof window.L.Map) return window[k];
+      } catch {}
+    }
+    for (const k of Object.keys(window)) {
+      try {
+        const val = window[k];
+        if (val && typeof val === 'object' && val instanceof window.L.Map) return val;
+      } catch {}
+    }
+    return null;
   }
 
   function injectTickerStyles() {
@@ -81,20 +114,20 @@
     if (document.getElementById('tc-ticker-modal')) return;
     document.body.insertAdjacentHTML('beforeend', `
       <div id="tc-ticker-modal" class="hidden fixed inset-0 z-[135] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" onclick="if(event.target===this) closeTickerModal()">
-        <div class="apple-card max-w-xl w-full p-4 sm:p-6 shadow-2xl border my-auto max-h-[92vh] overflow-y-auto" style="border-color: var(--border-color);">
-          <div class="flex items-center justify-between pb-3 border-b mb-3" style="border-color: var(--border-color);">
-            <div class="flex items-center gap-2.5">
-              <div id="tc-ticker-modal-icon" class="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-500 flex items-center justify-center text-sm font-bold border border-blue-500/25">
+        <div class="apple-card p-4 sm:p-6 shadow-2xl border my-auto max-h-[92vh] overflow-y-auto" style="width: 100%; max-width: 36rem; border-color: var(--border-color);">
+          <div class="pb-3 border-b mb-3" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; border-color: var(--border-color);">
+            <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+              <div id="tc-ticker-modal-icon" class="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-500 flex items-center justify-center text-sm font-bold border border-blue-500/25" style="flex-shrink: 0;">
                 <i class="fa-solid fa-bolt"></i>
               </div>
-              <div>
+              <div style="min-width: 0;">
                 <h3 id="tc-ticker-modal-title" class="text-sm font-extrabold" style="color: var(--text-main);">Live Feed</h3>
                 <p id="tc-ticker-modal-sub" class="text-[10.5px]" style="color: var(--text-sub);">Real-time telemetry</p>
               </div>
             </div>
-            <button type="button" onclick="closeTickerModal()" class="w-7 h-7 rounded-full flex items-center justify-center text-xs" style="background-color: var(--bg-sub); color: var(--text-sub);"><i class="fa-solid fa-xmark"></i></button>
+            <button type="button" onclick="closeTickerModal()" class="w-7 h-7 rounded-full flex items-center justify-center text-xs" style="margin-left: auto; flex-shrink: 0; background-color: var(--bg-sub); color: var(--text-sub);"><i class="fa-solid fa-xmark"></i></button>
           </div>
-          <div id="tc-ticker-modal-body"></div>
+          <div id="tc-ticker-modal-body" style="width: 100%;"></div>
         </div>
       </div>
     `);
@@ -129,7 +162,10 @@
     el.dataset.tcTickKey = key;
     el.classList.add('tc-tick-bound');
 
-    // Prevent legacy inline onclick (fixes double popup on T&C Update)
+    // Save legacy T&C Update handler before replacing so users can still view classic log if needed
+    if (key === 'update' && typeof el.onclick === 'function') {
+      legacyUpdateFn = el.onclick.bind(el);
+    }
     if (el.hasAttribute('onclick')) el.removeAttribute('onclick');
 
     const sched = PILL_SCHEDULES[key] || { delay: 2000, interval: 5500, anim: 'tc-anim-slidey' };
@@ -151,10 +187,9 @@
     el.addEventListener('mouseenter', () => { paused = true; });
     el.addEventListener('mouseleave', () => { paused = false; });
 
-    // Capture-phase listener stops any older JS click handlers on the pill itself
     el.addEventListener('click', (e) => {
       const innerBtn = e.target.closest('button, a');
-      if (innerBtn && innerBtn !== el && el.contains(innerBtn)) return; // Keep inner refresh buttons working
+      if (innerBtn && innerBtn !== el && el.contains(innerBtn)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       window.openTickerModal(modalKind);
@@ -170,7 +205,6 @@
       isPaused: () => paused
     };
 
-    // Start independent staggered timer for this pill
     const tId = setTimeout(() => {
       stepSinglePill(key);
       const iId = setInterval(() => stepSinglePill(key), sched.interval);
@@ -213,6 +247,27 @@
     } catch {}
   }
 
+  function normalizeUpdateItems(raw) {
+    if (!raw) return [];
+    let arr = [];
+    if (Array.isArray(raw)) arr = raw;
+    else if (Array.isArray(raw.updates)) arr = raw.updates;
+    else if (Array.isArray(raw.items)) arr = raw.items;
+    else if (Array.isArray(raw.alerts)) arr = raw.alerts;
+    else if (Array.isArray(raw.notices)) arr = raw.notices;
+    else if (Array.isArray(raw.data)) arr = raw.data;
+    else if (typeof raw === 'object') arr = [raw];
+
+    return arr.map(u => {
+      if (typeof u === 'string') return { title: 'Platform Update', body: u, date: '' };
+      return {
+        title: u.title || u.heading || u.subject || u.tag || u.type || u.version || 'Platform Update',
+        body: u.message || u.description || u.desc || u.details || u.summary || u.text || u.body || u.content || '',
+        date: u.date || u.time || u.updatedAt || u.timestamp || ''
+      };
+    }).filter(x => x.title || x.body);
+  }
+
   async function fetchHubPulse() {
     try {
       const t = Date.now();
@@ -221,15 +276,16 @@
         fetch(`./manual-jobs.json?t=${t}`, { cache: 'no-store' }),
         fetch(`./bulletins.json?t=${t}`, { cache: 'no-store' })
       ]);
-      const updates = (uRes.status === 'fulfilled' && uRes.value.ok) ? await uRes.value.json() : null;
-      const jobsRaw = (jRes.status === 'fulfilled' && jRes.value.ok) ? await jRes.value.json() : [];
-      const bulRaw  = (bRes.status === 'fulfilled' && bRes.value.ok) ? await bRes.value.json() : [];
+      const updatesRaw = (uRes.status === 'fulfilled' && uRes.value.ok) ? await uRes.value.json() : null;
+      const jobsRaw    = (jRes.status === 'fulfilled' && jRes.value.ok) ? await jRes.value.json() : [];
+      const bulRaw     = (bRes.status === 'fulfilled' && bRes.value.ok) ? await bRes.value.json() : [];
 
+      const updatesList = normalizeUpdateItems(updatesRaw);
       const jobsArr = Array.isArray(jobsRaw) ? jobsRaw : (Array.isArray(jobsRaw?.jobs) ? jobsRaw.jobs : []);
       const activeJobs = jobsArr.filter(j => !j?.status || String(j.status).toLowerCase() === 'active');
       const bulletins = Array.isArray(bulRaw) ? bulRaw : (Array.isArray(bulRaw?.bulletins) ? bulRaw.bulletins : []);
 
-      hubCache = { updates, activeJobs, bulletins };
+      hubCache = { updatesList, activeJobs, bulletins };
       if (activeModalKind === 'hub') renderTickerModalBody();
     } catch {}
   }
@@ -244,7 +300,7 @@
     } catch {}
   }
 
-  /* ---------- Rotation Logic (Per Pill) ---------- */
+  /* ---------- Rotation Logic ---------- */
   function isIndiaRegion(lat, lon) {
     return lat >= 6 && lat <= 37 && lon >= 65 && lon <= 99;
   }
@@ -280,7 +336,7 @@
       });
       const m = Number(maxQ.properties?.mag || 0).toFixed(1);
       const place = String(maxQ.properties?.place || 'Global').split(' of ').pop().slice(0, 18);
-      frames.push({ type: 'alt', html: `<span class="text-red-500">⚠️ Max M${esc(m)} • ${esc(place)}</span>` });
+      frames.push({ type: 'alt', html: `<span class="text-red-500"> Max M${esc(m)} • ${esc(place)}</span>` });
       frames.push({ type: 'alt', html: `<span class="${indiaCount > 0 ? 'text-amber-500' : 'text-emerald-600'}">🇮🇳 India Region: ${indiaCount} Quake${indiaCount === 1 ? '' : 's'}</span>` });
     }
 
@@ -295,26 +351,26 @@
     }
 
     if (key === 'update' && hubCache) {
-      frames.push({ type: 'alt', html: `<span>💼 ${hubCache.activeJobs.length} T&amp;C Jobs Active</span>` });
-      frames.push({ type: 'alt', html: `<span>📰 ${hubCache.bulletins.length} Bulletins Live</span>` });
+      frames.push({ type: 'alt', html: `<span> ${hubCache.activeJobs.length} T&amp;C Jobs Active</span>` });
+      frames.push({ type: 'alt', html: `<span> ${hubCache.bulletins.length} Bulletins Live</span>` });
     }
 
     if (key === 'cricket') {
       const parsed = parseCricketText(nativeTxt);
       if (parsed.parts.length >= 2) {
-        frames.push({ type: 'alt', html: `<span class="text-emerald-600">🏏 ${esc(parsed.parts[0].slice(0, 34))}</span>` });
-        frames.push({ type: 'alt', html: `<span class="text-blue-500">⚡ ${esc(parsed.parts[1].slice(0, 34))}</span>` });
+        frames.push({ type: 'alt', html: `<span class="text-emerald-600"> ${esc(parsed.parts[0].slice(0, 34))}</span>` });
+        frames.push({ type: 'alt', html: `<span class="text-blue-500"> ${esc(parsed.parts[1].slice(0, 34))}</span>` });
       }
     }
 
     if (key === 'flights') {
-      frames.push({ type: 'alt', html: `<span class="text-blue-500">✈️ Live Airspace • Tap for Sky</span>` });
+      frames.push({ type: 'alt', html: `<span class="text-blue-500"> Live Airspace • Tap for Sky</span>` });
     }
 
     if (key === 'iss' && issCache) {
       const dist = haversineKm(DEFAULT_HYD.lat, DEFAULT_HYD.lon, issCache.latitude, issCache.longitude);
-      frames.push({ type: 'alt', html: `<span class="text-indigo-500">🛰️ Alt ${Math.round(issCache.altitude)} km • ${Math.round(issCache.velocity).toLocaleString()} km/h</span>` });
-      frames.push({ type: 'alt', html: `<span class="text-blue-500">📍 ${dist.toLocaleString()} km from Hyd</span>` });
+      frames.push({ type: 'alt', html: `<span class="text-indigo-500"> Alt ${Math.round(issCache.altitude)} km • ${Math.round(issCache.velocity).toLocaleString()} km/h</span>` });
+      frames.push({ type: 'alt', html: `<span class="text-blue-500"> ${dist.toLocaleString()} km from Hyd</span>` });
     }
 
     return frames;
@@ -365,7 +421,7 @@
       iconEl.className = 'w-8 h-8 rounded-xl bg-red-500/15 text-red-500 flex items-center justify-center text-sm font-bold border border-red-500/25';
       iconEl.innerHTML = '<i class="fa-solid fa-house-crack"></i>';
       titleEl.textContent = 'USGS Live Earthquakes (24h)';
-      subEl.textContent = 'Real-time Global & India Region Seismic Feed';
+      subEl.textContent = 'Click any quake to view it on your Radar Leaflet Map';
 
       if (!quakesCache) {
         body.innerHTML = `<div class="p-6 text-center text-xs" style="color: var(--text-sub);"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Loading USGS earthquake feed...</div>`;
@@ -389,6 +445,7 @@
         <div class="space-y-2 max-h-[52vh] overflow-y-auto pr-1">
           ${list.length > 0 ? list.map(f => {
             const mag = Number(f.properties?.mag || 0).toFixed(1);
+            const place = String(f.properties?.place || 'Unknown region');
             const [lon, lat, depth] = f.geometry?.coordinates || [0, 0, 0];
             const magCls = mag >= 5 ? 'bg-red-600 text-white' : (mag >= 4 ? 'bg-amber-500 text-white' : 'bg-emerald-500/15 text-emerald-600');
             return `
@@ -396,11 +453,11 @@
                 <div class="flex items-center gap-2.5 min-w-0">
                   <span class="px-2 py-1 rounded-lg text-xs font-black flex-shrink-0 ${magCls}">M${esc(mag)}</span>
                   <div class="min-w-0">
-                    <div class="text-xs font-extrabold truncate" style="color: var(--text-main);">${esc(f.properties?.place || 'Unknown region')}</div>
+                    <div class="text-xs font-extrabold truncate" style="color: var(--text-main);">${esc(place)}</div>
                     <div class="text-[10.5px]" style="color: var(--text-sub);">${timeAgo(f.properties?.time)} • Depth: ${Math.round(depth)} km</div>
                   </div>
                 </div>
-                <a href="https://maps.google.com/?q=${lat},${lon}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-blue-600/15 text-blue-500 text-[10.5px] font-bold flex-shrink-0">Map ↗</a>
+                <button type="button" onclick="openQuakeOnRadarLeaflet(${lat}, ${lon}, '${esc(mag)}', '${esc(place)}')" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10.5px] font-bold flex-shrink-0">Radar Map ↗</button>
               </div>
             `;
           }).join('') : `<div class="p-4 text-center text-xs" style="color: var(--text-sub);">No earthquakes recorded in this filter in the last 24h.</div>`}
@@ -444,32 +501,46 @@
     if (activeModalKind === 'hub') {
       iconEl.className = 'w-8 h-8 rounded-xl bg-blue-500/15 text-blue-500 flex items-center justify-center text-sm font-bold border border-blue-500/25';
       iconEl.innerHTML = '<i class="fa-solid fa-bullhorn"></i>';
-      titleEl.textContent = "Today on T&C News Hub";
-      subEl.textContent = 'Latest Platform Notice • Bulletins • T&C Jobs';
+      titleEl.textContent = 'Today on T&C News Hub';
+      subEl.textContent = 'Platform Updates • Bulletins • Posted Jobs';
 
       if (!hubCache) {
         body.innerHTML = `<div class="p-6 text-center text-xs" style="color: var(--text-sub);"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Loading hub digest...</div>`;
         return;
       }
 
-      const updText = hubCache.updates?.message || hubCache.updates?.title || (Array.isArray(hubCache.updates) ? hubCache.updates[0]?.message || hubCache.updates[0]?.title : '') || 'All live news, radar & safety services active.';
       body.innerHTML = `
         <div class="space-y-3 text-xs">
-          <div class="p-3 rounded-2xl border border-blue-500/30 bg-blue-500/10">
-            <div class="text-[10.5px] font-extrabold text-blue-500 uppercase mb-1">Latest Notice</div>
-            <div class="font-bold" style="color: var(--text-main);">${esc(updText)}</div>
+          <!-- Container 1: T&C Updates -->
+          <div class="p-3 rounded-2xl border border-blue-500/30 bg-blue-500/5">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-[10.5px] font-extrabold text-blue-500 uppercase flex items-center gap-1.5"><i class="fa-solid fa-sparkles"></i> T&amp;C Updates (${hubCache.updatesList.length})</span>
+              ${legacyUpdateFn ? `<button type="button" onclick="openClassicTcUpdates()" class="text-[10.5px] font-bold text-blue-500 hover:underline">Classic Update Log ↗</button>` : ''}
+            </div>
+            <div class="space-y-1.5 max-h-32 overflow-y-auto pr-1">
+              ${hubCache.updatesList.length > 0 ? hubCache.updatesList.slice(0, 4).map(u => `
+                <div class="p-2 rounded-xl border" style="background-color: var(--bg-card); border-color: var(--border-color);">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-extrabold" style="color: var(--text-main);">${esc(u.title)}</span>
+                    ${u.date ? `<span class="text-[10px] font-semibold text-blue-500">${esc(u.date)}</span>` : ''}
+                  </div>
+                  ${u.body ? `<div class="text-[11px] mt-0.5 leading-snug" style="color: var(--text-sub);">${esc(u.body)}</div>` : ''}
+                </div>
+              `).join('') : `<div class="text-[11px]" style="color: var(--text-sub);">All live news, radar &amp; safety services active.</div>`}
+            </div>
           </div>
 
-          <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[10.5px] font-extrabold uppercase" style="color: var(--text-sub);">Recent T&amp;C Bulletins (${hubCache.bulletins.length})</span>
-              <button type="button" onclick="jumpToBulletin('')" class="text-[10.5px] font-bold text-amber-500 hover:underline">View Bulletins ↗</button>
+          <!-- Container 2: T&C Bulletins -->
+          <div class="p-3 rounded-2xl border border-amber-500/30 bg-amber-500/5">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-[10.5px] font-extrabold text-amber-600 uppercase flex items-center gap-1.5"><i class="fa-solid fa-newspaper"></i> T&amp;C Bulletins (${hubCache.bulletins.length})</span>
+              <button type="button" onclick="jumpToBulletin('')" class="text-[10.5px] font-bold text-amber-600 hover:underline">View All ↗</button>
             </div>
             <div class="space-y-1.5">
               ${hubCache.bulletins.slice(0, 3).map(b => {
                 const bTitle = b.title || b.headline || 'Bulletin';
                 return `
-                  <button type="button" onclick="jumpToBulletin('${esc(bTitle)}')" class="w-full text-left p-2.5 rounded-xl border hover:border-amber-500/45 flex items-center justify-between gap-2 transition-colors" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+                  <button type="button" onclick="jumpToBulletin('${esc(bTitle)}')" class="w-full text-left p-2 rounded-xl border hover:border-amber-500/50 flex items-center justify-between gap-2 transition-colors" style="background-color: var(--bg-card); border-color: var(--border-color);">
                     <div class="min-w-0">
                       <div class="font-extrabold truncate" style="color: var(--text-main);">${esc(bTitle)}</div>
                       <div class="text-[10.5px] mt-0.5 line-clamp-1" style="color: var(--text-sub);">${esc(b.summary || b.description || b.category || 'Tap to read bulletin')}</div>
@@ -481,19 +552,20 @@
             </div>
           </div>
 
-          <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[10.5px] font-extrabold uppercase" style="color: var(--text-sub);">Latest Posted Jobs (${hubCache.activeJobs.length})</span>
-              <button type="button" onclick="jumpToTabByName('find jobs')" class="text-[10.5px] font-bold text-blue-500 hover:underline">View All Jobs ↗</button>
+          <!-- Container 3: Jobs -->
+          <div class="p-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/5">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-[10.5px] font-extrabold text-emerald-600 uppercase flex items-center gap-1.5"><i class="fa-solid fa-briefcase"></i> Posted Jobs (${hubCache.activeJobs.length})</span>
+              <button type="button" onclick="jumpToTabByName('find jobs')" class="text-[10.5px] font-bold text-emerald-600 hover:underline">View All ↗</button>
             </div>
             <div class="space-y-1.5">
               ${hubCache.activeJobs.slice(0, 2).map(j => `
-                <button type="button" onclick="jumpToSpecificJob('${esc(j.id || '')}')" class="w-full text-left p-2.5 rounded-xl border hover:border-blue-500/45 flex items-center justify-between gap-2 transition-colors" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+                <button type="button" onclick="jumpToSpecificJob('${esc(j.id || '')}')" class="w-full text-left p-2 rounded-xl border hover:border-emerald-500/50 flex items-center justify-between gap-2 transition-colors" style="background-color: var(--bg-card); border-color: var(--border-color);">
                   <div class="min-w-0">
-                    <div class="font-extrabold truncate" style="color: var(--text-main);">${esc(j.title)} <span class="text-blue-500">• ${esc(j.company)}</span></div>
+                    <div class="font-extrabold truncate" style="color: var(--text-main);">${esc(j.title)} <span class="text-emerald-600">• ${esc(j.company)}</span></div>
                     <div class="text-[10.5px] truncate" style="color: var(--text-sub);">${esc(j.location)} • ${esc(j.salary || '')}</div>
                   </div>
-                  <i class="fa-solid fa-chevron-right text-[10px] text-blue-500 flex-shrink-0"></i>
+                  <i class="fa-solid fa-chevron-right text-[10px] text-emerald-600 flex-shrink-0"></i>
                 </button>
               `).join('') || `<div class="text-[11px]" style="color: var(--text-sub);">No active manual jobs.</div>`}
             </div>
@@ -550,7 +622,7 @@
             ` : `<div class="text-xs" style="color: var(--text-sub);">Syncing live ISS coordinates...</div>`}
           </div>
         </div>
-        <button type="button" onclick="jumpToTabByName('radar')" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold">Open Live Radar Tab ↗</button>
+        <button type="button" onclick="openFlightRadarTab()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold">Open Flight Radar ↗</button>
       `;
     }
   }
@@ -559,11 +631,61 @@
   window.updateFxAmount = function (val) { fxAmount = Math.max(0, parseFloat(val) || 0); renderTickerModalBody(); };
   window.updateFxFrom = function (cur) { fxFrom = cur; renderTickerModalBody(); };
 
+  window.openClassicTcUpdates = function () {
+    window.closeTickerModal();
+    if (typeof legacyUpdateFn === 'function') {
+      try { legacyUpdateFn(); } catch {}
+    }
+  };
+
   window.jumpToTabByName = function (name) {
     window.closeTickerModal();
-    const btn = Array.from(document.querySelectorAll('button, a'))
-      .find(el => (el.textContent || '').trim().toLowerCase() === name.toLowerCase());
+    const btn = Array.from(document.querySelectorAll('nav button, button, a'))
+      .find(el => !el.closest('#tc-ticker-modal, #tc-solar-modal, #tc-sos-modal') && (el.textContent || '').trim().toLowerCase() === name.toLowerCase());
     if (btn) btn.click();
+  };
+
+  function clickRadarSubTab(subRegex) {
+    const radarView = document.querySelector('[id*="radar" i]:not(button):not(a)') || document.body;
+    const subBtns = Array.from(radarView.querySelectorAll('button, a'));
+    const match = subBtns.find(b => {
+      if (b.closest('.tc-tick-bound, nav, header, #tc-ticker-modal, #tc-solar-modal, #tc-sos-modal')) return false;
+      const txt = (b.textContent || '').trim();
+      return txt.length < 40 && subRegex.test(txt);
+    });
+    if (match) match.click();
+  }
+
+  window.openFlightRadarTab = function () {
+    window.jumpToTabByName('radar');
+    setTimeout(() => clickRadarSubTab(/flight|aircraft|airspace|ads-b/i), 150);
+  };
+
+  window.openQuakeOnRadarLeaflet = function (lat, lon, mag, place) {
+    window.jumpToTabByName('radar');
+    setTimeout(() => {
+      clickRadarSubTab(/quake|earthquake|seismic|leaflet|live map/i);
+      setTimeout(() => {
+        const lMap = findLeafletMapInstance();
+        if (lMap && typeof window.L !== 'undefined') {
+          try { lMap.invalidateSize(); } catch {}
+          lMap.setView([lat, lon], 6, { animate: true });
+          if (quakeMarkerRef) {
+            try { lMap.removeLayer(quakeMarkerRef); } catch {}
+          }
+          quakeMarkerRef = window.L.circleMarker([lat, lon], {
+            radius: 11,
+            color: '#dc2626',
+            weight: 3,
+            fillColor: '#ef4444',
+            fillOpacity: 0.55
+          }).addTo(lMap);
+          quakeMarkerRef.bindPopup(`<b>M${esc(mag)} Earthquake</b><br>${esc(place)}`).openPopup();
+        } else {
+          window.open(`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=6/${lat}/${lon}`, '_blank', 'noopener');
+        }
+      }, 280);
+    }, 120);
   };
 
   window.jumpToBulletin = function (titleText) {
@@ -630,9 +752,11 @@
   };
 
   function init() {
+    hookLeafletInit();
     injectTickerStyles();
     injectTickerModal();
     setTimeout(() => {
+      hookLeafletInit();
       bindAllPills();
       fetchQuakes();
       fetchFxRates();
