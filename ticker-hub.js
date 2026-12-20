@@ -49,6 +49,15 @@
   let quakeMarkerRef = null;
   let userLocation = null;
 
+  let activeSunrisePill = null;
+  let sunriseObserver = null;
+  let sunriseResizeObs = null;
+  let updateFallbackTimer = null;
+  let updateIntervalTimer = null;
+  let sunriseSyncLocked = false;
+  let lastSunTickAt = 0;
+  let sunSyncDebounce = null;
+
   const PILL_SCHEDULES = {
     update:  { delay: 1200, interval: 5800, anim: 'tc-anim-slidex' },
     fx:      { delay: 2300, interval: 4800, anim: 'tc-anim-slidex' },
@@ -324,6 +333,90 @@
     return null;
   }
 
+  function syncCapsuleHeight(el, sunrisePill) {
+    if (!el || !sunrisePill) return;
+    const rect = sunrisePill.getBoundingClientRect();
+    if (!rect || rect.height <= 0) return;
+
+    const targetH = Math.round(rect.height * 100) / 100;
+    const sunStyle = window.getComputedStyle(sunrisePill);
+
+    el.style.setProperty('box-sizing', 'border-box', 'important');
+    el.style.setProperty('height', `${targetH}px`, 'important');
+    el.style.setProperty('min-height', `${targetH}px`, 'important');
+    el.style.setProperty('max-height', `${targetH}px`, 'important');
+    el.style.setProperty('padding-top', '0px', 'important');
+    el.style.setProperty('padding-bottom', '0px', 'important');
+    el.style.setProperty('white-space', 'nowrap', 'important');
+
+    if (sunStyle.borderRadius && sunStyle.borderRadius !== '0px') {
+      el.style.setProperty('border-radius', sunStyle.borderRadius, 'important');
+    }
+  }
+
+  function matchSunriseAnimDuration(sunrisePill, updateEl) {
+    if (!sunrisePill || !updateEl) return;
+    const nodes = [sunrisePill, ...Array.from(sunrisePill.querySelectorAll('*'))];
+    for (const node of nodes) {
+      const dur = parseFloat(window.getComputedStyle(node).animationDuration || '0');
+      if (dur > 0.05 && dur <= 2.5) {
+        updateEl.querySelectorAll('.tc-tick-slot').forEach(slot => {
+          slot.style.animationDuration = `${dur}s`;
+        });
+        break;
+      }
+    }
+  }
+
+  function attachSunriseSync(sunrisePill) {
+    if (!sunrisePill) return;
+    activeSunrisePill = sunrisePill;
+
+    if (typeof ResizeObserver !== 'undefined' && !sunriseResizeObs) {
+      sunriseResizeObs = new ResizeObserver(() => {
+        const cap = pillRegistry.update?.el || document.getElementById('tc-hub-capsule');
+        if (cap && activeSunrisePill) syncCapsuleHeight(cap, activeSunrisePill);
+      });
+      sunriseResizeObs.observe(sunrisePill);
+    }
+
+    if (typeof MutationObserver === 'undefined' || sunriseObserver) return;
+    sunriseObserver = new MutationObserver(() => {
+      if (sunSyncDebounce) clearTimeout(sunSyncDebounce);
+      sunSyncDebounce = setTimeout(() => {
+        const now = Date.now();
+        if (now - lastSunTickAt < 1000) return;
+
+        const delta = lastSunTickAt ? (now - lastSunTickAt) : 0;
+        lastSunTickAt = now;
+
+        const cap = pillRegistry.update?.el || document.getElementById('tc-hub-capsule');
+        if (cap && activeSunrisePill) {
+          syncCapsuleHeight(cap, activeSunrisePill);
+          matchSunriseAnimDuration(activeSunrisePill, cap);
+        }
+
+        if (!sunriseSyncLocked && delta >= 1200 && delta <= 20000) {
+          sunriseSyncLocked = true;
+          if (updateFallbackTimer) { clearTimeout(updateFallbackTimer); updateFallbackTimer = null; }
+          if (updateIntervalTimer) { clearInterval(updateIntervalTimer); updateIntervalTimer = null; }
+        }
+
+        if (sunriseSyncLocked && pillRegistry.update) {
+          stepSinglePill('update');
+        }
+      }, 40);
+    });
+
+    sunriseObserver.observe(sunrisePill, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ['class']
+    });
+  }
+
   function placeBesideSunrise(el, sunrisePill) {
     if (!el || !sunrisePill || !sunrisePill.parentElement) return false;
     if (el === sunrisePill || el.contains(sunrisePill) || sunrisePill.contains(el)) return false;
@@ -336,6 +429,11 @@
     // 'beforebegin' puts it directly in front (left) of Sunrise.
     // Change to 'afterend' if you want it on the right side of Sunrise.
     sunrisePill.insertAdjacentElement('beforebegin', el);
+
+    syncCapsuleHeight(el, sunrisePill);
+    matchSunriseAnimDuration(sunrisePill, el);
+    requestAnimationFrame(() => syncCapsuleHeight(el, sunrisePill));
+    attachSunriseSync(sunrisePill);
     return true;
   }
 
@@ -407,6 +505,10 @@
     el.appendChild(nativeSlot);
     el.appendChild(altSlot);
 
+    if (activeSunrisePill && key === 'update') {
+      matchSunriseAnimDuration(activeSunrisePill, el);
+    }
+
     let paused = false;
     el.addEventListener('mouseenter', () => { paused = true; });
     el.addEventListener('mouseleave', () => { paused = false; });
@@ -437,6 +539,19 @@
       idx: 0,
       isPaused: () => paused
     };
+
+    if (key === 'update') {
+      updateFallbackTimer = setTimeout(() => {
+        if (sunriseSyncLocked) return;
+        stepSinglePill(key);
+        updateIntervalTimer = setInterval(() => {
+          if (!sunriseSyncLocked) stepSinglePill(key);
+        }, sched.interval);
+        pillTimers.push(updateIntervalTimer);
+      }, sched.delay);
+      pillTimers.push(updateFallbackTimer);
+      return;
+    }
 
     const tId = setTimeout(() => {
       stepSinglePill(key);
@@ -622,6 +737,10 @@
       reg.altSlot.classList.remove('active');
       void reg.altSlot.offsetWidth;
       reg.altSlot.classList.add('active');
+    }
+
+    if (key === 'update' && activeSunrisePill) {
+      syncCapsuleHeight(reg.el, activeSunrisePill);
     }
   }
 
@@ -1102,6 +1221,18 @@
       fetchHubPulse();
       fetchIss();
     }, 800);
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        const cap = pillRegistry.update?.el || document.getElementById('tc-hub-capsule');
+        if (cap && activeSunrisePill) syncCapsuleHeight(cap, activeSunrisePill);
+      });
+    }
+
+    window.addEventListener('resize', () => {
+      const cap = pillRegistry.update?.el || document.getElementById('tc-hub-capsule');
+      if (cap && activeSunrisePill) syncCapsuleHeight(cap, activeSunrisePill);
+    });
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') window.closeTickerModal();
