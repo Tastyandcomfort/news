@@ -1,22 +1,37 @@
+/* ================= AI STUDIO ARCTIC FROSTED GLASS + ICE FISHERMEN EDITION ================= */
 
-/* ================= EXECUTIVE FROSTED GLASS HEADER (BLOOMBERG EDITION) ================= */
-
-/* 1. Compact Frosted Glass Surface */
+/* 1. Frozen-Ice Frosted Glass Surface + Icy Inner Rim Glow */
 header.apple-header {
   position: relative;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(248, 250, 252, 0.82)) !important;
-  backdrop-filter: blur(22px) saturate(150%) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(150%) !important;
+  background: linear-gradient(
+    180deg,
+    rgba(219, 234, 254, 0.80) 0%,
+    rgba(240, 249, 255, 0.88) 55%,
+    rgba(207, 250, 254, 0.78) 100%
+  ) !important;
+  backdrop-filter: blur(22px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
   border-bottom: none !important;
-  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.04);
+  box-shadow:
+    inset 0 0 24px rgba(125, 211, 252, 0.35),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
+    0 8px 28px rgba(15, 23, 42, 0.08) !important;
 }
 
 html.dark header.apple-header {
-  background: linear-gradient(180deg, rgba(10, 14, 23, 0.88), rgba(15, 21, 34, 0.84)) !important;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 28px rgba(0, 0, 0, 0.45);
+  background: linear-gradient(
+    180deg,
+    rgba(16, 36, 54, 0.88) 0%,
+    rgba(24, 54, 78, 0.84) 52%,
+    rgba(15, 35, 52, 0.90) 100%
+  ) !important;
+  box-shadow:
+    inset 0 0 26px rgba(125, 211, 252, 0.24),
+    inset 0 1px 0 rgba(186, 230, 253, 0.55),
+    0 10px 32px rgba(0, 0, 0, 0.52) !important;
 }
 
-/* Keep logo, pills & nav tabs crisply interactive */
+/* Keep logo, dropdowns, pills & nav tabs crisply above the ice backdrop */
 header.apple-header > div:first-child {
   position: relative;
   z-index: 10;
@@ -27,26 +42,73 @@ header.apple-header > div:nth-child(2) {
   z-index: 5;
 }
 
-/* 2. Sleek Bloomberg Amber-Gold Hairline Under Header */
+/* 2. Ice Frost Cracks, Floating Bubbles & Tiny Pixel Ice Fishermen */
+header.apple-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.90;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+  background-size: 160px 90px, 160px 90px, 280px 54px, 220px 110px;
+  background-image:
+    /* Layer 1: Left Corner Ice Cracks & Skate Marks */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 90'><g stroke='%23ffffff' fill='none' stroke-linecap='round' opacity='0.42'><path d='M0,18 L24,26 L42,16 L58,28' stroke-width='0.9'/><path d='M10,0 L24,26 L18,46 L34,62' stroke-width='0.75'/><path d='M0,68 L74,88' stroke-width='0.8' opacity='0.55'/><path d='M18,88 L98,74' stroke-width='0.7' opacity='0.4'/></g></svg>"),
+    /* Layer 2: Right Corner Crystalline Frost Web */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 90'><g stroke='%23e0f2fe' fill='none' stroke-linecap='round' opacity='0.48'><path d='M160,12 L134,20 L114,8 L96,18' stroke-width='0.9'/><path d='M148,0 L134,20 L142,42 L124,58' stroke-width='0.8'/><path d='M160,34 L134,20 L116,32' stroke-width='0.7'/><path d='M124,0 L114,8 L102,2' stroke-width='0.65'/></g></svg>"),
+    /* Layer 3: Tiny Pixel-Art Winter Ice Fishermen & Skaters */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 54' shape-rendering='crispEdges'><ellipse cx='42' cy='47' rx='11' ry='3' fill='%23020617' opacity='0.38'/><ellipse cx='58' cy='47' rx='5.5' ry='2' fill='%230c4a6e' stroke='%23bae6fd' stroke-width='0.8'/><rect x='37' y='41' width='4' height='5' fill='%231e293b'/><rect x='43' y='41' width='4' height='5' fill='%231e293b'/><rect x='35' y='27' width='14' height='14' fill='%23dc2626'/><rect x='40' y='27' width='4' height='14' fill='%23f8fafc'/><rect x='35' y='38' width='14' height='3' fill='%23e2e8f0'/><rect x='37' y='18' width='10' height='9' fill='%23fed7aa'/><rect x='36' y='13' width='12' height='6' fill='%23dc2626'/><rect x='35' y='17' width='14' height='3' fill='%23ffffff'/><rect x='39' y='21' width='2' height='2' fill='%230f172a'/><rect x='44' y='21' width='2' height='2' fill='%230f172a'/><line x1='48' y1='32' x2='58' y2='22' stroke='%23cbd5e1' stroke-width='1.2'/><line x1='58' y1='22' x2='58' y2='46' stroke='%23e0f2fe' stroke-width='0.8' opacity='0.85'/><ellipse cx='142' cy='46' rx='10' ry='2.8' fill='%23020617' opacity='0.36'/><line x1='102' y1='46' x2='140' y2='46' stroke='%23bae6fd' stroke-width='0.9' opacity='0.5'/><rect x='138' y='40' width='3.5' height='5' fill='%230f172a'/><rect x='143' y='40' width='3.5' height='5' fill='%230f172a'/><rect x='136' y='26' width='12' height='14' fill='%230f766e'/><rect x='136' y='26' width='12' height='3' fill='%23f1f5f9'/><rect x='141' y='29' width='3' height='11' fill='%2399f6e4' opacity='0.55'/><rect x='138' y='18' width='8' height='8' fill='%23fed7aa'/><rect x='137' y='13' width='10' height='6' fill='%230d9488'/><rect x='137' y='17' width='10' height='2.5' fill='%23f8fafc'/><rect x='140' y='11' width='4' height='2.5' fill='%23ffffff'/><rect x='140' y='21' width='1.5' height='1.8' fill='%230f172a'/><rect x='144' y='21' width='1.5' height='1.8' fill='%230f172a'/><line x1='147' y1='32' x2='158' y2='25' stroke='%23e2e8f0' stroke-width='1.1'/><line x1='158' y1='25' x2='158' y2='45' stroke='%23bae6fd' stroke-width='0.75' opacity='0.8'/><ellipse cx='236' cy='47' rx='11' ry='3' fill='%23020617' opacity='0.38'/><rect x='215' y='38' width='9' height='7' fill='%23f1f5f9'/><rect x='215' y='38' width='9' height='2' fill='%23dc2626'/><rect x='231' y='41' width='4' height='5' fill='%231e293b'/><rect x='237' y='41' width='4' height='5' fill='%231e293b'/><rect x='229' y='27' width='14' height='14' fill='%23e11d48'/><rect x='233' y='27' width='5' height='14' fill='%23ffffff'/><rect x='231' y='18' width='10' height='9' fill='%23fed7aa'/><rect x='230' y='13' width='12' height='6' fill='%230f766e'/><rect x='229' y='17' width='14' height='3' fill='%23ffffff'/><rect x='233' y='21' width='1.8' height='2' fill='%230f172a'/><rect x='238' y='21' width='1.8' height='2' fill='%230f172a'/><line x1='242' y1='32' x2='252' y2='22' stroke='%23cbd5e1' stroke-width='1.1'/><line x1='252' y1='22' x2='252' y2='46' stroke='%23bae6fd' stroke-width='0.75' opacity='0.8'/></svg>"),
+    /* Layer 4: Frozen Ice Bubbles & Snow Bokeh */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 110'><circle cx='34' cy='24' r='2.6' fill='none' stroke='%23e0f2fe' stroke-width='0.8' opacity='0.45'/><circle cx='39' cy='18' r='1.3' fill='%23ffffff' opacity='0.5'/><circle cx='122' cy='42' r='3' fill='none' stroke='%23bae6fd' stroke-width='0.8' opacity='0.4'/><circle cx='128' cy='34' r='1.5' fill='%23e0f2fe' opacity='0.55'/><circle cx='186' cy='22' r='2.2' fill='none' stroke='%23ffffff' stroke-width='0.75' opacity='0.4'/><circle cx='82' cy='78' r='2.4' fill='%23bae6fd' opacity='0.3'/><circle cx='164' cy='84' r='1.8' fill='%23ffffff' opacity='0.4'/></svg>");
+  animation: tcAiStudioIceStage 26s ease-in-out infinite alternate;
+}
+
+@keyframes tcAiStudioIceStage {
+  0% {
+    background-position:
+      left top,
+      right top,
+      14% calc(100% - 4px),
+      0px 0px;
+  }
+  100% {
+    background-position:
+      left top,
+      right top,
+      86% calc(100% - 4px),
+      60px 44px;
+  }
+}
+
+/* Mobile Sizing */
+@media (max-width: 640px) {
+  header.apple-header::before {
+    background-size: 110px 64px, 110px 64px, 210px 42px, 170px 85px;
+  }
+}
+
+/* 3. Crisp Bloomberg Gold Accent Hairline Along Bottom Edge */
 header.apple-header::after {
   content: "";
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 1.5px;
+  height: 2px;
   z-index: 12;
   pointer-events: none;
   background: linear-gradient(
     90deg,
-    rgba(217, 119, 6, 0.12) 0%,
-    #d97706 25%,
-    #fbbf24 50%,
-    #d97706 75%,
-    rgba(217, 119, 6, 0.12) 100%
+    #b45309 0%,
+    #f59e0b 28%,
+    #fde047 50%,
+    #f59e0b 72%,
+    #b45309 100%
   );
   background-size: 200% 100%;
-  animation: tcGoldHairlineSheen 12s linear infinite;
+  box-shadow: 0 1px 6px rgba(217, 119, 6, 0.35);
+  animation: tcGoldHairlineSheen 10s linear infinite;
 }
 
 @keyframes tcGoldHairlineSheen {
@@ -54,13 +116,14 @@ header.apple-header::after {
   100% { background-position: 200% 50%; }
 }
 
-/* Subtle Amber-Gold Status Ring on Logo When Online */
+/* Gold Online Status Ring on Logo */
 body.net-normal .beacon-ring-outer,
 body.net-fast .beacon-ring-outer {
   border-color: #d97706 !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  header.apple-header::before,
   header.apple-header::after {
     animation: none;
   }
