@@ -1,1 +1,67 @@
 
+/* ================= EXECUTIVE FROSTED GLASS HEADER (BLOOMBERG EDITION) ================= */
+
+/* 1. Compact Frosted Glass Surface */
+header.apple-header {
+  position: relative;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(248, 250, 252, 0.82)) !important;
+  backdrop-filter: blur(22px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(150%) !important;
+  border-bottom: none !important;
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.04);
+}
+
+html.dark header.apple-header {
+  background: linear-gradient(180deg, rgba(10, 14, 23, 0.88), rgba(15, 21, 34, 0.84)) !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+/* Keep logo, pills & nav tabs crisply interactive */
+header.apple-header > div:first-child {
+  position: relative;
+  z-index: 10;
+}
+
+header.apple-header > div:nth-child(2) {
+  position: relative;
+  z-index: 5;
+}
+
+/* 2. Sleek Bloomberg Amber-Gold Hairline Under Header */
+header.apple-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  z-index: 12;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(217, 119, 6, 0.12) 0%,
+    #d97706 25%,
+    #fbbf24 50%,
+    #d97706 75%,
+    rgba(217, 119, 6, 0.12) 100%
+  );
+  background-size: 200% 100%;
+  animation: tcGoldHairlineSheen 12s linear infinite;
+}
+
+@keyframes tcGoldHairlineSheen {
+  0%   { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+/* Subtle Amber-Gold Status Ring on Logo When Online */
+body.net-normal .beacon-ring-outer,
+body.net-fast .beacon-ring-outer {
+  border-color: #d97706 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  header.apple-header::after {
+    animation: none;
+  }
+}
