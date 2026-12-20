@@ -1,6 +1,7 @@
-/* sos.js — Offline-Ready India & Telangana Emergency Contacts + GPS Readout + 3 ICE Contacts & Medical ID */
+/* sos.js — Offline-Ready India & Telangana Emergency Hub + GPS + 3 ICE + Quick Tools + Ride Active Bar */
 (function () {
   const ICE_STORAGE_KEY = 'tc_ice_contacts_v1';
+  const RIDE_STORAGE_KEY = 'tc_active_ride_v1';
   const MAX_ICE_CONTACTS = 3;
 
   const HELPLINES = [
@@ -31,9 +32,67 @@
     { cat: 'utility', num: '1915', name: 'National Consumer Helpline', desc: 'Report consumer fraud & unfair trade practices.', url: 'https://consumerhelpline.gov.in/' }
   ];
 
+  const FIRST_AID_GUIDES = {
+    cpr: {
+      title: 'Cardiac Arrest / CPR (Adult)',
+      dos: [
+        'Call 108 / 112 immediately and put phone on speaker.',
+        'Place person flat on back on a firm surface.',
+        'Push hard & fast in center of chest: 100–120 pushes/min (depth ~2 inches).'
+      ],
+      donts: [
+        'Do NOT stop chest compressions until ambulance arrives or person breathes.',
+        'Do NOT give water or food to an unconscious person.'
+      ]
+    },
+    snake: {
+      title: 'Snakebite Emergency',
+      dos: [
+        'Keep the person calm and completely still; immobilize the bitten limb below heart level.',
+        'Remove rings, bangles, watches, or tight shoes near the bite immediately.',
+        'Rush to the nearest Govt/District Hospital with Anti-Snake Venom (call 108).'
+      ],
+      donts: [
+        'Do NOT cut the wound, suck out venom, or apply ice/herbs.',
+        'Do NOT tie a tight tourniquet (can cause limb loss).'
+      ]
+    },
+    bleed: {
+      title: 'Severe Bleeding & Choking',
+      dos: [
+        'Bleeding: Press firmly on wound with clean cloth/gauze for at least 10 minutes.',
+        'Choking (conscious adult): Give 5 firm back blows between shoulder blades, then 5 abdominal thrusts above navel.'
+      ],
+      donts: [
+        'Do NOT pull out any deeply stuck glass/metal object—pad around it.',
+        'Do NOT give water if someone is choking.'
+      ]
+    },
+    burns: {
+      title: 'Burns & Electric Shock',
+      dos: [
+        'Electric shock: Switch OFF main power or push wire away using dry wood/plastic BEFORE touching victim.',
+        'Burns: Cool under running room-temperature water for 15–20 minutes and cover loosely with clean cloth.'
+      ],
+      donts: [
+        'Do NOT apply toothpaste, butter, oil, ink, or ice on burns.',
+        'Do NOT burst burn blisters.'
+      ]
+    }
+  };
+
   let activeCat = 'all';
+  let activeQuickTool = '';
+  let activeFirstAidTab = 'cpr';
   let cachedCoords = null;
   let cachedAreaName = '';
+
+  // Audio Whistle & Strobe state
+  let whistleCtx = null;
+  let whistleTimer = null;
+  let isWhistleOn = false;
+  let strobeTimer = null;
+  let isStrobeOn = false;
 
   function esc(str) {
     return String(str ?? '')
@@ -89,6 +148,47 @@
         margin: 0 4px;
         flex-shrink: 0;
       }
+      .tc-quick-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 7px 10px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 800;
+        border: 1px solid var(--border-color, rgba(148, 163, 184, 0.3));
+        background-color: var(--bg-sub, #f1f5f9);
+        color: var(--text-main, #0f172a);
+        cursor: pointer;
+        transition: all 0.16s ease;
+      }
+      .tc-quick-pill:hover { border-color: rgba(239, 68, 68, 0.45); }
+      .tc-quick-pill.active {
+        background: rgba(239, 68, 68, 0.14);
+        border-color: rgba(239, 68, 68, 0.55);
+        color: #ef4444;
+      }
+      .tc-ride-bar {
+        position: fixed;
+        bottom: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 132;
+        width: min(94vw, 520px);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 9px 12px;
+        border-radius: 16px;
+        background: rgba(185, 28, 28, 0.96);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        box-shadow: 0 12px 30px rgba(185, 28, 28, 0.4);
+      }
       @keyframes tcSosPulse {
         0%, 100% { transform: scale(1); opacity: 1; }
         50% { transform: scale(1.3); opacity: 0.65; }
@@ -126,8 +226,8 @@
     if (!document.getElementById('tc-sos-modal')) {
       document.body.insertAdjacentHTML('beforeend', `
         <div id="tc-sos-modal" class="hidden fixed inset-0 z-[134] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" onclick="if(event.target===this) closeSosModal()">
-          <div class="apple-card max-w-xl w-full p-5 sm:p-6 shadow-2xl border border-red-500/30 my-auto">
-            <div class="flex items-center justify-between pb-3 border-b mb-3.5" style="border-color: var(--border-color);">
+          <div class="apple-card max-w-xl w-full p-4 sm:p-6 shadow-2xl border border-red-500/30 my-auto max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 border-b mb-3" style="border-color: var(--border-color);">
               <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-xl bg-red-500/15 text-red-500 flex items-center justify-center text-sm font-bold border border-red-500/25">
                   <i class="fa-solid fa-phone-volume"></i>
@@ -154,7 +254,7 @@
             </div>
 
             <!-- Private Family ICE Section (Up to 3 Contacts + Blood Group / Medical Note) -->
-            <div class="p-3 rounded-2xl border border-red-500/25 bg-red-500/5 mb-3.5">
+            <div class="p-3 rounded-2xl border border-red-500/25 bg-red-500/5 mb-3">
               <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
                 <span class="text-[11px] font-extrabold text-red-500 flex items-center gap-1.5">
                   <i class="fa-solid fa-heart-pulse"></i> Family ICE (<span id="tc-ice-count">0</span>/3) &amp; Medical ID
@@ -165,7 +265,6 @@
                 </div>
               </div>
 
-              <!-- Medical ID Display & Form -->
               <div id="tc-ice-medical-display" class="mb-2"></div>
               <form id="tc-ice-medical-form" onsubmit="saveMedicalInfo(event)" class="hidden mb-2.5 p-2 rounded-xl border grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs" style="background-color: var(--bg-card); border-color: var(--border-color);">
                 <select id="tc-ice-blood" class="px-2 py-1.5 rounded-lg border focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
@@ -179,13 +278,26 @@
                 <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold">Save Info</button>
               </form>
 
-              <!-- Contacts List & Add Form -->
               <div id="tc-ice-display" class="space-y-2"></div>
               <form id="tc-ice-form" onsubmit="saveIceContact(event)" class="hidden mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
                 <input type="text" id="tc-ice-name" required placeholder="Name (e.g. Mom)" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
                 <input type="tel" id="tc-ice-phone" required placeholder="+91 98XXXXXXXX" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
                 <button type="submit" class="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold">Save ICE</button>
               </form>
+            </div>
+
+            <!-- Spot B: Quick Emergency Tools Strip -->
+            <div class="mb-3">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider mb-1.5 flex items-center gap-1.5" style="color: var(--text-sub);">
+                <i class="fa-solid fa-bolt text-amber-500"></i> Quick Emergency Tools
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5" id="tc-sos-quick-strip">
+                <button type="button" data-tool="nearby" onclick="toggleSosQuickTool('nearby')" class="tc-quick-pill"><i class="fa-solid fa-hospital text-rose-500"></i><span>Nearby GPS</span></button>
+                <button type="button" data-tool="firstaid" onclick="toggleSosQuickTool('firstaid')" class="tc-quick-pill"><i class="fa-solid fa-kit-medical text-emerald-500"></i><span>First Aid / SOS</span></button>
+                <button type="button" data-tool="lost" onclick="toggleSosQuickTool('lost')" class="tc-quick-pill"><i class="fa-solid fa-mobile-screen-button text-blue-500"></i><span>Lost / UPI</span></button>
+                <button type="button" data-tool="ride" onclick="toggleSosQuickTool('ride')" class="tc-quick-pill"><i class="fa-solid fa-car-side text-purple-500"></i><span>Share Ride</span></button>
+              </div>
+              <div id="tc-sos-tool-panel" class="hidden mt-2 p-3 rounded-2xl border" style="background-color: var(--bg-sub); border-color: var(--border-color);"></div>
             </div>
 
             <!-- Search & Category Pills -->
@@ -202,12 +314,391 @@
               <button type="button" onclick="setSosCategory('utility', this)" class="choice-pill">Gas, Rail &amp; Consumer</button>
             </div>
 
-            <div id="tc-sos-list" class="space-y-2.5 max-h-[40vh] overflow-y-auto pr-1"></div>
+            <div id="tc-sos-list" class="space-y-2.5 max-h-[34vh] overflow-y-auto pr-1"></div>
           </div>
         </div>
       `);
     }
   }
+
+  /* ---------- Quick Emergency Tools Panel (Spot B) ---------- */
+  window.toggleSosQuickTool = function (toolKey) {
+    activeQuickTool = (activeQuickTool === toolKey) ? '' : toolKey;
+    document.querySelectorAll('#tc-sos-quick-strip .tc-quick-pill').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-tool') === activeQuickTool);
+    });
+    renderSosQuickToolPanel();
+  };
+
+  function renderSosQuickToolPanel() {
+    const panel = document.getElementById('tc-sos-tool-panel');
+    if (!panel) return;
+    if (!activeQuickTool) {
+      panel.classList.add('hidden');
+      panel.innerHTML = '';
+      return;
+    }
+    panel.classList.remove('hidden');
+
+    const closeHeader = (title, iconClass) => `
+      <div class="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b" style="border-color: var(--border-color);">
+        <span class="text-xs font-extrabold flex items-center gap-1.5" style="color: var(--text-main);"><i class="${iconClass}"></i> ${title}</span>
+        <button type="button" onclick="toggleSosQuickTool('${activeQuickTool}')" class="text-[10.5px] font-bold hover:underline" style="color: var(--text-sub);">Close ✕</button>
+      </div>
+    `;
+
+    if (activeQuickTool === 'nearby') {
+      const places = [
+        { q: 'hospital', label: 'Hospitals', icon: 'fa-hospital text-rose-500' },
+        { q: '24 hour pharmacy', label: '24×7 Pharmacy', icon: 'fa-prescription-bottle-medical text-emerald-500' },
+        { q: 'blood bank', label: 'Blood Banks', icon: 'fa-droplet text-red-500' },
+        { q: 'police station', label: 'Police Station', icon: 'fa-shield-halved text-blue-500' },
+        { q: 'fire station', label: 'Fire Station', icon: 'fa-fire-extinguisher text-orange-500' },
+        { q: 'Jan Aushadhi Kendra', label: 'Jan Aushadhi', icon: 'fa-pills text-teal-500' }
+      ];
+      panel.innerHTML = `
+        ${closeHeader('Nearby Emergency Finder (Google Maps GPS)', 'fa-solid fa-hospital text-rose-500')}
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-2.5">
+          ${places.map(p => `
+            <button type="button" onclick="openNearbyMaps('${esc(p.q)}', this)" class="p-2 rounded-xl border text-left text-[11px] font-bold flex items-center gap-2 hover:border-blue-500/40" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
+              <i class="fa-solid ${p.icon}"></i>
+              <span>${p.label}</span>
+            </button>
+          `).join('')}
+        </div>
+        <div class="flex items-center justify-between gap-2 flex-wrap pt-2 border-t text-[10.5px]" style="border-color: var(--border-color); color: var(--text-sub);">
+          <span>Check live blood availability (Govt of India):</span>
+          <a href="https://eraktkosh.mohfw.gov.in/" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold">e-RaktKosh Portal ↗</a>
+        </div>
+      `;
+      return;
+    }
+
+    if (activeQuickTool === 'firstaid') {
+      const g = FIRST_AID_GUIDES[activeFirstAidTab] || FIRST_AID_GUIDES.cpr;
+      panel.innerHTML = `
+        ${closeHeader('Offline First-Aid, Whistle & Screen Strobe', 'fa-solid fa-kit-medical text-emerald-500')}
+        <div class="grid grid-cols-2 gap-2 mb-2.5">
+          <button type="button" id="tc-whistle-btn" onclick="toggleSosWhistle()" class="px-3 py-2 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1.5 ${isWhistleOn ? 'bg-red-600 text-white' : 'bg-amber-500/15 text-amber-600 border border-amber-500/35'}">
+            <i class="fa-solid fa-volume-high"></i> ${isWhistleOn ? 'Stop SOS Whistle' : 'SOS Audio Whistle'}
+          </button>
+          <button type="button" onclick="startSosStrobe()" class="px-3 py-2 rounded-xl bg-red-500/15 text-red-500 border border-red-500/35 text-[11px] font-extrabold flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-lightbulb"></i> Screen Strobe Signal
+          </button>
+        </div>
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-2 mb-2">
+          <button type="button" onclick="setFirstAidTab('cpr')" class="choice-pill ${activeFirstAidTab === 'cpr' ? 'selected-red' : ''}">CPR</button>
+          <button type="button" onclick="setFirstAidTab('snake')" class="choice-pill ${activeFirstAidTab === 'snake' ? 'selected-red' : ''}">Snakebite</button>
+          <button type="button" onclick="setFirstAidTab('bleed')" class="choice-pill ${activeFirstAidTab === 'bleed' ? 'selected-red' : ''}">Bleeding / Choke</button>
+          <button type="button" onclick="setFirstAidTab('burns')" class="choice-pill ${activeFirstAidTab === 'burns' ? 'selected-red' : ''}">Burns / Shock</button>
+        </div>
+        <div class="p-2.5 rounded-xl border text-[11px] space-y-2" style="background-color: var(--bg-card); border-color: var(--border-color);">
+          <div class="font-extrabold" style="color: var(--text-main);">${esc(g.title)}</div>
+          <div class="space-y-1 text-emerald-600 dark:text-emerald-400">
+            ${g.dos.map(d => `<div><b>✓ DO:</b> <span style="color: var(--text-main);">${esc(d)}</span></div>`).join('')}
+          </div>
+          <div class="space-y-1 text-red-500">
+            ${g.donts.map(d => `<div><b>✕ DON'T:</b> <span style="color: var(--text-sub);">${esc(d)}</span></div>`).join('')}
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    if (activeQuickTool === 'lost') {
+      const banks = [
+        { name: 'SBI Fraud', num: '1800111109', label: '1800-11-1109' },
+        { name: 'HDFC Block', num: '18002586161', label: '1800-258-6161' },
+        { name: 'ICICI Block', num: '18002662', label: '1800-2662' },
+        { name: 'Axis Care', num: '18004195577', label: '1800-419-5577' },
+        { name: 'Kotak Fraud', num: '18002090000', label: '1800-209-0000' }
+      ];
+      panel.innerHTML = `
+        ${closeHeader('Lost Phone, SIM & UPI Freeze Kit', 'fa-solid fa-mobile-screen-button text-blue-500')}
+        <div class="space-y-2 text-[11px]">
+          <div class="p-2 rounded-xl border flex items-center justify-between gap-2 flex-wrap" style="background-color: var(--bg-card); border-color: var(--border-color);">
+            <span class="font-bold" style="color: var(--text-main);">1. Lock / Erase Device</span>
+            <div class="flex items-center gap-1.5">
+              <a href="https://www.google.com/android/find/" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-blue-600/15 text-blue-500 font-bold">Android Find ↗</a>
+              <a href="https://www.icloud.com/find/" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-slate-500/15 font-bold" style="color: var(--text-main);">iPhone iCloud ↗</a>
+            </div>
+          </div>
+          <div class="p-2 rounded-xl border flex items-center justify-between gap-2 flex-wrap" style="background-color: var(--bg-card); border-color: var(--border-color);">
+            <span class="font-bold" style="color: var(--text-main);">2. Block IMEI &amp; Check SIMs</span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <a href="https://www.ceir.gov.in/" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-red-600 text-white font-bold">CEIR Block ↗</a>
+              <a href="https://tafcop.sancharsaathi.gov.in/" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-blue-600/15 text-blue-500 font-bold">TAFCOP SIMs ↗</a>
+              <a href="https://sancharsaathi.gov.in/" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-600 font-bold">Chakshu Fraud ↗</a>
+            </div>
+          </div>
+          <div class="p-2 rounded-xl border space-y-1.5" style="background-color: var(--bg-card); border-color: var(--border-color);">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="font-bold" style="color: var(--text-main);">3. Freeze UPI / Report Fraud</span>
+              <div class="flex items-center gap-1.5">
+                <a href="tel:1930" class="px-2.5 py-1 rounded-lg bg-red-600 text-white font-bold"><i class="fa-solid fa-phone text-[9px] mr-1"></i>Call 1930</a>
+                <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-blue-600/15 text-blue-500 font-bold">CyberCrime ↗</a>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap pt-1">
+              ${banks.map(b => `<a href="tel:${b.num}" class="px-2 py-1 rounded-lg border text-[10px] font-bold" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">${esc(b.name)}: ${esc(b.label)}</a>`).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    if (activeQuickTool === 'ride') {
+      const savedRide = loadActiveRide();
+      const iceCount = loadIceData().contacts.length;
+      panel.innerHTML = `
+        ${closeHeader('Travel & Women Safety Ride Check-In', 'fa-solid fa-car-side text-purple-500')}
+        <div class="space-y-2 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input type="text" id="tc-ride-vehicle" value="${esc(savedRide?.vehicle || '')}" placeholder="Cab / Auto No. (e.g. TS 09 AB 1234)" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
+            <input type="text" id="tc-ride-dest" value="${esc(savedRide?.dest || '')}" placeholder="Destination / Landmark" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
+          </div>
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-[10.5px]" style="color: var(--text-sub);">${iceCount > 0 ? 'Sends to your 1st saved ICE contact + activates Ride Bar.' : 'Add an ICE contact above or pick recipient in WhatsApp/SMS.'}</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="sendRideCheckIn('whatsapp', this)" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1"><i class="fa-brands fa-whatsapp"></i> WhatsApp Ride</button>
+              <button type="button" onclick="sendRideCheckIn('sms', this)" class="px-2.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-[11px] font-bold flex items-center gap-1"><i class="fa-solid fa-comment-sms"></i> SMS Ride</button>
+            </div>
+          </div>
+          <div class="pt-2 border-t flex items-center gap-1.5 flex-wrap text-[10.5px]" style="border-color: var(--border-color);">
+            <a href="tel:181" class="px-2 py-1 rounded-lg bg-red-600 text-white font-bold">Women 181</a>
+            <a href="tel:112" class="px-2 py-1 rounded-lg bg-red-600 text-white font-bold">Police 112</a>
+            <a href="https://wa.me/919441669988" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-emerald-600/15 text-emerald-600 font-bold">TS SHE Teams WA ↗</a>
+            <a href="tel:9490616555" class="px-2 py-1 rounded-lg border font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">Hyd SHE: 9490616555</a>
+            <a href="tel:9490617444" class="px-2 py-1 rounded-lg border font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">Cyberabad SHE: 9490617444</a>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  window.openNearbyMaps = function (query, btnEl) {
+    if (cachedCoords) {
+      const url = `https://www.google.com/maps/search/${encodeURIComponent(query)}/@${cachedCoords.latitude.toFixed(6)},${cachedCoords.longitude.toFixed(6)},15z`;
+      window.open(url, '_blank', 'noopener');
+      return;
+    }
+    if (!navigator.geolocation) {
+      window.open(`https://www.google.com/maps/search/${encodeURIComponent(query + ' near me')}`, '_blank', 'noopener');
+      return;
+    }
+    const old = btnEl ? btnEl.innerHTML : '';
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-blue-500"></i><span>GPS...</span>';
+    }
+    let done = false;
+    const go = (coords) => {
+      if (done) return;
+      done = true;
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.innerHTML = old;
+      }
+      const url = coords
+        ? `https://www.google.com/maps/search/${encodeURIComponent(query)}/@${coords.latitude.toFixed(6)},${coords.longitude.toFixed(6)},15z`
+        : `https://www.google.com/maps/search/${encodeURIComponent(query + ' near me')}`;
+      const win = window.open(url, '_blank', 'noopener');
+      if (!win) window.location.href = url;
+    };
+    const timer = setTimeout(() => go(null), 2000);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { clearTimeout(timer); cachedCoords = pos.coords; renderLocationBox(); go(pos.coords); },
+      () => { clearTimeout(timer); go(null); },
+      { enableHighAccuracy: true, timeout: 1900, maximumAge: 60000 }
+    );
+  };
+
+  window.setFirstAidTab = function (tab) {
+    activeFirstAidTab = tab;
+    renderSosQuickToolPanel();
+  };
+
+  /* ---------- Offline SOS Audio Whistle & Screen Strobe ---------- */
+  function stopSosWhistle() {
+    isWhistleOn = false;
+    if (whistleTimer) { clearTimeout(whistleTimer); whistleTimer = null; }
+    if (whistleCtx) {
+      try { whistleCtx.close(); } catch {}
+      whistleCtx = null;
+    }
+    const btn = document.getElementById('tc-whistle-btn');
+    if (btn) {
+      btn.className = 'px-3 py-2 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1.5 bg-amber-500/15 text-amber-600 border border-amber-500/35';
+      btn.innerHTML = '<i class="fa-solid fa-volume-high"></i> SOS Audio Whistle';
+    }
+  }
+
+  function playMorseCycle() {
+    if (!isWhistleOn || !whistleCtx) return;
+    // Morse SOS: ... --- ...
+    const pattern = [140, 100, 140, 100, 140, 220, 380, 120, 380, 120, 380, 220, 140, 100, 140, 100, 140, 650];
+    let t = whistleCtx.currentTime + 0.02;
+    let totalMs = 20;
+    for (let i = 0; i < pattern.length; i++) {
+      const durSec = pattern[i] / 1000;
+      if (i % 2 === 0) {
+        const osc = whistleCtx.createOscillator();
+        const gain = whistleCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(2400, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.exponentialRampToValueAtTime(0.75, t + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + durSec);
+        osc.connect(gain);
+        gain.connect(whistleCtx.destination);
+        osc.start(t);
+        osc.stop(t + durSec);
+      }
+      t += durSec;
+      totalMs += pattern[i];
+    }
+    whistleTimer = setTimeout(playMorseCycle, totalMs);
+  }
+
+  window.toggleSosWhistle = function () {
+    if (isWhistleOn) {
+      stopSosWhistle();
+      return;
+    }
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    whistleCtx = new AudioCtx();
+    isWhistleOn = true;
+    const btn = document.getElementById('tc-whistle-btn');
+    if (btn) {
+      btn.className = 'px-3 py-2 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1.5 bg-red-600 text-white';
+      btn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i> Stop SOS Whistle';
+    }
+    playMorseCycle();
+  };
+
+  window.stopSosStrobe = function () {
+    isStrobeOn = false;
+    if (strobeTimer) { clearInterval(strobeTimer); strobeTimer = null; }
+    document.getElementById('tc-sos-strobe-overlay')?.remove();
+  };
+
+  window.startSosStrobe = function () {
+    window.stopSosStrobe();
+    isStrobeOn = true;
+    const el = document.createElement('div');
+    el.id = 'tc-sos-strobe-overlay';
+    el.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;cursor:pointer;background:#ffffff;';
+    el.innerHTML = '<div style="padding:14px 22px;border-radius:9999px;background:rgba(0,0,0,0.82);color:#fff;font-weight:900;font-size:13px;letter-spacing:0.5px;">SOS STROBE ACTIVE — TAP ANYWHERE TO STOP</div>';
+    el.onclick = window.stopSosStrobe;
+    document.body.appendChild(el);
+    let flash = false;
+    strobeTimer = setInterval(() => {
+      if (!isStrobeOn) return;
+      flash = !flash;
+      el.style.background = flash ? '#ef4444' : '#ffffff';
+    }, 180);
+  };
+
+  /* ---------- Sticky "Ride Active" Bar + Share Ride ---------- */
+  function loadActiveRide() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(RIDE_STORAGE_KEY) || 'null');
+      return raw && raw.startedAt ? raw : null;
+    } catch { return null; }
+  }
+
+  function renderActiveRideBar() {
+    const existing = document.getElementById('tc-ride-active-bar');
+    const ride = loadActiveRide();
+    if (!ride) {
+      if (existing) existing.remove();
+      return;
+    }
+    const label = ride.vehicle
+      ? `Ride Active: ${ride.vehicle}`
+      : (ride.dest ? `Ride Active → ${ride.dest}` : 'Ride Check-In Active');
+
+    if (existing) {
+      const txt = existing.querySelector('[data-ride-label]');
+      if (txt) txt.textContent = label;
+      return;
+    }
+
+    document.body.insertAdjacentHTML('beforeend', `
+      <div id="tc-ride-active-bar" class="tc-ride-bar">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse flex-shrink-0"></span>
+          <span data-ride-label class="text-xs font-extrabold truncate">${esc(label)}</span>
+        </div>
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+          <button type="button" onclick="openSosModal()" class="px-2.5 py-1 rounded-lg bg-white text-red-700 text-[11px] font-black">SOS</button>
+          <button type="button" onclick="endActiveRide()" class="px-2.5 py-1 rounded-lg bg-black/30 hover:bg-black/45 text-white text-[11px] font-bold">Reached Safely ✓</button>
+        </div>
+      </div>
+    `);
+  }
+
+  window.endActiveRide = function () {
+    localStorage.removeItem(RIDE_STORAGE_KEY);
+    renderActiveRideBar();
+  };
+
+  window.sendRideCheckIn = function (mode, btnEl) {
+    const vehicle = (document.getElementById('tc-ride-vehicle')?.value || '').trim();
+    const dest = (document.getElementById('tc-ride-dest')?.value || '').trim();
+    if (!vehicle && !dest) {
+      document.getElementById('tc-ride-vehicle')?.focus();
+      return;
+    }
+
+    localStorage.setItem(RIDE_STORAGE_KEY, JSON.stringify({ vehicle, dest, startedAt: Date.now() }));
+    renderActiveRideBar();
+
+    const firstIce = loadIceData().contacts[0];
+    const targetPhone = firstIce?.phone ? String(firstIce.phone).replace(/[^\d+]/g, '') : '';
+
+    const dispatch = (coords) => {
+      let msg = 'Ride Safety Check-in (T&C News Hub):';
+      if (vehicle) msg += `\nVehicle: ${vehicle}`;
+      if (dest) msg += `\nGoing to: ${dest}`;
+      if (coords && typeof coords.latitude === 'number') {
+        msg += `\nLive location: https://maps.google.com/?q=${coords.latitude.toFixed(6)},${coords.longitude.toFixed(6)}`;
+      }
+      const encoded = encodeURIComponent(msg);
+      if (mode === 'whatsapp') {
+        let digits = targetPhone.replace(/\D/g, '');
+        if (digits.length === 10) digits = '91' + digits;
+        const waUrl = digits ? `https://wa.me/${digits}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+        const win = window.open(waUrl, '_blank', 'noopener');
+        if (!win) window.location.href = waUrl;
+        return;
+      }
+      const sep = /iPad|iPhone|iPod/.test(navigator.userAgent) ? '&' : '?';
+      window.location.href = `sms:${targetPhone}${sep}body=${encoded}`;
+    };
+
+    if (cachedCoords || !navigator.geolocation) {
+      dispatch(cachedCoords);
+      return;
+    }
+    const old = btnEl ? btnEl.innerHTML : '';
+    if (btnEl) { btnEl.disabled = true; btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> GPS...'; }
+    let done = false;
+    const finish = (coords) => {
+      if (done) return;
+      done = true;
+      if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = old; }
+      dispatch(coords);
+    };
+    const timer = setTimeout(() => finish(null), 2000);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { clearTimeout(timer); cachedCoords = pos.coords; renderLocationBox(); finish(pos.coords); },
+      () => { clearTimeout(timer); finish(null); },
+      { enableHighAccuracy: true, timeout: 1900, maximumAge: 60000 }
+    );
+  };
 
   /* ---------- Location Readout Helpers ---------- */
   function renderLocationBox(errorMsg) {
@@ -219,12 +710,10 @@
       box.innerHTML = `<span class="text-amber-500 font-semibold">${esc(errorMsg)}</span>`;
       return;
     }
-
     if (!cachedCoords) {
       box.innerHTML = `Tap "Get GPS" to read your exact coordinates &amp; nearby landmark.`;
       return;
     }
-
     if (btn) btn.innerHTML = `<i class="fa-solid fa-rotate text-[9px]"></i> Refresh`;
 
     const lat = cachedCoords.latitude.toFixed(6);
@@ -310,7 +799,6 @@
     try {
       const raw = JSON.parse(localStorage.getItem(ICE_STORAGE_KEY) || 'null');
       if (!raw) return { bloodGroup: '', medicalNote: '', contacts: [] };
-      // Migrate old single-contact format { name, phone } -> new structure
       if (raw.phone && !Array.isArray(raw.contacts)) {
         return { bloodGroup: '', medicalNote: '', contacts: [{ name: raw.name || 'Family', phone: raw.phone }] };
       }
@@ -551,6 +1039,7 @@
   window.openSosModal = function () {
     renderIceSection();
     renderLocationBox();
+    renderSosQuickToolPanel();
     window.renderSosList();
     document.getElementById('tc-sos-modal')?.classList.remove('hidden');
 
@@ -572,14 +1061,20 @@
   };
 
   window.closeSosModal = function () {
+    stopSosWhistle();
+    window.stopSosStrobe();
     document.getElementById('tc-sos-modal')?.classList.add('hidden');
   };
 
   function init() {
     injectSosStyles();
     injectSosButtonAndModal();
+    renderActiveRideBar();
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') window.closeSosModal();
+      if (e.key === 'Escape') {
+        if (isStrobeOn) { window.stopSosStrobe(); return; }
+        window.closeSosModal();
+      }
     });
   }
 
