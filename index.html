@@ -1582,6 +1582,36 @@ function toggleJobProfile(idx) {
       return `${greet} I saw the "${job.title}" opening at ${job.company}${loc} on T&C News Hub. I am interested and would like to apply.`;
     }
 
+    async function shareJobOpening(idx, btnEl) {
+      const job = (window._tcJobsCache || [])[idx];
+      if (!job) return;
+      const siteUrl = window.location.origin + window.location.pathname;
+      const shareText = [
+        `Job Opening: ${job.title}`,
+        `${job.company}${job.location ? ' • ' + job.location : ''}`,
+        `Eligibility: ${job.eligibility || 'Check details'} | Salary: ${job.salary || 'As per norms'}`,
+        `View & Apply on T&C News Hub: ${siteUrl}`
+      ].join('\n');
+
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: `${job.title} - ${job.company}`, text: shareText, url: siteUrl });
+          return;
+        } catch {}
+      }
+
+      try {
+        await navigator.clipboard.writeText(shareText);
+        if (btnEl) {
+          const old = btnEl.innerHTML;
+          btnEl.innerHTML = '<i class="fa-solid fa-check text-xs text-emerald-500"></i>';
+          setTimeout(() => { btnEl.innerHTML = old; }, 1400);
+        }
+      } catch {}
+
+      window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank', 'noopener');
+    }
+    
     async function fetchLiveJobs() {
       const container = document.getElementById('job-listings-container'), countBadge = document.getElementById('job-count-badge');
       if (!container) return;
@@ -1649,6 +1679,7 @@ function toggleJobProfile(idx) {
         'govt': '<span class="bg-amber-500/10 text-amber-500 border border-amber-500/20 px-2 py-0.5 rounded text-[10px] font-bold">Govt / Public</span>'
       };
 
+      window._tcJobsCache = filtered;
       container.innerHTML = filtered.map((job, idx) => {
         const rawContact = String(job.contact || '').trim();
         const calls = parseJobPhones(rawContact);
@@ -1692,7 +1723,7 @@ function toggleJobProfile(idx) {
         const profileHtml = profileText
           ? `<div class="mb-3 p-2.5 rounded-xl border text-[11px]" style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-sub);"><p id="job-prof-txt-${idx}" class="line-clamp-2 leading-relaxed"><b style="color: var(--text-main);"><i class="fa-solid fa-clipboard-list mr-1 text-blue-500"></i>Job Profile:</b> ${escapeHtml(profileText).replace(/\n/g, '<br>')}</p><button type="button" id="job-prof-btn-${idx}" onclick="toggleJobProfile(${idx})" class="hidden mt-1 text-[10.5px] font-bold text-blue-500 hover:underline">Read full profile ▾</button></div>`
           : '';
-        return `<div class="p-4 rounded-2xl border transition-all hover:border-blue-500/30" style="background-color: var(--bg-sub); border-color: var(--border-color);"><div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2"><div class="flex items-center gap-2 flex-wrap"><h4 class="text-xs sm:text-sm font-bold" style="color: var(--text-main);">${escapeHtml(job.title)}</h4>${sectorBadges[job.sector] || ''}${job.type ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded border" style="background-color: var(--bg-card); color: var(--text-sub); border-color: var(--border-color);">${escapeHtml(job.type)}</span>` : ''}</div><span class="text-[10px] font-semibold text-blue-500"><i class="fa-solid fa-clock-rotate-left mr-1"></i>${escapeHtml(job.date || 'Active')}</span></div><div class="text-[11px] space-y-1 mb-3" style="color: var(--text-sub);"><p><i class="fa-regular fa-building mr-1.5 text-blue-500"></i><b>${escapeHtml(job.company)}</b> • <i class="fa-solid fa-location-dot mx-1 text-red-500"></i>${escapeHtml(job.location)}</p><p><i class="fa-solid fa-graduation-cap mr-1.5 text-amber-500"></i><b>Eligibility:</b> ${escapeHtml(job.eligibility)} | <b>Salary:</b> ${escapeHtml(job.salary)}</p></div>${profileHtml}<div class="flex items-center justify-between gap-3 pt-2 border-t border-black/5 dark:border-white/5 flex-wrap"><div class="flex items-center gap-2 flex-wrap">${contactBtn}</div>${job.applyUrl ? `<a href="${escapeHtml(job.applyUrl)}" target="_blank" rel="noopener" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-[11px] shadow-md flex items-center gap-1.5"><i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i> Official Apply Portal</a>` : `<span class="text-[10.5px] font-semibold" style="color: var(--text-sub);">${footerHint}</span>`}</div></div>`;
+        return `<div class="p-4 rounded-2xl border transition-all hover:border-blue-500/30" style="background-color: var(--bg-sub); border-color: var(--border-color);"><div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2"><div class="flex items-center gap-2 flex-wrap"><h4 class="text-xs sm:text-sm font-bold" style="color: var(--text-main);">${escapeHtml(job.title)}</h4>${sectorBadges[job.sector] || ''}${job.type ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded border" style="background-color: var(--bg-card); color: var(--text-sub); border-color: var(--border-color);">${escapeHtml(job.type)}</span>` : ''}</div><span class="text-[10px] font-semibold text-blue-500"><i class="fa-solid fa-clock-rotate-left mr-1"></i>${escapeHtml(job.date || 'Active')}</span></div><div class="text-[11px] space-y-1 mb-3" style="color: var(--text-sub);"><p><i class="fa-regular fa-building mr-1.5 text-blue-500"></i><b>${escapeHtml(job.company)}</b> • <i class="fa-solid fa-location-dot mx-1 text-red-500"></i>${escapeHtml(job.location)}</p><p><i class="fa-solid fa-graduation-cap mr-1.5 text-amber-500"></i><b>Eligibility:</b> ${escapeHtml(job.eligibility)} | <b>Salary:</b> ${escapeHtml(job.salary)}</p></div>${profileHtml}<div class="flex items-center justify-between gap-3 pt-2 border-t border-black/5 dark:border-white/5 flex-wrap"><div class="flex items-center gap-2 flex-wrap">${contactBtn}<button type="button" onclick="shareJobOpening(${idx}, this)" class="h-8 px-2.5 rounded-xl border inline-flex items-center justify-center transition-transform active:scale-95" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);" title="Share this job opening"><i class="fa-solid fa-share-nodes text-xs text-blue-500"></i></button></div>${job.applyUrl ? `<a href="${escapeHtml(job.applyUrl)}" target="_blank" rel="noopener" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-[11px] shadow-md flex items-center gap-1.5"><i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i> Official Apply Portal</a>` : `<span class="text-[10.5px] font-semibold" style="color: var(--text-sub);">${footerHint}</span>`}</div></div>`;
       }).join('');
       requestAnimationFrame(updateJobProfileButtons);
     }
