@@ -1,4 +1,4 @@
-/* ticker-hub.js — Ultra-Slim Spotlight Ticker + Zero-Height RGB/Topic Glow + Silver-Shine Manual Text + Cricket Fix + T&C Update */
+/* ticker-hub.js — Slim Spotlight Ticker + Clean Badge Glow + Silver-Shine Text + Cricket Sync Fix + T&C Update */
 (function () {
   /* =========================================================================
      1. SPOTLIGHT GREETINGS & MANUAL / TIMED MESSAGES (Ad / Notice Slots)
@@ -10,15 +10,13 @@
       active: true,
       badge: 'Advertise',
       icon: 'fa-solid fa-rectangle-ad',
-      tone: 'rgb', // 'rgb' (animated shimmer), 'gold', 'blue', 'emerald', 'red'
+      tone: 'rgb', // 'rgb', 'gold', 'blue', 'emerald', 'red'
       shine: true, // Silver light-pass shimmer on this text
       text: 'Post your ad or business notice here — Contact Murali',
-      // Optional click action: 'tel:+91XXXXXXXXXX', 'https://wa.me/91XXXXXXXXXX', 'https://...', or '' for T&C Updates
-      actionUrl: '',
-      // Optional time/date window (24h format, e.g. startHour: 8, endHour: 22 — leave null for all day)
+      actionUrl: '', // Optional: 'tel:+91...', 'https://wa.me/91...', or 'https://...'
       startHour: null,
       endHour: null,
-      expiresAt: '' // Optional 'YYYY-MM-DD'
+      expiresAt: ''
     }
   ];
 
@@ -69,7 +67,7 @@
   let spotIdx = 0;
   let spotHoverPaused = false;
   let spotTimer = null;
-  let spotRowEl = null;
+  let cricketAutoRefreshedOnce = false;
   let nativeRefs = { fx: null, quakes: null, cricket: null, cricketClick: null, cricketRefresh: null, flights: null, iss: null };
 
   let trackedLeafletMaps = [];
@@ -231,10 +229,11 @@
         0%   { opacity: 0; transform: translateX(10px); }
         100% { opacity: 1; transform: translateX(0); }
       }
-      @keyframes tcRgbFlow {
-        0%   { background-position: 0% 50%; }
-        50%  { background-position: 100% 50%; }
-        100% { background-position: 0% 50%; }
+      @keyframes tcRgbPill {
+        0%   { box-shadow: 0 0 10px rgba(59, 130, 246, 0.35); border-color: rgba(59, 130, 246, 0.55); }
+        33%  { box-shadow: 0 0 10px rgba(236, 72, 153, 0.35); border-color: rgba(236, 72, 153, 0.55); }
+        66%  { box-shadow: 0 0 10px rgba(16, 185, 129, 0.35); border-color: rgba(16, 185, 129, 0.55); }
+        100% { box-shadow: 0 0 10px rgba(59, 130, 246, 0.35); border-color: rgba(59, 130, 246, 0.55); }
       }
       @keyframes tcSilverShine {
         0%   { background-position: 200% 50%; }
@@ -243,6 +242,16 @@
       .tc-tick-slot { display: none; align-items: center; gap: 5px; }
       .tc-tick-slot.active { display: inline-flex; }
       .tc-tick-slot.active.tc-anim-slidex { animation: tcAnimSlideX 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+      .tc-native-hidden {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        overflow: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+        white-space: nowrap !important;
+      }
 
       .tc-spot-bar {
         display: flex;
@@ -253,61 +262,6 @@
         padding: 0;
         min-height: 0;
       }
-      /* Zero-height per-topic ambient strip tint + flush 2px bottom accent inside the existing container */
-      .tc-spot-strip {
-        position: relative !important;
-        transition: background 0.45s ease, box-shadow 0.45s ease !important;
-      }
-      .tc-spot-strip::after {
-        content: '';
-        position: absolute;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        height: 2px;
-        pointer-events: none;
-        opacity: 0.78;
-        transition: background 0.45s ease;
-      }
-      .tc-spot-strip.tc-glow-fx {
-        background-image: linear-gradient(90deg, rgba(16, 185, 129, 0.08), transparent 45%) !important;
-      }
-      .tc-spot-strip.tc-glow-fx::after {
-        background: linear-gradient(90deg, #10b981, #14b8a6, transparent 85%);
-      }
-      .tc-spot-strip.tc-glow-quakes {
-        background-image: linear-gradient(90deg, rgba(239, 68, 68, 0.08), transparent 45%) !important;
-      }
-      .tc-spot-strip.tc-glow-quakes::after {
-        background: linear-gradient(90deg, #ef4444, #f97316, transparent 85%);
-      }
-      .tc-spot-strip.tc-glow-cricket {
-        background-image: linear-gradient(90deg, rgba(34, 197, 94, 0.08), transparent 45%) !important;
-      }
-      .tc-spot-strip.tc-glow-cricket::after {
-        background: linear-gradient(90deg, #22c55e, #0ea5e9, transparent 85%);
-      }
-      .tc-spot-strip.tc-glow-sky {
-        background-image: linear-gradient(90deg, rgba(99, 102, 241, 0.08), transparent 45%) !important;
-      }
-      .tc-spot-strip.tc-glow-sky::after {
-        background: linear-gradient(90deg, #6366f1, #a855f7, transparent 85%);
-      }
-      .tc-spot-strip.tc-glow-gold {
-        background-image: linear-gradient(90deg, rgba(245, 158, 11, 0.09), transparent 45%) !important;
-      }
-      .tc-spot-strip.tc-glow-gold::after {
-        background: linear-gradient(90deg, #f59e0b, #fbbf24, transparent 85%);
-      }
-      .tc-spot-strip.tc-glow-rgb {
-        background-image: linear-gradient(90deg, rgba(99, 102, 241, 0.07), rgba(236, 72, 153, 0.05), transparent 55%) !important;
-      }
-      .tc-spot-strip.tc-glow-rgb::after {
-        background: linear-gradient(90deg, #3b82f6, #8b5cf6, #ec4899, #f59e0b, #10b981, #3b82f6);
-        background-size: 220% 100%;
-        animation: tcRgbFlow 5.5s ease infinite;
-      }
-
       .tc-spot-main {
         display: flex;
         align-items: center;
@@ -334,19 +288,30 @@
         border: 1px solid transparent;
         transition: all 0.35s ease;
       }
+      /* Subtle per-topic glow ONLY on the badge pill (zero extra bar height!) */
+      .tc-badge-glow-fx      { box-shadow: 0 0 10px rgba(16, 185, 129, 0.28); }
+      .tc-badge-glow-quakes  { box-shadow: 0 0 10px rgba(239, 68, 68, 0.32); }
+      .tc-badge-glow-cricket { box-shadow: 0 0 10px rgba(34, 197, 94, 0.28); }
+      .tc-badge-glow-sky     { box-shadow: 0 0 10px rgba(99, 102, 241, 0.30); }
+      .tc-badge-glow-gold    { box-shadow: 0 0 10px rgba(245, 158, 11, 0.30); }
+      .tc-badge-glow-rgb     { animation: tcRgbPill 5s ease-in-out infinite; }
+
       .tc-spot-text {
         font-size: 11.5px;
         font-weight: 700;
-        line-height: 1.2;
+        line-height: 1.25;
         color: var(--text-main, #0f172a);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      /* Metallic Silver Light-Pass Shimmer for Manual Text */
+      /* Metallic Silver Light-Pass Shimmer (never resets background-clip!) */
       .tc-spot-text.tc-silver-shine {
+        display: inline-block;
+        max-width: 100%;
         font-weight: 800;
-        background: linear-gradient(
+        background-color: transparent !important;
+        background-image: linear-gradient(
           110deg,
           #0f172a 0%,
           #334155 34%,
@@ -357,25 +322,23 @@
           #0f172a 100%
         );
         background-size: 250% 100%;
-        -webkit-background-clip: text;
-        background-clip: text;
+        -webkit-background-clip: text !important;
+        background-clip: text !important;
         color: transparent !important;
-        -webkit-text-fill-color: transparent;
-        filter: drop-shadow(0 0 1px rgba(100, 116, 139, 0.25));
+        -webkit-text-fill-color: transparent !important;
         animation: tcSilverShine 3.4s linear infinite;
       }
       .dark .tc-spot-text.tc-silver-shine,
+      body.dark .tc-spot-text.tc-silver-shine,
       [data-theme="dark"] .tc-spot-text.tc-silver-shine {
-        background: linear-gradient(
+        background-image: linear-gradient(
           110deg,
           #94a3b8 0%,
           #cbd5e1 36%,
           #ffffff 50%,
           #cbd5e1 64%,
           #94a3b8 100%
-        );
-        background-size: 250% 100%;
-        filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.2));
+        ) !important;
       }
 
       .tc-spot-nav {
@@ -582,8 +545,7 @@
     return {
       kind: 'greeting',
       badgeHtml: `<i class="fa-solid ${icon}"></i><span>${greet}</span>`,
-      badgeCls: 'bg-blue-500/15 text-blue-600 border-blue-500/30',
-      glowCls: 'tc-glow-sky',
+      badgeCls: 'bg-blue-500/15 text-blue-500 border-blue-500/30 tc-badge-glow-sky',
       shine: false,
       text,
       actionUrl: '',
@@ -608,19 +570,17 @@
         }
       }
       const tone = m.tone || 'rgb';
-      let badgeCls = 'bg-indigo-500/15 text-indigo-600 border-indigo-500/30';
-      let glowCls = 'tc-glow-rgb';
-      if (tone === 'gold') { badgeCls = 'bg-amber-500/15 text-amber-600 border-amber-500/35'; glowCls = 'tc-glow-gold'; }
-      else if (tone === 'emerald') { badgeCls = 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30'; glowCls = 'tc-glow-fx'; }
-      else if (tone === 'red') { badgeCls = 'bg-red-500/15 text-red-500 border-red-500/30'; glowCls = 'tc-glow-quakes'; }
-      else if (tone === 'blue') { badgeCls = 'bg-blue-500/15 text-blue-600 border-blue-500/30'; glowCls = 'tc-glow-sky'; }
+      let badgeCls = 'bg-indigo-500/15 text-indigo-500 border-indigo-500/35 tc-badge-glow-rgb';
+      if (tone === 'gold') badgeCls = 'bg-amber-500/15 text-amber-500 border-amber-500/35 tc-badge-glow-gold';
+      else if (tone === 'emerald') badgeCls = 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30 tc-badge-glow-fx';
+      else if (tone === 'red') badgeCls = 'bg-red-500/15 text-red-500 border-red-500/30 tc-badge-glow-quakes';
+      else if (tone === 'blue') badgeCls = 'bg-blue-500/15 text-blue-500 border-blue-500/30 tc-badge-glow-sky';
 
       out.push({
         kind: 'notice',
         badgeHtml: `<i class="${esc(m.icon || 'fa-solid fa-bullhorn')}"></i><span>${esc(m.badge || 'Notice')}</span>`,
         badgeCls,
-        glowCls,
-        shine: m.shine !== false, // Silver light-pass on manual text by default
+        shine: m.shine !== false,
         text: m.text,
         actionUrl: m.actionUrl || '',
         showCricketRefresh: false
@@ -649,15 +609,22 @@
       return nativeText;
     }
 
+    // Fallback: extract real score from the existing Live Cricket Match Center modal if loaded there
     const nodes = Array.from(document.querySelectorAll('h2, h3, h4, div, span'));
     const titleNode = nodes.find(el => !el.closest('#tc-ticker-modal, #tc-spotlight-bar') && (el.textContent || '').trim() === 'Live Cricket Match Center');
     const modalCard = titleNode ? titleNode.closest('.apple-card, .rounded-3xl, .rounded-2xl, .fixed') : null;
     if (modalCard) {
-      const lines = Array.from(modalCard.querySelectorAll('div, p, span'))
+      const candidates = Array.from(modalCard.querySelectorAll('div, p, span'))
         .map(el => (el.textContent || '').replace(/\s+/g, ' ').trim())
-        .filter(t => t && /\d+\/\d+/.test(t) && t.length < 110);
-      if (lines.length > 0) {
-        return Array.from(new Set(lines)).slice(0, 2).join(' • ');
+        .filter(t => {
+          if (!t || t.length < 4 || t.length > 110) return false;
+          if (/Live Cricket Match Center|International Cricket|Match Status|Refresh Live Score/i.test(t)) return false;
+          return /\d+\/\d+|require|won by|starts at|target|live/i.test(t);
+        });
+      if (candidates.length > 0) {
+        // Keep concise unique items (e.g. "India Women Under-19s 172/4" or "172/4 • 80/8")
+        const unique = Array.from(new Set(candidates)).slice(0, 3);
+        return unique.join(' • ');
       }
     }
 
@@ -703,20 +670,21 @@
       iss: issEl
     };
 
-    const shadow = document.createElement('div');
-    shadow.id = 'tc-native-ticker-shadow';
-    shadow.setAttribute('aria-hidden', 'true');
-    shadow.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;white-space:nowrap;';
-    while (row.firstChild) {
-      shadow.appendChild(row.firstChild);
-    }
-    row.appendChild(shadow);
+    // Hide existing direct children in place WITHOUT wrapping them in a new div (preserves row.children indices!)
+    Array.from(row.children).forEach(child => {
+      child.classList.add('tc-native-hidden');
+    });
 
+    // Observe `row` outside #tc-spotlight-bar so live Cricket/FX updates show immediately
     if (typeof MutationObserver !== 'undefined') {
-      const shadowObs = new MutationObserver(() => {
-        if (!document.hidden) renderSpotlightSlide(false);
+      const rowObs = new MutationObserver((mutations) => {
+        const touchedNative = mutations.some(m => {
+          const t = m.target?.nodeType === 1 ? m.target : m.target?.parentElement;
+          return t && !t.closest('#tc-spotlight-bar');
+        });
+        if (touchedNative && !document.hidden) renderSpotlightSlide(false);
       });
-      shadowObs.observe(shadow, { childList: true, characterData: true, subtree: true });
+      rowObs.observe(row, { childList: true, characterData: true, subtree: true });
     }
 
     const applySlimRow = (el) => {
@@ -730,11 +698,10 @@
       el.style.setProperty('padding-top', '2px', 'important');
       el.style.setProperty('padding-bottom', '2px', 'important');
     };
+    row.style.position = 'relative';
     applySlimRow(row);
     row.style.setProperty('padding-left', '16px', 'important');
     row.style.setProperty('padding-right', '16px', 'important');
-    row.classList.add('tc-spot-strip', 'tc-glow-fx');
-    spotRowEl = row;
 
     const outerWrap = row.parentElement;
     if (outerWrap && outerWrap !== document.body && !/FLASH|Headlines|WORLD HIGHLIGHTS/i.test(outerWrap.textContent || '')) {
@@ -744,7 +711,7 @@
     row.insertAdjacentHTML('beforeend', `
       <div id="tc-spotlight-bar" class="tc-spot-bar">
         <div id="tc-spot-main" class="tc-spot-main" onclick="onSpotlightMainClick(event)">
-          <span id="tc-spot-badge" class="tc-spot-badge bg-emerald-500/15 text-emerald-600 border-emerald-500/30">
+          <span id="tc-spot-badge" class="tc-spot-badge bg-emerald-500/15 text-emerald-600 border-emerald-500/30 tc-badge-glow-fx">
             <i class="fa-solid fa-coins"></i><span>FX RATES</span>
           </span>
           <div id="tc-spot-text" class="tc-spot-text">Loading live market rates...</div>
@@ -778,6 +745,14 @@
     }
 
     renderSpotlightSlide(false);
+
+    // If Cricket still says "Syncing..." after 2.5s and has a refresh button, gently trigger it once
+    setTimeout(() => {
+      if (!cricketAutoRefreshedOnce && nativeRefs.cricketRefresh && /syncing|loading/i.test(readLiveCricketSummary())) {
+        cricketAutoRefreshedOnce = true;
+        try { nativeRefs.cricketRefresh.click(); } catch {}
+      }
+    }, 2500);
 
     clearInterval(spotTimer);
     spotTimer = setInterval(() => {
@@ -815,8 +790,7 @@
       return {
         kind: 'fx',
         badgeHtml: '<i class="fa-solid fa-coins"></i><span>FX Rates</span>',
-        badgeCls: 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30',
-        glowCls: 'tc-glow-fx',
+        badgeCls: 'bg-emerald-500/15 text-emerald-500 border-emerald-500/35 tc-badge-glow-fx',
         shine: false,
         text,
         showCricketRefresh: false
@@ -844,8 +818,7 @@
       return {
         kind: 'quakes',
         badgeHtml: '<i class="fa-solid fa-wave-square"></i><span>USGS M4.5+</span>',
-        badgeCls: 'bg-red-500/15 text-red-500 border-red-500/30',
-        glowCls: 'tc-glow-quakes',
+        badgeCls: 'bg-red-500/15 text-red-500 border-red-500/35 tc-badge-glow-quakes',
         shine: false,
         text,
         showCricketRefresh: false
@@ -856,8 +829,7 @@
       return {
         kind: 'cricket',
         badgeHtml: '<i class="fa-solid fa-baseball-bat-ball"></i><span>Live Cricket</span>',
-        badgeCls: 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30',
-        glowCls: 'tc-glow-cricket',
+        badgeCls: 'bg-emerald-500/15 text-emerald-500 border-emerald-500/35 tc-badge-glow-cricket',
         shine: false,
         text: readLiveCricketSummary(),
         showCricketRefresh: Boolean(nativeRefs.cricketRefresh)
@@ -879,8 +851,7 @@
     return {
       kind: 'sky',
       badgeHtml: '<i class="fa-solid fa-satellite"></i><span>Airspace &amp; ISS</span>',
-      badgeCls: 'bg-indigo-500/15 text-indigo-500 border-indigo-500/30',
-      glowCls: 'tc-glow-sky',
+      badgeCls: 'bg-indigo-500/15 text-indigo-400 border-indigo-500/35 tc-badge-glow-sky',
       shine: false,
       text: `Flights: ${fl}  •  ${issPart}`,
       showCricketRefresh: false
@@ -904,11 +875,6 @@
     textEl.textContent = payload.text;
     textEl.title = payload.text;
     textEl.classList.toggle('tc-silver-shine', Boolean(payload.shine));
-
-    if (spotRowEl) {
-      spotRowEl.classList.remove('tc-glow-fx', 'tc-glow-quakes', 'tc-glow-cricket', 'tc-glow-sky', 'tc-glow-gold', 'tc-glow-rgb');
-      spotRowEl.classList.add(payload.glowCls || 'tc-glow-fx');
-    }
 
     if (crRefBtn) {
       crRefBtn.classList.toggle('hidden', !payload.showCricketRefresh);
@@ -975,6 +941,7 @@
       setTimeout(fixLegacyCricketModalCloseBtn, 200);
       setTimeout(() => {
         fixLegacyCricketModalCloseBtn();
+        renderSpotlightSlide(false);
         const legacyVisible = Array.from(document.querySelectorAll('h2, h3, h4, div, span')).some(el => {
           if (el.closest('#tc-ticker-modal, #tc-spotlight-bar')) return false;
           if ((el.textContent || '').trim() !== 'Live Cricket Match Center') return false;
