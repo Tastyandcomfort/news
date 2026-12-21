@@ -15,7 +15,7 @@ const TC_SPOTLIGHT_MESSAGES = [
     icon: 'fa-solid fa-rectangle-ad',
     tone: 'rgb', // 'rgb', 'gold', 'blue', 'emerald', 'red'
     shine: true, // Silver light-pass shimmer on this text
-    text: 'Post Your Ad or Business Notice »Tap to contact us«',
+    text: 'Post Your Ad or Business Notice » Tap to contact us «',
     actionUrl: 'https://wa.me' + '/' + WA_NUMBER + '?text=' + encodeURIComponent(WA_MESSAGE),
     startHour: null,
     endHour: null,
@@ -44,7 +44,7 @@ const TC_SPOTLIGHT_MESSAGES = [
       buttonText: 'I Save Water'
     },
     {
-      active: false,
+      active: true,
       tone: 'blue',
       date: 'Update',
       title: 'New Weather & Sky Hub Live',
