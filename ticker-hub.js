@@ -9,11 +9,11 @@
     {
       active: true,
       badge: 'Advertise',
-      icon: 'fa-solid fa-rectangle-ad',
+      icon: 'fa-solid fa-rectangle-TC',
       tone: 'rgb', // 'rgb', 'gold', 'blue', 'emerald', 'red'
       shine: true, // Silver light-pass shimmer on this text
-      text: 'Post your ad or business notice here — Contact Murali',
-      actionUrl: '', // Optional: 'tel:+91...', 'https://wa.me/91...', or 'https://...'
+      text: 'Post your ad or business notice — Contact us',
+      actionUrl: 'https://wa.me/919553904524', // Optional: 'tel:+91...', 'https://wa.me/91...', or 'https://...'
       startHour: null,
       endHour: null,
       expiresAt: ''
@@ -513,7 +513,7 @@
       text = 'Review todays bulletins, press releases & more.';
     } else if (h >= 22 || h < 5) {
       greet = 'Good Night';
-      icon = 'fa-star-and-moon';
+      icon = 'fa-solid fa-cloud-moon';
       text = 'Ready anytime - SOS & Ride Safety.';
     }
     return {
