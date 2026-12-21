@@ -1,4 +1,4 @@
-/* ticker-hub.js — Full-Width Professional Spotlight Ticker + M4.5+ Quakes Map Sync + Cricket Fix + T&C Update Capsule */
+/* ticker-hub.js — Slim Full-Width Spotlight Ticker + Matched T&C Update Capsule + M4.5+ Quakes Map Sync + Cricket Fix */
 (function () {
   /* =========================================================================
      MANUAL ANNOUNCEMENTS & DEVELOPER UPDATES
@@ -187,7 +187,9 @@
         display: inline-flex !important;
         align-items: center !important;
         gap: 6px !important;
-        padding: 6px 14px !important;
+        padding: 0 14px !important;
+        height: 36px !important;
+        box-sizing: border-box !important;
         border-radius: 9999px !important;
         background: var(--bg-card, rgba(255, 255, 255, 0.78)) !important;
         background-image: none !important;
@@ -198,7 +200,7 @@
         box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08) !important;
         font-size: 12px !important;
         font-weight: 700 !important;
-        line-height: 1.2 !important;
+        line-height: 1 !important;
       }
       .tc-glass-capsule:hover {
         box-shadow: 0 6px 18px rgba(37, 99, 235, 0.16) !important;
@@ -215,14 +217,15 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
+        gap: 8px;
         width: 100%;
-        padding: 2px 0;
+        padding: 0;
+        min-height: 24px;
       }
       .tc-spot-main {
         display: flex;
         align-items: center;
-        gap: 9px;
+        gap: 8px;
         min-width: 0;
         flex: 1 1 auto;
         cursor: pointer;
@@ -233,19 +236,21 @@
       .tc-spot-badge {
         display: inline-flex;
         align-items: center;
-        gap: 5px;
-        padding: 3px 9px;
+        gap: 4px;
+        padding: 2px 8px;
         border-radius: 9999px;
-        font-size: 10px;
+        font-size: 9.5px;
         font-weight: 900;
-        letter-spacing: 0.45px;
+        line-height: 1.2;
+        letter-spacing: 0.4px;
         text-transform: uppercase;
         flex-shrink: 0;
         border: 1px solid transparent;
       }
       .tc-spot-text {
-        font-size: 12px;
+        font-size: 11.5px;
         font-weight: 700;
+        line-height: 1.2;
         color: var(--text-main, #0f172a);
         white-space: nowrap;
         overflow: hidden;
@@ -254,8 +259,8 @@
       .tc-spot-nav {
         display: inline-flex;
         align-items: center;
-        gap: 3px;
-        padding: 2px;
+        gap: 2px;
+        padding: 1px;
         border-radius: 9999px;
         background: var(--bg-sub, rgba(148, 163, 184, 0.14));
         border: 1px solid var(--border-color, rgba(148, 163, 184, 0.28));
@@ -265,9 +270,10 @@
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        padding: 4px 8px;
+        padding: 2px 7px;
         border-radius: 9999px;
-        font-size: 10.5px;
+        font-size: 10px;
+        line-height: 1.2;
         font-weight: 800;
         color: var(--text-sub, #64748b);
         background: transparent;
@@ -279,7 +285,7 @@
       .tc-spot-btn.active {
         background: var(--bg-card, #ffffff);
         color: #2563eb;
-        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
       }
       .tc-spot-lbl { display: none; }
       @media (min-width: 768px) {
@@ -337,8 +343,7 @@
     return curr;
   }
 
-  /* ---------- Top Header Capsule (T&C Update / Jobs / Bulletins) ---------- */
-  /* ---------- Top Header Capsule (T&C Update / Jobs / Bulletins — Placed in front of Sunrise) ---------- */
+  /* ---------- Top Header Capsule (T&C Update / Jobs / Bulletins — Placed in front of Sunrise, Exact Height Match) ---------- */
   function setupTopHubCapsule() {
     const solarPill = document.getElementById('apple-solar-pill');
     let updateEl = findPillElement(/T&C Update/i, /NEWS HUB|SOS|Headlines|06:40/i);
@@ -371,7 +376,15 @@
         updateEl = document.getElementById('tc-hub-capsule');
       }
     }
-    if (!updateEl || updateEl.dataset.tcTickKey) return;
+    if (!updateEl) return;
+
+    if (solarPill) {
+      const solarH = Math.round(solarPill.getBoundingClientRect().height);
+      if (solarH >= 28 && solarH <= 48) {
+        updateEl.style.setProperty('height', `${solarH}px`, 'important');
+      }
+    }
+    if (updateEl.dataset.tcTickKey) return;
 
     updateEl.dataset.tcTickKey = 'update';
     updateEl.classList.add('tc-tick-bound');
@@ -424,7 +437,7 @@
       }
     }, 5800);
   }
-  
+
   /* ---------- Unified Spotlight Ticker Row ---------- */
   function setupUnifiedSpotlightRow() {
     if (document.getElementById('tc-spotlight-bar')) return;
@@ -448,7 +461,6 @@
     }
     if (!row) return;
 
-    // Find Cricket, Flights, ISS strictly INSIDE `row` (never the Cricket modal at bottom of <body>!)
     const cricketEl = findPillElement(/Live Cricket/i, /USD\/INR|USGS Quakes|Flights|ISS Cord|Match Center/i, row);
     const cricketClickEl = row.querySelector('[onclick*="cricket" i]') || cricketEl;
     const cricketRefreshEl = row.querySelector('button[onclick*="Cricket" i] i.fa-rotate, button[onclick*="cricket" i] i.fa-rotate, button i.fa-rotate, button i.fa-arrows-rotate')?.closest('button') || null;
@@ -465,7 +477,6 @@
       iss: issEl
     };
 
-    // Preserve native nodes invisibly inside `row` so index.html continues updating them
     const shadow = document.createElement('div');
     shadow.id = 'tc-native-ticker-shadow';
     shadow.style.display = 'none';
@@ -474,13 +485,14 @@
     }
     row.appendChild(shadow);
 
-    // Stretch ticker row edge-to-edge on desktop/laptop to match the FLASH bar below it (remove side gaps)
     row.style.maxWidth = '100%';
     row.style.width = '100%';
     row.style.marginLeft = '0';
     row.style.marginRight = '0';
     row.style.paddingLeft = '16px';
     row.style.paddingRight = '16px';
+    row.style.paddingTop = '4px';
+    row.style.paddingBottom = '4px';
 
     row.insertAdjacentHTML('beforeend', `
       <div id="tc-spotlight-bar" class="tc-spot-bar">
@@ -491,7 +503,7 @@
           <div id="tc-spot-text" class="tc-spot-text">Loading live market rates...</div>
         </div>
         <div class="flex items-center gap-1.5 flex-shrink-0">
-          <button type="button" id="tc-spot-cricket-refresh" onclick="refreshSpotlightCricket(event)" class="hidden w-6 h-6 rounded-full border items-center justify-center text-[10px]" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);" title="Refresh Live Cricket">
+          <button type="button" id="tc-spot-cricket-refresh" onclick="refreshSpotlightCricket(event)" class="hidden w-5 h-5 rounded-full border items-center justify-center text-[9.5px]" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);" title="Refresh Live Cricket">
             <i class="fa-solid fa-rotate"></i>
           </button>
           <div class="tc-spot-nav" role="tablist" aria-label="Live Ticker Topics">
@@ -590,7 +602,6 @@
       };
     }
 
-    // sky
     const fl = (nativeRefs.flights?.textContent || '').replace(/^Flights:\s*/i, '').replace(/\s+/g, ' ').trim() || 'Syncing';
     let issPart = (nativeRefs.iss?.textContent || '').replace(/^ISS Cord:\s*/i, '').replace(/\s+/g, ' ').trim();
     if (issCache) {
@@ -665,7 +676,6 @@
       activeSkySource = 'iss';
       window.openTickerModal('sky');
     } else if (topic === 'cricket') {
-      // Try index.html's native cricket modal opener first
       const target = nativeRefs.cricketClick || nativeRefs.cricket;
       if (target) target.click();
       fixLegacyCricketModalCloseBtn();
@@ -673,7 +683,6 @@
       setTimeout(fixLegacyCricketModalCloseBtn, 200);
       setTimeout(() => {
         fixLegacyCricketModalCloseBtn();
-        // Check if legacy Cricket modal opened; if not, open fallback cricket view in ticker modal
         const legacyVisible = Array.from(document.querySelectorAll('h2, h3, h4, div, span')).some(el => {
           if (el.closest('#tc-ticker-modal, #tc-spotlight-bar')) return false;
           if ((el.textContent || '').trim() !== 'Live Cricket Match Center') return false;
@@ -694,7 +703,7 @@
     return list;
   }
 
-  /* ---------- Data Fetchers (4.5+ Quakes Matches Radar Map!) ---------- */
+  /* ---------- Data Fetchers ---------- */
   async function fetchQuakes() {
     try {
       const res = await fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson');
