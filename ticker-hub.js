@@ -5,20 +5,24 @@
      ========================================================================= */
   const ENABLE_AUTO_GREETING = true; // Set false to turn off Good Morning/Afternoon/Evening/Night
 
+  const WA_NUMBER = '919553904524';
+  const WA_MESSAGE = "Hi T&C NEWS HUB, I want to post an ad on your site."; // Edit your wording here
+
   const TC_SPOTLIGHT_MESSAGES = [
-    {
-      active: true,
-      badge: 'Advertise',
-      icon: 'fa-solid fa-rectangle-ad',
-      tone: 'rgb', // 'rgb', 'gold', 'blue', 'emerald', 'red'
-      shine: true, // Silver light-pass shimmer on this text
-      text: 'Post your ad or business notice — Contact us',
-      actionUrl: 'https://wa.me/919553904524', // Optional: 'tel:+91...', 'https://wa.me/91...', or 'https://...'
-      startHour: null,
-      endHour: null,
-      expiresAt: ''
-    }
-  ];
+  {
+    active: true,
+    badge: 'Advertise',
+    icon: 'fa-solid fa-rectangle-ad',
+    tone: 'rgb', // 'rgb', 'gold', 'blue', 'emerald', 'red'
+    shine: true, // Silver light-pass shimmer on this text
+    text: 'Post Your Ad/Business Notice » Tap to contact us «',
+    actionUrl: `https://wa.me{WA_NUMBER}?text=${encodeURIComponent(WA_MESSAGE)}`,
+    startHour: null,
+    endHour: null,
+    expiresAt: ''
+  }
+];
+
 
   /* =========================================================================
      2. T&C UPDATE POPUP ANNOUNCEMENTS (Only 'title' & 'text' are required)
