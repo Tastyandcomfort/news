@@ -13,7 +13,7 @@
       tone: 'rgb', // 'rgb', 'gold', 'blue', 'emerald', 'red'
       shine: true, // Silver light-pass shimmer on this text
       text: 'Post your ad or business notice — Contact us',
-      actionUrl: 'https://wa.me/9553904524', // Optional: 'tel:+91...', 'https://wa.me/91...', or 'https://...'
+      actionUrl: 'https://wa.me/919553904524', // Optional: 'tel:+91...', 'https://wa.me/91...', or 'https://...'
       startHour: null,
       endHour: null,
       expiresAt: ''
