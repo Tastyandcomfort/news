@@ -289,6 +289,10 @@
       .tc-badge-glow-gold    { box-shadow: 0 0 10px rgba(245, 158, 11, 0.30); }
       .tc-badge-glow-rgb     { animation: tcRgbPill 5s ease-in-out infinite; }
 
+
+
+
+
       .tc-spot-text-wrap {
         flex: 1 1 auto;
         min-width: 0;
@@ -498,19 +502,19 @@
     const h = new Date().getHours();
     let greet = 'Good Morning';
     let icon = 'fa-sun';
-    let text = 'T&C News Hub greets you Good Morning — stay informed & travel safe today.';
+    let text = 'Stay informed stay safe, checkout early news.';
     if (h >= 12 && h < 17) {
       greet = 'Good Afternoon';
       icon = 'fa-cloud-sun';
-      text = 'T&C News Hub wishes you a Good Afternoon — check live headlines, jobs & weather.';
+      text = 'Check live headlines, most wanted & weather.';
     } else if (h >= 17 && h < 22) {
       greet = 'Good Evening';
       icon = 'fa-moon';
-      text = 'Good Evening from T&C News Hub — review today\'s bulletins, jobs & ride safety.';
+      text = 'Review todays bulletins, press releases & more.';
     } else if (h >= 22 || h < 5) {
       greet = 'Good Night';
-      icon = 'fa-star-and-crescent';
-      text = 'Good Night from T&C News Hub — 24x7 offline SOS & Ride Safety are ready anytime.';
+      icon = 'fa-star-and-moon';
+      text = 'Ready anytime - SOS & Ride Safety.';
     }
     return {
       kind: 'greeting',
