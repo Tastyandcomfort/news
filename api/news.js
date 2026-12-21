@@ -1,4 +1,4 @@
-// api/news.js — Smart Multi-Source Official RSS Blend + Way2News 60-Word Quick News API
+// api/news.js — Verified Multi-Source RSS Blend with Whole-Telangana & Strict Telangana / India / World Separation
 const HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
   'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8',
@@ -10,6 +10,36 @@ const HTML_HEADERS = {
   'Accept': 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
   'Accept-Language': 'en-IN,en;q=0.9'
 };
+
+/* ---------- Strict Regional Classifiers ---------- */
+const TELANGANA_REGEX = /\b(telangana|hyderabad|hyd|secunderabad|cyberabad|rachakonda|warangal|hanamkonda|kazipet|karimnagar|nizamabad|bodhan|armoor|khammam|madhira|sathupalli|nalgonda|miryalaguda|devarakonda|nagarjuna sagar|mahabubnagar|mahaboobnagar|jadcherla|adilabad|boath|sangareddy|zaheerabad|patancheru|siddipet|gajwel|husnabad|medak|narsapur|medchal|malkajgiri|rangareddy|ranga reddy|shamshabad|ibrahimpatnam|shadnagar|vikarabad|tandur|pargi|kothagudem|bhadradri|bhadrachalam|palvoncha|manuguru|yellandu|kamareddy|banswada|jagtial|korutla|mancherial|bellampalli|chennur|nirmal|bhainsa|basara|suryapet|kodad|huzurnagar|ramagundam|godavarikhani|peddapalli|manthani|yadadri|bhongir|bhuvanagiri|aler|choutuppal|pochampally|wanaparthy|gadwal|jogulamba|alampur|nagarkurnool|achampet|kalwakurthy|narayanpet|mulugu|medaram|jayashankar|bhupalpally|sircilla|vemulawada|asifabad|komaram bheem|kagaznagar|mahabubabad|dornakal|jangaon|station ghanpur|nallamala|amrabad|kaleshwaram|medigadda|annaram|sundilla|singur|manjeera|osman sagar|himayat sagar|hussain sagar|musi|palamuru|ghmc|hmwssb|tgspdcl|tgnpdcl|tgpsc|tspsc|tgsrtc|tsrtc|hydraa|hmda|singareni|sccl|osmania|kakatiya|jntuh|rgukt|tg eapcet|ts eapcet|eamcet|rythu bharosa|rythu bandhu|indiramma|gruha jyothi|bhu bharati|dharani|meeseva|prajavani|bathukamma|bonalu|sammakka|sarakka|yadagirigutta|komuravelli|rgia|revanth reddy|bhatti vikramarka|sridhar babu|ponguleti|uttam kumar|komatireddy|seethakka|ponnam prabhakar|tummala|ktr|kcr|harish rao|bandi sanjay|kishan reddy|etela|owaisi|brs)\b/i;
+
+const INDIA_REGEX = /\b(india|indian|indians|bharat|new delhi|delhi|mumbai|bengaluru|bangalore|chennai|kolkata|ahmedabad|pune|surat|jaipur|lucknow|patna|bhopal|indore|nagpur|kochi|thiruvananthapuram|visakhapatnam|vizag|vijayawada|amaravati|tirupati|guwahati|bhubaneswar|chandigarh|srinagar|jammu|kashmir|ladakh|andhra pradesh|arunachal pradesh|assam|bihar|chhattisgarh|goa|gujarat|haryana|himachal pradesh|jharkhand|karnataka|kerala|madhya pradesh|maharashtra|manipur|meghalaya|mizoram|nagaland|odisha|punjab|rajasthan|sikkim|tamil nadu|tripura|uttar pradesh|uttarakhand|west bengal|narendra modi|pm modi|rahul gandhi|amit shah|rajnath singh|jaishankar|nirmala sitharaman|rupee|rbi|sebi|bcci|isro|drdo|lok sabha|rajya sabha|supreme court of india|eci|pib|nia|cbi|ed summons|sensex|nifty)\b/i;
+
+function isTelanganaItem(item) {
+  const hay = `${item.title || ''} ${item.description || ''} ${item.link || ''} ${item.categories || ''}`;
+  return TELANGANA_REGEX.test(hay);
+}
+
+function isIndiaItem(item) {
+  if (isTelanganaItem(item)) return true;
+  const hay = `${item.title || ''} ${item.description || ''} ${item.link || ''} ${item.categories || ''}`
+    .replace(/\b(indian\s+ocean|indiana|indianapolis)\b/gi, ' ');
+  return INDIA_REGEX.test(hay);
+}
+
+function filterItemsByScope(items, scopeName) {
+  if (scopeName === 'local' || scopeName === 'telangana') {
+    return items.filter(isTelanganaItem);
+  }
+  if (scopeName === 'national' || scopeName === 'india') {
+    return items.filter(item => !isTelanganaItem(item));
+  }
+  if (scopeName === 'world') {
+    return items.filter(item => !isTelanganaItem(item) && !isIndiaItem(item));
+  }
+  return items;
+}
 
 function decodeEntities(str) {
   return String(str || '')
@@ -131,7 +161,7 @@ function parsePubTimestamp(pubDate) {
   return isNaN(ts) ? 0 : ts;
 }
 
-function parseFeedItems(xmlText, publisherTag, categoryTag = '', maxItems = 25) {
+function parseFeedItems(xmlText, publisherTag, categoryTag = '', maxItems = 35) {
   if (!xmlText || xmlText.includes("We're sorry") || !/<(?:item|entry)[\s>]/i.test(xmlText)) return [];
   const rssMatches = xmlText.match(/<item[\s>][\s\S]*?<\/item>/gi) || [];
   const atomMatches = rssMatches.length ? [] : (xmlText.match(/<entry[\s>][\s\S]*?<\/entry>/gi) || []);
@@ -157,6 +187,9 @@ function parseFeedItems(xmlText, publisherTag, categoryTag = '', maxItems = 25) 
     const rawEncoded = decodeEntities(getRaw('content:encoded') || getRaw('content'));
     const cleanDesc = cleanPublisherBoilerplate(stripTags(rawEncoded || rawDesc), title);
     const image = extractImageFromItem(block, rawDesc, rawEncoded);
+    const categories = (block.match(/<category[^>]*>[\s\S]*?<\/category>/gi) || [])
+      .map(c => stripTags(c))
+      .join(' ');
 
     if (!title || !link || !/^https?:\/\//i.test(link)) continue;
     const ts = parsePubTimestamp(pubDate);
@@ -168,6 +201,7 @@ function parseFeedItems(xmlText, publisherTag, categoryTag = '', maxItems = 25) 
       ts,
       description: cleanDesc,
       image,
+      categories,
       publisher: publisherTag,
       category: categoryTag || 'news'
     });
@@ -265,13 +299,14 @@ function mergeAndSortFeeds(results, limit = 45) {
 
 const QUICK_CATEGORY_FEEDS = {
   telangana: [
-    { url: 'https://indianexpress.com/section/cities/hyderabad/feed/', name: 'Indian Express', cat: 'Telangana' },
-    { url: 'https://www.thehindu.com/news/national/telangana/feeder/default.rss', name: 'The Hindu', cat: 'Telangana' },
-    { url: 'https://www.thehindu.com/news/cities/Hyderabad/feeder/default.rss', name: 'The Hindu', cat: 'Telangana' },
-    { url: 'https://www.siasat.com/feed/', name: 'Siasat Daily', cat: 'Telangana' },
-    { url: 'https://telanganatribune.com/feed', name: 'Telangana Tribune', cat: 'Telangana' },
-    { url: 'https://telanganatoday.com/feed', name: 'Telangana Today', cat: 'Telangana' },
-    { url: 'https://timesofindia.indiatimes.com/rssfeeds/-2128816011.cms', name: 'Times of India', cat: 'Telangana' }
+    { url: 'https://www.thehindu.com/news/national/telangana/feeder/default.rss', name: 'The Hindu', cat: 'Telangana', strict: false },
+    { url: 'https://www.deccanchronicle.com/rss_feed/', name: 'Deccan Chronicle', cat: 'Telangana', strict: true },
+    { url: 'https://www.thehindu.com/news/cities/Hyderabad/feeder/default.rss', name: 'The Hindu', cat: 'Telangana', strict: false },
+    { url: 'https://indianexpress.com/section/cities/hyderabad/feed/', name: 'Indian Express', cat: 'Telangana', strict: false },
+    { url: 'https://www.siasat.com/feed/', name: 'Siasat Daily', cat: 'Telangana', strict: true },
+    { url: 'https://telanganatribune.com/feed', name: 'Telangana Tribune', cat: 'Telangana', strict: true },
+    { url: 'https://telanganatoday.com/feed', name: 'Telangana Today', cat: 'Telangana', strict: true },
+    { url: 'https://timesofindia.indiatimes.com/rssfeeds/-2128816011.cms', name: 'Times of India', cat: 'Telangana', strict: false }
   ],
   india: [
     { url: 'https://indianexpress.com/section/india/feed/', name: 'Indian Express', cat: 'India' },
@@ -358,11 +393,15 @@ export default async function handler(req, res) {
       sources = QUICK_CATEGORY_FEEDS[category] || QUICK_CATEGORY_FEEDS.india;
     }
 
-    const perFeedLimit = category === 'all' ? 16 : 30;
+    const perFeedLimit = category === 'all' ? 16 : 35;
     const results = await Promise.all(
       sources.map(async (s) => {
         const xml = await fetchRssWithTimeout(s.url, 5500);
-        return parseFeedItems(xml, s.name, s.cat, perFeedLimit);
+        let parsed = parseFeedItems(xml, s.name, s.cat, perFeedLimit);
+        if (category === 'telangana' || s.strict) parsed = filterItemsByScope(parsed, 'telangana');
+        else if (category === 'india') parsed = filterItemsByScope(parsed, 'india');
+        else if (category === 'world') parsed = filterItemsByScope(parsed, 'world');
+        return parsed;
       })
     );
 
@@ -403,23 +442,23 @@ export default async function handler(req, res) {
     });
   }
 
-  // Standard Headlines XML RSS Feed
+  // Standard Headlines XML RSS Feed (Verified Sources + Strict Whole-Telangana / India / World Separation)
   res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
   const feedGroups = {
     local: [
-      { url: 'https://www.thehindu.com/news/national/telangana/feeder/default.rss', name: 'The Hindu' },
-      { url: 'https://www.thehindu.com/news/cities/Hyderabad/feeder/default.rss', name: 'The Hindu' },
-      { url: 'https://indianexpress.com/section/cities/hyderabad/feed/', name: 'Indian Express' },
-      { url: 'https://www.siasat.com/feed/', name: 'Siasat Daily' },
-      { url: 'https://telanganatribune.com/feed', name: 'Telangana Tribune' },
-      { url: 'https://telanganatoday.com/feed', name: 'Telangana Today' },
-      { url: 'https://timesofindia.indiatimes.com/rssfeeds/-2128816011.cms', name: 'Times of India' }
+      { url: 'https://www.thehindu.com/news/national/telangana/feeder/default.rss', name: 'The Hindu', strict: false },
+      { url: 'https://www.deccanchronicle.com/rss_feed/', name: 'Deccan Chronicle', strict: true },
+      { url: 'https://www.thehindu.com/news/cities/Hyderabad/feeder/default.rss', name: 'The Hindu', strict: false },
+      { url: 'https://indianexpress.com/section/cities/hyderabad/feed/', name: 'Indian Express', strict: false },
+      { url: 'https://www.siasat.com/feed/', name: 'Siasat Daily', strict: true },
+      { url: 'https://telanganatribune.com/feed', name: 'Telangana Tribune', strict: true },
+      { url: 'https://telanganatoday.com/feed', name: 'Telangana Today', strict: true },
+      { url: 'https://timesofindia.indiatimes.com/rssfeeds/-2128816011.cms', name: 'Times of India', strict: false }
     ],
     national: [
       { url: 'https://www.thehindu.com/news/national/feeder/default.rss', name: 'The Hindu' },
       { url: 'https://indianexpress.com/section/india/feed/', name: 'Indian Express' },
       { url: 'https://feeds.feedburner.com/ndtvnews-india-news', name: 'NDTV' },
-      { url: 'https://feeds.feedburner.com/ndtvnews-top-stories', name: 'NDTV' },
       { url: 'https://www.deccanherald.com/rss/india.rss', name: 'Deccan Herald' },
       { url: 'https://www.theguardian.com/world/india/rss', name: 'The Guardian' },
       { url: 'https://feeds.bbci.co.uk/news/world/asia/india/rss.xml', name: 'BBC News' },
@@ -428,12 +467,11 @@ export default async function handler(req, res) {
     ],
     world: [
       { url: 'https://feeds.bbci.co.uk/news/world/rss.xml', name: 'BBC News' },
+      { url: 'https://rss.dw.com/xml/rss-en-world', name: 'DW News' },
       { url: 'https://www.france24.com/en/rss', name: 'France24' },
+      { url: 'https://feeds.npr.org/1004/rss.xml', name: 'NPR World' },
       { url: 'https://feeds.skynews.com/feeds/rss/world.xml', name: 'Sky News' },
-      { url: 'https://www.thehindu.com/news/international/feeder/default.rss', name: 'The Hindu' },
-      { url: 'https://timesofindia.indiatimes.com/rssfeeds/296589292.cms', name: 'Times of India' },
-      { url: 'https://www.aljazeera.com/xml/rss/all.xml', name: 'Al Jazeera' },
-      { url: 'https://rss.dw.com/xml/rss-en-world', name: 'DW News' }
+      { url: 'https://www.aljazeera.com/xml/rss/all.xml', name: 'Al Jazeera' }
     ]
   };
 
@@ -441,7 +479,10 @@ export default async function handler(req, res) {
   const results = await Promise.all(
     sources.map(async (s) => {
       const xml = await fetchRssWithTimeout(s.url, 5500);
-      return parseFeedItems(xml, s.name, scope, 25);
+      let items = parseFeedItems(xml, s.name, scope, 35);
+      if (scope === 'local' && s.strict) items = filterItemsByScope(items, 'local');
+      else if (scope === 'national' || scope === 'world') items = filterItemsByScope(items, scope);
+      return items;
     })
   );
 
