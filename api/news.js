@@ -124,8 +124,15 @@ function extractImageFromItem(block, rawDesc, rawEncoded) {
   return clean.replace(/^http:\/\//i, 'https://');
 }
 
-function parseFeedItems(xmlText, publisherTag, categoryTag = '', maxItems = 14) {
-  if (!xmlText || xmlText.includes("We're sorry")) return [];
+function parsePubTimestamp(pubDate) {
+  if (!pubDate) return 0;
+  const normalized = String(pubDate).replace(/\bIST\b/gi, '+0530').trim();
+  const ts = Date.parse(normalized);
+  return isNaN(ts) ? 0 : ts;
+}
+
+function parseFeedItems(xmlText, publisherTag, categoryTag = '', maxItems = 25) {
+  if (!xmlText || xmlText.includes("We're sorry") || !/<(?:item|entry)[\s>]/i.test(xmlText)) return [];
   const rssMatches = xmlText.match(/<item[\s>][\s\S]*?<\/item>/gi) || [];
   const atomMatches = rssMatches.length ? [] : (xmlText.match(/<entry[\s>][\s\S]*?<\/entry>/gi) || []);
   const matches = rssMatches.length ? rssMatches : atomMatches;
@@ -141,6 +148,7 @@ function parseFeedItems(xmlText, publisherTag, categoryTag = '', maxItems = 14) 
     if (!link) {
       const hrefAttr =
         block.match(/<link[^>]+rel=["']alternate["'][^>]+href=["']([^"']+)["']/i) ||
+        block.match(/<link[^>]+href=["']([^"']+)["'][^>]+rel=["']alternate["']/i) ||
         block.match(/<link[^>]+href=["']([^"']+)["']/i);
       if (hrefAttr) link = decodeEntities(hrefAttr[1]).trim();
     }
@@ -151,13 +159,13 @@ function parseFeedItems(xmlText, publisherTag, categoryTag = '', maxItems = 14) 
     const image = extractImageFromItem(block, rawDesc, rawEncoded);
 
     if (!title || !link || !/^https?:\/\//i.test(link)) continue;
-    const ts = pubDate ? Date.parse(pubDate) : 0;
+    const ts = parsePubTimestamp(pubDate);
 
     out.push({
       title,
       link,
       pubDate: pubDate || new Date().toUTCString(),
-      ts: isNaN(ts) ? 0 : ts,
+      ts,
       description: cleanDesc,
       image,
       publisher: publisherTag,
@@ -167,7 +175,7 @@ function parseFeedItems(xmlText, publisherTag, categoryTag = '', maxItems = 14) 
   return out;
 }
 
-async function fetchRssWithTimeout(url, timeoutMs = 5000) {
+async function fetchRssWithTimeout(url, timeoutMs = 5500) {
   const c = new AbortController();
   const t = setTimeout(() => c.abort(), timeoutMs);
   try {
@@ -257,18 +265,22 @@ function mergeAndSortFeeds(results, limit = 45) {
 
 const QUICK_CATEGORY_FEEDS = {
   telangana: [
-    { url: 'https://telanganatoday.com/feed', name: 'Telangana Today', cat: 'Telangana' },
+    { url: 'https://indianexpress.com/section/cities/hyderabad/feed/', name: 'Indian Express', cat: 'Telangana' },
     { url: 'https://www.thehindu.com/news/national/telangana/feeder/default.rss', name: 'The Hindu', cat: 'Telangana' },
     { url: 'https://www.thehindu.com/news/cities/Hyderabad/feeder/default.rss', name: 'The Hindu', cat: 'Telangana' },
-    { url: 'https://timesofindia.indiatimes.com/rssfeeds/-2128816011.cms', name: 'Times of India', cat: 'Telangana' },
-    { url: 'https://www.deccanchronicle.com/rss_feed/', name: 'Deccan Chronicle', cat: 'Telangana' }
+    { url: 'https://www.siasat.com/feed/', name: 'Siasat Daily', cat: 'Telangana' },
+    { url: 'https://telanganatribune.com/feed', name: 'Telangana Tribune', cat: 'Telangana' },
+    { url: 'https://telanganatoday.com/feed', name: 'Telangana Today', cat: 'Telangana' },
+    { url: 'https://timesofindia.indiatimes.com/rssfeeds/-2128816011.cms', name: 'Times of India', cat: 'Telangana' }
   ],
   india: [
     { url: 'https://indianexpress.com/section/india/feed/', name: 'Indian Express', cat: 'India' },
-    { url: 'https://www.deccanherald.com/rss/india.rss', name: 'Deccan Herald', cat: 'India' },
-    { url: 'https://feeds.feedburner.com/ndtvnews-india-news', name: 'NDTV', cat: 'India' },
-    { url: 'https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml', name: 'Hindustan Times', cat: 'India' },
     { url: 'https://www.thehindu.com/news/national/feeder/default.rss', name: 'The Hindu', cat: 'India' },
+    { url: 'https://feeds.feedburner.com/ndtvnews-india-news', name: 'NDTV', cat: 'India' },
+    { url: 'https://www.deccanherald.com/rss/india.rss', name: 'Deccan Herald', cat: 'India' },
+    { url: 'https://www.theguardian.com/world/india/rss', name: 'The Guardian', cat: 'India' },
+    { url: 'https://feeds.bbci.co.uk/news/world/asia/india/rss.xml', name: 'BBC News', cat: 'India' },
+    { url: 'https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml', name: 'Hindustan Times', cat: 'India' },
     { url: 'https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms', name: 'Times of India', cat: 'India' }
   ],
   world: [
@@ -325,7 +337,7 @@ export default async function handler(req, res) {
   const scope = req.query.scope === 'india' ? 'national' : (req.query.scope || 'local');
 
   if (scope === 'quick') {
-    res.setHeader('Cache-Control', 's-maxage=180, stale-while-revalidate=120');
+    res.setHeader('Cache-Control', 's-maxage=180, stale-while-revalidate=300');
     const category = String(req.query.category || 'all').toLowerCase();
     const page = Math.max(1, parseInt(req.query.page || '1', 10) || 1);
     const pageSize = Math.min(30, Math.max(10, parseInt(req.query.pageSize || '20', 10) || 20));
@@ -333,7 +345,7 @@ export default async function handler(req, res) {
     let sources = [];
     if (category === 'all') {
       sources = [
-        QUICK_CATEGORY_FEEDS.telangana[0], QUICK_CATEGORY_FEEDS.telangana[1],
+        QUICK_CATEGORY_FEEDS.telangana[0], QUICK_CATEGORY_FEEDS.telangana[1], QUICK_CATEGORY_FEEDS.telangana[3],
         QUICK_CATEGORY_FEEDS.india[0], QUICK_CATEGORY_FEEDS.india[1], QUICK_CATEGORY_FEEDS.india[2],
         QUICK_CATEGORY_FEEDS.world[0], QUICK_CATEGORY_FEEDS.world[1], QUICK_CATEGORY_FEEDS.world[2], QUICK_CATEGORY_FEEDS.world[3],
         QUICK_CATEGORY_FEEDS.business[0], QUICK_CATEGORY_FEEDS.business[2], QUICK_CATEGORY_FEEDS.business[4],
@@ -392,22 +404,27 @@ export default async function handler(req, res) {
   }
 
   // Standard Headlines XML RSS Feed
-  res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=120');
+  res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
   const feedGroups = {
     local: [
       { url: 'https://www.thehindu.com/news/national/telangana/feeder/default.rss', name: 'The Hindu' },
       { url: 'https://www.thehindu.com/news/cities/Hyderabad/feeder/default.rss', name: 'The Hindu' },
-      { url: 'https://timesofindia.indiatimes.com/rssfeeds/-2128816011.cms', name: 'Times of India' },
+      { url: 'https://indianexpress.com/section/cities/hyderabad/feed/', name: 'Indian Express' },
+      { url: 'https://www.siasat.com/feed/', name: 'Siasat Daily' },
+      { url: 'https://telanganatribune.com/feed', name: 'Telangana Tribune' },
       { url: 'https://telanganatoday.com/feed', name: 'Telangana Today' },
-      { url: 'https://news.google.com/rss/search?q=Telangana+Hyderabad&hl=en-IN&gl=IN&ceid=IN:en', name: 'Google News' }
+      { url: 'https://timesofindia.indiatimes.com/rssfeeds/-2128816011.cms', name: 'Times of India' }
     ],
     national: [
       { url: 'https://www.thehindu.com/news/national/feeder/default.rss', name: 'The Hindu' },
-      { url: 'https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms', name: 'Times of India' },
+      { url: 'https://indianexpress.com/section/india/feed/', name: 'Indian Express' },
+      { url: 'https://feeds.feedburner.com/ndtvnews-india-news', name: 'NDTV' },
       { url: 'https://feeds.feedburner.com/ndtvnews-top-stories', name: 'NDTV' },
-      { url: 'https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml', name: 'Hindustan Times' },
+      { url: 'https://www.deccanherald.com/rss/india.rss', name: 'Deccan Herald' },
+      { url: 'https://www.theguardian.com/world/india/rss', name: 'The Guardian' },
       { url: 'https://feeds.bbci.co.uk/news/world/asia/india/rss.xml', name: 'BBC News' },
-      { url: 'https://news.google.com/rss?hl=en-IN&gl=IN&ceid=IN:en', name: 'Google News' }
+      { url: 'https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml', name: 'Hindustan Times' },
+      { url: 'https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms', name: 'Times of India' }
     ],
     world: [
       { url: 'https://feeds.bbci.co.uk/news/world/rss.xml', name: 'BBC News' },
@@ -416,7 +433,7 @@ export default async function handler(req, res) {
       { url: 'https://www.thehindu.com/news/international/feeder/default.rss', name: 'The Hindu' },
       { url: 'https://timesofindia.indiatimes.com/rssfeeds/296589292.cms', name: 'Times of India' },
       { url: 'https://www.aljazeera.com/xml/rss/all.xml', name: 'Al Jazeera' },
-      { url: 'https://news.google.com/rss/headlines/section/topic/WORLD?hl=en-IN&gl=IN&ceid=IN:en', name: 'Google News' }
+      { url: 'https://rss.dw.com/xml/rss-en-world', name: 'DW News' }
     ]
   };
 
@@ -424,7 +441,7 @@ export default async function handler(req, res) {
   const results = await Promise.all(
     sources.map(async (s) => {
       const xml = await fetchRssWithTimeout(s.url, 5500);
-      return parseFeedItems(xml, s.name, scope, 14);
+      return parseFeedItems(xml, s.name, scope, 25);
     })
   );
 
