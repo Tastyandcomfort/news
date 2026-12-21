@@ -1,4 +1,4 @@
-/* ticker-hub.js — Slim Spotlight Ticker + Clean Badge Glow + Silver-Shine Text + Cricket Sync Fix + T&C Update */
+/* ticker-hub.js — Full-Width Slim Spotlight Ticker + Auto-Scroll Overflow + Silver-Shine Manual Text + Cricket Sync Fix + T&C Update */
 (function () {
   /* =========================================================================
      1. SPOTLIGHT GREETINGS & MANUAL / TIMED MESSAGES (Ad / Notice Slots)
@@ -46,8 +46,6 @@
       text: 'Tap the Sunrise/Sunset pill in the top bar for 3-day forecasts, AQI, and Moon phases.'
     }
   ];
-
-  const CORE_TOPICS = ['fx', 'quakes', 'cricket', 'sky'];
 
   let quakesCache = null;
   let fxCache = null;
@@ -239,6 +237,10 @@
         0%   { background-position: 200% 50%; }
         100% { background-position: -200% 50%; }
       }
+      @keyframes tcOverflowMarquee {
+        0%, 18%  { transform: translateX(0); }
+        82%, 100% { transform: translateX(var(--tc-scroll-dist, 0px)); }
+      }
       .tc-tick-slot { display: none; align-items: center; gap: 5px; }
       .tc-tick-slot.active { display: inline-flex; }
       .tc-tick-slot.active.tc-anim-slidex { animation: tcAnimSlideX 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
@@ -256,18 +258,10 @@
       .tc-spot-bar {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 8px;
+        gap: 9px;
         width: 100%;
         padding: 0;
-        min-height: 0;
-      }
-      .tc-spot-main {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        min-width: 0;
-        flex: 1 1 auto;
+        min-height: 24px;
         cursor: pointer;
       }
       .tc-spot-anim {
@@ -277,7 +271,7 @@
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        padding: 2px 8px;
+        padding: 3px 9px;
         border-radius: 9999px;
         font-size: 9.5px;
         font-weight: 900;
@@ -288,7 +282,6 @@
         border: 1px solid transparent;
         transition: all 0.35s ease;
       }
-      /* Subtle per-topic glow ONLY on the badge pill (zero extra bar height!) */
       .tc-badge-glow-fx      { box-shadow: 0 0 10px rgba(16, 185, 129, 0.28); }
       .tc-badge-glow-quakes  { box-shadow: 0 0 10px rgba(239, 68, 68, 0.32); }
       .tc-badge-glow-cricket { box-shadow: 0 0 10px rgba(34, 197, 94, 0.28); }
@@ -296,19 +289,29 @@
       .tc-badge-glow-gold    { box-shadow: 0 0 10px rgba(245, 158, 11, 0.30); }
       .tc-badge-glow-rgb     { animation: tcRgbPill 5s ease-in-out infinite; }
 
+      .tc-spot-text-wrap {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+      }
       .tc-spot-text {
-        font-size: 11.5px;
+        display: inline-block;
+        font-size: 12px;
         font-weight: 700;
         line-height: 1.25;
         color: var(--text-main, #0f172a);
         white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+      }
+      .tc-spot-text.tc-is-marquee {
+        animation: tcOverflowMarquee 5.2s linear infinite alternate;
+      }
+      #tc-spotlight-bar:hover .tc-spot-text.tc-is-marquee {
+        animation-play-state: paused;
       }
       /* Metallic Silver Light-Pass Shimmer (never resets background-clip!) */
       .tc-spot-text.tc-silver-shine {
-        display: inline-block;
-        max-width: 100%;
         font-weight: 800;
         background-color: transparent !important;
         background-image: linear-gradient(
@@ -328,6 +331,9 @@
         -webkit-text-fill-color: transparent !important;
         animation: tcSilverShine 3.4s linear infinite;
       }
+      .tc-spot-text.tc-silver-shine.tc-is-marquee {
+        animation: tcSilverShine 3.4s linear infinite, tcOverflowMarquee 5.2s linear infinite alternate;
+      }
       .dark .tc-spot-text.tc-silver-shine,
       body.dark .tc-spot-text.tc-silver-shine,
       [data-theme="dark"] .tc-spot-text.tc-silver-shine {
@@ -339,42 +345,6 @@
           #cbd5e1 64%,
           #94a3b8 100%
         ) !important;
-      }
-
-      .tc-spot-nav {
-        display: inline-flex;
-        align-items: center;
-        gap: 2px;
-        padding: 1px;
-        border-radius: 9999px;
-        background: var(--bg-sub, rgba(148, 163, 184, 0.14));
-        border: 1px solid var(--border-color, rgba(148, 163, 184, 0.28));
-        flex-shrink: 0;
-      }
-      .tc-spot-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        padding: 2px 7px;
-        border-radius: 9999px;
-        font-size: 10px;
-        line-height: 1.15;
-        font-weight: 800;
-        color: var(--text-sub, #64748b);
-        background: transparent;
-        border: none;
-        cursor: pointer;
-        transition: all 0.16s ease;
-      }
-      .tc-spot-btn:hover { color: var(--text-main, #0f172a); }
-      .tc-spot-btn.active {
-        background: var(--bg-card, #ffffff);
-        color: #2563eb;
-        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
-      }
-      .tc-spot-lbl { display: none; }
-      @media (min-width: 768px) {
-        .tc-spot-lbl { display: inline; }
       }
     `;
     document.head.appendChild(style);
@@ -523,7 +493,7 @@
     }, 5800);
   }
 
-  /* ---------- Spotlight Dynamic Slides (Core + Greetings + Manual Ads) ---------- */
+  /* ---------- Spotlight Dynamic Slides ---------- */
   function getTimeGreetingSlide() {
     const h = new Date().getHours();
     let greet = 'Good Morning';
@@ -548,8 +518,7 @@
       badgeCls: 'bg-blue-500/15 text-blue-500 border-blue-500/30 tc-badge-glow-sky',
       shine: false,
       text,
-      actionUrl: '',
-      showCricketRefresh: false
+      actionUrl: ''
     };
   }
 
@@ -582,8 +551,7 @@
         badgeCls,
         shine: m.shine !== false,
         text: m.text,
-        actionUrl: m.actionUrl || '',
-        showCricketRefresh: false
+        actionUrl: m.actionUrl || ''
       });
     });
     return out;
@@ -601,7 +569,7 @@
   /* ---------- Cricket Score Reader ---------- */
   function readLiveCricketSummary() {
     const nativeText = (nativeRefs.cricket?.textContent || '')
-      .replace(/^Live Cricket:\s*/i, '')
+      .replace(/^[\s\S]*?Live Cricket\s*:\s*/i, '')
       .replace(/\s+/g, ' ')
       .trim();
 
@@ -609,7 +577,6 @@
       return nativeText;
     }
 
-    // Fallback: extract real score from the existing Live Cricket Match Center modal if loaded there
     const nodes = Array.from(document.querySelectorAll('h2, h3, h4, div, span'));
     const titleNode = nodes.find(el => !el.closest('#tc-ticker-modal, #tc-spotlight-bar') && (el.textContent || '').trim() === 'Live Cricket Match Center');
     const modalCard = titleNode ? titleNode.closest('.apple-card, .rounded-3xl, .rounded-2xl, .fixed') : null;
@@ -622,16 +589,14 @@
           return /\d+\/\d+|require|won by|starts at|target|live/i.test(t);
         });
       if (candidates.length > 0) {
-        // Keep concise unique items (e.g. "India Women Under-19s 172/4" or "172/4 • 80/8")
-        const unique = Array.from(new Set(candidates)).slice(0, 3);
-        return unique.join(' • ');
+        return Array.from(new Set(candidates)).slice(0, 3).join(' • ');
       }
     }
 
     return nativeText || 'Syncing live cricket scores...';
   }
 
-  /* ---------- Unified Spotlight Ticker Row ---------- */
+  /* ---------- Unified Spotlight Ticker Row (End-to-End, No Right Buttons) ---------- */
   function setupUnifiedSpotlightRow() {
     if (document.getElementById('tc-spotlight-bar')) return;
 
@@ -670,12 +635,10 @@
       iss: issEl
     };
 
-    // Hide existing direct children in place WITHOUT wrapping them in a new div (preserves row.children indices!)
     Array.from(row.children).forEach(child => {
       child.classList.add('tc-native-hidden');
     });
 
-    // Observe `row` outside #tc-spotlight-bar so live Cricket/FX updates show immediately
     if (typeof MutationObserver !== 'undefined') {
       const rowObs = new MutationObserver((mutations) => {
         const touchedNative = mutations.some(m => {
@@ -687,53 +650,41 @@
       rowObs.observe(row, { childList: true, characterData: true, subtree: true });
     }
 
-    const applySlimRow = (el) => {
-      if (!el || el === document.body) return;
-      el.style.setProperty('max-width', '100%', 'important');
-      el.style.setProperty('width', '100%', 'important');
-      el.style.setProperty('min-height', '0', 'important');
-      el.style.setProperty('height', 'auto', 'important');
-      el.style.setProperty('margin-left', '0', 'important');
-      el.style.setProperty('margin-right', '0', 'important');
-      el.style.setProperty('padding-top', '2px', 'important');
-      el.style.setProperty('padding-bottom', '2px', 'important');
-    };
-    row.style.position = 'relative';
-    applySlimRow(row);
-    row.style.setProperty('padding-left', '16px', 'important');
-    row.style.setProperty('padding-right', '16px', 'important');
-
+    // Make outer strip + row run truly end-to-end with clean 4px vertical padding (matching FLASH bar)
     const outerWrap = row.parentElement;
-    if (outerWrap && outerWrap !== document.body && !/FLASH|Headlines|WORLD HIGHLIGHTS/i.test(outerWrap.textContent || '')) {
-      applySlimRow(outerWrap);
+    const hasSafeOuter = outerWrap && outerWrap !== document.body && !/FLASH|Headlines|WORLD HIGHLIGHTS/i.test(outerWrap.textContent || '');
+    if (hasSafeOuter) {
+      outerWrap.style.setProperty('max-width', '100%', 'important');
+      outerWrap.style.setProperty('width', '100%', 'important');
+      outerWrap.style.setProperty('margin-left', '0', 'important');
+      outerWrap.style.setProperty('margin-right', '0', 'important');
+      outerWrap.style.setProperty('padding-left', '10px', 'important');
+      outerWrap.style.setProperty('padding-right', '10px', 'important');
+      outerWrap.style.setProperty('padding-top', '4px', 'important');
+      outerWrap.style.setProperty('padding-bottom', '4px', 'important');
+      outerWrap.style.setProperty('min-height', '0', 'important');
+      outerWrap.style.setProperty('height', 'auto', 'important');
     }
 
+    row.style.position = 'relative';
+    row.style.setProperty('max-width', '100%', 'important');
+    row.style.setProperty('width', '100%', 'important');
+    row.style.setProperty('min-height', '0', 'important');
+    row.style.setProperty('height', 'auto', 'important');
+    row.style.setProperty('margin-left', '0', 'important');
+    row.style.setProperty('margin-right', '0', 'important');
+    row.style.setProperty('padding-left', hasSafeOuter ? '0' : '10px', 'important');
+    row.style.setProperty('padding-right', hasSafeOuter ? '0' : '10px', 'important');
+    row.style.setProperty('padding-top', hasSafeOuter ? '0' : '4px', 'important');
+    row.style.setProperty('padding-bottom', hasSafeOuter ? '0' : '4px', 'important');
+
     row.insertAdjacentHTML('beforeend', `
-      <div id="tc-spotlight-bar" class="tc-spot-bar">
-        <div id="tc-spot-main" class="tc-spot-main" onclick="onSpotlightMainClick(event)">
-          <span id="tc-spot-badge" class="tc-spot-badge bg-emerald-500/15 text-emerald-600 border-emerald-500/30 tc-badge-glow-fx">
-            <i class="fa-solid fa-coins"></i><span>FX RATES</span>
-          </span>
-          <div id="tc-spot-text" class="tc-spot-text">Loading live market rates...</div>
-        </div>
-        <div class="flex items-center gap-1.5 flex-shrink-0">
-          <button type="button" id="tc-spot-cricket-refresh" onclick="refreshSpotlightCricket(event)" class="hidden w-5 h-5 rounded-full border items-center justify-center text-[9.5px]" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);" title="Refresh Live Cricket">
-            <i class="fa-solid fa-rotate"></i>
-          </button>
-          <div class="tc-spot-nav" role="tablist" aria-label="Live Ticker Topics">
-            <button type="button" data-spot="fx" onclick="selectSpotlightTopic('fx')" class="tc-spot-btn active" title="Currency Rates">
-              <i class="fa-solid fa-indian-rupee-sign"></i><span class="tc-spot-lbl">FX</span>
-            </button>
-            <button type="button" data-spot="quakes" onclick="selectSpotlightTopic('quakes')" class="tc-spot-btn" title="Earthquakes">
-              <i class="fa-solid fa-wave-square"></i><span class="tc-spot-lbl">Quakes</span>
-            </button>
-            <button type="button" data-spot="cricket" onclick="selectSpotlightTopic('cricket')" class="tc-spot-btn" title="Live Cricket">
-              <i class="fa-solid fa-baseball-bat-ball"></i><span class="tc-spot-lbl">Cricket</span>
-            </button>
-            <button type="button" data-spot="sky" onclick="selectSpotlightTopic('sky')" class="tc-spot-btn" title="Flights & ISS">
-              <i class="fa-solid fa-satellite"></i><span class="tc-spot-lbl">Sky</span>
-            </button>
-          </div>
+      <div id="tc-spotlight-bar" class="tc-spot-bar" onclick="onSpotlightMainClick(event)">
+        <span id="tc-spot-badge" class="tc-spot-badge bg-emerald-500/15 text-emerald-500 border-emerald-500/35 tc-badge-glow-fx">
+          <i class="fa-solid fa-coins"></i><span>FX</span>
+        </span>
+        <div id="tc-spot-text-wrap" class="tc-spot-text-wrap">
+          <span id="tc-spot-text" class="tc-spot-text">Loading live market rates...</span>
         </div>
       </div>
     `);
@@ -746,7 +697,6 @@
 
     renderSpotlightSlide(false);
 
-    // If Cricket still says "Syncing..." after 2.5s and has a refresh button, gently trigger it once
     setTimeout(() => {
       if (!cricketAutoRefreshedOnce && nativeRefs.cricketRefresh && /syncing|loading/i.test(readLiveCricketSummary())) {
         cricketAutoRefreshedOnce = true;
@@ -789,11 +739,10 @@
       }
       return {
         kind: 'fx',
-        badgeHtml: '<i class="fa-solid fa-coins"></i><span>FX Rates</span>',
+        badgeHtml: '<i class="fa-solid fa-coins"></i><span>FX</span>',
         badgeCls: 'bg-emerald-500/15 text-emerald-500 border-emerald-500/35 tc-badge-glow-fx',
         shine: false,
-        text,
-        showCricketRefresh: false
+        text
       };
     }
 
@@ -817,27 +766,31 @@
       }
       return {
         kind: 'quakes',
-        badgeHtml: '<i class="fa-solid fa-wave-square"></i><span>USGS M4.5+</span>',
+        badgeHtml: '<i class="fa-solid fa-wave-square"></i><span>Quakes</span>',
         badgeCls: 'bg-red-500/15 text-red-500 border-red-500/35 tc-badge-glow-quakes',
         shine: false,
-        text,
-        showCricketRefresh: false
+        text
       };
     }
 
     if (topic === 'cricket') {
       return {
         kind: 'cricket',
-        badgeHtml: '<i class="fa-solid fa-baseball-bat-ball"></i><span>Live Cricket</span>',
+        badgeHtml: '<i class="fa-solid fa-baseball-bat-ball"></i><span>Cricket</span>',
         badgeCls: 'bg-emerald-500/15 text-emerald-500 border-emerald-500/35 tc-badge-glow-cricket',
         shine: false,
-        text: readLiveCricketSummary(),
-        showCricketRefresh: Boolean(nativeRefs.cricketRefresh)
+        text: readLiveCricketSummary()
       };
     }
 
-    const fl = (nativeRefs.flights?.textContent || '').replace(/^Flights:\s*/i, '').replace(/\s+/g, ' ').trim() || 'Syncing';
-    let issPart = (nativeRefs.iss?.textContent || '').replace(/^ISS Cord:\s*/i, '').replace(/\s+/g, ' ').trim();
+    const fl = (nativeRefs.flights?.textContent || '')
+      .replace(/^[\s\S]*?Flights\s*:\s*/i, '')
+      .replace(/\s+/g, ' ')
+      .trim() || 'Syncing';
+    let issPart = (nativeRefs.iss?.textContent || '')
+      .replace(/^[\s\S]*?ISS Cord\s*:\s*/i, '')
+      .replace(/\s+/g, ' ')
+      .trim();
     if (issCache) {
       const distStr = userLocation
         ? ` • ${haversineKm(userLocation.lat, userLocation.lon, issCache.latitude, issCache.longitude).toLocaleString()} km away`
@@ -850,12 +803,24 @@
     }
     return {
       kind: 'sky',
-      badgeHtml: '<i class="fa-solid fa-satellite"></i><span>Airspace &amp; ISS</span>',
+      badgeHtml: '<i class="fa-solid fa-satellite"></i><span>Sky &amp; ISS</span>',
       badgeCls: 'bg-indigo-500/15 text-indigo-400 border-indigo-500/35 tc-badge-glow-sky',
       shine: false,
-      text: `Flights: ${fl}  •  ${issPart}`,
-      showCricketRefresh: false
+      text: `Flights: ${fl}  •  ${issPart}`
     };
+  }
+
+  function updateOverflowMarquee(textEl, wrapEl) {
+    if (!textEl || !wrapEl) return;
+    textEl.classList.remove('tc-is-marquee');
+    textEl.style.removeProperty('--tc-scroll-dist');
+    requestAnimationFrame(() => {
+      const overflow = textEl.scrollWidth - wrapEl.clientWidth;
+      if (overflow > 6) {
+        textEl.style.setProperty('--tc-scroll-dist', `-${overflow + 10}px`);
+        textEl.classList.add('tc-is-marquee');
+      }
+    });
   }
 
   function renderSpotlightSlide(animate) {
@@ -865,9 +830,9 @@
 
     const badgeEl = document.getElementById('tc-spot-badge');
     const textEl = document.getElementById('tc-spot-text');
-    const mainEl = document.getElementById('tc-spot-main');
-    const crRefBtn = document.getElementById('tc-spot-cricket-refresh');
-    if (!badgeEl || !textEl || !mainEl) return;
+    const wrapEl = document.getElementById('tc-spot-text-wrap');
+    const barEl = document.getElementById('tc-spotlight-bar');
+    if (!badgeEl || !textEl || !wrapEl || !barEl) return;
 
     const payload = buildSpotlightPayload(activeSlide);
     badgeEl.className = `tc-spot-badge ${payload.badgeCls}`;
@@ -876,31 +841,14 @@
     textEl.title = payload.text;
     textEl.classList.toggle('tc-silver-shine', Boolean(payload.shine));
 
-    if (crRefBtn) {
-      crRefBtn.classList.toggle('hidden', !payload.showCricketRefresh);
-      crRefBtn.classList.toggle('inline-flex', payload.showCricketRefresh);
-    }
-
-    const coreHighlight = CORE_TOPICS.includes(activeSlide.kind) ? activeSlide.kind : '';
-    document.querySelectorAll('#tc-spotlight-bar .tc-spot-btn').forEach(btn => {
-      btn.classList.toggle('active', btn.getAttribute('data-spot') === coreHighlight);
-    });
+    updateOverflowMarquee(textEl, wrapEl);
 
     if (animate) {
-      mainEl.classList.remove('tc-spot-anim');
-      void mainEl.offsetWidth;
-      mainEl.classList.add('tc-spot-anim');
+      barEl.classList.remove('tc-spot-anim');
+      void barEl.offsetWidth;
+      barEl.classList.add('tc-spot-anim');
     }
   }
-
-  window.selectSpotlightTopic = function (topic) {
-    const slides = getSpotlightSlidesSequence();
-    const i = slides.findIndex(s => s.kind === topic);
-    if (i >= 0) {
-      spotIdx = i;
-      renderSpotlightSlide(true);
-    }
-  };
 
   window.refreshSpotlightCricket = function (e) {
     if (e) e.stopPropagation();
@@ -1286,7 +1234,9 @@
       titleEl.textContent = 'Live Airspace & ISS Telemetry';
       subEl.textContent = 'Active Flights • International Space Station';
 
-      const flightsTxt = (nativeRefs.flights?.textContent || 'Flights: Active').replace(/^Flights:\s*/i, '').trim();
+      const flightsTxt = (nativeRefs.flights?.textContent || 'Flights: Active')
+        .replace(/^[\s\S]*?Flights\s*:\s*/i, '')
+        .trim();
       const issDist = (issCache && userLocation)
         ? haversineKm(userLocation.lat, userLocation.lon, issCache.latitude, issCache.longitude)
         : null;
