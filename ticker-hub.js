@@ -1,8 +1,28 @@
-/* ticker-hub.js — Slim Full-Width Spotlight Ticker + Matched T&C Update Capsule + M4.5+ Quakes Map Sync + Cricket Fix */
+/* ticker-hub.js — Slim Spotlight Ticker + Auto Greetings/Ads + Subtle Per-Topic RGB Glow + Cricket Sync Fix + T&C Update Capsule */
 (function () {
   /* =========================================================================
-     MANUAL ANNOUNCEMENTS & DEVELOPER UPDATES
-     Only 'title' and 'text' are required. Everything else is 100% optional!
+     1. SPOTLIGHT GREETINGS & MANUAL / TIMED MESSAGES (Ad / Notice Slots)
+     ========================================================================= */
+  const ENABLE_AUTO_GREETING = true; // Set false to turn off Good Morning/Afternoon/Evening/Night
+
+  const TC_SPOTLIGHT_MESSAGES = [
+    {
+      active: true,
+      badge: 'Advertise',
+      icon: 'fa-solid fa-rectangle-ad',
+      tone: 'rgb', // 'rgb' (animated shimmer), 'gold', 'blue', 'emerald', 'red'
+      text: 'Post your ad or business notice here — Contact Murali',
+      // Optional click action: set 'tel:+91XXXXXXXXXX', 'https://wa.me/91XXXXXXXXXX', any 'https://...' URL, or leave '' to open T&C Updates
+      actionUrl: '',
+      // Optional time/date window (24h format, e.g. startHour: 8, endHour: 22 — leave null for all day)
+      startHour: null,
+      endHour: null,
+      expiresAt: '' // Optional 'YYYY-MM-DD'
+    }
+  ];
+
+  /* =========================================================================
+     2. T&C UPDATE POPUP ANNOUNCEMENTS (Only 'title' & 'text' are required)
      ========================================================================= */
   const TC_ANNOUNCEMENTS = [
     {
@@ -28,7 +48,7 @@
     }
   ];
 
-  const SPOTLIGHT_TOPICS = ['fx', 'quakes', 'cricket', 'sky'];
+  const CORE_TOPICS = ['fx', 'quakes', 'cricket', 'sky'];
 
   let quakesCache = null;
   let fxCache = null;
@@ -209,11 +229,17 @@
         0%   { opacity: 0; transform: translateX(10px); }
         100% { opacity: 1; transform: translateX(0); }
       }
+      @keyframes tcRgbFlow {
+        0%   { background-position: 0% 50%; }
+        50%  { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+      }
       .tc-tick-slot { display: none; align-items: center; gap: 5px; }
       .tc-tick-slot.active { display: inline-flex; }
       .tc-tick-slot.active.tc-anim-slidex { animation: tcAnimSlideX 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
       .tc-spot-bar {
+        position: relative;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -221,7 +247,31 @@
         width: 100%;
         padding: 0;
         min-height: 24px;
+        transition: filter 0.35s ease;
       }
+      .tc-spot-glow-line {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -3px;
+        height: 2px;
+        border-radius: 9999px;
+        opacity: 0.78;
+        transition: background 0.45s ease, box-shadow 0.45s ease;
+        pointer-events: none;
+      }
+      .tc-glow-fx      { background: linear-gradient(90deg, #10b981, #14b8a6, #34d399); box-shadow: 0 1px 8px rgba(16, 185, 129, 0.45); }
+      .tc-glow-quakes  { background: linear-gradient(90deg, #ef4444, #f97316, #ef4444); box-shadow: 0 1px 8px rgba(239, 68, 68, 0.48); }
+      .tc-glow-cricket { background: linear-gradient(90deg, #22c55e, #0ea5e9, #22c55e); box-shadow: 0 1px 8px rgba(34, 197, 94, 0.42); }
+      .tc-glow-sky     { background: linear-gradient(90deg, #6366f1, #a855f7, #3b82f6); box-shadow: 0 1px 8px rgba(99, 102, 241, 0.45); }
+      .tc-glow-gold    { background: linear-gradient(90deg, #f59e0b, #fbbf24, #f97316); box-shadow: 0 1px 8px rgba(245, 158, 11, 0.45); }
+      .tc-glow-rgb {
+        background: linear-gradient(90deg, #3b82f6, #8b5cf6, #ec4899, #f59e0b, #10b981, #3b82f6);
+        background-size: 220% 100%;
+        animation: tcRgbFlow 6s ease infinite;
+        box-shadow: 0 1px 9px rgba(99, 102, 241, 0.35);
+      }
+
       .tc-spot-main {
         display: flex;
         align-items: center;
@@ -246,6 +296,7 @@
         text-transform: uppercase;
         flex-shrink: 0;
         border: 1px solid transparent;
+        transition: all 0.35s ease;
       }
       .tc-spot-text {
         font-size: 11.5px;
@@ -343,7 +394,7 @@
     return curr;
   }
 
-  /* ---------- Top Header Capsule (T&C Update / Jobs / Bulletins — Placed in front of Sunrise, Exact Height Match) ---------- */
+  /* ---------- Top Header Capsule (T&C Update / Jobs / Bulletins) ---------- */
   function setupTopHubCapsule() {
     const solarPill = document.getElementById('apple-solar-pill');
     let updateEl = findPillElement(/T&C Update/i, /NEWS HUB|SOS|Headlines|06:40/i);
@@ -438,6 +489,114 @@
     }, 5800);
   }
 
+  /* ---------- Spotlight Dynamic Slides (Core + Greetings + Manual Ads) ---------- */
+  function getTimeGreetingSlide() {
+    const h = new Date().getHours();
+    let greet = 'Good Morning';
+    let icon = 'fa-sun';
+    let text = 'T&C News Hub greets you Good Morning — stay informed & travel safe today.';
+    if (h >= 12 && h < 17) {
+      greet = 'Good Afternoon';
+      icon = 'fa-cloud-sun';
+      text = 'T&C News Hub wishes you a Good Afternoon — check live headlines, jobs & weather.';
+    } else if (h >= 17 && h < 22) {
+      greet = 'Good Evening';
+      icon = 'fa-moon';
+      text = 'Good Evening from T&C News Hub — review today\'s bulletins, jobs & ride safety.';
+    } else if (h >= 22 || h < 5) {
+      greet = 'Good Night';
+      icon = 'fa-star-and-crescent';
+      text = 'Good Night from T&C News Hub — 24x7 offline SOS & Ride Safety are ready anytime.';
+    }
+    return {
+      kind: 'greeting',
+      badgeHtml: `<i class="fa-solid ${icon}"></i><span>${greet}</span>`,
+      badgeCls: 'bg-blue-500/15 text-blue-600 border-blue-500/30',
+      glowCls: 'tc-glow-rgb',
+      text,
+      actionUrl: '',
+      showCricketRefresh: false
+    };
+  }
+
+  function getActiveCustomSlides() {
+    const now = new Date();
+    const hr = now.getHours();
+    const todayIso = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+    const out = [];
+
+    TC_SPOTLIGHT_MESSAGES.forEach((m) => {
+      if (!m || !m.active || !m.text) return;
+      if (m.expiresAt && String(m.expiresAt) < todayIso) return;
+      if (typeof m.startHour === 'number' && typeof m.endHour === 'number') {
+        if (m.startHour <= m.endHour) {
+          if (hr < m.startHour || hr > m.endHour) return;
+        } else {
+          if (hr < m.startHour && hr > m.endHour) return;
+        }
+      }
+      const tone = m.tone || 'rgb';
+      let badgeCls = 'bg-indigo-500/15 text-indigo-600 border-indigo-500/30';
+      let glowCls = 'tc-glow-rgb';
+      if (tone === 'gold') { badgeCls = 'bg-amber-500/15 text-amber-600 border-amber-500/35'; glowCls = 'tc-glow-gold'; }
+      else if (tone === 'emerald') { badgeCls = 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30'; glowCls = 'tc-glow-fx'; }
+      else if (tone === 'red') { badgeCls = 'bg-red-500/15 text-red-500 border-red-500/30'; glowCls = 'tc-glow-quakes'; }
+      else if (tone === 'blue') { badgeCls = 'bg-blue-500/15 text-blue-600 border-blue-500/30'; glowCls = 'tc-glow-sky'; }
+
+      out.push({
+        kind: 'notice',
+        badgeHtml: `<i class="${esc(m.icon || 'fa-solid fa-bullhorn')}"></i><span>${esc(m.badge || 'Notice')}</span>`,
+        badgeCls,
+        glowCls,
+        text: m.text,
+        actionUrl: m.actionUrl || '',
+        showCricketRefresh: false
+      });
+    });
+    return out;
+  }
+
+  function getSpotlightSlidesSequence() {
+    const seq = [
+      { kind: 'fx' },
+      { kind: 'quakes' }
+    ];
+    if (ENABLE_AUTO_GREETING) seq.push(getTimeGreetingSlide());
+    seq.push({ kind: 'cricket' });
+    seq.push({ kind: 'sky' });
+    getActiveCustomSlides().forEach(s => seq.push(s));
+    return seq;
+  }
+
+  /* ---------- Cricket Score Reader (Native Ticker + Legacy Modal Fallback) ---------- */
+  function readLiveCricketSummary() {
+    const nativeText = (nativeRefs.cricket?.textContent || '')
+      .replace(/^Live Cricket:\s*/i, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    if (nativeText && !/syncing|loading|match center/i.test(nativeText)) {
+      return nativeText;
+    }
+
+    // Fallback: inspect the existing Live Cricket Match Center modal in DOM if scores are already populated there
+    const nodes = Array.from(document.querySelectorAll('h2, h3, h4, div, span'));
+    const titleNode = nodes.find(el => !el.closest('#tc-ticker-modal, #tc-spotlight-bar') && (el.textContent || '').trim() === 'Live Cricket Match Center');
+    const modalCard = titleNode ? titleNode.closest('.apple-card, .rounded-3xl, .rounded-2xl, .fixed') : null;
+    if (modalCard) {
+      const lines = Array.from(modalCard.querySelectorAll('div, p, span'))
+        .map(el => (el.textContent || '').replace(/\s+/g, ' ').trim())
+        .filter(t => t && /\d+\/\d+/.test(t) && t.length < 110);
+      if (lines.length > 0) {
+        // Pick shortest/cleanest score line(s)
+        const unique = Array.from(new Set(lines)).slice(0, 2);
+        return unique.join(' • ');
+      }
+    }
+
+    return nativeText || 'Syncing live cricket scores...';
+  }
+
   /* ---------- Unified Spotlight Ticker Row ---------- */
   function setupUnifiedSpotlightRow() {
     if (document.getElementById('tc-spotlight-bar')) return;
@@ -477,27 +636,50 @@
       iss: issEl
     };
 
+    // Visually hidden offscreen container (NOT display:none) so index.html keeps updating it normally
     const shadow = document.createElement('div');
     shadow.id = 'tc-native-ticker-shadow';
-    shadow.style.display = 'none';
+    shadow.setAttribute('aria-hidden', 'true');
+    shadow.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;white-space:nowrap;';
     while (row.firstChild) {
       shadow.appendChild(row.firstChild);
     }
     row.appendChild(shadow);
 
-    row.style.maxWidth = '100%';
-    row.style.width = '100%';
-    row.style.marginLeft = '0';
-    row.style.marginRight = '0';
-    row.style.paddingLeft = '16px';
-    row.style.paddingRight = '16px';
-    row.style.paddingTop = '4px';
-    row.style.paddingBottom = '4px';
+    // Watch shadow DOM for live Cricket/FX/Flight updates and reflect immediately
+    if (typeof MutationObserver !== 'undefined') {
+      const shadowObs = new MutationObserver(() => {
+        if (!document.hidden) renderSpotlightSlide(false);
+      });
+      shadowObs.observe(shadow, { childList: true, characterData: true, subtree: true });
+    }
+
+    // Slim down both `row` and its outer wrapper (if safe) so height matches the FLASH bar
+    const applySlimRow = (el) => {
+      if (!el || el === document.body) return;
+      el.style.setProperty('max-width', '100%', 'important');
+      el.style.setProperty('width', '100%', 'important');
+      el.style.setProperty('min-height', '0', 'important');
+      el.style.setProperty('height', 'auto', 'important');
+      el.style.setProperty('margin-left', '0', 'important');
+      el.style.setProperty('margin-right', '0', 'important');
+      el.style.setProperty('padding-top', '3px', 'important');
+      el.style.setProperty('padding-bottom', '3px', 'important');
+    };
+    row.style.position = 'relative';
+    applySlimRow(row);
+    row.style.setProperty('padding-left', '16px', 'important');
+    row.style.setProperty('padding-right', '16px', 'important');
+
+    const outerWrap = row.parentElement;
+    if (outerWrap && outerWrap !== document.body && !/FLASH|Headlines|WORLD HIGHLIGHTS/i.test(outerWrap.textContent || '')) {
+      applySlimRow(outerWrap);
+    }
 
     row.insertAdjacentHTML('beforeend', `
       <div id="tc-spotlight-bar" class="tc-spot-bar">
         <div id="tc-spot-main" class="tc-spot-main" onclick="onSpotlightMainClick(event)">
-          <span id="tc-spot-badge" class="tc-spot-badge bg-blue-500/15 text-blue-600 border-blue-500/25">
+          <span id="tc-spot-badge" class="tc-spot-badge bg-emerald-500/15 text-emerald-600 border-emerald-500/25">
             <i class="fa-solid fa-coins"></i><span>FX RATES</span>
           </span>
           <div id="tc-spot-text" class="tc-spot-text">Loading live market rates...</div>
@@ -521,6 +703,7 @@
             </button>
           </div>
         </div>
+        <div id="tc-spot-glow-line" class="tc-spot-glow-line tc-glow-fx"></div>
       </div>
     `);
 
@@ -536,16 +719,23 @@
     spotTimer = setInterval(() => {
       const modalOpen = !document.getElementById('tc-ticker-modal')?.classList.contains('hidden');
       if (spotHoverPaused || modalOpen || document.hidden) return;
-      spotIdx = (spotIdx + 1) % SPOTLIGHT_TOPICS.length;
+      const slides = getSpotlightSlidesSequence();
+      spotIdx = (spotIdx + 1) % slides.length;
       renderSpotlightSlide(true);
     }, 5500);
 
     setInterval(() => {
       if (!document.hidden && !spotHoverPaused) renderSpotlightSlide(false);
-    }, 2000);
+    }, 2200);
   }
 
-  function buildSpotlightPayload(topic) {
+  function buildSpotlightPayload(slide) {
+    const topic = slide.kind;
+
+    if (topic === 'greeting' || topic === 'notice') {
+      return slide;
+    }
+
     if (topic === 'fx') {
       const nativeFx = (nativeRefs.fx?.textContent || '').replace(/\s+/g, ' ').trim();
       let text = nativeFx || 'USD/INR: Syncing...';
@@ -559,8 +749,10 @@
         text = `USD ₹${usd}  •  EUR ₹${eur}  •  AED ₹${aed}  •  SAR ₹${sar}  •  GBP ₹${gbp}`;
       }
       return {
+        kind: 'fx',
         badgeHtml: '<i class="fa-solid fa-coins"></i><span>FX Rates</span>',
-        badgeCls: 'bg-emerald-500/15 text-emerald-600 border-emerald-500/25',
+        badgeCls: 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30',
+        glowCls: 'tc-glow-fx',
         text,
         showCricketRefresh: false
       };
@@ -585,19 +777,22 @@
         }
       }
       return {
+        kind: 'quakes',
         badgeHtml: '<i class="fa-solid fa-wave-square"></i><span>USGS M4.5+</span>',
-        badgeCls: 'bg-red-500/15 text-red-500 border-red-500/25',
+        badgeCls: 'bg-red-500/15 text-red-500 border-red-500/30',
+        glowCls: 'tc-glow-quakes',
         text,
         showCricketRefresh: false
       };
     }
 
     if (topic === 'cricket') {
-      const raw = (nativeRefs.cricket?.textContent || '').replace(/^Live Cricket:\s*/i, '').replace(/\s+/g, ' ').trim();
       return {
+        kind: 'cricket',
         badgeHtml: '<i class="fa-solid fa-baseball-bat-ball"></i><span>Live Cricket</span>',
-        badgeCls: 'bg-emerald-500/15 text-emerald-600 border-emerald-500/25',
-        text: raw || 'Syncing live cricket scores...',
+        badgeCls: 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30',
+        glowCls: 'tc-glow-cricket',
+        text: readLiveCricketSummary(),
         showCricketRefresh: Boolean(nativeRefs.cricketRefresh)
       };
     }
@@ -615,34 +810,45 @@
       issPart = 'ISS: Syncing...';
     }
     return {
+      kind: 'sky',
       badgeHtml: '<i class="fa-solid fa-satellite"></i><span>Airspace &amp; ISS</span>',
-      badgeCls: 'bg-indigo-500/15 text-indigo-500 border-indigo-500/25',
+      badgeCls: 'bg-indigo-500/15 text-indigo-500 border-indigo-500/30',
+      glowCls: 'tc-glow-sky',
       text: `Flights: ${fl}  •  ${issPart}`,
       showCricketRefresh: false
     };
   }
 
   function renderSpotlightSlide(animate) {
-    const topic = SPOTLIGHT_TOPICS[spotIdx] || 'fx';
+    const slides = getSpotlightSlidesSequence();
+    if (spotIdx >= slides.length) spotIdx = 0;
+    const activeSlide = slides[spotIdx] || { kind: 'fx' };
+
     const badgeEl = document.getElementById('tc-spot-badge');
     const textEl = document.getElementById('tc-spot-text');
     const mainEl = document.getElementById('tc-spot-main');
+    const glowEl = document.getElementById('tc-spot-glow-line');
     const crRefBtn = document.getElementById('tc-spot-cricket-refresh');
     if (!badgeEl || !textEl || !mainEl) return;
 
-    const payload = buildSpotlightPayload(topic);
+    const payload = buildSpotlightPayload(activeSlide);
     badgeEl.className = `tc-spot-badge ${payload.badgeCls}`;
     badgeEl.innerHTML = payload.badgeHtml;
     textEl.textContent = payload.text;
     textEl.title = payload.text;
+
+    if (glowEl) {
+      glowEl.className = `tc-spot-glow-line ${payload.glowCls || 'tc-glow-fx'}`;
+    }
 
     if (crRefBtn) {
       crRefBtn.classList.toggle('hidden', !payload.showCricketRefresh);
       crRefBtn.classList.toggle('inline-flex', payload.showCricketRefresh);
     }
 
+    const coreHighlight = CORE_TOPICS.includes(activeSlide.kind) ? activeSlide.kind : '';
     document.querySelectorAll('#tc-spotlight-bar .tc-spot-btn').forEach(btn => {
-      btn.classList.toggle('active', btn.getAttribute('data-spot') === topic);
+      btn.classList.toggle('active', btn.getAttribute('data-spot') === coreHighlight);
     });
 
     if (animate) {
@@ -653,7 +859,8 @@
   }
 
   window.selectSpotlightTopic = function (topic) {
-    const i = SPOTLIGHT_TOPICS.indexOf(topic);
+    const slides = getSpotlightSlidesSequence();
+    const i = slides.findIndex(s => s.kind === topic);
     if (i >= 0) {
       spotIdx = i;
       renderSpotlightSlide(true);
@@ -669,7 +876,23 @@
   };
 
   window.onSpotlightMainClick = function () {
-    const topic = SPOTLIGHT_TOPICS[spotIdx] || 'fx';
+    const slides = getSpotlightSlidesSequence();
+    const activeSlide = slides[spotIdx] || { kind: 'fx' };
+    const topic = activeSlide.kind;
+
+    if (topic === 'greeting' || topic === 'notice') {
+      if (activeSlide.actionUrl) {
+        if (/^tel:|^mailto:/i.test(activeSlide.actionUrl)) {
+          window.location.href = activeSlide.actionUrl;
+        } else {
+          window.open(activeSlide.actionUrl, '_blank', 'noopener');
+        }
+      } else {
+        window.openTickerModal('hub');
+      }
+      return;
+    }
+
     if (topic === 'fx') window.openTickerModal('fx');
     else if (topic === 'quakes') window.openTickerModal('quakes');
     else if (topic === 'sky') {
@@ -871,12 +1094,12 @@
       titleEl.textContent = 'Live Cricket Match Center';
       subEl.textContent = 'Auto-Synced from T&C Cricket Feed';
 
-      const raw = (nativeRefs.cricket?.textContent || '').replace(/^Live Cricket:\s*/i, '').replace(/\s+/g, ' ').trim() || 'Syncing live cricket...';
-      const parts = raw.split('•').map(s => s.trim()).filter(Boolean);
+      const summary = readLiveCricketSummary();
+      const parts = summary.split('•').map(s => s.trim()).filter(Boolean);
       body.innerHTML = `
         <div class="p-4 rounded-2xl border mb-3" style="background-color: var(--bg-sub); border-color: var(--border-color);">
           <div class="text-[10.5px] font-extrabold uppercase text-emerald-600 mb-1.5">Live Match Status</div>
-          <div class="text-sm font-black leading-snug" style="color: var(--text-main);">${esc(parts[0] || raw)}</div>
+          <div class="text-sm font-black leading-snug" style="color: var(--text-main);">${esc(parts[0] || summary)}</div>
           ${parts[1] ? `<div class="text-xs font-bold text-blue-500 mt-1.5">${esc(parts[1])}</div>` : ''}
         </div>
         <div class="grid grid-cols-2 gap-2">
