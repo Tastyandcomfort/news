@@ -1,4 +1,4 @@
-/* ticker-hub.js — Clean T&C Update Capsule, Permanent Announcements, 1st-Open Cricket X Fix, User-Location ISS & Leaflet Radar */
+/* ticker-hub.js — Unified Professional Spotlight Ticker + T&C Update Capsule + Direct ISS/Quake Radar + Cricket X Fix */
 (function () {
   /* =========================================================================
      MANUAL ANNOUNCEMENTS & DEVELOPER UPDATES
@@ -6,30 +6,29 @@
      ========================================================================= */
   const TC_ANNOUNCEMENTS = [
     {
-      active: true, // Change to false to turn off
-      tone: 'amber', // 'blue' (dev update), 'amber' (alert), or 'red' (urgent)
-      date: 'Latest', // Optional short label/date (e.g. '20 Dec' or 'Latest')
-      tag: 'Public Advisory', // Optional small header label
+      active: true,
+      tone: 'amber',
+      date: 'Latest',
+      tag: 'Public Advisory',
       title: 'Hyderabad Water Crisis Alert',
       text: 'The T&C News Hub Intell Brief: Water reserves in the Singur and Manjeera reservoirs may reach critically low levels around December 15, 2026. However, a complete citywide water shutdown has not been officially confirmed. Residents are advised to conserve water and follow official updates.',
-      // Optional stats box (remove or leave [] if not needed)
       details: [
         { label: 'Hyderabad', value: '0-Day estimated 15th December onwards' },
         { label: 'Water Levels', value: 'VERY LOW' }
       ],
-      // Optional advisory note (remove or leave '' if not needed)
       note: 'Public Advisory: Residents are advised to conserve water, avoid unnecessary wastage, and follow official updates from HMWSSB. Stay informed. Save water. Stay prepared.',
-      // Optional button (remove or leave '' if not needed — clicking never hides the update)
       buttonText: 'I Save Water'
     },
     {
-      active: false, // Example simple Developer Update — set true when needed!
+      active: false,
       tone: 'blue',
       date: 'Update',
       title: 'New Weather & Sky Hub Live',
       text: 'Tap the Sunrise/Sunset pill in the top bar for 3-day forecasts, AQI, and Moon phases.'
     }
   ];
+
+  const SPOTLIGHT_TOPICS = ['fx', 'quakes', 'cricket', 'sky'];
 
   let quakesCache = null;
   let fxCache = null;
@@ -43,29 +42,19 @@
   let fxAmount = 100;
   let fxFrom = 'USD';
 
-  const pillRegistry = {};
-  const pillTimers = [];
+  // Top Header Capsule State
+  let hubCapsuleReg = null;
+  let hubCapsuleTimer = null;
+
+  // Unified Spotlight Ticker State
+  let spotIdx = 0;
+  let spotHoverPaused = false;
+  let spotTimer = null;
+  let nativeRefs = { fx: null, quakes: null, cricket: null, cricketRefresh: null, flights: null, iss: null };
+
   let trackedLeafletMaps = [];
   let quakeMarkerRef = null;
   let userLocation = null;
-
-  let activeSunrisePill = null;
-  let sunriseObserver = null;
-  let sunriseResizeObs = null;
-  let updateFallbackTimer = null;
-  let updateIntervalTimer = null;
-  let sunriseSyncLocked = false;
-  let lastSunTickAt = 0;
-  let sunSyncDebounce = null;
-
-  const PILL_SCHEDULES = {
-    update:  { delay: 2300, interval: 4800, anim: 'tc-anim-slidex' },
-    fx:      { delay: 2300, interval: 4800, anim: 'tc-anim-slidex' },
-    quakes:  { delay: 2300, interval: 4800, anim: 'tc-anim-slidex' },
-    cricket: { delay: 2300, interval: 4800, anim: 'tc-anim-slidex' },
-    flights: { delay: 2300, interval: 4800, anim: 'tc-anim-slidex' },
-    iss:     { delay: 2300, interval: 4800, anim: 'tc-anim-slidex' }
-  };
 
   function esc(str) {
     return String(str ?? '')
@@ -149,7 +138,7 @@
     return null;
   }
 
-  /* ---------- Fix Existing Cricket Modal Close Button (Instant on 1st Open) ---------- */
+  /* ---------- Fix Existing Cricket Modal Close Button ---------- */
   function fixLegacyCricketModalCloseBtn() {
     const nodes = Array.from(document.querySelectorAll('h2, h3, h4, div, span'));
     const titleNode = nodes.find(el => {
@@ -188,15 +177,13 @@
     window._tcCricketObs = obs;
   }
 
+  /* ---------- Styles & Modals ---------- */
   function injectTickerStyles() {
     if (document.getElementById('tc-ticker-styles')) return;
     const style = document.createElement('style');
     style.id = 'tc-ticker-styles';
     style.textContent = `
-      .tc-tick-bound {
-        cursor: pointer;
-        transition: opacity 0.15s ease, transform 0.15s ease;
-      }
+      .tc-tick-bound { cursor: pointer; transition: opacity 0.15s ease; }
       .tc-tick-bound:active { opacity: 0.8; }
       .tc-glass-capsule {
         display: inline-flex !important;
@@ -222,13 +209,84 @@
         0%   { opacity: 0; transform: translateX(10px); }
         100% { opacity: 1; transform: translateX(0); }
       }
-      .tc-tick-slot {
-        display: none;
-        align-items: center;
-        gap: 5px;
-      }
+      .tc-tick-slot { display: none; align-items: center; gap: 5px; }
       .tc-tick-slot.active { display: inline-flex; }
       .tc-tick-slot.active.tc-anim-slidex { animation: tcAnimSlideX 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+      .tc-spot-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        width: 100%;
+        padding: 2px 0;
+      }
+      .tc-spot-main {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-width: 0;
+        flex: 1 1 auto;
+        cursor: pointer;
+      }
+      .tc-spot-anim {
+        animation: tcAnimSlideX 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      .tc-spot-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 9px;
+        border-radius: 9999px;
+        font-size: 10px;
+        font-weight: 900;
+        letter-spacing: 0.45px;
+        text-transform: uppercase;
+        flex-shrink: 0;
+        border: 1px solid transparent;
+      }
+      .tc-spot-text {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text-main, #0f172a);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .tc-spot-nav {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        padding: 2px;
+        border-radius: 9999px;
+        background: var(--bg-sub, rgba(148, 163, 184, 0.14));
+        border: 1px solid var(--border-color, rgba(148, 163, 184, 0.28));
+        flex-shrink: 0;
+      }
+      .tc-spot-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 8px;
+        border-radius: 9999px;
+        font-size: 10.5px;
+        font-weight: 800;
+        color: var(--text-sub, #64748b);
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        transition: all 0.16s ease;
+      }
+      .tc-spot-btn:hover { color: var(--text-main, #0f172a); }
+      .tc-spot-btn.active {
+        background: var(--bg-card, #ffffff);
+        color: #2563eb;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+      }
+      .tc-spot-lbl { display: none; }
+      @media (min-width: 768px) {
+        .tc-spot-lbl { display: inline; }
+      }
     `;
     document.head.appendChild(style);
   }
@@ -256,12 +314,12 @@
     `);
   }
 
-  /* ---------- Safe Pill Finder & Capsule Builder ---------- */
+  /* ---------- Safe Pill Finder ---------- */
   function findPillElement(targetRegex, forbidRegex) {
     const all = Array.from(document.querySelectorAll('a, button, span, div'));
     let leaf = null;
     for (const el of all) {
-      if (el.closest('#tc-solar-modal, #tc-sos-modal, #tc-ticker-modal, script, style')) continue;
+      if (el.closest('#tc-solar-modal, #tc-sos-modal, #tc-ticker-modal, #tc-spotlight-bar, script, style')) continue;
       const txt = (el.textContent || '').trim();
       if (!txt || txt.length > 160) continue;
       if (!targetRegex.test(txt)) continue;
@@ -280,303 +338,323 @@
     return curr;
   }
 
-  function findSunrisePill() {
-    const excludeSel = '#tc-solar-modal, #tc-sos-modal, #tc-ticker-modal, script, style, .tc-tick-bound';
-    const forbidTxt = /NEWS HUB|T&C Update|SOS|Headlines|USGS Quakes|USD\/INR|Live Cricket|Flights|ISS Cord/i;
-
-    const normalizePill = (el) => {
-      if (!el) return null;
-      const clickable = el.closest('button, a, [onclick]');
-      if (clickable && !clickable.closest(excludeSel) && !forbidTxt.test(clickable.textContent || '')) {
-        return clickable;
-      }
-      let curr = el;
-      while (curr.parentElement && curr.parentElement !== document.body) {
-        const p = curr.parentElement;
-        const pTxt = (p.textContent || '').trim();
-        if (pTxt.length > 90 || forbidTxt.test(pTxt)) break;
-        if (p.tagName === 'HEADER' || p.tagName === 'NAV') break;
-        curr = p;
-      }
-      return curr;
-    };
-
-    // 1. Direct match on solar/sunrise IDs or onclick handlers
-    const attrMatches = Array.from(
-      document.querySelectorAll('[onclick*="solar" i], [onclick*="sunrise" i], [id*="solar" i], [id*="sunrise" i]')
-    );
-    for (const el of attrMatches) {
-      if (el.closest(excludeSel)) continue;
-      if (forbidTxt.test(el.textContent || '')) continue;
-      return normalizePill(el);
-    }
-
-    // 2. Match by sun icon or Sunrise/Sunset/time text in the top bar
-    const candidates = Array.from(document.querySelectorAll('button, a, span, div'));
-    for (const el of candidates) {
-      if (el.closest(excludeSel)) continue;
-      if (el.tagName !== 'BUTTON' && el.tagName !== 'A' && el.querySelector('button, a')) continue;
-
-      const txt = (el.textContent || '').trim();
-      if (txt.length > 80 || forbidTxt.test(txt)) continue;
-
-      const hasSunIcon = !!el.querySelector('i[class*="fa-sun"], i[class*="sun"]') || /🌅|☀️|🌞/.test(txt);
-      const hasSunText = /sunrise|sunset|\b0?[4-8]:\d{2}\b/i.test(txt);
-      if (!hasSunIcon && !hasSunText) continue;
-
-      const rect = el.getBoundingClientRect();
-      if (rect.width === 0 || rect.height === 0 || rect.top > 220) continue;
-
-      return normalizePill(el);
-    }
-
-    return null;
-  }
-
-  function syncCapsuleHeight(el, sunrisePill) {
-    if (!el || !sunrisePill) return;
-    const rect = sunrisePill.getBoundingClientRect();
-    if (!rect || rect.height <= 0) return;
-
-    const targetH = Math.round(rect.height * 100) / 100;
-    const sunStyle = window.getComputedStyle(sunrisePill);
-
-    el.style.setProperty('box-sizing', 'border-box', 'important');
-    el.style.setProperty('height', `${targetH}px`, 'important');
-    el.style.setProperty('min-height', `${targetH}px`, 'important');
-    el.style.setProperty('max-height', `${targetH}px`, 'important');
-    el.style.setProperty('padding-top', '0px', 'important');
-    el.style.setProperty('padding-bottom', '0px', 'important');
-    el.style.setProperty('white-space', 'nowrap', 'important');
-
-    if (sunStyle.borderRadius && sunStyle.borderRadius !== '0px') {
-      el.style.setProperty('border-radius', sunStyle.borderRadius, 'important');
-    }
-  }
-
-  function matchSunriseAnimDuration(sunrisePill, updateEl) {
-    if (!sunrisePill || !updateEl) return;
-    const nodes = [sunrisePill, ...Array.from(sunrisePill.querySelectorAll('*'))];
-    for (const node of nodes) {
-      const dur = parseFloat(window.getComputedStyle(node).animationDuration || '0');
-      if (dur > 0.05 && dur <= 2.5) {
-        updateEl.querySelectorAll('.tc-tick-slot').forEach(slot => {
-          slot.style.animationDuration = `${dur}s`;
-        });
-        break;
-      }
-    }
-  }
-
-  function attachSunriseSync(sunrisePill) {
-    if (!sunrisePill) return;
-    activeSunrisePill = sunrisePill;
-
-    if (typeof ResizeObserver !== 'undefined' && !sunriseResizeObs) {
-      sunriseResizeObs = new ResizeObserver(() => {
-        const cap = pillRegistry.update?.el || document.getElementById('tc-hub-capsule');
-        if (cap && activeSunrisePill) syncCapsuleHeight(cap, activeSunrisePill);
-      });
-      sunriseResizeObs.observe(sunrisePill);
-    }
-
-    if (typeof MutationObserver === 'undefined' || sunriseObserver) return;
-    sunriseObserver = new MutationObserver(() => {
-      if (sunSyncDebounce) clearTimeout(sunSyncDebounce);
-      sunSyncDebounce = setTimeout(() => {
-        const now = Date.now();
-        if (now - lastSunTickAt < 1000) return;
-
-        const delta = lastSunTickAt ? (now - lastSunTickAt) : 0;
-        lastSunTickAt = now;
-
-        const cap = pillRegistry.update?.el || document.getElementById('tc-hub-capsule');
-        if (cap && activeSunrisePill) {
-          syncCapsuleHeight(cap, activeSunrisePill);
-          matchSunriseAnimDuration(activeSunrisePill, cap);
-        }
-
-        if (!sunriseSyncLocked && delta >= 1200 && delta <= 20000) {
-          sunriseSyncLocked = true;
-          if (updateFallbackTimer) { clearTimeout(updateFallbackTimer); updateFallbackTimer = null; }
-          if (updateIntervalTimer) { clearInterval(updateIntervalTimer); updateIntervalTimer = null; }
-        }
-
-        if (sunriseSyncLocked && pillRegistry.update) {
-          stepSinglePill('update');
-        }
-      }, 40);
-    });
-
-    sunriseObserver.observe(sunrisePill, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-      attributes: true,
-      attributeFilter: ['class']
-    });
-  }
-
-  function placeBesideSunrise(el, sunrisePill) {
-    if (!el || !sunrisePill || !sunrisePill.parentElement) return false;
-    if (el === sunrisePill || el.contains(sunrisePill) || sunrisePill.contains(el)) return false;
-
-    el.classList.remove('ml-2');
-    const pStyle = window.getComputedStyle(sunrisePill.parentElement);
-    const gap = parseFloat(pStyle.columnGap || pStyle.gap || '0') || 0;
-    el.style.marginRight = gap === 0 ? '6px' : '';
-
-    // 'beforebegin' puts it directly in front (left) of Sunrise.
-    // Change to 'afterend' if you want it on the right side of Sunrise.
-    sunrisePill.insertAdjacentElement('beforebegin', el);
-
-    syncCapsuleHeight(el, sunrisePill);
-    matchSunriseAnimDuration(sunrisePill, el);
-    requestAnimationFrame(() => syncCapsuleHeight(el, sunrisePill));
-    attachSunriseSync(sunrisePill);
-    return true;
-  }
-
-  function ensureHubGlassCapsule() {
-    const sunrisePill = findSunrisePill();
-    let updateEl = findPillElement(/T&C Update/i, /NEWS HUB|SOS|Headlines|06:40|Sunrise|Sunset/i);
-
+  /* ---------- Top Header Capsule (T&C Update / Jobs / Bulletins) ---------- */
+  function setupTopHubCapsule() {
+    let updateEl = findPillElement(/T&C Update/i, /NEWS HUB|SOS|Headlines|06:40/i);
     if (updateEl) {
       updateEl.classList.add('tc-glass-capsule');
       updateEl.classList.remove('hidden');
       updateEl.style.display = 'inline-flex';
       updateEl.innerHTML = `<i class="fa-solid fa-bullhorn text-blue-500 text-[11px]"></i><span>T&amp;C Update</span>`;
-      if (sunrisePill) placeBesideSunrise(updateEl, sunrisePill);
     } else {
-      updateEl = document.getElementById('tc-hub-capsule');
-      if (!updateEl) {
-        updateEl = document.createElement('button');
-        updateEl.type = 'button';
-        updateEl.id = 'tc-hub-capsule';
-        updateEl.className = 'tc-glass-capsule';
-        updateEl.innerHTML = `<i class="fa-solid fa-bullhorn text-blue-500 text-[11px]"></i><span>T&amp;C Update</span>`;
-
-        if (!sunrisePill || !placeBesideSunrise(updateEl, sunrisePill)) {
-          const brandPill = findPillElement(/NEWS HUB/i, /SOS|Headlines|06:40|USD\/INR/i);
-          if (brandPill) {
-            updateEl.classList.add('ml-2');
-            brandPill.insertAdjacentElement('afterend', updateEl);
-          } else {
-            return null;
-          }
-        }
-      } else if (sunrisePill) {
-        placeBesideSunrise(updateEl, sunrisePill);
+      const brandPill = findPillElement(/NEWS HUB/i, /SOS|Headlines|06:40|USD\/INR/i);
+      if (brandPill && !document.getElementById('tc-hub-capsule')) {
+        brandPill.insertAdjacentHTML('afterend', `
+          <button type="button" id="tc-hub-capsule" class="tc-glass-capsule ml-2">
+            <i class="fa-solid fa-bullhorn text-blue-500 text-[11px]"></i>
+            <span>T&amp;C Update</span>
+          </button>
+        `);
+        updateEl = document.getElementById('tc-hub-capsule');
       }
     }
+    if (!updateEl || updateEl.dataset.tcTickKey) return;
 
-    // Retry once in case the Sunrise pill renders slightly later
-    if (!sunrisePill && updateEl) {
-      setTimeout(() => {
-        const delayedSun = findSunrisePill();
-        if (delayedSun) placeBesideSunrise(updateEl, delayedSun);
-      }, 1500);
-    }
-
-    return updateEl;
-  }
-
-  function bindPill(key, el, modalKind, keepNativeClick) {
-    if (!el || el.dataset.tcTickKey) return;
-    el.dataset.tcTickKey = key;
-    el.classList.add('tc-tick-bound');
-
-    if (!keepNativeClick && el.hasAttribute('onclick')) {
-      el.removeAttribute('onclick');
-    }
-
-    const sched = PILL_SCHEDULES[key] || { delay: 2000, interval: 5500, anim: 'tc-anim-slidex' };
+    updateEl.dataset.tcTickKey = 'update';
+    updateEl.classList.add('tc-tick-bound');
+    if (updateEl.hasAttribute('onclick')) updateEl.removeAttribute('onclick');
 
     const nativeSlot = document.createElement('span');
-    nativeSlot.className = `tc-tick-slot active ${sched.anim}`;
-    nativeSlot.setAttribute('data-slot', 'native');
-    while (el.firstChild) {
-      nativeSlot.appendChild(el.firstChild);
-    }
+    nativeSlot.className = 'tc-tick-slot active tc-anim-slidex';
+    while (updateEl.firstChild) nativeSlot.appendChild(updateEl.firstChild);
+
     const altSlot = document.createElement('span');
-    altSlot.className = `tc-tick-slot text-[11.5px] font-bold ${sched.anim}`;
-    altSlot.setAttribute('data-slot', 'alt');
+    altSlot.className = 'tc-tick-slot text-[11.5px] font-bold tc-anim-slidex';
 
-    el.appendChild(nativeSlot);
-    el.appendChild(altSlot);
-
-    if (activeSunrisePill && key === 'update') {
-      matchSunriseAnimDuration(activeSunrisePill, el);
-    }
+    updateEl.appendChild(nativeSlot);
+    updateEl.appendChild(altSlot);
 
     let paused = false;
-    el.addEventListener('mouseenter', () => { paused = true; });
-    el.addEventListener('mouseleave', () => { paused = false; });
-
-    el.addEventListener('click', (e) => {
-      if (keepNativeClick) {
-        fixLegacyCricketModalCloseBtn();
-        setTimeout(fixLegacyCricketModalCloseBtn, 30);
-        setTimeout(fixLegacyCricketModalCloseBtn, 180);
-        setTimeout(fixLegacyCricketModalCloseBtn, 500);
-        return;
-      }
-      const innerBtn = e.target.closest('button, a');
-      if (innerBtn && innerBtn !== el && el.contains(innerBtn)) return;
+    updateEl.addEventListener('mouseenter', () => { paused = true; });
+    updateEl.addEventListener('mouseleave', () => { paused = false; });
+    updateEl.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (key === 'iss') activeSkySource = 'iss';
-      else if (key === 'flights') activeSkySource = 'flights';
-      window.openTickerModal(modalKind);
+      window.openTickerModal('hub');
     }, true);
 
-    pillRegistry[key] = {
-      el,
-      nativeSlot,
-      altSlot,
-      modalKind,
-      animClass: sched.anim,
-      idx: 0,
-      isPaused: () => paused
+    hubCapsuleReg = { nativeSlot, altSlot, idx: 0, isPaused: () => paused };
+
+    clearInterval(hubCapsuleTimer);
+    hubCapsuleTimer = setInterval(() => {
+      const modalOpen = !document.getElementById('tc-ticker-modal')?.classList.contains('hidden');
+      if (modalOpen || document.hidden || hubCapsuleReg.isPaused() || !hubCache) return;
+
+      const frames = [
+        { type: 'native' },
+        { type: 'alt', html: `<i class="fa-solid fa-briefcase text-emerald-600 text-[11px]"></i><span>${hubCache.activeJobs.length} Jobs Active</span>` },
+        { type: 'alt', html: `<i class="fa-solid fa-newspaper text-amber-500 text-[11px]"></i><span>${hubCache.bulletins.length} Bulletins</span>` }
+      ];
+      hubCapsuleReg.idx = (hubCapsuleReg.idx + 1) % frames.length;
+      const f = frames[hubCapsuleReg.idx];
+      if (f.type === 'native') {
+        altSlot.classList.remove('active');
+        nativeSlot.classList.remove('active');
+        void nativeSlot.offsetWidth;
+        nativeSlot.classList.add('active');
+      } else {
+        nativeSlot.classList.remove('active');
+        altSlot.innerHTML = f.html;
+        altSlot.classList.remove('active');
+        void altSlot.offsetWidth;
+        altSlot.classList.add('active');
+      }
+    }, 5800);
+  }
+
+  /* ---------- Unified Spotlight Ticker Row ---------- */
+  function setupUnifiedSpotlightRow() {
+    if (document.getElementById('tc-spotlight-bar')) return;
+
+    const fxEl = findPillElement(/USD\/INR/i, /USGS Quakes|Live Cricket|Flights|ISS Cord|LIVE EXCHANGE/i);
+    const quakesEl = findPillElement(/USGS Quakes/i, /USD\/INR|Live Cricket|Flights|ISS Cord/i);
+    const cricketEl = findPillElement(/Live Cricket/i, /USD\/INR|USGS Quakes|Flights|ISS Cord/i);
+    const flightsEl = findPillElement(/Flights\s*:/i, /USD\/INR|USGS Quakes|Live Cricket|ISS Cord/i);
+    const issEl = findPillElement(/ISS Cord/i, /USD\/INR|USGS Quakes|Live Cricket|Flights/i);
+
+    const anchor = fxEl || quakesEl || cricketEl;
+    if (!anchor) return;
+
+    // Walk up to find the exact ticker row container holding these items (without FLASH/Headlines)
+    let row = anchor.parentElement;
+    while (row && row !== document.body) {
+      const txt = row.textContent || '';
+      if (/FLASH|Headlines|WORLD HIGHLIGHTS/i.test(txt)) {
+        row = null;
+        break;
+      }
+      if (/USD\/INR/i.test(txt) && (/ISS Cord/i.test(txt) || /Live Cricket/i.test(txt))) {
+        break;
+      }
+      row = row.parentElement;
+    }
+    if (!row) return;
+
+    nativeRefs = {
+      fx: fxEl,
+      quakes: quakesEl,
+      cricket: cricketEl,
+      cricketRefresh: row.querySelector('button[onclick*="Cricket"], button[onclick*="cricket"], button i.fa-rotate, button i.fa-arrows-rotate')?.closest('button') || null,
+      flights: flightsEl,
+      iss: issEl
     };
 
-    if (key === 'update') {
-      updateFallbackTimer = setTimeout(() => {
-        if (sunriseSyncLocked) return;
-        stepSinglePill(key);
-        updateIntervalTimer = setInterval(() => {
-          if (!sunriseSyncLocked) stepSinglePill(key);
-        }, sched.interval);
-        pillTimers.push(updateIntervalTimer);
-      }, sched.delay);
-      pillTimers.push(updateFallbackTimer);
-      return;
+    // Preserve native nodes invisibly so index.html continues updating live text without errors
+    const shadow = document.createElement('div');
+    shadow.id = 'tc-native-ticker-shadow';
+    shadow.style.display = 'none';
+    while (row.firstChild) {
+      shadow.appendChild(row.firstChild);
+    }
+    row.appendChild(shadow);
+
+    row.insertAdjacentHTML('beforeend', `
+      <div id="tc-spotlight-bar" class="tc-spot-bar">
+        <div id="tc-spot-main" class="tc-spot-main" onclick="onSpotlightMainClick(event)">
+          <span id="tc-spot-badge" class="tc-spot-badge bg-blue-500/15 text-blue-600 border-blue-500/25">
+            <i class="fa-solid fa-coins"></i><span>FX RATES</span>
+          </span>
+          <div id="tc-spot-text" class="tc-spot-text">Loading live market rates...</div>
+        </div>
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+          <button type="button" id="tc-spot-cricket-refresh" onclick="refreshSpotlightCricket(event)" class="hidden w-6 h-6 rounded-full border items-center justify-center text-[10px]" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);" title="Refresh Live Cricket">
+            <i class="fa-solid fa-rotate"></i>
+          </button>
+          <div class="tc-spot-nav" role="tablist" aria-label="Live Ticker Topics">
+            <button type="button" data-spot="fx" onclick="selectSpotlightTopic('fx')" class="tc-spot-btn active" title="Currency Rates">
+              <i class="fa-solid fa-indian-rupee-sign"></i><span class="tc-spot-lbl">FX</span>
+            </button>
+            <button type="button" data-spot="quakes" onclick="selectSpotlightTopic('quakes')" class="tc-spot-btn" title="Earthquakes">
+              <i class="fa-solid fa-wave-square"></i><span class="tc-spot-lbl">Quakes</span>
+            </button>
+            <button type="button" data-spot="cricket" onclick="selectSpotlightTopic('cricket')" class="tc-spot-btn" title="Live Cricket">
+              <i class="fa-solid fa-baseball-bat-ball"></i><span class="tc-spot-lbl">Cricket</span>
+            </button>
+            <button type="button" data-spot="sky" onclick="selectSpotlightTopic('sky')" class="tc-spot-btn" title="Flights & ISS">
+              <i class="fa-solid fa-satellite"></i><span class="tc-spot-lbl">Sky</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    `);
+
+    const bar = document.getElementById('tc-spotlight-bar');
+    if (bar) {
+      bar.addEventListener('mouseenter', () => { spotHoverPaused = true; });
+      bar.addEventListener('mouseleave', () => { spotHoverPaused = false; });
     }
 
-    const tId = setTimeout(() => {
-      stepSinglePill(key);
-      const iId = setInterval(() => stepSinglePill(key), sched.interval);
-      pillTimers.push(iId);
-    }, sched.delay);
-    pillTimers.push(tId);
+    renderSpotlightSlide(false);
+
+    clearInterval(spotTimer);
+    spotTimer = setInterval(() => {
+      const modalOpen = !document.getElementById('tc-ticker-modal')?.classList.contains('hidden');
+      if (spotHoverPaused || modalOpen || document.hidden) return;
+      spotIdx = (spotIdx + 1) % SPOTLIGHT_TOPICS.length;
+      renderSpotlightSlide(true);
+    }, 5500);
+
+    // Gently sync live text (like Cricket score arriving) without re-triggering slide animation
+    setInterval(() => {
+      if (!document.hidden && !spotHoverPaused) renderSpotlightSlide(false);
+    }, 2000);
   }
 
-  function bindAllPills() {
-    bindPill('quakes',  findPillElement(/USGS Quakes/i, /USD\/INR|Live Cricket|Flights|ISS Cord/i), 'quakes', false);
-    bindPill('fx',      findPillElement(/USD\/INR/i, /USGS Quakes|Live Cricket|Flights|ISS Cord|LIVE EXCHANGE/i), 'fx', false);
-    bindPill('update',  ensureHubGlassCapsule(), 'hub', false);
-    bindPill('cricket', findPillElement(/Live Cricket/i, /USD\/INR|USGS Quakes|Flights|ISS Cord/i), 'cricket', true);
-    bindPill('flights', findPillElement(/Flights\s*:/i, /USD\/INR|USGS Quakes|Live Cricket|ISS Cord/i), 'sky', false);
-    bindPill('iss',     findPillElement(/ISS Cord/i, /USD\/INR|USGS Quakes|Live Cricket|Flights/i), 'sky', false);
+  function buildSpotlightPayload(topic) {
+    if (topic === 'fx') {
+      const nativeFx = (nativeRefs.fx?.textContent || '').replace(/\s+/g, ' ').trim();
+      let text = nativeFx || 'USD/INR: Syncing...';
+      if (fxCache && fxCache.INR) {
+        const inrPerUsd = fxCache.INR;
+        const usd = inrPerUsd.toFixed(2);
+        const eur = (inrPerUsd / (fxCache.EUR || 0.92)).toFixed(2);
+        const aed = (inrPerUsd / (fxCache.AED || 3.6725)).toFixed(2);
+        const sar = (inrPerUsd / (fxCache.SAR || 3.75)).toFixed(2);
+        const gbp = (inrPerUsd / (fxCache.GBP || 0.79)).toFixed(2);
+        text = `USD ₹${usd}  •  EUR ₹${eur}  •  AED ₹${aed}  •  SAR ₹${sar}  •  GBP ₹${gbp}`;
+      }
+      return {
+        badgeHtml: '<i class="fa-solid fa-coins"></i><span>FX Rates</span>',
+        badgeCls: 'bg-emerald-500/15 text-emerald-600 border-emerald-500/25',
+        text,
+        showCricketRefresh: false
+      };
+    }
+
+    if (topic === 'quakes') {
+      let text = (nativeRefs.quakes?.textContent || '').replace(/\s+/g, ' ').trim() || 'USGS Quakes: Syncing...';
+      if (Array.isArray(quakesCache) && quakesCache.length > 0) {
+        let maxQ = quakesCache[0];
+        let indiaCount = 0;
+        quakesCache.forEach(f => {
+          if ((f.properties?.mag || 0) > (maxQ.properties?.mag || 0)) maxQ = f;
+          const coords = f.geometry?.coordinates || [];
+          if (isIndiaRegion(coords[1], coords[0])) indiaCount++;
+        });
+        const m = Number(maxQ.properties?.mag || 0).toFixed(1);
+        const place = String(maxQ.properties?.place || 'Global').split(' of ').pop();
+        text = `${quakesCache.length} Global (24h)  •  Strongest: M${m} ${place}  •  India Region: ${indiaCount}`;
+      }
+      return {
+        badgeHtml: '<i class="fa-solid fa-wave-square"></i><span>USGS Quakes</span>',
+        badgeCls: 'bg-red-500/15 text-red-500 border-red-500/25',
+        text,
+        showCricketRefresh: false
+      };
+    }
+
+    if (topic === 'cricket') {
+      const raw = (nativeRefs.cricket?.textContent || '').replace(/^Live Cricket:\s*/i, '').replace(/\s+/g, ' ').trim();
+      return {
+        badgeHtml: '<i class="fa-solid fa-baseball-bat-ball"></i><span>Live Cricket</span>',
+        badgeCls: 'bg-emerald-500/15 text-emerald-600 border-emerald-500/25',
+        text: raw || 'Syncing live cricket scores...',
+        showCricketRefresh: Boolean(nativeRefs.cricketRefresh)
+      };
+    }
+
+    // sky
+    const fl = (nativeRefs.flights?.textContent || '').replace(/^Flights:\s*/i, '').replace(/\s+/g, ' ').trim() || 'Syncing';
+    let issPart = (nativeRefs.iss?.textContent || '').replace(/^ISS Cord:\s*/i, '').replace(/\s+/g, ' ').trim();
+    if (issCache) {
+      const distStr = userLocation
+        ? ` • ${haversineKm(userLocation.lat, userLocation.lon, issCache.latitude, issCache.longitude).toLocaleString()} km away`
+        : '';
+      issPart = `ISS Alt ${Math.round(issCache.altitude)} km • ${Math.round(issCache.velocity).toLocaleString()} km/h (${issCache.latitude.toFixed(1)}°, ${issCache.longitude.toFixed(1)}°)${distStr}`;
+    } else if (issPart) {
+      issPart = `ISS: ${issPart}`;
+    } else {
+      issPart = 'ISS: Syncing...';
+    }
+    return {
+      badgeHtml: '<i class="fa-solid fa-satellite"></i><span>Airspace &amp; ISS</span>',
+      badgeCls: 'bg-indigo-500/15 text-indigo-500 border-indigo-500/25',
+      text: `Flights: ${fl}  •  ${issPart}`,
+      showCricketRefresh: false
+    };
   }
 
-  /* ---------- Announcements Helper (Always stays visible while active: true) ---------- */
+  function renderSpotlightSlide(animate) {
+    const topic = SPOTLIGHT_TOPICS[spotIdx] || 'fx';
+    const badgeEl = document.getElementById('tc-spot-badge');
+    const textEl = document.getElementById('tc-spot-text');
+    const mainEl = document.getElementById('tc-spot-main');
+    const crRefBtn = document.getElementById('tc-spot-cricket-refresh');
+    if (!badgeEl || !textEl || !mainEl) return;
+
+    const payload = buildSpotlightPayload(topic);
+    badgeEl.className = `tc-spot-badge ${payload.badgeCls}`;
+    badgeEl.innerHTML = payload.badgeHtml;
+    textEl.textContent = payload.text;
+    textEl.title = payload.text;
+
+    if (crRefBtn) {
+      crRefBtn.classList.toggle('hidden', !payload.showCricketRefresh);
+      crRefBtn.classList.toggle('inline-flex', payload.showCricketRefresh);
+    }
+
+    document.querySelectorAll('#tc-spotlight-bar .tc-spot-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-spot') === topic);
+    });
+
+    if (animate) {
+      mainEl.classList.remove('tc-spot-anim');
+      void mainEl.offsetWidth;
+      mainEl.classList.add('tc-spot-anim');
+    }
+  }
+
+  window.selectSpotlightTopic = function (topic) {
+    const i = SPOTLIGHT_TOPICS.indexOf(topic);
+    if (i >= 0) {
+      spotIdx = i;
+      renderSpotlightSlide(true);
+    }
+  };
+
+  window.refreshSpotlightCricket = function (e) {
+    if (e) e.stopPropagation();
+    if (nativeRefs.cricketRefresh) {
+      nativeRefs.cricketRefresh.click();
+      setTimeout(() => renderSpotlightSlide(false), 900);
+    }
+  };
+
+  window.onSpotlightMainClick = function () {
+    const topic = SPOTLIGHT_TOPICS[spotIdx] || 'fx';
+    if (topic === 'fx') window.openTickerModal('fx');
+    else if (topic === 'quakes') window.openTickerModal('quakes');
+    else if (topic === 'sky') {
+      activeSkySource = 'iss';
+      window.openTickerModal('sky');
+    } else if (topic === 'cricket') {
+      if (nativeRefs.cricket) {
+        nativeRefs.cricket.click();
+        fixLegacyCricketModalCloseBtn();
+        setTimeout(fixLegacyCricketModalCloseBtn, 40);
+        setTimeout(fixLegacyCricketModalCloseBtn, 200);
+        setTimeout(fixLegacyCricketModalCloseBtn, 500);
+      } else {
+        window.openTickerModal('cricket');
+      }
+    }
+  };
+
+  /* ---------- Announcements Helper ---------- */
   function getActiveAnnouncements() {
     const list = [];
     TC_ANNOUNCEMENTS.forEach((item, idx) => {
-      if (item && item.active) {
-        list.push({ ...item, _idx: idx });
-      }
+      if (item && item.active) list.push({ ...item, _idx: idx });
     });
     return list;
   }
@@ -635,16 +713,8 @@
     } catch {}
   }
 
-  /* ---------- Rotation Logic ---------- */
   function isIndiaRegion(lat, lon) {
     return lat >= 6 && lat <= 37 && lon >= 65 && lon <= 99;
-  }
-
-  function parseCricketText(rawText) {
-    const clean = String(rawText || '').replace(/^Live Cricket:\s*/i, '').trim();
-    if (!clean || /syncing|loading/i.test(clean)) return { raw: 'Syncing live cricket...', parts: [] };
-    const parts = clean.split('•').map(s => s.trim()).filter(Boolean);
-    return { raw: clean, parts };
   }
 
   function haversineKm(lat1, lon1, lat2, lon2) {
@@ -655,96 +725,6 @@
     return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
   }
 
-  function getFramesForKey(key) {
-    const reg = pillRegistry[key];
-    if (!reg) return [{ type: 'native' }];
-    const nativeTxt = (reg.nativeSlot.textContent || '').trim();
-    const frames = [{ type: 'native' }];
-
-    if (key === 'quakes' && Array.isArray(quakesCache) && quakesCache.length > 0) {
-      let maxQ = quakesCache[0];
-      let indiaCount = 0;
-      quakesCache.forEach(f => {
-        if ((f.properties?.mag || 0) > (maxQ.properties?.mag || 0)) maxQ = f;
-        const coords = f.geometry?.coordinates || [];
-        if (isIndiaRegion(coords[1], coords[0])) indiaCount++;
-      });
-      const m = Number(maxQ.properties?.mag || 0).toFixed(1);
-      const place = String(maxQ.properties?.place || 'Global').split(' of ').pop().slice(0, 18);
-      frames.push({ type: 'alt', html: `<span class="text-red-500"> Max M${esc(m)} • ${esc(place)}</span>` });
-      frames.push({ type: 'alt', html: `<span class="${indiaCount > 0 ? 'text-amber-500' : 'text-emerald-600'}">🇮🇳 India Region: ${indiaCount} Quake${indiaCount === 1 ? '' : 's'}</span>` });
-    }
-
-    if (key === 'fx' && fxCache && fxCache.INR) {
-      const inrPerUsd = fxCache.INR;
-      const eurInr = (inrPerUsd / (fxCache.EUR || 0.92)).toFixed(2);
-      const aedInr = (inrPerUsd / (fxCache.AED || 3.6725)).toFixed(2);
-      const gbpInr = (inrPerUsd / (fxCache.GBP || 0.79)).toFixed(2);
-      frames.push({ type: 'alt', html: `<span style="color: var(--text-main);">€ EUR/INR: <b class="text-emerald-600">₹${eurInr}</b></span>` });
-      frames.push({ type: 'alt', html: `<span style="color: var(--text-main);">🇦🇪 AED/INR: <b class="text-emerald-600">₹${aedInr}</b></span>` });
-      frames.push({ type: 'alt', html: `<span style="color: var(--text-main);">£ GBP/INR: <b class="text-emerald-600">₹${gbpInr}</b></span>` });
-    }
-
-    // Only clean labels in capsule — never announcement text!
-    if (key === 'update' && hubCache) {
-      frames.push({ type: 'alt', html: `<i class="fa-solid fa-briefcase text-emerald-600 text-[11px]"></i><span>${hubCache.activeJobs.length} Jobs Active</span>` });
-      frames.push({ type: 'alt', html: `<i class="fa-solid fa-newspaper text-amber-500 text-[11px]"></i><span>${hubCache.bulletins.length} Bulletins</span>` });
-    }
-
-    if (key === 'cricket') {
-      const parsed = parseCricketText(nativeTxt);
-      if (parsed.parts.length >= 2) {
-        frames.push({ type: 'alt', html: `<span class="text-emerald-600"> ${esc(parsed.parts[0].slice(0, 34))}</span>` });
-        frames.push({ type: 'alt', html: `<span class="text-blue-500"> ${esc(parsed.parts[1].slice(0, 34))}</span>` });
-      }
-    }
-
-    if (key === 'flights') {
-      frames.push({ type: 'alt', html: `<span class="text-blue-500"> Live Airspace • Tap for Sky</span>` });
-    }
-
-    if (key === 'iss' && issCache) {
-      frames.push({ type: 'alt', html: `<span class="text-indigo-500"> Alt ${Math.round(issCache.altitude)} km • ${Math.round(issCache.velocity).toLocaleString()} km/h</span>` });
-      if (userLocation) {
-        const dist = haversineKm(userLocation.lat, userLocation.lon, issCache.latitude, issCache.longitude);
-        frames.push({ type: 'alt', html: `<span class="text-blue-500"> ${dist.toLocaleString()} km from you</span>` });
-      }
-    }
-
-    return frames;
-  }
-
-  function stepSinglePill(key) {
-    const modalOpen = !document.getElementById('tc-ticker-modal')?.classList.contains('hidden');
-    if (modalOpen || document.hidden) return;
-
-    const reg = pillRegistry[key];
-    if (!reg || reg.isPaused()) return;
-    const frames = getFramesForKey(key);
-    if (frames.length <= 1) return;
-
-    reg.idx = (reg.idx + 1) % frames.length;
-    const f = frames[reg.idx];
-
-    if (f.type === 'native') {
-      reg.altSlot.classList.remove('active');
-      reg.nativeSlot.classList.remove('active');
-      void reg.nativeSlot.offsetWidth;
-      reg.nativeSlot.classList.add('active');
-    } else {
-      reg.nativeSlot.classList.remove('active');
-      reg.altSlot.innerHTML = f.html;
-      reg.altSlot.classList.remove('active');
-      void reg.altSlot.offsetWidth;
-      reg.altSlot.classList.add('active');
-    }
-
-    if (key === 'update' && activeSunrisePill) {
-      syncCapsuleHeight(reg.el, activeSunrisePill);
-    }
-  }
-
-  /* ---------- Modal Renderers ---------- */
   function timeAgo(ms) {
     const mins = Math.max(1, Math.round((Date.now() - ms) / 60000));
     if (mins < 60) return `${mins}m ago`;
@@ -752,6 +732,7 @@
     return `${hrs}h ${mins % 60}m ago`;
   }
 
+  /* ---------- Modal Renderers ---------- */
   function renderTickerModalBody() {
     const titleEl = document.getElementById('tc-ticker-modal-title');
     const subEl = document.getElementById('tc-ticker-modal-sub');
@@ -761,7 +742,7 @@
 
     if (activeModalKind === 'quakes') {
       iconEl.className = 'w-8 h-8 rounded-xl bg-red-500/15 text-red-500 flex items-center justify-center text-sm font-bold border border-red-500/25';
-      iconEl.innerHTML = '<i class="fa-solid fa-house-crack"></i>';
+      iconEl.innerHTML = '<i class="fa-solid fa-wave-square"></i>';
       titleEl.textContent = 'USGS Live Earthquakes (24h)';
       subEl.textContent = 'Click any quake to view it on your Flights & ISS Radar Map';
 
@@ -862,13 +843,8 @@
               <button type="button" onclick="backToHubOverview()" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-blue-500 hover:underline">
                 <i class="fa-solid fa-arrow-left text-[10px]"></i> Back to All Updates
               </button>
-
-              <div class="px-3 py-2 rounded-xl border font-extrabold text-xs ${badgeCls}">
-                ${esc(ann.title)}
-              </div>
-
+              <div class="px-3 py-2 rounded-xl border font-extrabold text-xs ${badgeCls}">${esc(ann.title)}</div>
               <p class="leading-relaxed text-xs" style="color: var(--text-main);">${esc(ann.text)}</p>
-
               ${Array.isArray(ann.details) && ann.details.length > 0 ? `
                 <div class="p-3 rounded-2xl border space-y-1.5 font-mono text-[11px]" style="background-color: var(--bg-sub); border-color: var(--border-color);">
                   ${ann.details.map(d => `
@@ -879,11 +855,7 @@
                   `).join('')}
                 </div>
               ` : ''}
-
-              ${ann.note ? `
-                <p class="text-[11px] italic leading-relaxed" style="color: var(--text-sub);">${esc(ann.note)}</p>
-              ` : ''}
-
+              ${ann.note ? `<p class="text-[11px] italic leading-relaxed" style="color: var(--text-sub);">${esc(ann.note)}</p>` : ''}
               ${ann.buttonText ? `
                 <button type="button" onclick="onAnnouncementButtonClick(this)" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
                   <i class="fa-solid fa-circle-check"></i> ${esc(ann.buttonText)}
@@ -912,10 +884,9 @@
 
       body.innerHTML = `
         <div class="space-y-3 text-xs">
-          <!-- Container 1: T&C Updates -->
           <div class="p-3 rounded-2xl border border-blue-500/30 bg-blue-500/5">
             <div class="flex items-center justify-between gap-2 mb-2">
-              <span class="text-[10.5px] font-extrabold text-blue-500 uppercase flex items-center gap-1.5"><i class="fa-solid fa-sparkles"></i> T&amp;C Updates (${activeAnn.length || 1})</span>
+              <span class="text-[10.5px] font-extrabold text-blue-500 uppercase flex items-center gap-1.5"><i class="fa-solid fa-bullhorn"></i> T&amp;C Updates (${activeAnn.length || 1})</span>
             </div>
             <div class="space-y-1.5">
               ${displayUpdates.map(u => {
@@ -941,7 +912,6 @@
             </div>
           </div>
 
-          <!-- Container 2: T&C Bulletins -->
           <div class="p-3 rounded-2xl border border-amber-500/30 bg-amber-500/5">
             <div class="flex items-center justify-between gap-2 mb-2">
               <span class="text-[10.5px] font-extrabold text-amber-600 uppercase flex items-center gap-1.5"><i class="fa-solid fa-newspaper"></i> T&amp;C Bulletins (${hubCache.bulletins.length})</span>
@@ -963,7 +933,6 @@
             </div>
           </div>
 
-          <!-- Container 3: Posted Jobs -->
           <div class="p-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/5">
             <div class="flex items-center justify-between gap-2 mb-2">
               <span class="text-[10.5px] font-extrabold text-emerald-600 uppercase flex items-center gap-1.5"><i class="fa-solid fa-briefcase"></i> Posted Jobs (${hubCache.activeJobs.length})</span>
@@ -989,23 +958,27 @@
     if (activeModalKind === 'sky') {
       iconEl.className = 'w-8 h-8 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center text-sm font-bold border border-indigo-500/25';
       iconEl.innerHTML = '<i class="fa-solid fa-satellite"></i>';
-      titleEl.textContent = activeSkySource === 'iss' ? 'ISS Live Orbital Telemetry' : 'Live Airspace & ISS Telemetry';
+      titleEl.textContent = 'Live Airspace & ISS Telemetry';
       subEl.textContent = 'Active Flights • International Space Station';
 
-      const flightsTxt = (pillRegistry.flights?.nativeSlot?.textContent || 'Flights: Active').replace(/^Flights:\s*/i, '').trim();
+      const flightsTxt = (nativeRefs.flights?.textContent || 'Flights: Active').replace(/^Flights:\s*/i, '').trim();
       const issDist = (issCache && userLocation)
         ? haversineKm(userLocation.lat, userLocation.lon, issCache.latitude, issCache.longitude)
         : null;
 
       body.innerHTML = `
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
-          <div class="p-3.5 rounded-2xl border ${activeSkySource === 'flights' ? 'border-blue-500/45' : ''}" style="background-color: var(--bg-sub); ${activeSkySource !== 'flights' ? 'border-color: var(--border-color);' : ''}">
-            <div class="text-[10.5px] font-extrabold uppercase mb-1" style="color: var(--text-sub);">Airspace Monitor</div>
-            <div class="text-lg font-black text-blue-500"> ${esc(flightsTxt)}</div>
+          <div class="p-3.5 rounded-2xl border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+            <div class="text-[10.5px] font-extrabold uppercase mb-1 flex items-center gap-1.5" style="color: var(--text-sub);">
+              <i class="fa-solid fa-plane-up text-blue-500"></i> Airspace Monitor
+            </div>
+            <div class="text-lg font-black text-blue-500">${esc(flightsTxt)}</div>
             <div class="text-[11px] mt-1" style="color: var(--text-sub);">Tracked flights across region</div>
           </div>
-          <div class="p-3.5 rounded-2xl border ${activeSkySource === 'iss' ? 'border-indigo-500/45' : ''}" style="background-color: var(--bg-sub); ${activeSkySource !== 'iss' ? 'border-color: var(--border-color);' : ''}">
-            <div class="text-[10.5px] font-extrabold uppercase mb-1" style="color: var(--text-sub);">ISS Live Telemetry</div>
+          <div class="p-3.5 rounded-2xl border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+            <div class="text-[10.5px] font-extrabold uppercase mb-1 flex items-center gap-1.5" style="color: var(--text-sub);">
+              <i class="fa-solid fa-satellite text-indigo-500"></i> ISS Live Telemetry
+            </div>
             ${issCache ? `
               <div class="text-xs font-black" style="color: var(--text-main);">${issCache.latitude.toFixed(2)}°, ${issCache.longitude.toFixed(2)}°</div>
               <div class="text-[11px]" style="color: var(--text-sub);">Alt: ${Math.round(issCache.altitude)} km • ${Math.round(issCache.velocity).toLocaleString()} km/h</div>
@@ -1016,32 +989,22 @@
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2">
-          <button type="button" onclick="openFlightRadarTab()" class="py-2.5 rounded-xl ${activeSkySource === 'flights' ? 'bg-blue-600 hover:bg-blue-500 text-white' : 'border'} text-xs font-extrabold" style="${activeSkySource !== 'flights' ? 'background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);' : ''}">✈️ Focus Flights ↗</button>
-          <button type="button" onclick="openIssOnRadarMap()" class="py-2.5 rounded-xl ${activeSkySource === 'iss' ? 'bg-indigo-600 hover:bg-indigo-500 text-white' : 'border'} text-xs font-extrabold" style="${activeSkySource !== 'iss' ? 'background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);' : ''}">🛰️ Focus ISS on Map ↗</button>
+          <button type="button" onclick="openFlightRadarTab()" class="py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5"><i class="fa-solid fa-plane-up"></i> Focus Flights ↗</button>
+          <button type="button" onclick="openIssOnRadarMap()" class="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5"><i class="fa-solid fa-satellite"></i> Focus ISS on Map ↗</button>
         </div>
       `;
     }
   }
 
-  window.openHubAnnouncement = function (idx) {
-    selectedAnnouncementIdx = idx;
-    renderTickerModalBody();
-  };
-
-  window.backToHubOverview = function () {
-    selectedAnnouncementIdx = null;
-    renderTickerModalBody();
-  };
+  window.openHubAnnouncement = function (idx) { selectedAnnouncementIdx = idx; renderTickerModalBody(); };
+  window.backToHubOverview = function () { selectedAnnouncementIdx = null; renderTickerModalBody(); };
 
   window.onAnnouncementButtonClick = function (btnEl) {
     if (btnEl) {
       btnEl.className = 'w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm';
       btnEl.innerHTML = '<i class="fa-solid fa-check"></i> Thank you! Returning...';
     }
-    setTimeout(() => {
-      selectedAnnouncementIdx = null;
-      renderTickerModalBody();
-    }, 650);
+    setTimeout(() => { selectedAnnouncementIdx = null; renderTickerModalBody(); }, 650);
   };
 
   window.setQuakeFilter = function (f) { activeQuakeFilter = f; renderTickerModalBody(); };
@@ -1073,10 +1036,7 @@
         const lMap = findLeafletMapInstance();
         if (lMap) {
           try { lMap.closePopup(); } catch {}
-          if (quakeMarkerRef) {
-            try { lMap.removeLayer(quakeMarkerRef); } catch {}
-            quakeMarkerRef = null;
-          }
+          if (quakeMarkerRef) { try { lMap.removeLayer(quakeMarkerRef); } catch {} quakeMarkerRef = null; }
           try { lMap.invalidateSize(); } catch {}
           const centerLat = userLocation ? userLocation.lat : 20.5937;
           const centerLon = userLocation ? userLocation.lon : 78.9629;
@@ -1094,10 +1054,7 @@
         const lMap = findLeafletMapInstance();
         if (lMap) {
           try { lMap.closePopup(); } catch {}
-          if (quakeMarkerRef) {
-            try { lMap.removeLayer(quakeMarkerRef); } catch {}
-            quakeMarkerRef = null;
-          }
+          if (quakeMarkerRef) { try { lMap.removeLayer(quakeMarkerRef); } catch {} quakeMarkerRef = null; }
           try { lMap.invalidateSize(); } catch {}
 
           let issLayer = null;
@@ -1130,15 +1087,9 @@
         if (lMap && typeof window.L !== 'undefined') {
           try { lMap.invalidateSize(); } catch {}
           lMap.setView([lat, lon], 5, { animate: true });
-          if (quakeMarkerRef) {
-            try { lMap.removeLayer(quakeMarkerRef); } catch {}
-          }
+          if (quakeMarkerRef) { try { lMap.removeLayer(quakeMarkerRef); } catch {} }
           quakeMarkerRef = window.L.circleMarker([lat, lon], {
-            radius: 12,
-            color: '#dc2626',
-            weight: 3,
-            fillColor: '#ef4444',
-            fillOpacity: 0.6
+            radius: 12, color: '#dc2626', weight: 3, fillColor: '#ef4444', fillOpacity: 0.6
           }).addTo(lMap);
           quakeMarkerRef.bindPopup(`<b>M${esc(mag)} Earthquake</b><br>${esc(place)}`).openPopup();
         } else {
@@ -1215,24 +1166,13 @@
     fixLegacyCricketModalCloseBtn();
     setTimeout(() => {
       hookLeafletInit();
-      bindAllPills();
+      setupTopHubCapsule();
+      setupUnifiedSpotlightRow();
       fetchQuakes();
       fetchFxRates();
       fetchHubPulse();
       fetchIss();
     }, 800);
-
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => {
-        const cap = pillRegistry.update?.el || document.getElementById('tc-hub-capsule');
-        if (cap && activeSunrisePill) syncCapsuleHeight(cap, activeSunrisePill);
-      });
-    }
-
-    window.addEventListener('resize', () => {
-      const cap = pillRegistry.update?.el || document.getElementById('tc-hub-capsule');
-      if (cap && activeSunrisePill) syncCapsuleHeight(cap, activeSunrisePill);
-    });
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') window.closeTickerModal();
