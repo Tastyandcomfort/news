@@ -59,12 +59,12 @@
   let sunSyncDebounce = null;
 
   const PILL_SCHEDULES = {
-    update:  { delay: 1200, interval: 5800, anim: 'tc-anim-slidex' },
+    update:  { delay: 2300, interval: 4800, anim: 'tc-anim-slidex' },
     fx:      { delay: 2300, interval: 4800, anim: 'tc-anim-slidex' },
-    quakes:  { delay: 3400, interval: 5700, anim: 'tc-anim-slidex' },
-    cricket: { delay: 4100, interval: 5100, anim: 'tc-anim-slidex' },
-    flights: { delay: 2900, interval: 6800, anim: 'tc-anim-slidex' },
-    iss:     { delay: 4800, interval: 5400, anim: 'tc-anim-slidex' }
+    quakes:  { delay: 2300, interval: 4800, anim: 'tc-anim-slidex' },
+    cricket: { delay: 2300, interval: 4800, anim: 'tc-anim-slidex' },
+    flights: { delay: 2300, interval: 4800, anim: 'tc-anim-slidex' },
+    iss:     { delay: 2300, interval: 4800, anim: 'tc-anim-slidex' }
   };
 
   function esc(str) {
