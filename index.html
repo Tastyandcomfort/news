@@ -438,14 +438,11 @@
       </div>
 
       <div class="max-w-5xl mx-auto mt-2.5 px-1 sm:px-2">
-        <nav class="flex items-center gap-1 p-1 rounded-xl w-full justify-start lg:justify-center overflow-x-auto no-scrollbar shadow-sm" style="background-color: var(--bg-sub); border: 1px solid var(--border-color); -webkit-overflow-scrolling: touch;">
-          <button id="tab-btn-news" onclick="switchMainTab('news')" class="tab-btn active-tab sm:flex-1 px-3 sm:px-2 py-1.5 rounded-lg text-xs font-semibold transition-all text-center"><i class="fa-solid fa-newspaper mr-1"></i><span data-i18n="headlines">Headlines</span></button>
-          <button id="tab-btn-shorts" onclick="switchMainTab('shorts')" class="tab-btn sm:flex-1 px-3 sm:px-2 py-1.5 rounded-lg text-xs font-semibold transition-all text-center" style="color: var(--text-sub);"><i class="fa-solid fa-bolt text-amber-500 mr-1"></i><span data-i18n="newsShorts">News</span></button>
-          <button id="tab-btn-press" onclick="switchMainTab('press')" class="tab-btn sm:flex-1 px-3 sm:px-2 py-1.5 rounded-lg text-xs font-semibold transition-all text-center" style="color: var(--text-sub);"><i class="fa-solid fa-landmark mr-1"></i><span data-i18n="pressReleases">Press Releases</span></button>
-          <button id="tab-btn-wanted" onclick="switchMainTab('wanted')" class="tab-btn sm:flex-1 px-3 sm:px-2 py-1.5 rounded-lg text-xs font-semibold transition-all text-center inline-flex items-center justify-center gap-1.5" style="color: var(--text-sub);"><i class="fa-solid fa-shield-halved text-red-500 text-[11px]"></i><span data-i18n="mostWanted">Most Wanted</span></button>
-          <button id="tab-btn-video" onclick="switchMainTab('video')" class="tab-btn sm:flex-1 px-3 sm:px-2 py-1.5 rounded-lg text-xs font-semibold transition-all text-center" style="color: var(--text-sub);"><i class="fa-solid fa-tv mr-1"></i><span data-i18n="tvMedia">TV &amp; Media</span></button>
-          <button id="tab-btn-osint" onclick="switchMainTab('osint')" class="tab-btn sm:flex-1 px-3 sm:px-2 py-1.5 rounded-lg text-xs font-semibold transition-all text-center" style="color: var(--text-sub);"><i class="fa-solid fa-wind mr-1"></i><span data-i18n="radar">Radar</span></button>
-          <button id="tab-btn-jobs" onclick="switchMainTab('jobs')" class="tab-btn sm:flex-1 px-3 sm:px-2 py-1.5 rounded-lg text-xs font-semibold transition-all text-center" style="color: var(--text-sub);"><i class="fa-solid fa-briefcase mr-1"></i><span data-i18n="findJobs">Find Jobs</span></button>
+        <nav id="tc-main-nav" class="flex items-center gap-1 p-1 rounded-xl w-full justify-center shadow-sm" style="background-color: var(--bg-sub); border: 1px solid var(--border-color);">
+          <button id="tab-btn-news" onclick="switchMainTab('news')" class="tab-btn active-tab flex-1 px-2 py-1.5 rounded-lg text-xs font-semibold transition-all text-center"><i class="fa-solid fa-newspaper mr-1"></i><span data-i18n="headlines">Headlines</span></button>
+          <button id="tab-btn-shorts" onclick="switchMainTab('shorts')" class="tab-btn flex-1 px-2 py-1.5 rounded-lg text-xs font-semibold transition-all text-center" style="color: var(--text-sub);"><i class="fa-solid fa-bolt text-amber-500 mr-1"></i><span data-i18n="newsShorts">News</span></button>
+          <button id="tab-btn-wanted" onclick="switchMainTab('wanted')" class="tab-btn flex-1 px-2 py-1.5 rounded-lg text-xs font-semibold transition-all text-center inline-flex items-center justify-center gap-1" style="color: var(--text-sub);"><i class="fa-solid fa-shield-halved text-red-500 text-[11px]"></i><span data-i18n="mostWanted">Most Wanted</span></button>
+          <button id="tab-btn-more" type="button" onclick="toggleMoreNavMenu(event)" class="tab-btn flex-1 px-2 py-1.5 rounded-lg text-xs font-semibold transition-all text-center inline-flex items-center justify-center gap-1" style="color: var(--text-sub);"><i class="fa-solid fa-ellipsis text-[11px]"></i><span id="tab-more-label">More</span><i class="fa-solid fa-chevron-down text-[9px] opacity-75"></i></button>
         </nav>
       </div>
     </header>
@@ -776,7 +773,11 @@
             <div id="job-listings-container" class="space-y-3.5 max-h-[620px] overflow-y-auto pr-1"><div class="text-center py-10 text-xs" style="color: var(--text-sub);"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Loading live verified vacancies...</div></div>
           </div>
         </section>
-      </div>
+      
+     <!-- TAB 7: E-PAPER -->
+     <section id="view-epaper" class="hidden flex-col gap-5"> 
+     </section>
+     </div>
 
       <!-- RIGHT SIDEBAR PANEL -->
       <div class="lg:col-span-4 flex flex-col gap-6">
@@ -1014,21 +1015,47 @@
       document.getElementById('view-wanted').classList.add('hidden');
       document.getElementById('view-osint').classList.add('hidden');
       document.getElementById('view-jobs').classList.add('hidden');
-      const btnNews = document.getElementById('tab-btn-news'), btnShorts = document.getElementById('tab-btn-shorts'), btnPress = document.getElementById('tab-btn-press'), btnWanted = document.getElementById('tab-btn-wanted'), btnVideo = document.getElementById('tab-btn-video'), btnOsint = document.getElementById('tab-btn-osint'), btnJobs = document.getElementById('tab-btn-jobs');
-      [btnNews, btnShorts, btnPress, btnWanted, btnVideo, btnOsint, btnJobs].forEach(b => { b.classList.remove('active-tab', 'active-tab-red'); b.style.backgroundColor = 'transparent'; b.style.color = 'var(--text-sub)'; b.style.boxShadow = 'none'; });
+      const viewEpaper = document.getElementById('view-epaper');
+      if (viewEpaper) { viewEpaper.classList.add('hidden'); viewEpaper.classList.remove('flex'); }
+
+      const btnNews = document.getElementById('tab-btn-news'),
+            btnShorts = document.getElementById('tab-btn-shorts'),
+            btnPress = document.getElementById('tab-btn-press'),
+            btnWanted = document.getElementById('tab-btn-wanted'),
+            btnVideo = document.getElementById('tab-btn-video'),
+            btnOsint = document.getElementById('tab-btn-osint'),
+            btnJobs = document.getElementById('tab-btn-jobs'),
+            btnEpaper = document.getElementById('tab-btn-epaper');
+
+      [btnNews, btnShorts, btnPress, btnWanted, btnVideo, btnOsint, btnJobs, btnEpaper].forEach(b => {
+        if (!b) return;
+        b.classList.remove('active-tab', 'active-tab-red');
+        b.style.backgroundColor = 'transparent';
+        b.style.color = 'var(--text-sub)';
+        b.style.boxShadow = 'none';
+      });
 
       let activeBtn = btnNews;
       if (tab === 'news') { document.getElementById('view-news').classList.remove('hidden'); activeBtn = btnNews; }
       else if (tab === 'shorts') { const vs = document.getElementById('view-shorts'); vs.classList.remove('hidden'); vs.classList.add('flex'); activeBtn = btnShorts; window.scrollTo({ top: 0, behavior: 'smooth' }); if (typeof window.initOrRefreshShortsTab === 'function') window.initOrRefreshShortsTab(); }
-        
       else if (tab === 'press') { const vp = document.getElementById('view-press'); vp.classList.remove('hidden'); vp.classList.add('flex'); activeBtn = btnPress; window.scrollTo({ top: 0, behavior: 'smooth' }); if (typeof window.initOrRefreshPressTab === 'function') window.initOrRefreshPressTab(); }
       else if (tab === 'wanted') { document.getElementById('view-wanted').classList.remove('hidden'); activeBtn = btnWanted; window.scrollTo({ top: 0, behavior: 'smooth' }); }
       else if (tab === 'video') { activeBtn = btnVideo; }
       else if (tab === 'osint') { document.getElementById('view-osint').classList.remove('hidden'); activeBtn = btnOsint; if (leafletMap) setTimeout(() => leafletMap.invalidateSize(), 150); }
       else if (tab === 'jobs') { document.getElementById('view-jobs').classList.remove('hidden'); activeBtn = btnJobs; requestAnimationFrame(updateJobProfileButtons); }
+      else if (tab === 'epaper') {
+        if (viewEpaper) { viewEpaper.classList.remove('hidden'); viewEpaper.classList.add('flex'); }
+        activeBtn = btnEpaper || btnNews;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (typeof window.initOrRefreshEpaperTab === 'function') window.initOrRefreshEpaperTab();
+      }
 
-      if (tab === 'wanted') { activeBtn.classList.add('active-tab-red'); activeBtn.style.backgroundColor = '#dc2626'; activeBtn.style.color = '#ffffff'; activeBtn.style.boxShadow = '0 2px 10px rgba(220, 38, 38, 0.35)'; }
-      else { activeBtn.classList.add('active-tab'); activeBtn.style.backgroundColor = '#0071e3'; activeBtn.style.color = '#ffffff'; activeBtn.style.boxShadow = '0 2px 8px rgba(0, 113, 227, 0.35)'; }
+      if (activeBtn) {
+        if (tab === 'wanted') { activeBtn.classList.add('active-tab-red'); activeBtn.style.backgroundColor = '#dc2626'; activeBtn.style.color = '#ffffff'; activeBtn.style.boxShadow = '0 2px 10px rgba(220, 38, 38, 0.35)'; }
+        else { activeBtn.classList.add('active-tab'); activeBtn.style.backgroundColor = '#0071e3'; activeBtn.style.color = '#ffffff'; activeBtn.style.boxShadow = '0 2px 8px rgba(0, 113, 227, 0.35)'; }
+      }
+
+      if (typeof window.syncMoreMenuUI === 'function') window.syncMoreMenuUI(tab);
 
       const videoSection = document.getElementById('view-video'), videoCard = document.getElementById('tv-main-card'), videoContainer = document.getElementById('active-video-container');
       if (tab === 'video') {
@@ -1051,7 +1078,7 @@
         const savedMode = localStorage.getItem('tc_pip_move_mode'); setPiPLockModeState(savedMode !== null ? savedMode === 'true' : true);
       } else { videoSection.classList.add('hidden'); }
     }
-
+    
     function closeActivePlayer() {
       const activeVideoContainer = document.getElementById('active-video-container'), masterPlayer = document.getElementById('master-video-player'), textView = document.getElementById('text-view'), dot = document.getElementById('live-indicator'), videoSection = document.getElementById('view-video'), videoCard = document.getElementById('tv-main-card');
       if (activeVideoContainer) { activeVideoContainer.classList.remove('pip-floating-mode'); activeVideoContainer.style.display = 'none'; activeVideoContainer.style.width = ''; activeVideoContainer.style.height = ''; activeVideoContainer.style.left = ''; activeVideoContainer.style.top = ''; }
@@ -1904,7 +1931,17 @@ function toggleJobProfile(idx) {
     })();
   </script>
 
-  <!-- T&C Addons (Bulletins, Press Releases Hub, Apple Reader Pop-Up, Share Links, Flash Scroller & Fixes) -->
+
+  <!-- MORE NAVIGATION DROPDOWN -->
+  <div id="tc-more-menu" class="hidden fixed z-[99990] apple-card p-1.5 shadow-2xl border flex flex-col gap-1" style="background-color: var(--bg-card); border-color: var(--border-color);">
+    <button id="tab-btn-epaper" onclick="switchMainTab('epaper')" class="tab-btn w-full px-3 py-2 rounded-xl text-xs font-semibold transition-all text-left flex items-center justify-between" style="color: var(--text-sub);"><span><i class="fa-solid fa-book-open text-blue-500 mr-2"></i>E-Paper</span><span class="text-[9px] px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-500 font-extrabold">NEW</span></button>
+    <button id="tab-btn-press" onclick="switchMainTab('press')" class="tab-btn w-full px-3 py-2 rounded-xl text-xs font-semibold transition-all text-left flex items-center" style="color: var(--text-sub);"><i class="fa-solid fa-landmark mr-2"></i><span data-i18n="pressReleases">Press Releases</span></button>
+    <button id="tab-btn-video" onclick="switchMainTab('video')" class="tab-btn w-full px-3 py-2 rounded-xl text-xs font-semibold transition-all text-left flex items-center" style="color: var(--text-sub);"><i class="fa-solid fa-tv mr-2"></i><span data-i18n="tvMedia">TV &amp; Media</span></button>
+    <button id="tab-btn-osint" onclick="switchMainTab('osint')" class="tab-btn w-full px-3 py-2 rounded-xl text-xs font-semibold transition-all text-left flex items-center" style="color: var(--text-sub);"><i class="fa-solid fa-wind mr-2"></i><span data-i18n="radar">Radar</span></button>
+    <button id="tab-btn-jobs" onclick="switchMainTab('jobs')" class="tab-btn w-full px-3 py-2 rounded-xl text-xs font-semibold transition-all text-left flex items-center" style="color: var(--text-sub);"><i class="fa-solid fa-briefcase mr-2"></i><span data-i18n="findJobs">Find Jobs</span></button>
+  </div>
+
+  <script src="./epaper-hub.js" defer></script>
   <script src="./tc-addons.js"></script>
 <!-- <script src="./corporate/corporate.js"></script> -->
   <script src="./sos.js"></script>
