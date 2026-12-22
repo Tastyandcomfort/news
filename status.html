@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -354,6 +355,17 @@
       </div>
     </div>
 
+    <!-- CLIENT ADS & LIVE CLICK COUNTS -->
+    <div class="sec-card" id="ads-monitor-card">
+      <div class="sec-head" style="flex-wrap:wrap;gap:10px;">
+        <span>CLIENT ADS &amp; LIVE CLICK COUNTS</span>
+        <span class="sec-count" id="ads-summary-pill">Checking ads.json &amp; Firestore...</span>
+      </div>
+      <div class="sec-body" id="ads-clicks-list" style="max-height:260px;overflow-y:auto;">
+        <div style="padding:12px 10px;font-size:12px;color:var(--dim);">Loading client campaigns &amp; click counts...</div>
+      </div>
+    </div>
+
     <!-- FILTER & QUICK REPAIR LINKS -->
     <div class="filter-row">
       <div class="filter-pills">
@@ -374,7 +386,7 @@
       <div id="attention-list"></div>
     </div>
 
-    <!-- 3x2 SECTIONS GRID -->
+    <!-- 4x2 SECTIONS GRID -->
     <div class="sections-grid" id="sections-grid"></div>
 
     <!-- FOOTER -->
@@ -445,7 +457,9 @@
       { id: 'tab3', title: 'MOST WANTED & MISSING', items: [] },
       { id: 'tab_res', title: 'RESEARCH HUB', items: [] },
       { id: 'tab_corp', title: 'CORPORATE MNC & SHARE LINKS', items: [] },
-      { id: 'tab456', title: 'TV-MEDIA, RADAR, PWA & JOBS', items: [] }
+      { id: 'tab456', title: 'TV-MEDIA, RADAR, PWA & JOBS', items: [] },
+      { id: 'tab_epaper', title: 'E-PAPER, ARCHIVE & TOP CAPSULES', items: [] },
+      { id: 'tab_ads', title: 'CLIENT ADS, MANUAL JOBS & WORKFLOWS', items: [] }
     ];
 
     const ITEM_REGISTRY = new Map();
@@ -508,7 +522,20 @@
       t5_fl: { file: 'index.html (fetchLiveAirTraffic)', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/index.html', note: 'Checks news-39tq and news-lemon-two /api/flights.' },
       t5_iss: { file: 'index.html (initISSTracker)', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/index.html', note: 'External wheretheiss.at telemetry API.' },
       t5_crew: { file: 'index.html (initISSManifest)', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/index.html', note: 'open-notify.org occasionally times out intermittently.' },
-      t6_jobs: { file: 'index.html (fetchLiveJobs) + Firebase Console', repoUrl: 'https://console.firebase.google.com/', note: 'Firestore rules may restrict public REST list; index.html falls back cleanly to built-in jobs.' }
+      t6_jobs: { file: 'index.html (fetchLiveJobs) + Firebase Console', repoUrl: 'https://console.firebase.google.com/', note: 'Firestore rules may restrict public REST list; index.html falls back cleanly to manual-jobs.json or samples.' },
+
+      ep_js: { file: 'epaper-hub.js', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/epaper-hub.js', note: 'Checks E-Paper Broadsheet, Responsive More Menu & Swipe Navigation script.' },
+      ep_arch: { file: 'generate-epaper.js + .github/workflows/daily-epaper.yml', repoUrl: 'https://github.com/Tastyandcomfort/news/actions', note: 'Checks epaper/YYYY-MM-DD.json daily archive; run GitHub Action "Daily T&C E-Paper Archive" if not generated yet.' },
+      ep_meteo: { file: 'epaper-hub.js (fetchSunWeatherForDate)', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/epaper-hub.js', note: 'Checks Open-Meteo Archive API for past-date E-Paper Weather & Sunrise/Sunset.' },
+      ep_tick: { file: 'ticker-hub.js', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/ticker-hub.js', note: 'Checks T&C Update capsule, Sunrise sync, Quakes, FX & ISS popup telemetry.' },
+      ep_solar: { file: 'solar-hub.js', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/solar-hub.js', note: 'Checks Solar & Weather Hub modal script.' },
+      ep_sos: { file: 'sos.js', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/sos.js', note: 'Checks Offline Emergency SOS modal script.' },
+
+      ad_js: { file: 'ads-hub.js', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/ads-hub.js', note: 'Checks zero-footprint client Ads loader script.' },
+      ad_json: { file: 'ads.json', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/ads.json', note: 'Create ads.json in repo root; set active: true when a client campaign goes live.' },
+      ad_clicks: { file: 'Firebase Console -> Firestore Rules (ad_clicks)', repoUrl: 'https://console.firebase.google.com/', note: 'Ensure Firestore Rules allow read/write on ad_clicks to display live click counts here.' },
+      ad_jobs: { file: 'manual-jobs.json', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/manual-jobs.json', note: 'Feeds Find Jobs, T&C Update capsule, and E-Paper Jobs Classifieds.' },
+      ad_gen: { file: 'generate-epaper.js', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/generate-epaper.js', note: 'Daily E-Paper generator script used by GitHub Actions.' }
     };
 
     function updateThemeBtnLabel() {
@@ -563,11 +590,11 @@
 
     async function fetchJsonTimed(url, timeoutMs = 18000) {
       const r = await fetchTimed(url, timeoutMs, { Accept: 'application/json' });
-      if (!r.ok) return { ok: false, ms: r.ms, error: r.error || `HTTP ${r.status}`, data: null };
+      if (!r.ok) return { ok: false, status: r.status, ms: r.ms, error: r.error || `HTTP ${r.status}`, data: null };
       try {
-        return { ok: true, ms: r.ms, error: null, data: JSON.parse(r.text) };
+        return { ok: true, status: r.status, ms: r.ms, error: null, data: JSON.parse(r.text) };
       } catch (err) {
-        return { ok: false, ms: r.ms, error: `Invalid JSON (${err.message})`, data: null };
+        return { ok: false, status: r.status, ms: r.ms, error: `Invalid JSON (${err.message})`, data: null };
       }
     }
 
@@ -642,6 +669,18 @@
         ['t5_fl', 'Radar - Live Flights'], ['t5_iss', 'Radar - ISS Telemetry'],
         ['t5_crew', 'Radar - ISS Crew Manifest'], ['t6_jobs', 'Find Jobs (Firestore)']
       ].map(([id, n]) => makeItem(id, 'tab456', n, 'PENDING', 'Checking...', 'Querying live endpoint...'));
+
+      SECTIONS[6].items = [
+        ['ep_js', 'E-Paper & More Nav (epaper-hub)'], ['ep_arch', 'E-Paper Daily Archive JSON'],
+        ['ep_meteo', 'Open-Meteo History Archive'], ['ep_tick', 'Ticker & Sunrise Capsule'],
+        ['ep_solar', 'Solar & Weather Hub'], ['ep_sos', 'Offline SOS Engine']
+      ].map(([id, n]) => makeItem(id, 'tab_epaper', n, 'PENDING', 'Checking...', 'Querying live endpoint...'));
+
+      SECTIONS[7].items = [
+        ['ad_js', 'Ads Engine (ads-hub.js)'], ['ad_json', 'Client Ads Config (ads.json)'],
+        ['ad_clicks', 'Ad Click Tracker (Firestore)'], ['ad_jobs', 'Manual Jobs (manual-jobs.json)'],
+        ['ad_gen', 'Daily E-Paper Script']
+      ].map(([id, n]) => makeItem(id, 'tab_ads', n, 'PENDING', 'Checking...', 'Querying live endpoint...'));
 
       renderAll();
     }
@@ -1011,12 +1050,234 @@
         const docs = (jobsRes.data?.documents || []).filter(d => d?.fields?.status?.stringValue === 'active');
         items.push(docs.length > 0
           ? makeItem('t6_jobs', 'tab456', 'Find Jobs (Firestore)', 'OK', `${docs.length} active`, 'Firestore live_jobs active listings', docs.length, jobsRes.ms, FULL_SITE_URL)
-          : makeItem('t6_jobs', 'tab456', 'Find Jobs (Firestore)', 'WARN', '0 active', 'Using built-in verified sample jobs', 0, jobsRes.ms, FULL_SITE_URL));
+          : makeItem('t6_jobs', 'tab456', 'Find Jobs (Firestore)', 'WARN', '0 active', 'Using manual-jobs.json or built-in sample jobs', 0, jobsRes.ms, FULL_SITE_URL));
       } else {
         items.push(makeItem('t6_jobs', 'tab456', 'Find Jobs (Firestore)', 'WARN', jobsRes.error || 'Restricted', 'Firestore security rules restrict public REST list', 0, jobsRes.ms, FULL_SITE_URL));
       }
 
       setSectionItems('tab456', items);
+    }
+
+    async function checkTabEpaper() {
+      const todayKey = istDayKey(0);
+      const yestKey = istDayKey(-1);
+      const pastKey = istDayKey(-7);
+
+      const [epJs, archToday, archYest, meteoArch, tickJs, solJs, sosJs] = await Promise.all([
+        fetchTimed(`${SITE_URL}epaper-hub.js`, 12000),
+        fetchJsonTimed(`${SITE_URL}epaper/${todayKey}.json`, 10000),
+        fetchJsonTimed(`${SITE_URL}epaper/${yestKey}.json`, 10000),
+        fetchJsonTimed(`https://archive-api.open-meteo.com/v1/archive?latitude=17.3850&longitude=78.4867&daily=sunrise,sunset&start_date=${pastKey}&end_date=${pastKey}&timezone=auto`, 12000),
+        fetchTimed(`${SITE_URL}ticker-hub.js`, 12000),
+        fetchTimed(`${SITE_URL}solar-hub.js`, 12000),
+        fetchTimed(`${SITE_URL}sos.js`, 12000)
+      ]);
+
+      const items = [];
+      items.push(epJs.ok
+        ? makeItem('ep_js', 'tab_epaper', 'E-Paper & More Nav (epaper-hub)', 'OK', `${Math.round(epJs.text.length / 1024)} KB`, 'Broadsheet E-Paper, PDF export, More menu & swipe loaded cleanly', 1, epJs.ms, `${FULL_SITE_URL}?epaper=${todayKey}`)
+        : makeItem('ep_js', 'tab_epaper', 'E-Paper & More Nav (epaper-hub)', 'FAIL', epJs.error || `HTTP ${epJs.status}`, 'epaper-hub.js missing or unreachable', 0, epJs.ms, `${FULL_SITE_URL}epaper-hub.js`));
+
+      const archPicked = archToday.ok ? { res: archToday, key: todayKey, label: 'Today' } : (archYest.ok ? { res: archYest, key: yestKey, label: 'Yesterday' } : null);
+      if (archPicked) {
+        const d = archPicked.res.data || {};
+        const count = (d.local?.length || 0) + (d.national?.length || 0) + (d.world?.length || 0);
+        const samples = [...(d.local || []), ...(d.national || []), ...(d.world || [])].slice(0, 5).map(a => ({
+          title: a.title, meta: `${a.scope || 'news'} • ${a.source || 'T&C'}`, url: `${FULL_SITE_URL}?epaper=${archPicked.key}`
+        }));
+        items.push(makeItem('ep_arch', 'tab_epaper', 'E-Paper Daily Archive JSON', 'OK', `${count} stories (${archPicked.label})`, `epaper/${archPicked.key}.json archived`, count, archPicked.res.ms, `${FULL_SITE_URL}epaper/${archPicked.key}.json`, samples));
+      } else {
+        items.push(makeItem('ep_arch', 'tab_epaper', 'E-Paper Daily Archive JSON', 'WARN', 'Not archived yet', `epaper/${todayKey}.json not found; Today still builds live in-browser. Run GitHub Action to populate archive.`, 0, archToday.ms, `${FULL_SITE_URL}epaper/${todayKey}.json`));
+      }
+
+      items.push(meteoArch.ok && meteoArch.data?.daily?.sunrise?.length
+        ? makeItem('ep_meteo', 'tab_epaper', 'Open-Meteo History Archive', 'OK', `${meteoArch.ms} ms`, `Past-date weather & Sun/Moon archive healthy (${pastKey})`, 1, meteoArch.ms, 'https://archive-api.open-meteo.com/')
+        : makeItem('ep_meteo', 'tab_epaper', 'Open-Meteo History Archive', 'WARN', meteoArch.error || 'No data', 'Open-Meteo archive unreachable', 0, meteoArch.ms));
+
+      items.push(tickJs.ok
+        ? makeItem('ep_tick', 'tab_epaper', 'Ticker & Sunrise Capsule', 'OK', `${Math.round(tickJs.text.length / 1024)} KB`, 'T&C Update capsule synced to Sunrise pill', 1, tickJs.ms, `${FULL_SITE_URL}ticker-hub.js`)
+        : makeItem('ep_tick', 'tab_epaper', 'Ticker & Sunrise Capsule', 'FAIL', tickJs.error || `HTTP ${tickJs.status}`, 'ticker-hub.js missing', 0, tickJs.ms, `${FULL_SITE_URL}ticker-hub.js`));
+
+      items.push(solJs.ok
+        ? makeItem('ep_solar', 'tab_epaper', 'Solar & Weather Hub', 'OK', `${Math.round(solJs.text.length / 1024)} KB`, '3-day forecast, AQI & Moon modal script active', 1, solJs.ms, `${FULL_SITE_URL}solar-hub.js`)
+        : makeItem('ep_solar', 'tab_epaper', 'Solar & Weather Hub', 'WARN', solJs.error || `HTTP ${solJs.status}`, 'solar-hub.js missing', 0, solJs.ms, `${FULL_SITE_URL}solar-hub.js`));
+
+      items.push(sosJs.ok
+        ? makeItem('ep_sos', 'tab_epaper', 'Offline SOS Engine', 'OK', `${Math.round(sosJs.text.length / 1024)} KB`, 'Emergency SOS script loaded cleanly', 1, sosJs.ms, `${FULL_SITE_URL}sos.js`)
+        : makeItem('ep_sos', 'tab_epaper', 'Offline SOS Engine', 'WARN', sosJs.error || `HTTP ${sosJs.status}`, 'sos.js missing', 0, sosJs.ms, `${FULL_SITE_URL}sos.js`));
+
+      setSectionItems('tab_epaper', items);
+    }
+
+    function renderAdsMonitorPanel(rawAds, clicksMap, clicksStatusText, clicksError) {
+      const listEl = document.getElementById('ads-clicks-list');
+      const pillEl = document.getElementById('ads-summary-pill');
+      if (!listEl || !pillEl) return;
+
+      const todayIst = istDayKey(0);
+      const ads = Array.isArray(rawAds) ? rawAds : [];
+      const seenIds = new Set();
+
+      const rows = ads.map((ad) => {
+        const id = String(ad.id || ad.title || '');
+        if (id) seenIds.add(id);
+        const clickInfo = clicksMap.get(id) || { clicks: 0, lastClickedAt: null };
+        const isExpired = Boolean(ad.expiresAt && String(ad.expiresAt) < todayIst);
+        const isLive = ad.active === true && !isExpired;
+        return {
+          id,
+          title: ad.title || id || 'Untitled Ad',
+          slot: String(ad.slot || 'sidebar').toUpperCase(),
+          status: isLive ? 'LIVE' : (isExpired ? 'EXPIRED' : 'PAUSED'),
+          expiresAt: ad.expiresAt || 'No expiry',
+          clicks: clickInfo.clicks,
+          lastClickedAt: clickInfo.lastClickedAt
+        };
+      });
+
+      // Include historical Firestore ad_clicks docs not currently in ads.json
+      clicksMap.forEach((val, id) => {
+        if (!seenIds.has(id)) {
+          rows.push({
+            id,
+            title: id,
+            slot: 'ARCHIVE',
+            status: 'ARCHIVED',
+            expiresAt: '-',
+            clicks: val.clicks,
+            lastClickedAt: val.lastClickedAt
+          });
+        }
+      });
+
+      const liveCount = rows.filter(r => r.status === 'LIVE').length;
+      const totalClicks = rows.reduce((sum, r) => sum + (r.clicks || 0), 0);
+
+      pillEl.textContent = clicksError
+        ? `${liveCount} Live Ads • ${clicksStatusText}`
+        : `${liveCount} Live Ads • ${totalClicks.toLocaleString('en-IN')} Total Clicks`;
+
+      if (rows.length === 0) {
+        listEl.innerHTML = `<div style="padding:14px 10px;font-size:12px;color:var(--dim);">No client ads configured in <code>ads.json</code> yet (0 empty space shown on site).</div>`;
+        return;
+      }
+
+      listEl.innerHTML = rows.map(r => {
+        const dotCls = r.status === 'LIVE' ? 'dot-OK' : (r.status === 'PAUSED' ? 'dot-PENDING' : 'dot-WARN');
+        const badgeBg = r.status === 'LIVE' ? 'var(--green)' : (r.status === 'PAUSED' ? 'var(--dim)' : 'var(--amber)');
+        const lastStr = r.lastClickedAt
+          ? `Last: ${new Date(r.lastClickedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'short', timeStyle: 'short' })}`
+          : 'No clicks yet';
+        return `
+          <div class="item-row" style="cursor:default;">
+            <div class="item-left" style="min-width:0;">
+              <span class="dot ${dotCls}"></span>
+              <div style="min-width:0;">
+                <div class="item-name">
+                  <span style="display:inline-block;padding:1px 6px;border-radius:4px;font-size:9px;font-weight:800;color:#fff;background:${badgeBg};margin-right:6px;">${escHtml(r.status)}</span>
+                  <span>${escHtml(r.title)}</span>
+                </div>
+                <div style="font-size:11px;color:var(--muted);margin-top:2px;">
+                  Slot: <strong>${escHtml(r.slot)}</strong> • ID: <code>${escHtml(r.id)}</code> • Exp: ${escHtml(r.expiresAt)} • ${escHtml(lastStr)}
+                </div>
+              </div>
+            </div>
+            <div style="text-align:right;flex-shrink:0;">
+              <div style="font-size:13px;font-weight:800;color:var(--blue);">${clicksError ? escHtml(clicksStatusText) : `${r.clicks.toLocaleString('en-IN')} clicks`}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function checkTabAds() {
+      const [adJs, adJson, clicksRes, jobsJson, genJs] = await Promise.all([
+        fetchTimed(`${SITE_URL}ads-hub.js`, 12000),
+        fetchJsonTimed(`${SITE_URL}ads.json`, 12000),
+        fetchJsonTimed(`${FS_BASE}/ad_clicks?pageSize=50&key=${FS_KEY}`, 12000),
+        fetchJsonTimed(`${SITE_URL}manual-jobs.json`, 12000),
+        fetchTimed(`${SITE_URL}generate-epaper.js`, 12000)
+      ]);
+
+      const todayIst = istDayKey(0);
+      const items = [];
+
+      items.push(adJs.ok
+        ? makeItem('ad_js', 'tab_ads', 'Ads Engine (ads-hub.js)', 'OK', `${Math.round(adJs.text.length / 1024)} KB`, 'Zero-footprint client ads script loaded cleanly', 1, adJs.ms, `${FULL_SITE_URL}ads-hub.js`)
+        : makeItem('ad_js', 'tab_ads', 'Ads Engine (ads-hub.js)', 'WARN', adJs.status === 404 ? 'Not added (404)' : (adJs.error || 'Error'), 'Upload ads-hub.js when ready to enable client ads', 0, adJs.ms, `${FULL_SITE_URL}ads-hub.js`));
+
+      const adsArr = adJson.ok && Array.isArray(adJson.data) ? adJson.data : [];
+      const activeAds = adsArr.filter(a => a?.active === true && (!a.expiresAt || String(a.expiresAt) >= todayIst));
+      if (adJson.ok) {
+        const samples = adsArr.slice(0, 5).map(a => ({
+          title: `${a.active ? '[ACTIVE]' : '[PAUSED]'} ${a.title}`,
+          meta: `Slot: ${a.slot || 'sidebar'} • Expires: ${a.expiresAt || 'Never'}`,
+          url: a.url || FULL_SITE_URL
+        }));
+        items.push(makeItem(
+          'ad_json',
+          'tab_ads',
+          'Client Ads Config (ads.json)',
+          'OK',
+          activeAds.length > 0 ? `${activeAds.length} active` : `0 active (${adsArr.length} standby)`,
+          activeAds.length > 0 ? activeAds[0].title : 'Clean slate — 0 empty space rendered',
+          activeAds.length,
+          adJson.ms,
+          `${FULL_SITE_URL}ads.json`,
+          samples
+        ));
+      } else {
+        items.push(makeItem('ad_json', 'tab_ads', 'Client Ads Config (ads.json)', 'WARN', adJson.status === 404 ? 'Not added (404)' : adJson.error, 'Create ads.json in repo root', 0, adJson.ms, `${FULL_SITE_URL}ads.json`));
+      }
+
+      const clicksMap = new Map();
+      let clicksErr = null;
+      let clicksStatusText = 'OK';
+      if (clicksRes.ok) {
+        const docs = clicksRes.data?.documents || [];
+        let totalClicks = 0;
+        const clickSamples = [];
+        docs.forEach(d => {
+          const id = d.name.split('/').pop();
+          const cnt = Number(d.fields?.clicks?.integerValue || d.fields?.clicks?.doubleValue || 0);
+          const lastAt = d.fields?.lastClickedAt?.timestampValue || null;
+          totalClicks += cnt;
+          clicksMap.set(id, { clicks: cnt, lastClickedAt: lastAt });
+          clickSamples.push({
+            title: `${id} — ${cnt} click${cnt === 1 ? '' : 's'}`,
+            meta: lastAt ? `Last clicked: ${new Date(lastAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}` : 'Recorded',
+            url: 'https://console.firebase.google.com/'
+          });
+        });
+        items.push(makeItem('ad_clicks', 'tab_ads', 'Ad Click Tracker (Firestore)', 'OK', `${totalClicks} clicks (${docs.length} ads)`, docs.length ? `${docs.length} tracked campaigns` : 'No ad clicks recorded yet', totalClicks, clicksRes.ms, 'https://console.firebase.google.com/', clickSamples));
+      } else if (clicksRes.status === 403) {
+        clicksErr = 'Rules Locked (403)';
+        clicksStatusText = 'Rules Locked (403)';
+        items.push(makeItem('ad_clicks', 'tab_ads', 'Ad Click Tracker (Firestore)', 'WARN', 'Rules Locked (403)', 'Firestore ad_clicks has read locked (writes still work privately via Firebase Console)', 0, clicksRes.ms, 'https://console.firebase.google.com/'));
+      } else {
+        clicksErr = clicksRes.error || 'Unavailable';
+        clicksStatusText = clicksErr;
+        items.push(makeItem('ad_clicks', 'tab_ads', 'Ad Click Tracker (Firestore)', 'WARN', clicksErr, 'Could not query ad_clicks collection', 0, clicksRes.ms, 'https://console.firebase.google.com/'));
+      }
+
+      renderAdsMonitorPanel(adsArr, clicksMap, clicksStatusText, clicksErr);
+
+      if (jobsJson.ok) {
+        const jArr = Array.isArray(jobsJson.data) ? jobsJson.data : (jobsJson.data?.jobs || []);
+        const activeJobs = jArr.filter(j => j?.title && (!j.status || String(j.status).toLowerCase() === 'active') && (!j.expiresAt || String(j.expiresAt) >= todayIst));
+        const samples = activeJobs.slice(0, 5).map(j => ({
+          title: j.title, meta: `${j.company || ''} • ${j.location || ''} • Exp: ${j.expiresAt || 'None'}`, url: `${FULL_SITE_URL}?tab=jobs`
+        }));
+        items.push(makeItem('ad_jobs', 'tab_ads', 'Manual Jobs (manual-jobs.json)', 'OK', `${activeJobs.length} active (${jArr.length} total)`, activeJobs[0]?.title || 'manual-jobs.json readable', activeJobs.length, jobsJson.ms, `${FULL_SITE_URL}manual-jobs.json`, samples));
+      } else {
+        items.push(makeItem('ad_jobs', 'tab_ads', 'Manual Jobs (manual-jobs.json)', 'WARN', jobsJson.error || 'Missing', 'manual-jobs.json unreadable', 0, jobsJson.ms, `${FULL_SITE_URL}manual-jobs.json`));
+      }
+
+      items.push(genJs.ok
+        ? makeItem('ad_gen', 'tab_ads', 'Daily E-Paper Script', 'OK', `${Math.round(genJs.text.length / 1024)} KB`, 'generate-epaper.js present for GitHub Actions', 1, genJs.ms, `${FULL_SITE_URL}generate-epaper.js`)
+        : makeItem('ad_gen', 'tab_ads', 'Daily E-Paper Script', 'WARN', genJs.status === 404 ? 'Optional (404)' : genJs.error, 'Add generate-epaper.js + workflow for daily archive', 0, genJs.ms, `${FULL_SITE_URL}generate-epaper.js`));
+
+      setSectionItems('tab_ads', items);
     }
 
     RECHECKERS.set('tab1', checkTab1);
@@ -1025,6 +1286,8 @@
     RECHECKERS.set('tab_res', checkTabResearch);
     RECHECKERS.set('tab_corp', checkTabCorporate);
     RECHECKERS.set('tab456', checkTab456);
+    RECHECKERS.set('tab_epaper', checkTabEpaper);
+    RECHECKERS.set('tab_ads', checkTabAds);
 
     function renderAll() {
       const allItems = SECTIONS.flatMap(s => s.items);
@@ -1173,7 +1436,7 @@
 
       const editLink = document.getElementById('ins-edit-repo');
       editLink.href = hint?.repoUrl || 'https://github.com/Tastyandcomfort/news';
-      editLink.textContent = hint?.repoUrl?.includes('vercel.com') ? 'Open Vercel Backend' : 'Open File in GitHub';
+      editLink.textContent = hint?.repoUrl?.includes('vercel.com') ? 'Open Vercel Backend' : (hint?.repoUrl?.includes('firebase.google.com') ? 'Open Firebase Console' : 'Open File in GitHub');
 
       const samplesBox = document.getElementById('ins-samples');
       if (it.samples && it.samples.length > 0) {
@@ -1481,7 +1744,9 @@
           checkTab3(),
           checkTabResearch(),
           checkTabCorporate(),
-          checkTab456()
+          checkTab456(),
+          checkTabEpaper(),
+          checkTabAds()
         ]);
 
         lastSyncAt = Date.now();
@@ -1511,7 +1776,7 @@
       if (isTrafficSyncing || document.visibilityState === 'hidden') return;
       isTrafficSyncing = true;
       try {
-        await fetchTrafficStats();
+        await Promise.allSettled([fetchTrafficStats(), checkTabAds()]);
         lastTrafficSyncAt = Date.now();
       } finally {
         isTrafficSyncing = false;
