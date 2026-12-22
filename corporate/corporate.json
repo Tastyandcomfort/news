@@ -1,5 +1,49 @@
 [
   {
+    "id": "EXT-UK-aC0yMDI1",
+    "company_name": "OMG How Cheap Ltd",
+    "case_date": "2026-12-22",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "Mr C McSweeney v OMG How Cheap Ltd: 6029752/2025",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-c-mcsweeney-v-omg-how-cheap-ltd-6029752-slash-2025"
+  },
+  {
+    "id": "EXT-UK-aC0yMDI1",
+    "company_name": "Luxurious Bathing Ltd (in CVL and dissolved) and Redundancy Payment Service, on behalf of the Secretary of State for Business, Innovation, Science and Trade",
+    "case_date": "2026-12-22",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "Mr N Harding v Luxurious Bathing Ltd (in CVL and dissolved) and Redundancy Payment Service, on behalf of the Secretary of State for Business, Innovation, Science and Trade: 6043903/2025",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-n-harding-v-luxurious-bathing-ltd-in-cvl-and-dissolved-and-redundancy-payment-service-on-behalf-of-the-secretary-of-state-for-business-innovation-science-and-trade-6043903-slash-2025"
+  },
+  {
+    "id": "EXT-UK-aC0yMDI2",
+    "company_name": "GOP Shenfield Trading Ltd",
+    "case_date": "2026-12-22",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "Mr A Murariu v GOP Shenfield Trading Ltd: 6020349/2026",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-a-murariu-v-gop-shenfield-trading-ltd-6020349-slash-2026"
+  },
+  {
+    "id": "EXT-UK-oLTIwMjQ",
+    "company_name": "ES Global Ltd",
+    "case_date": "2026-12-22",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "Mr R Harmeston v ES Global Ltd: 6004551/2024",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-r-harmeston-v-es-global-ltd-6004551-slash-2024"
+  },
+  {
     "id": "EXT-UK-gtMjAyNQ",
     "company_name": "DT York Opco Ltd T/a Double Tree by Hilton York",
     "case_date": "2026-12-22",
@@ -176,48 +220,15 @@
     "source_url": "https://www.gov.uk/employment-tribunal-decisions/c-cimini-v-tureddi-group-ltd-6012946-slash-2025"
   },
   {
-    "id": "EXT-UK-aC0yMDI1",
-    "company_name": "Keir Transportation",
+    "id": "EXT-US-hd3N1aXQ",
+    "company_name": "Kenosha Nissan",
     "case_date": "2026-12-22",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "Mr V Watkins v Keir Transportation: 6019049/2025",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-v-watkins-v-keir-transportation-6019049-slash-2025"
-  },
-  {
-    "id": "EXT-UK-gtMjAyNQ",
-    "company_name": "South Gloucestershire Council",
-    "case_date": "2026-12-22",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "Mr M Tinling v South Gloucestershire Council: 6017823/2025",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-m-tinling-v-south-gloucestershire-council-6017823-slash-2025"
-  },
-  {
-    "id": "EXT-UK-oLTIwMjY",
-    "company_name": "SOS Security Management Ltd",
-    "case_date": "2026-12-22",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "F Ayub v SOS Security Management Ltd: 6016081/2026",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/f-ayub-v-sos-security-management-ltd-6016081-slash-2026"
-  },
-  {
-    "id": "EXT-UK-oLTIwMjU",
-    "company_name": "Mead Building Ltd (in voluntary liquidation) and Mr O Mead",
-    "case_date": "2026-12-22",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "Mrs J Cooksey v Mead Building Ltd (in voluntary liquidation) and Mr O Mead: 1402260/2025",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mrs-j-cooksey-v-mead-building-ltd-in-voluntary-liquidation-and-mr-o-mead-1402260-slash-2025"
+    "jurisdiction": "United States",
+    "status": "Official Agency Release",
+    "title": "Kenosha Nissan to Pay $260,000 in EEOC Retaliation Lawsuit",
+    "summary": "KENOSHA, Wis. — Car dealership Kenosha Nissan will pay $260,000 and provide other relief to settle a lawsuit for unlawful retaliation filed by the U.S. Equal Employment Opportunity Commission (EEOC), the federal agency announced today.",
+    "source_name": "U.S. EEOC Official",
+    "source_url": "https://www.eeoc.gov/newsroom/kenosha-nissan-pay-260000-eeoc-retaliation-lawsuit"
   },
   {
     "id": "EXT-US-b3Vuc2Vs",
@@ -372,16 +383,5 @@
     "summary": "INDIANAPOLIS — Bossman Tacos, LLC, which operates Boss Man Tacos in Highland, Indiana, agreed to pay $42,000 and implement significant policy and training reforms to settle a federal sexual harassment lawsuit filed by the U.S. Equal Employment Opportunity Commission (EEOC), the federal agency announced today.",
     "source_name": "U.S. EEOC Official",
     "source_url": "https://www.eeoc.gov/newsroom/boss-man-tacos-pay-42000-eeoc-sexual-harassment-suit"
-  },
-  {
-    "id": "EXT-US-tdHJpYWw",
-    "company_name": "Elderwood",
-    "case_date": "2026-11-24",
-    "jurisdiction": "United States",
-    "status": "Official Agency Release",
-    "title": "Elderwood to Pay $450,000 to Settle EEOC Race Harassment Lawsuit, Avoiding Trial",
-    "summary": "BURLINGTON, Vt. — 98 Starr Farm Road Operating Co., LLC, doing business as Elderwood at Burlington, and Elderwood Administrative Services, LLC will pay $450,000 and provide substantial injunctive relief to settle a race harassment lawsuit brought by the U.S. Equal Employment Opportunity Commission (EEOC), the federal agency announced today. The settlement was reached after the federal court denied the defendants’ motion for summary judgment, allowing the EEOC’s hostile work environment claim to proceed toward trial.",
-    "source_name": "U.S. EEOC Official",
-    "source_url": "https://www.eeoc.gov/newsroom/elderwood-pay-450000-settle-eeoc-race-harassment-lawsuit-avoiding-trial"
   }
 ]
