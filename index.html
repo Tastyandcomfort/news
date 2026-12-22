@@ -627,7 +627,9 @@
           </div>
         </section>
 
-        <!-- TAB 3: MOST WANTED -->
+        
+        <!--
+        <!-- TAB 3: MOST WANTED 
         <section id="view-wanted" class="hidden flex-col gap-6">
           <div class="apple-card p-4 sm:p-5">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-3 mb-4" style="border-color: var(--border-color);">
@@ -666,7 +668,9 @@
             <div id="wanted-directory-container" class="space-y-3.5 max-h-[680px] overflow-y-auto pr-1"><div class="text-center py-10 text-xs" style="color: var(--text-sub);"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Fetching verified official records...</div></div>
           </div>
         </section>
-
+        -->
+        
+        
         <!-- TAB 4: TV & MEDIA -->
         <section id="view-video" class="hidden flex-col gap-6">
           <div id="tv-main-card" class="apple-card p-4 sm:p-5 relative">
@@ -778,6 +782,52 @@
         </section>
       </div>
 
+
+
+
+<!-- TAB 3: MOST WANTED -->
+        <section id="view-wanted" class="hidden flex-col gap-6">
+          <div class="apple-card p-4 sm:p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-3 mb-4" style="border-color: var(--border-color);">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-red-500/10 text-red-500 flex items-center justify-center text-sm font-bold shadow-sm border border-red-500/20"><i class="fa-solid fa-user-shield"></i></div>
+                <div><h2 class="text-base font-extrabold flex items-center gap-2" style="color: var(--text-main);"><span data-i18n="mostWantedTitle">Official Most Wanted Alerts</span></h2><p id="wanted-last-synced" class="text-[10.5px]" style="color: var(--text-sub);">Syncing with official law-enforcement feeds...</p></div>
+              </div>
+              <span id="wanted-count-badge" class="text-xs bg-red-500/10 text-red-500 border border-red-500/30 px-3 py-1 rounded-full font-bold self-start sm:self-auto flex items-center gap-1.5"><i class="fa-solid fa-shield-halved text-[10px]"></i> Loading...</span>
+            </div>
+
+            <div class="p-3.5 rounded-2xl border border-red-500/25 bg-red-500/5 mb-4 space-y-1.5">
+              <div class="flex items-center gap-2 text-xs font-extrabold text-red-500"><i class="fa-solid fa-bullhorn"></i><span data-i18n="officialSourceNoteTitle">Official Government &amp; Law-Enforcement Notice</span></div>
+              <p class="text-[11px] leading-relaxed" style="color: var(--text-main);" data-i18n="officialSourceNoteBody">The Most Wanted &amp; Missing Persons records shown here are <b>officially announced and published</b> by <b>NIA India</b>, <b>Enforcement Directorate (ED)</b>, <b>CBI</b>, <b>INTERPOL</b>, and <b>FBI</b>. Every card displays the exact issuing department, location/jurisdiction, official release timestamp, and a <b>"Verified by"</b> link to the original government record.</p>
+              <p class="text-[10px] italic" style="color: var(--text-sub);">Public Advisory: A wanted bulletin or Red Notice is an active law-enforcement alert, not a court conviction. Never approach suspects directly—report tips only to official authorities via the verified source link.</p>
+              <div id="wanted-nia-status-note" class="hidden mt-2 pt-2 border-t border-red-500/20 text-[10.5px] flex flex-col sm:flex-row sm:items-center justify-between gap-2" style="color: var(--text-sub);">
+                <span><i class="fa-solid fa-circle-info text-amber-500 mr-1"></i><b>NIA India Status:</b> Automated access is currently closed by the official portal. Our system keeps checking automatically—you can also open the official portal directly:</span>
+                <a href="https://nia.mha.gov.in/wanted.htm" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-blue-500/10 text-blue-500 border border-blue-500/30 font-bold text-[10px] whitespace-nowrap self-start sm:self-auto">Official NIA Portal ↗</a>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 overflow-x-auto desktop-scrollbar pb-2 mb-3" style="-webkit-overflow-scrolling: touch;">
+              <button onclick="setWantedFilter('all', this)" class="choice-pill selected-red">All Official</button>
+              <button onclick="setWantedFilter('NIA', this)" class="choice-pill"> NIA</button>
+              <button onclick="setWantedFilter('ED', this)" class="choice-pill"> ED Proclamations</button>
+              <button onclick="setWantedFilter('CBI', this)" class="choice-pill"> CBI / Red Notices</button>
+              <button onclick="setWantedFilter('INTERPOL', this)" class="choice-pill"> INTERPOL</button>
+              <button onclick="setWantedFilter('FBI', this)" class="choice-pill"> FBI Most Wanted</button>
+              <button onclick="setWantedFilter('MISSING', this)" class="choice-pill"> Missing Persons Global</button>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 mb-4">
+              <div class="flex items-center gap-2 px-3 py-2 rounded-xl flex-grow" style="background-color: var(--bg-sub); border: 1px solid var(--border-color);"><i class="fa-solid fa-magnifying-glass text-xs" style="color: var(--text-sub);"></i><input type="text" id="wanted-search-input" oninput="renderWantedDirectory()" placeholder="Search name, alias, country, state, charge..." class="bg-transparent text-xs focus:outline-none w-full" style="color: var(--text-main);"></div>
+              <select id="wanted-sort-select" onchange="renderWantedDirectory()" class="px-3 py-2 rounded-xl text-xs font-semibold focus:outline-none cursor-pointer" style="background-color: var(--bg-sub); color: var(--text-main); border: 1px solid var(--border-color);"><option value="latest">Sort: Latest Released</option><option value="reward">Sort: Reward Listed First</option><option value="name">Sort: Name (A–Z)</option></select>
+            </div>
+
+            <div id="wanted-directory-container" class="space-y-3.5 max-h-[680px] overflow-y-auto pr-1"><div class="text-center py-10 text-xs" style="color: var(--text-sub);"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Fetching verified official records...</div></div>
+          </div>
+        </section>
+
+
+
+      
       <!-- RIGHT SIDEBAR PANEL -->
       <div class="lg:col-span-4 flex flex-col gap-6">
         <div class="apple-card p-4">
