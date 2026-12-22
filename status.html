@@ -359,7 +359,7 @@
     <div class="sec-card" id="ads-monitor-card">
       <div class="sec-head" style="flex-wrap:wrap;gap:10px;">
         <span>CLIENT ADS &amp; LIVE CLICK COUNTS</span>
-        <span class="sec-count" id="ads-summary-pill">Checking ads.json &amp; Firestore...</span>
+        <span class="sec-count" id="ads-summary-pill">Checking ads/ads.json &amp; Firestore...</span>
       </div>
       <div class="sec-body" id="ads-clicks-list" style="max-height:260px;overflow-y:auto;">
         <div style="padding:12px 10px;font-size:12px;color:var(--dim);">Loading client campaigns &amp; click counts...</div>
@@ -531,8 +531,8 @@
       ep_solar: { file: 'solar-hub.js', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/solar-hub.js', note: 'Checks Solar & Weather Hub modal script.' },
       ep_sos: { file: 'sos.js', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/sos.js', note: 'Checks Offline Emergency SOS modal script.' },
 
-      ad_js: { file: 'ads-hub.js', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/ads-hub.js', note: 'Checks zero-footprint client Ads loader script.' },
-      ad_json: { file: 'ads.json', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/ads.json', note: 'Create ads.json in repo root; set active: true when a client campaign goes live.' },
+      ad_js: { file: 'ads/ads-hub.js', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/ads/ads-hub.js', note: 'Checks zero-footprint client Ads loader script.' },
+      ad_json: { file: 'ads/ads.json', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/ads/ads.json', note: 'Create ads/ads.json in repo root; set active: true when a client campaign goes live.' },
       ad_clicks: { file: 'Firebase Console -> Firestore Rules (ad_clicks)', repoUrl: 'https://console.firebase.google.com/', note: 'Ensure Firestore Rules allow read/write on ad_clicks to display live click counts here.' },
       ad_jobs: { file: 'manual-jobs.json', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/manual-jobs.json', note: 'Feeds Find Jobs, T&C Update capsule, and E-Paper Jobs Classifieds.' },
       ad_gen: { file: 'generate-epaper.js', repoUrl: 'https://github.com/Tastyandcomfort/news/blob/main/generate-epaper.js', note: 'Daily E-Paper generator script used by GitHub Actions.' }
@@ -677,7 +677,7 @@
       ].map(([id, n]) => makeItem(id, 'tab_epaper', n, 'PENDING', 'Checking...', 'Querying live endpoint...'));
 
       SECTIONS[7].items = [
-        ['ad_js', 'Ads Engine (ads-hub.js)'], ['ad_json', 'Client Ads Config (ads.json)'],
+        ['ad_js', 'Ads Engine (ads/ads-hub.js)'], ['ad_json', 'Client Ads Config (ads/ads.json)'],
         ['ad_clicks', 'Ad Click Tracker (Firestore)'], ['ad_jobs', 'Manual Jobs (manual-jobs.json)'],
         ['ad_gen', 'Daily E-Paper Script']
       ].map(([id, n]) => makeItem(id, 'tab_ads', n, 'PENDING', 'Checking...', 'Querying live endpoint...'));
@@ -1135,7 +1135,7 @@
         };
       });
 
-      // Include historical Firestore ad_clicks docs not currently in ads.json
+      // Include historical Firestore ad_clicks docs not currently in ads/ads.json
       clicksMap.forEach((val, id) => {
         if (!seenIds.has(id)) {
           rows.push({
@@ -1158,7 +1158,7 @@
         : `${liveCount} Live Ads • ${totalClicks.toLocaleString('en-IN')} Total Clicks`;
 
       if (rows.length === 0) {
-        listEl.innerHTML = `<div style="padding:14px 10px;font-size:12px;color:var(--dim);">No client ads configured in <code>ads.json</code> yet (0 empty space shown on site).</div>`;
+        listEl.innerHTML = `<div style="padding:14px 10px;font-size:12px;color:var(--dim);">No client ads configured in <code>ads/ads.json</code> yet (0 empty space shown on site).</div>`;
         return;
       }
 
@@ -1192,8 +1192,8 @@
 
     async function checkTabAds() {
       const [adJs, adJson, clicksRes, jobsJson, genJs] = await Promise.all([
-        fetchTimed(`${SITE_URL}ads-hub.js`, 12000),
-        fetchJsonTimed(`${SITE_URL}ads.json`, 12000),
+        fetchTimed(`${SITE_URL}ads/ads-hub.js`, 12000),
+        fetchJsonTimed(`${SITE_URL}ads/ads.json`, 12000),
         fetchJsonTimed(`${FS_BASE}/ad_clicks?pageSize=50&key=${FS_KEY}`, 12000),
         fetchJsonTimed(`${SITE_URL}manual-jobs.json`, 12000),
         fetchTimed(`${SITE_URL}generate-epaper.js`, 12000)
@@ -1203,8 +1203,8 @@
       const items = [];
 
       items.push(adJs.ok
-        ? makeItem('ad_js', 'tab_ads', 'Ads Engine (ads-hub.js)', 'OK', `${Math.round(adJs.text.length / 1024)} KB`, 'Zero-footprint client ads script loaded cleanly', 1, adJs.ms, `${FULL_SITE_URL}ads-hub.js`)
-        : makeItem('ad_js', 'tab_ads', 'Ads Engine (ads-hub.js)', 'WARN', adJs.status === 404 ? 'Not added (404)' : (adJs.error || 'Error'), 'Upload ads-hub.js when ready to enable client ads', 0, adJs.ms, `${FULL_SITE_URL}ads-hub.js`));
+        ? makeItem('ad_js', 'tab_ads', 'Ads Engine (ads/ads-hub.js)', 'OK', `${Math.round(adJs.text.length / 1024)} KB`, 'Zero-footprint client ads script loaded cleanly', 1, adJs.ms, `${FULL_SITE_URL}ads/ads-hub.js`)
+        : makeItem('ad_js', 'tab_ads', 'Ads Engine (ads/ads-hub.js)', 'WARN', adJs.status === 404 ? 'Not added (404)' : (adJs.error || 'Error'), 'Upload ads/ads-hub.js when ready to enable client ads', 0, adJs.ms, `${FULL_SITE_URL}ads/ads-hub.js`));
 
       const adsArr = adJson.ok && Array.isArray(adJson.data) ? adJson.data : [];
       const activeAds = adsArr.filter(a => a?.active === true && (!a.expiresAt || String(a.expiresAt) >= todayIst));
@@ -1217,17 +1217,17 @@
         items.push(makeItem(
           'ad_json',
           'tab_ads',
-          'Client Ads Config (ads.json)',
+          'Client Ads Config (ads/ads.json)',
           'OK',
           activeAds.length > 0 ? `${activeAds.length} active` : `0 active (${adsArr.length} standby)`,
           activeAds.length > 0 ? activeAds[0].title : 'Clean slate — 0 empty space rendered',
           activeAds.length,
           adJson.ms,
-          `${FULL_SITE_URL}ads.json`,
+          `${FULL_SITE_URL}ads/ads.json`,
           samples
         ));
       } else {
-        items.push(makeItem('ad_json', 'tab_ads', 'Client Ads Config (ads.json)', 'WARN', adJson.status === 404 ? 'Not added (404)' : adJson.error, 'Create ads.json in repo root', 0, adJson.ms, `${FULL_SITE_URL}ads.json`));
+        items.push(makeItem('ad_json', 'tab_ads', 'Client Ads Config (ads/ads.json)', 'WARN', adJson.status === 404 ? 'Not added (404)' : adJson.error, 'Create ads/ads.json in repo root', 0, adJson.ms, `${FULL_SITE_URL}ads/ads.json`));
       }
 
       const clicksMap = new Map();
