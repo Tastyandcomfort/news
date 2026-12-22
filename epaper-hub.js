@@ -579,7 +579,10 @@
         const link = decodeHtml(item.match(/<link>([\s\S]*?)<\/link>/i)?.[1] || '').replace(/<[^>]+>/g, '').trim();
         const pubDate = (item.match(/<pubDate>([\s\S]*?)<\/pubDate>/i)?.[1] || '').trim();
         const descRaw = item.match(/<description>([\s\S]*?)<\/description>/i)?.[1] || '';
-        const summary = stripTags(descRaw) || title;
+        const cleanedSummary = stripTags(descRaw)
+          .replace(/\s*The post .*? first appeared on .*?\.?\s*$/i, '')
+          .trim();
+        const summary = cleanedSummary || title;
         const source = stripTags(item.match(/<source[^>]*>([\s\S]*?)<\/source>/i)?.[1] || '') || 'T&C Wire';
         const imgRaw =
           item.match(/<media:content[^>]+url=["']([^"']+)["']/i)?.[1] ||
@@ -1005,7 +1008,7 @@
             <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center text-sm font-bold shadow-sm"><i class="fa-solid fa-newspaper"></i></div>
             <div>
               <h2 class="text-sm sm:text-base font-extrabold" style="color: var(--text-main);">T&amp;C News E-Paper</h2>
-              <p class="text-[10.5px]" style="color: var(--text-sub);">Daily E-Paper • Local | National | World &amp; More</p>
+              <p class="text-[10.5px]" style="color: var(--text-sub);">Daily E-Paper • Local | National | World & More</p>
             </div>
           </div>
 
@@ -1045,7 +1048,7 @@
   }
 
   /* =========================================================================
-     ACTIONS: DATE, ZOOM, IN-APP READER, SHARE, DOWNLOAD PDF
+     ACTIONS: DATE, ZOOM, IN-APP READER, SHARE, 3-COLUMN BROADSHEET PDF
      ========================================================================= */
   window.selectEpaperDate = async function (dateStr) {
     if (!dateStr) return;
@@ -1184,6 +1187,20 @@
     window.open(`https://wa.me/?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`, '_blank', 'noopener');
   };
 
+  function pdfSafeText(str) {
+    return String(str || '')
+      .replace(/₹/g, 'Rs. ')
+      .replace(/[•·]/g, ' | ')
+      .replace(/[“”„]/g, '"')
+      .replace(/[‘’‚]/g, "'")
+      .replace(/[—–]/g, '-')
+      .replace(/…/g, '...')
+      .replace(/\s*The post .*? first appeared on .*?\.?\s*$/i, '')
+      .replace(/[^\x20-\x7E\xA0-\xFF\n]/g, '')
+      .replace(/[ \t]{2,}/g, ' ')
+      .trim();
+  }
+
   async function ensureJsPdfLoaded() {
     if (window.jspdf && window.jspdf.jsPDF) return window.jspdf.jsPDF;
     await new Promise((resolve, reject) => {
@@ -1201,7 +1218,7 @@
     const oldHtml = btnEl ? btnEl.innerHTML : '';
     if (btnEl) {
       btnEl.disabled = true;
-      btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Building PDF...';
+      btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Building Broadsheet...';
     }
 
     const ed = currentEditionData;
@@ -1210,86 +1227,327 @@
     try {
       const jsPDF = await ensureJsPdfLoaded();
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      const pageW = doc.internal.pageSize.getWidth();
-      const pageH = doc.internal.pageSize.getHeight();
-      const margin = 12;
-      const contentW = pageW - margin * 2;
-      let y = 14;
+      const pageW = doc.internal.pageSize.getWidth();   // 210
+      const pageH = doc.internal.pageSize.getHeight();  // 297
+      const M = 10;
+      const W = pageW - M * 2; // 190
 
-      const checkPage = (needed = 12) => {
-        if (y + needed > pageH - 14) {
-          doc.addPage();
-          y = 14;
-        }
+      const paintNewsprintBg = (pageNum) => {
+        doc.setFillColor(252, 250, 244);
+        doc.rect(0, 0, pageW, pageH, 'F');
+        doc.setDrawColor(160, 155, 145);
+        doc.setLineWidth(0.25);
+        doc.line(M, pageH - 10, pageW - M, pageH - 10);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(95, 95, 95);
+        doc.text(`T&C News E-Paper  |  ${pdfSafeText(formatDisplayDate(ed.date))}`, M, pageH - 6);
+        doc.text(`Page ${pageNum}`, pageW - M, pageH - 6, { align: 'right' });
+        doc.setTextColor(20, 20, 20);
       };
-
-      doc.setDrawColor(20, 20, 20);
-      doc.setLineWidth(0.7);
-      doc.line(margin, y, pageW - margin, y);
-      y += 7;
-
-      doc.setFont('times', 'bold');
-      doc.setFontSize(22);
-      doc.text('T&C NEWS E-PAPER', pageW / 2, y, { align: 'center' });
-      y += 5;
-
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
-      doc.text(`${formatDisplayDate(ed.date)}  |  Digital Broadsheet Edition  |  tastyandcomfort.github.io/news/`, pageW / 2, y, { align: 'center' });
-      y += 3;
 
       const { sun, moon } = ed.almanac || { sun: {}, moon: getLunarInfo(ed.date) };
-      doc.setFontSize(8);
-      doc.text(
-        `Sunrise: ${sun.sunrise || '--'}  |  Sunset: ${sun.sunset || '--'}  |  Daylight: ${sun.daylight || '--'}  |  Weather: ${sun.tempMax || '--'}/${sun.tempMin || '--'} (${sun.condition || ''})  |  Moon: ${moon.phaseName} (${moon.illumination}%)`,
-        pageW / 2,
-        y + 2,
-        { align: 'center', maxWidth: contentW }
+      let pageNum = 1;
+      paintNewsprintBg(pageNum);
+
+      // ===== PAGE 1 MASTHEAD =====
+      let y = 11;
+      doc.setDrawColor(22, 22, 22);
+      doc.setLineWidth(0.8);
+      doc.line(M, y, pageW - M, y);
+      y += 4;
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7);
+      doc.setTextColor(80, 80, 80);
+      doc.text(pdfSafeText(`${sun.city || 'HYDERABAD'}  |  TELANGANA  |  INDIA  |  WORLD`), M, y);
+      doc.text(pdfSafeText(formatDisplayDate(ed.date).toUpperCase()), pageW - M, y, { align: 'right' });
+      y += 8.5;
+
+      doc.setFont('times', 'bold');
+      doc.setFontSize(25);
+      doc.setTextColor(18, 18, 18);
+      doc.text('T&C NEWS E-PAPER', pageW / 2, y, { align: 'center' });
+      y += 3.5;
+
+      doc.setFillColor(240, 236, 226);
+      doc.setDrawColor(180, 174, 162);
+      doc.setLineWidth(0.25);
+      doc.rect(M, y, W, 6.5, 'FD');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.2);
+      doc.setTextColor(35, 35, 35);
+      const ribbonTxt = pdfSafeText(
+        `Sunrise: ${sun.sunrise || '--'}   |   Sunset: ${sun.sunset || '--'}   |   Daylight: ${sun.daylight || '--'}   |   Temp: ${sun.tempMax || '--'}/${sun.tempMin || '--'} (${sun.condition || 'Fair'})   |   Moon: ${moon.phaseName} (${moon.illumination}%)`
       );
-      y += 6;
-      doc.line(margin, y, pageW - margin, y);
-      y += 6;
+      doc.text(ribbonTxt, pageW / 2, y + 4.3, { align: 'center' });
+      y += 8;
 
-      const addSection = (heading, items) => {
-        if (!items || !items.length) return;
-        checkPage(16);
+      doc.setDrawColor(22, 22, 22);
+      doc.setLineWidth(0.6);
+      doc.line(M, y, pageW - M, y);
+      doc.setLineWidth(0.2);
+      doc.line(M, y + 1.1, pageW - M, y + 1.1);
+      y += 5;
+
+      // ===== FRONT PAGE UPPER ZONE: LEAD (122mm) + SIDEBAR (62mm) =====
+      const zoneTop = y;
+      const zoneBottom = 148;
+      const leadW = 122;
+      const sideX = M + leadW + 6;
+      const sideW = W - leadW - 6;
+
+      doc.setDrawColor(175, 170, 160);
+      doc.setLineWidth(0.25);
+      doc.line(M + leadW + 3, zoneTop, M + leadW + 3, zoneBottom);
+
+      const allLocal = ed.local || [];
+      const lead = allLocal[0] || (ed.national || [])[0] || (ed.world || [])[0];
+      const localRest = allLocal.filter((a) => a !== lead);
+
+      let ly = zoneTop;
+      if (lead) {
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(11);
-        doc.setTextColor(0, 90, 185);
-        doc.text(heading.toUpperCase(), margin, y);
-        y += 2;
-        doc.setDrawColor(180, 180, 180);
-        doc.setLineWidth(0.25);
-        doc.line(margin, y, pageW - margin, y);
-        y += 5;
-        doc.setTextColor(20, 20, 20);
+        doc.setFontSize(7.5);
+        doc.setTextColor(185, 28, 28);
+        doc.text(pdfSafeText(`LEAD STORY  |  ${(lead.scope || 'LOCAL').toUpperCase()}  |  ${lead.source || ''}`), M, ly + 2);
+        ly += 6;
 
-        items.forEach((item) => {
-          checkPage(18);
+        doc.setFont('times', 'bold');
+        doc.setFontSize(15);
+        doc.setTextColor(18, 18, 18);
+        const leadTitleLines = doc.splitTextToSize(pdfSafeText(lead.title), leadW);
+        doc.text(leadTitleLines, M, ly);
+        ly += leadTitleLines.length * 5.6 + 1.5;
+
+        doc.setDrawColor(200, 195, 185);
+        doc.line(M, ly, M + leadW, ly);
+        ly += 4;
+
+        const leadBody = pdfSafeText(lead.summary || '');
+        if (leadBody && leadBody.toLowerCase() !== pdfSafeText(lead.title).toLowerCase()) {
+          doc.setFont('times', 'normal');
+          doc.setFontSize(9);
+          doc.setTextColor(35, 35, 35);
+          const miniW = (leadW - 5) / 2;
+          const bodyLines = doc.splitTextToSize(leadBody, miniW);
+          const half = Math.ceil(bodyLines.length / 2);
+          const colA = bodyLines.slice(0, half);
+          const colB = bodyLines.slice(half);
+          const maxRows = Math.floor((zoneBottom - ly - 4) / 3.8);
+          doc.text(colA.slice(0, maxRows), M, ly);
+          doc.text(colB.slice(0, maxRows), M + miniW + 5, ly);
+          ly += Math.min(half, maxRows) * 3.8 + 4;
+        }
+      }
+
+      if (ly + 24 < zoneBottom && localRest.length > 0) {
+        doc.setDrawColor(25, 25, 25);
+        doc.setLineWidth(0.4);
+        doc.line(M, ly, M + leadW, ly);
+        ly += 4;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.setTextColor(0, 88, 175);
+        doc.text('TELANGANA BRIEFS', M, ly);
+        ly += 4.5;
+
+        const miniW = (leadW - 5) / 2;
+        for (let i = 0; i < Math.min(2, localRest.length); i++) {
+          const item = localRest[i];
+          const cx = M + i * (miniW + 5);
+          let cy = ly;
           doc.setFont('times', 'bold');
-          doc.setFontSize(10.5);
-          const titleLines = doc.splitTextToSize(item.title || '', contentW);
-          doc.text(titleLines, margin, y);
-          y += titleLines.length * 4.5;
-
-          const bodyText = item.summary || (item.company ? `${item.company} • ${item.location} • ${item.eligibility} • ${item.salary}` : '');
-          if (bodyText) {
+          doc.setFontSize(9);
+          doc.setTextColor(18, 18, 18);
+          const tLines = doc.splitTextToSize(pdfSafeText(item.title), miniW).slice(0, 3);
+          doc.text(tLines, cx, cy);
+          cy += tLines.length * 3.6 + 1;
+          const bTxt = pdfSafeText(item.summary);
+          if (bTxt && bTxt.toLowerCase() !== pdfSafeText(item.title).toLowerCase()) {
             doc.setFont('times', 'normal');
-            doc.setFontSize(9.2);
-            const bodyLines = doc.splitTextToSize(bodyText, contentW).slice(0, 6);
-            checkPage(bodyLines.length * 4 + 4);
-            doc.text(bodyLines, margin, y);
-            y += bodyLines.length * 3.9 + 3;
+            doc.setFontSize(8);
+            doc.setTextColor(55, 55, 55);
+            const maxLines = Math.max(0, Math.floor((zoneBottom - cy) / 3.3));
+            if (maxLines > 0) doc.text(doc.splitTextToSize(bTxt, miniW).slice(0, maxLines), cx, cy);
           }
-        });
-        y += 3;
+        }
+      }
+
+      let sy = zoneTop;
+      doc.setFillColor(244, 240, 230);
+      doc.setDrawColor(160, 155, 145);
+      doc.setLineWidth(0.3);
+      doc.rect(sideX, sy, sideW, 38, 'FD');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.5);
+      doc.setTextColor(0, 88, 175);
+      doc.text('WEATHER, SUN & MOON', sideX + 3, sy + 5);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(30, 30, 30);
+      const almanacLines = [
+        `City: ${pdfSafeText(sun.city || 'Hyderabad')}`,
+        `High / Low: ${pdfSafeText(sun.tempMax || '--')} / ${pdfSafeText(sun.tempMin || '--')}`,
+        `Sunrise: ${pdfSafeText(sun.sunrise || '--')} | Sunset: ${pdfSafeText(sun.sunset || '--')}`,
+        `Daylight: ${pdfSafeText(sun.daylight || '--')}`,
+        `Moon: ${pdfSafeText(moon.phaseName)} (${moon.illumination}%)`,
+        `Cycle: Age ${moon.ageDays}d | ${pdfSafeText(moon.fullNote)}`
+      ];
+      almanacLines.forEach((line, i) => {
+        doc.text(doc.splitTextToSize(line, sideW - 6)[0], sideX + 3, sy + 10.5 + i * 4.5);
+      });
+      sy += 42;
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(180, 95, 6);
+      doc.text('T&C BULLETINS', sideX, sy + 2);
+      doc.setDrawColor(180, 95, 6);
+      doc.line(sideX, sy + 3.5, sideX + sideW, sy + 3.5);
+      sy += 7;
+
+      (ed.bulletins || []).slice(0, 5).forEach((b) => {
+        if (sy + 9 > zoneBottom) return;
+        doc.setFont('times', 'bold');
+        doc.setFontSize(8.2);
+        doc.setTextColor(22, 22, 22);
+        const bLines = doc.splitTextToSize(pdfSafeText(b.title), sideW).slice(0, 2);
+        doc.text(bLines, sideX, sy);
+        sy += bLines.length * 3.5 + 2.5;
+      });
+
+      doc.setDrawColor(22, 22, 22);
+      doc.setLineWidth(0.5);
+      doc.line(M, zoneBottom + 2, pageW - M, zoneBottom + 2);
+
+      // ===== 3-COLUMN NEWSPAPER FLOW ENGINE =====
+      const colGap = 5;
+      const colW = (W - colGap * 2) / 3;
+      let colIdx = 0;
+      let colTop = zoneBottom + 7;
+      let colY = colTop;
+      const maxColY = pageH - 14;
+
+      const draw3ColRules = (topY) => {
+        doc.setDrawColor(185, 180, 170);
+        doc.setLineWidth(0.2);
+        doc.line(M + colW + colGap / 2, topY, M + colW + colGap / 2, maxColY);
+        doc.line(M + (colW + colGap) * 2 - colGap / 2, topY, M + (colW + colGap) * 2 - colGap / 2, maxColY);
+      };
+      draw3ColRules(colTop);
+
+      const nextColumnOrPage = () => {
+        colIdx++;
+        if (colIdx < 3) {
+          colY = colTop;
+          return;
+        }
+        pageNum++;
+        doc.addPage();
+        paintNewsprintBg(pageNum);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.setTextColor(30, 30, 30);
+        doc.text('T&C NEWS E-PAPER', M, 10);
+        doc.text(pdfSafeText(formatDisplayDate(ed.date).toUpperCase()), pageW - M, 10, { align: 'right' });
+        doc.setDrawColor(22, 22, 22);
+        doc.setLineWidth(0.5);
+        doc.line(M, 12, pageW - M, 12);
+
+        colIdx = 0;
+        colTop = 17;
+        colY = colTop;
+        draw3ColRules(colTop);
       };
 
-      addSection('Telangana & Local Headlines', ed.local);
-      addSection('India & National Desk', ed.national);
-      addSection('World Affairs', ed.world);
-      addSection('T&C Bulletins', ed.bulletins);
-      addSection('Career & Jobs Classifieds', ed.jobs);
+      const ensureColSpace = (neededH) => {
+        if (colY + neededH > maxColY) nextColumnOrPage();
+      };
+
+      const drawColSectionHeader = (label, r, g, b) => {
+        ensureColSpace(14);
+        const cx = M + colIdx * (colW + colGap);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.2);
+        doc.setTextColor(r, g, b);
+        doc.text(pdfSafeText(label), cx, colY + 2);
+        doc.setDrawColor(r, g, b);
+        doc.setLineWidth(0.45);
+        doc.line(cx, colY + 3.5, cx + colW, colY + 3.5);
+        colY += 7.5;
+      };
+
+      const drawColStory = (title, body, meta) => {
+        const cx = M + colIdx * (colW + colGap);
+        const safeT = pdfSafeText(title);
+        const safeB = pdfSafeText(body);
+        const showBody = safeB && safeB.toLowerCase() !== safeT.toLowerCase();
+
+        doc.setFont('times', 'bold');
+        doc.setFontSize(9.2);
+        const tLines = doc.splitTextToSize(safeT, colW);
+
+        doc.setFont('times', 'normal');
+        doc.setFontSize(8);
+        const bLines = showBody ? doc.splitTextToSize(safeB, colW).slice(0, 6) : [];
+
+        const totalH = (meta ? 3.2 : 0) + tLines.length * 3.7 + (bLines.length ? bLines.length * 3.2 + 1 : 0) + 4;
+        ensureColSpace(Math.min(totalH, 45));
+
+        if (meta) {
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(6.5);
+          doc.setTextColor(110, 110, 110);
+          doc.text(doc.splitTextToSize(pdfSafeText(meta), colW)[0], cx, colY);
+          colY += 3.2;
+        }
+
+        doc.setFont('times', 'bold');
+        doc.setFontSize(9.2);
+        doc.setTextColor(18, 18, 18);
+        doc.text(tLines, cx, colY);
+        colY += tLines.length * 3.7 + 0.8;
+
+        if (bLines.length) {
+          doc.setFont('times', 'normal');
+          doc.setFontSize(8);
+          doc.setTextColor(50, 50, 50);
+          doc.text(bLines, cx, colY);
+          colY += bLines.length * 3.2 + 0.5;
+        }
+
+        doc.setDrawColor(215, 210, 200);
+        doc.setLineWidth(0.2);
+        doc.line(cx, colY + 1, cx + colW, colY + 1);
+        colY += 4;
+      };
+
+      if (localRest.length > 2) {
+        drawColSectionHeader('TELANGANA (CONT.)', 0, 88, 175);
+        localRest.slice(2).forEach((a) => drawColStory(a.title, a.summary, a.source));
+      }
+
+      const natList = (ed.national || []).filter((a) => a !== lead);
+      if (natList.length) {
+        drawColSectionHeader('INDIA & NATIONAL DESK', 0, 88, 175);
+        natList.forEach((a) => drawColStory(a.title, a.summary, a.source));
+      }
+
+      const worldList = (ed.world || []).filter((a) => a !== lead);
+      if (worldList.length) {
+        drawColSectionHeader('WORLD AFFAIRS', 15, 118, 110);
+        worldList.forEach((a) => drawColStory(a.title, a.summary, a.source));
+      }
+
+      if ((ed.jobs || []).length) {
+        drawColSectionHeader('CAREER & JOBS CLASSIFIEDS', 5, 150, 105);
+        ed.jobs.forEach((j) => {
+          const info = `${j.company || ''} | ${j.location || ''} | ${j.eligibility || ''} | ${j.salary || ''}`;
+          drawColStory(j.title, info, 'VERIFIED OPENING');
+        });
+      }
 
       doc.save(filename);
     } catch {
