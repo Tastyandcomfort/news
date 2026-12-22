@@ -1,6 +1,6 @@
 /* ads/ads-hub.js — Zero-Footprint Media Ads & Timed Promo Cards (./ads/ads-media/ Images, Videos & All Tabs) */
 (function () {
-  const DEFAULT_ROTATE_SEC = 12;
+  const DEFAULT_ROTATE_SEC = 20;
   let adsCache = [];
   const firstShownAt = {};
   const dismissedIds = new Set();
