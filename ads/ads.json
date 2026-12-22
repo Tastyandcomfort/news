@@ -31,8 +31,7 @@
     "url": "https://wa.me/919512000124",
     "startsAt": "2026-12-22",
     "expiresAt": "2027-12-30",
-    "showSeconds":15,
-    "repeatEverySeconds":15,
+    
     "active": true
   }
   
