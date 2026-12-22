@@ -1,0 +1,35 @@
+[
+  {
+    "id": "wanted-promo-1",
+    "slots": ["wanted", "bulletins"],
+    "badge": "Sponsored",
+    "mediaType": "video",
+    "media": "./ads/ads-media/sample-promo.mp4",
+    "poster": "./ads/ads-media/sample-thumb.jpg",
+    "title": "Sample Coaching / Local Partner",
+    "text": "Upload sample-promo.mp4 into ads/ads-media/ and set active: true to display.",
+    "cta": "WhatsApp Now",
+    "url": "https://wa.me/919800000000",
+    "startsAt": "2026-12-22",
+    "expiresAt": "2026-12-31",
+    "startHour": 7,
+    "endHour": 22,
+    "showSeconds": 25,
+    "repeatEverySeconds": 60,
+    "rotateSeconds": 12,
+    "active": false
+  },
+  {
+    "id": "sidebar-banner-1",
+    "slot": "sidebar",
+    "badge": "Partner",
+    "mediaType": "image",
+    "media": "./ads/ads-media/sample-banner.jpg",
+    "title": "Sample Image Ad Card",
+    "text": "Upload sample-banner.jpg into ads/ads-media/ and set active: true.",
+    "cta": "Visit Website",
+    "url": "https://example.com",
+    "expiresAt": "2026-12-31",
+    "active": false
+  }
+]
