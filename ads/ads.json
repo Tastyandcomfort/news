@@ -1,7 +1,7 @@
 [
   {
     "id": "sample-img-ad",
-    "slot": "sidebar",
+    "slot": "home-top",
     "badge": "Sponsored",
     "tag": "Sample Image",
     "mediaType": "image",
@@ -16,7 +16,7 @@
   },
   {
     "id": "sample-video-ad",
-    "slot": "wanted",
+    "slot": "feed",
     "slots": ["wanted", "bulletins"],
     "badge": "Sponsored",
     "tag": "Timed Video",
