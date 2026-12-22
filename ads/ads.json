@@ -33,7 +33,7 @@
     "expiresAt": "2027-12-30",
     "showSeconds": 25,
     "repeatEverySeconds": 45,
-    "active": true
+    "active": false
   }
   
 ]
