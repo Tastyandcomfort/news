@@ -7,7 +7,7 @@
     "cta": "WhatsApp Now",
     "url": "https://wa.me/919800000000",
     "image": "",
-    "active": false,
+    "active": true,
     "expiresAt": "2026-12-31"
   },
   {
@@ -17,7 +17,7 @@
     "text": "HMDA approved open plots starting Rs. 18,999/sq.yd. Weekend site visit free.",
     "cta": "View Details",
     "url": "https://example.com",
-    "active": false,
+    "active": true,
     "expiresAt": "2026-12-31"
   },
   {
@@ -27,7 +27,7 @@
     "text": "24/7 Pharmacy & Full Body Health Checkup at 30% Off for T&C Readers.",
     "cta": "Call / Book",
     "url": "tel:+919800000000",
-    "active": false,
+    "active": true,
     "expiresAt": "2026-12-31"
   }
 ]
