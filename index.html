@@ -1494,6 +1494,7 @@
       if (!data || !Array.isArray(data.features)) return;
 
       const feats = data.features;
+      window._tcSharedQuakes = feats;
       const indiaCount = feats.filter(f => {
         const [lon, lat] = f.geometry?.coordinates || [0, 0];
         return f.properties?.isIndia || (lat >= 6 && lat <= 37.5 && lon >= 68 && lon <= 98);
