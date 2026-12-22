@@ -1,8 +1,9 @@
-/* epaper-hub.js — Auto-Adaptive Responsive Nav (Desktop Full Bar / Mobile More Menu) + T&C Broadsheet E-Paper */
+/* epaper-hub.js — Auto-Adaptive Responsive Nav + Swipe-to-Switch Tabs + T&C Broadsheet E-Paper */
 (function () {
   const NEWS_API = 'https://news-lemon-two.vercel.app/api/news';
   const BASE_URL = 'https://tastyandcomfort.github.io/news/';
   const DESKTOP_BP = 1024; // >= 1024px: full horizontal bar | < 1024px: 3 tabs + More menu
+  const ENABLE_TAB_SWIPE = true; // Set false to disable left/right swipe tab switching
   const PRIMARY_KEYS = new Set(['news', 'shorts', 'wanted']);
   const BUILTIN_KEYS = new Set(['news', 'shorts', 'press', 'wanted', 'video', 'osint', 'jobs', 'epaper']);
 
@@ -86,7 +87,7 @@
   }
 
   /* =========================================================================
-     UNIVERSAL RESPONSIVE NAV CONTROLLER (Supports any future tabs automatically)
+     UNIVERSAL RESPONSIVE NAV CONTROLLER
      ========================================================================= */
   function extractCleanBtnLabel(btn) {
     if (!btn) return '';
@@ -224,6 +225,11 @@
         return;
       }
 
+      // Hide dynamic addon sections BEFORE origSwitch so observers don't re-highlight Research/Corporate
+      if (BUILTIN_KEYS.has(tab)) {
+        hideDynamicAddonViews();
+      }
+
       try { origSwitch.apply(this, arguments); } catch {}
 
       const viewEp = document.getElementById('view-epaper');
@@ -237,7 +243,6 @@
         btnEp.style.boxShadow = 'none';
       }
 
-      // Auto-support any custom <section id="view-{tab}"> + <button id="tab-btn-{tab}">
       if (!BUILTIN_KEYS.has(tab)) {
         const customView = document.getElementById(`view-${tab}`);
         const customBtn = findBtnByKey(tab);
@@ -259,15 +264,11 @@
         }
       } else {
         hideDynamicAddonViews();
-        getAllNavButtons().forEach((b) => {
-          const k = getTabKeyForBtn(b);
-          if (!BUILTIN_KEYS.has(k)) {
-            b.classList.remove('active-tab', 'active-tab-red', 'bg-blue-600', 'text-white');
-            b.style.backgroundColor = 'transparent';
-            b.style.color = 'var(--text-sub)';
-            b.style.boxShadow = 'none';
-          }
-        });
+        resetAllNonActiveButtons(tab);
+        const activeBuiltInBtn = findBtnByKey(tab);
+        if (activeBuiltInBtn && tab !== 'wanted') {
+          applyBlueActiveStyle(activeBuiltInBtn);
+        }
       }
 
       window.syncMoreMenuUI(tab);
@@ -285,6 +286,7 @@
       const key = getTabKeyForBtn(btn);
       const dynSec = document.getElementById(`view-${key}`);
       const secVisible = dynSec && !dynSec.classList.contains('hidden') && dynSec.style.display !== 'none';
+      // Only sync if this button actually became active (or its section is open)
       if (isBtnVisuallyActive(btn) || secVisible) {
         syncing = true;
         applyBlueActiveStyle(btn);
@@ -327,15 +329,7 @@
           setTimeout(syncActive, 140);
         } else {
           hideDynamicAddonViews();
-          getAllNavButtons().forEach((b) => {
-            const k = getTabKeyForBtn(b);
-            if (!BUILTIN_KEYS.has(k) && b !== btn) {
-              b.classList.remove('active-tab', 'active-tab-red', 'bg-blue-600', 'text-white');
-              b.style.backgroundColor = 'transparent';
-              b.style.color = 'var(--text-sub)';
-              b.style.boxShadow = 'none';
-            }
-          });
+          resetAllNonActiveButtons(key);
         }
       },
       true
@@ -510,6 +504,106 @@
       if (hasNewBtn) syncResponsiveNavLayout();
     });
     obs.observe(nav, { childList: true });
+  }
+
+  /* =========================================================================
+     CONFLICT-SAFE HORIZONTAL SWIPE TO SWITCH TABS
+     ========================================================================= */
+  function getOrderedTabKeys() {
+    const order = ['news', 'shorts', 'research', 'corporate', 'epaper', 'press', 'wanted', 'video', 'osint', 'jobs'];
+    const allBtns = getAllNavButtons();
+    const availableKeys = allBtns.map((b) => getTabKeyForBtn(b));
+    const ordered = order.filter((k) => availableKeys.includes(k));
+    availableKeys.forEach((k) => {
+      if (!ordered.includes(k)) ordered.push(k);
+    });
+    return ordered;
+  }
+
+  function isTargetInsideHorizontalScroller(target) {
+    if (!target || target.nodeType !== 1) return false;
+    if (
+      target.closest(
+        '.channel-carousel, .wanted-strip-carousel, .desktop-scrollbar, .no-scrollbar, .leaflet-container, #osint-map, #radar-frame-weather, #radar-frame-flight, #active-video-container, #tc-more-menu, input, textarea, select, iframe, video'
+      )
+    ) {
+      return true;
+    }
+    if (currentZoom > 100 && target.closest('#tc-epaper-zoom-wrap')) return true;
+
+    let el = target;
+    while (el && el !== document.body) {
+      if (el.scrollWidth > el.clientWidth + 6) {
+        const ox = window.getComputedStyle(el).overflowX;
+        if (ox === 'auto' || ox === 'scroll') return true;
+      }
+      el = el.parentElement;
+    }
+    return false;
+  }
+
+  function setupTabSwipeGesture() {
+    if (!ENABLE_TAB_SWIPE) return;
+    const mainEl = document.querySelector('main');
+    if (!mainEl) return;
+
+    let startX = 0;
+    let startY = 0;
+    let startTime = 0;
+    let blocked = false;
+
+    mainEl.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.touches.length !== 1) { blocked = true; return; }
+        const anyModalOpen = document.querySelector(
+          '#tc-epaper-reader-modal:not(.hidden), #tc-ticker-modal:not(.hidden), #tc-solar-modal:not(.hidden), #tc-sos-modal:not(.hidden), #wanted-dossier-modal:not(.hidden), #cricket-modal:not(.hidden), #notification-prefs-modal:not(.hidden), #tc-more-menu:not(.hidden)'
+        );
+        if (anyModalOpen || isTargetInsideHorizontalScroller(e.target)) {
+          blocked = true;
+          return;
+        }
+        blocked = false;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        startTime = Date.now();
+      },
+      { passive: true }
+    );
+
+    mainEl.addEventListener(
+      'touchend',
+      (e) => {
+        if (blocked || !e.changedTouches || e.changedTouches.length !== 1) return;
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+        const dt = Date.now() - startTime;
+
+        // Require deliberate horizontal swipe
+        if (dt > 550 || Math.abs(dx) < 75 || Math.abs(dx) < Math.abs(dy) * 1.9) return;
+
+        const keys = getOrderedTabKeys();
+        if (keys.length < 2) return;
+
+        const activeBtn = getAllNavButtons().find((b) => isBtnVisuallyActive(b));
+        const currKey = activeBtn ? getTabKeyForBtn(activeBtn) : 'news';
+        const currIdx = keys.indexOf(currKey);
+        if (currIdx === -1) return;
+
+        // Swipe left (dx < 0) -> next tab; swipe right (dx > 0) -> previous tab
+        const nextIdx = dx < 0 ? currIdx + 1 : currIdx - 1;
+        if (nextIdx < 0 || nextIdx >= keys.length) return;
+
+        const targetKey = keys[nextIdx];
+        if (BUILTIN_KEYS.has(targetKey) && typeof window.switchMainTab === 'function') {
+          window.switchMainTab(targetKey);
+        } else {
+          const targetBtn = findBtnByKey(targetKey);
+          if (targetBtn) targetBtn.click();
+        }
+      },
+      { passive: true }
+    );
   }
 
   /* =========================================================================
@@ -1705,6 +1799,7 @@
     installSwitchMainTabGuard();
     syncResponsiveNavLayout();
     observeInjectedNavTabs();
+    setupTabSwipeGesture();
     openDeepLinkIfPresent();
 
     window.addEventListener('load', () => {
