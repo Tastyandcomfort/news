@@ -944,11 +944,22 @@
       if (icon) icon.classList.add('fa-spin');
       const state = await checkNetworkStatus();
       if (state !== 'offline') {
-        await Promise.allSettled([fetchSolarSchedule(), fetchPinnedWorldNews(), fetchPortalNews(), fetchWantedAlerts(), refreshLiveFlashTicker(), fetchRealTimeForex(), fetchLiveCricketTicker(true), fetchLiveAirTraffic(), fetchLiveJobs()]);
+        await Promise.allSettled([
+          fetchSolarSchedule(),
+          fetchPinnedWorldNews(),
+          fetchPortalNews(),
+          fetchWantedAlerts(),
+          refreshLiveFlashTicker(),
+          fetchRealTimeForex(),
+          fetchLiveCricketTicker(true),
+          fetchLiveAirTraffic(),
+          fetchLiveJobs(),
+          fetchOsintQuakes()
+        ]);
       }
       if (icon) icon.classList.remove('fa-spin');
     }
-
+    
     function toggleLiveScroller() {
       isFlashPaused = !isFlashPaused;
       const track = document.getElementById('live-flash-track'), icon = document.getElementById('flash-pause-icon');
