@@ -1,7 +1,8 @@
-/* epaper-hub.js — T&C Broadsheet E-Paper (Live + Archive, Sun & Moon Almanac, Read/Share/Download) + More Menu */
+/* epaper-hub.js — Responsive Nav (Full Bar on Desktop, More Menu on Mobile) + T&C Broadsheet E-Paper */
 (function () {
   const NEWS_API = 'https://news-lemon-two.vercel.app/api/news';
   const BASE_URL = 'https://tastyandcomfort.github.io/news/';
+  const DESKTOP_BP = 1024; // >= 1024px: full horizontal bar | < 1024px: 3 tabs + More menu
 
   let currentEditionDate = getTodayIstStr();
   let currentEditionData = null;
@@ -10,14 +11,15 @@
   let readerPaperTone = 'paper'; // 'paper' | 'dark'
   let activeReaderArticle = null;
   let epaperInitialized = false;
+  let lastViewportIsDesktop = null;
 
   const MORE_TAB_LABELS = {
     epaper: 'E-Paper',
+    research: 'Research',
     press: 'Press Releases',
     video: 'TV & Media',
     osint: 'Radar',
-    jobs: 'Find Jobs',
-    research: 'Research'
+    jobs: 'Find Jobs'
   };
 
   function getTodayIstStr() {
@@ -81,8 +83,179 @@
   }
 
   /* =========================================================================
-     MORE ▾ MENU CONTROLLER (Keeps Headlines, News, Most Wanted + More ▾)
+     RESPONSIVE NAV CONTROLLER
+     - Desktop (>= 1024px): Full horizontal bar with all tabs visible
+     - Mobile/Tablet (< 1024px): Headlines, News, Most Wanted + More ▾
      ========================================================================= */
+  function findResearchBtn() {
+    return (
+      document.getElementById('tab-btn-research') ||
+      Array.from(document.querySelectorAll('#tc-main-nav button, #tc-more-menu button')).find((b) =>
+        /\bresearch\b/i.test((b.textContent || '').trim())
+      ) ||
+      null
+    );
+  }
+
+  function getTabKeyForBtn(btn) {
+    if (!btn) return '';
+    if (btn.dataset.tcTabKey) return btn.dataset.tcTabKey;
+    const id = btn.id || '';
+    if (id === 'tab-btn-news') return 'news';
+    if (id === 'tab-btn-shorts') return 'shorts';
+    if (id === 'tab-btn-wanted') return 'wanted';
+    if (id === 'tab-btn-epaper') return 'epaper';
+    if (id === 'tab-btn-press') return 'press';
+    if (id === 'tab-btn-video') return 'video';
+    if (id === 'tab-btn-osint') return 'osint';
+    if (id === 'tab-btn-jobs') return 'jobs';
+    if (id === 'tab-btn-research' || /\bresearch\b/i.test(btn.textContent || '')) return 'research';
+    return id.replace(/^tab-btn-/, '') || 'extra';
+  }
+
+  function hideResearchSections() {
+    document.querySelectorAll('main section[id*="research" i], main div[id*="research-view" i]').forEach((el) => {
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    });
+  }
+
+  function resetAllNonActiveButtons(exceptKey) {
+    const allBtns = Array.from(document.querySelectorAll('#tc-main-nav button, #tc-more-menu button')).filter(
+      (b) => b.id !== 'tab-btn-more'
+    );
+    allBtns.forEach((b) => {
+      if (getTabKeyForBtn(b) === exceptKey) return;
+      b.classList.remove('active-tab', 'active-tab-red');
+      b.style.backgroundColor = 'transparent';
+      b.style.color = 'var(--text-sub)';
+      b.style.boxShadow = 'none';
+    });
+  }
+
+  function wireTabButton(btn) {
+    if (!btn || btn.id === 'tab-btn-more' || btn.dataset.tcNavWired === '1') return;
+    const key = getTabKeyForBtn(btn);
+    btn.dataset.tcNavWired = '1';
+    btn.dataset.tcTabKey = key;
+
+    btn.addEventListener('click', () => {
+      window.closeMoreNavMenu();
+      if (key === 'research') {
+        const ep = document.getElementById('view-epaper');
+        if (ep) { ep.classList.add('hidden'); ep.classList.remove('flex'); }
+        resetAllNonActiveButtons('research');
+        setTimeout(() => window.syncMoreMenuUI('research'), 0);
+      } else {
+        hideResearchSections();
+        const rBtn = findResearchBtn();
+        if (rBtn && rBtn !== btn) {
+          rBtn.classList.remove('active-tab', 'active-tab-red');
+          rBtn.style.backgroundColor = 'transparent';
+          rBtn.style.color = 'var(--text-sub)';
+          rBtn.style.boxShadow = 'none';
+        }
+      }
+    });
+  }
+
+  function styleAsNavTab(btn) {
+    if (!btn) return;
+    btn.classList.remove('w-full', 'text-left', 'justify-start', 'px-3', 'py-2', 'rounded-xl', 'justify-between');
+    btn.classList.add('flex-1', 'px-2', 'py-1.5', 'rounded-lg', 'text-center', 'inline-flex', 'items-center', 'justify-center', 'gap-1');
+    btn.style.justifyContent = '';
+    btn.style.textAlign = '';
+    btn.style.width = '';
+    const newBadge = btn.querySelector('.bg-blue-500\\/15');
+    if (newBadge) newBadge.style.display = 'none';
+  }
+
+  function styleAsMoreItem(btn) {
+    if (!btn) return;
+    btn.classList.remove('sm:flex-1', 'flex-1', 'text-center', 'justify-center', 'px-2', 'py-1.5', 'rounded-lg');
+    btn.classList.add('w-full', 'px-3', 'py-2', 'rounded-xl', 'text-left', 'inline-flex', 'items-center', 'justify-start', 'gap-2');
+    btn.style.justifyContent = 'flex-start';
+    btn.style.textAlign = 'left';
+    const newBadge = btn.querySelector('.bg-blue-500\\/15');
+    if (newBadge) {
+      newBadge.style.display = '';
+      newBadge.style.marginLeft = 'auto';
+    }
+  }
+
+  function syncResponsiveNavLayout() {
+    const nav = document.getElementById('tc-main-nav');
+    const menu = document.getElementById('tc-more-menu');
+    const moreBtn = document.getElementById('tab-btn-more');
+    if (!nav || !menu || !moreBtn) return;
+
+    // Give desktop nav slightly wider container so all tabs breathe cleanly
+    const navWrap = nav.parentElement;
+    if (navWrap) {
+      navWrap.classList.remove('max-w-5xl');
+      navWrap.classList.add('max-w-6xl');
+    }
+
+    const allButtons = [
+      ...Array.from(nav.querySelectorAll('button')),
+      ...Array.from(menu.querySelectorAll('button'))
+    ].filter((b) => b.id !== 'tab-btn-more');
+
+    allButtons.forEach(wireTabButton);
+
+    const byKey = {};
+    allButtons.forEach((b) => { byKey[getTabKeyForBtn(b)] = b; });
+
+    const isDesktop = window.innerWidth >= DESKTOP_BP;
+
+    if (isDesktop) {
+      window.closeMoreNavMenu();
+      moreBtn.style.display = 'none';
+
+      const desktopOrder = ['news', 'shorts', 'research', 'epaper', 'press', 'wanted', 'video', 'osint', 'jobs'];
+      desktopOrder.forEach((k) => {
+        if (byKey[k]) {
+          styleAsNavTab(byKey[k]);
+          nav.insertBefore(byKey[k], moreBtn);
+        }
+      });
+      // Any other custom injected buttons
+      allButtons.forEach((b) => {
+        if (!desktopOrder.includes(getTabKeyForBtn(b))) {
+          styleAsNavTab(b);
+          nav.insertBefore(b, moreBtn);
+        }
+      });
+    } else {
+      moreBtn.style.display = '';
+
+      const primaryOrder = ['news', 'shorts', 'wanted'];
+      primaryOrder.forEach((k) => {
+        if (byKey[k]) {
+          styleAsNavTab(byKey[k]);
+          nav.insertBefore(byKey[k], moreBtn);
+        }
+      });
+
+      const moreOrder = ['epaper', 'research', 'press', 'video', 'osint', 'jobs'];
+      moreOrder.forEach((k) => {
+        if (byKey[k]) {
+          styleAsMoreItem(byKey[k]);
+          menu.appendChild(byKey[k]);
+        }
+      });
+      allButtons.forEach((b) => {
+        const k = getTabKeyForBtn(b);
+        if (!primaryOrder.includes(k) && !moreOrder.includes(k)) {
+          styleAsMoreItem(b);
+          menu.appendChild(b);
+        }
+      });
+    }
+
+    lastViewportIsDesktop = isDesktop;
+  }
+
   function positionMoreMenu() {
     const btn = document.getElementById('tab-btn-more');
     const menu = document.getElementById('tc-more-menu');
@@ -90,7 +263,7 @@
     const rect = btn.getBoundingClientRect();
     const menuW = Math.min(230, window.innerWidth - 16);
     const left = Math.max(8, Math.min(rect.right - menuW, window.innerWidth - menuW - 8));
-    const top = Math.min(rect.bottom + 8, window.innerHeight - 260);
+    const top = Math.min(rect.bottom + 8, window.innerHeight - 280);
     menu.style.width = `${menuW}px`;
     menu.style.left = `${left}px`;
     menu.style.top = `${top}px`;
@@ -100,8 +273,7 @@
     if (e) e.stopPropagation();
     const menu = document.getElementById('tc-more-menu');
     if (!menu) return;
-    const isHidden = menu.classList.contains('hidden');
-    if (isHidden) {
+    if (menu.classList.contains('hidden')) {
       positionMoreMenu();
       menu.classList.remove('hidden');
     } else {
@@ -120,7 +292,7 @@
     if (!moreBtn || !moreLabel) return;
 
     const label = MORE_TAB_LABELS[activeTab];
-    if (label) {
+    if (label && window.innerWidth < DESKTOP_BP) {
       moreBtn.classList.add('active-tab');
       moreBtn.style.backgroundColor = '#0071e3';
       moreBtn.style.color = '#ffffff';
@@ -135,28 +307,21 @@
     }
   };
 
-  function absorbInjectedNavTabsIntoMore() {
+  function observeInjectedNavTabs() {
     const nav = document.getElementById('tc-main-nav');
-    const menu = document.getElementById('tc-more-menu');
-    if (!nav || !menu) return;
-
-    const keepIds = new Set(['tab-btn-news', 'tab-btn-shorts', 'tab-btn-wanted', 'tab-btn-more']);
-    const moveExtras = () => {
-      Array.from(nav.children).forEach((child) => {
-        if (!keepIds.has(child.id)) {
-          child.classList.remove('sm:flex-1', 'text-center');
-          child.classList.add('w-full', 'text-left', 'flex', 'items-center', 'justify-between', 'px-3', 'py-2', 'rounded-xl');
-          child.addEventListener('click', () => window.syncMoreMenuUI('research'));
-          menu.appendChild(child);
-        }
-      });
-    };
-
-    moveExtras();
-    if (typeof MutationObserver !== 'undefined') {
-      const obs = new MutationObserver(moveExtras);
-      obs.observe(nav, { childList: true });
-    }
+    if (!nav || typeof MutationObserver === 'undefined') return;
+    const obs = new MutationObserver((mutations) => {
+      let hasNewBtn = false;
+      for (const m of mutations) {
+        m.addedNodes.forEach((node) => {
+          if (node.nodeType === 1 && node.tagName === 'BUTTON' && node.dataset.tcNavWired !== '1') {
+            hasNewBtn = true;
+          }
+        });
+      }
+      if (hasNewBtn) syncResponsiveNavLayout();
+    });
+    obs.observe(nav, { childList: true });
   }
 
   /* =========================================================================
@@ -164,7 +329,7 @@
      ========================================================================= */
   function getLunarInfo(dateStr) {
     const [y, m, d] = dateStr.split('-').map(Number);
-    const targetMs = Date.UTC(y, m - 1, d, 6, 30, 0); // ~12:00 IST
+    const targetMs = Date.UTC(y, m - 1, d, 6, 30, 0);
     const knownNewMoonMs = Date.UTC(2000, 0, 6, 18, 14, 0);
     const synodicMonth = 29.53058867;
     const daysSince = (targetMs - knownNewMoonMs) / 86400000;
@@ -356,7 +521,6 @@
     const todayStr = getTodayIstStr();
     currentEditionDate = dateStr;
 
-    // 1. If historical date, check repo archive (/epaper/YYYY-MM-DD.json) then localStorage
     if (dateStr !== todayStr) {
       try {
         const archRes = await fetch(`./epaper/${dateStr}.json?t=${Date.now()}`, { cache: 'no-store' });
@@ -383,7 +547,6 @@
       } catch {}
     }
 
-    // 2. Fetch live sources (for Today, or date-filtered live RSS fallback for recent past days)
     const [localAll, natAll, worldAll, bj, almanac] = await Promise.all([
       fetchNewsScope('local'),
       fetchNewsScope('national'),
@@ -478,16 +641,6 @@
       .tc-epaper-story:hover {
         background-color: rgba(0, 113, 227, 0.07);
       }
-      @media (min-width: 768px) {
-        .tc-broadsheet-cols {
-          column-count: 2;
-          column-gap: 24px;
-          column-rule: 1px solid rgba(100, 116, 139, 0.28);
-        }
-        .tc-broadsheet-cols > article {
-          break-inside: avoid;
-        }
-      }
     `;
     document.head.appendChild(style);
   }
@@ -569,7 +722,6 @@
 
     return `
       <div class="tc-epaper-paper p-4 sm:p-7 rounded-xl">
-        <!-- MASTHEAD -->
         <div class="tc-epaper-masthead py-3 mb-4 text-center">
           <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] font-sans font-bold uppercase tracking-widest opacity-75 pb-2 border-b tc-epaper-rule">
             <span>${esc(sun.city)} • TELANGANA • INDIA • WORLD</span>
@@ -595,9 +747,7 @@
             <button type="button" onclick="selectEpaperDate('${getTodayIstStr()}')" class="px-4 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold">Open Today's Live E-Paper</button>
           </div>
         ` : `
-          <!-- FRONT PAGE GRID -->
           <div class="grid grid-cols-1 md:grid-cols-12 gap-5 pb-5 mb-5 border-b-2 tc-epaper-rule">
-            <!-- LEAD STORY -->
             <div class="md:col-span-8 md:pr-4 md:border-r tc-epaper-rule">
               ${lead ? `
                 <article class="tc-epaper-story" onclick="openEpaperStoryInReader(${findIdx(lead)})">
@@ -610,14 +760,12 @@
               ` : ''}
             </div>
 
-            <!-- LOCAL / TELANGANA COLUMN -->
             <div class="md:col-span-4">
               <h3 class="text-xs font-sans font-black uppercase tracking-widest pb-1.5 mb-2.5 border-b-2 border-current">Telangana &amp; Local</h3>
               ${localRest.length ? localRest.slice(0, 4).map(a => renderArticleCard(a, findIdx(a))).join('') : '<p class="text-xs opacity-70">No extra local stories.</p>'}
             </div>
           </div>
 
-          <!-- NATIONAL & WORLD BROADSHEET COLUMNS -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pb-5 mb-5 border-b-2 tc-epaper-rule">
             <div class="md:pr-4 md:border-r tc-epaper-rule">
               <h3 class="text-xs font-sans font-black uppercase tracking-widest pb-1.5 mb-3 border-b-2 border-current">India &amp; National</h3>
@@ -630,9 +778,7 @@
           </div>
         `}
 
-        <!-- BULLETINS + JOBS + SUN & MOON ALMANAC -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 font-sans">
-          <!-- Bulletins -->
           <div class="p-3.5 rounded-lg border tc-epaper-rule">
             <h4 class="text-[11px] font-black uppercase tracking-wider mb-2 text-amber-600"><i class="fa-solid fa-newspaper mr-1"></i> T&amp;C Bulletins</h4>
             ${(edition.bulletins || []).length ? edition.bulletins.slice(0, 4).map(b => {
@@ -646,7 +792,6 @@
             }).join('') : '<p class="text-[11px] opacity-70">No bulletins listed.</p>'}
           </div>
 
-          <!-- Career Classifieds -->
           <div class="p-3.5 rounded-lg border tc-epaper-rule">
             <h4 class="text-[11px] font-black uppercase tracking-wider mb-2 text-emerald-600"><i class="fa-solid fa-briefcase mr-1"></i> Jobs Classifieds</h4>
             ${(edition.jobs || []).length ? edition.jobs.slice(0, 4).map(j => `
@@ -658,7 +803,6 @@
             `).join('') : '<p class="text-[11px] opacity-70">No active job classifieds.</p>'}
           </div>
 
-          <!-- Weather, Sun & Moon Almanac -->
           <div class="p-3.5 rounded-lg border tc-epaper-rule">
             <h4 class="text-[11px] font-black uppercase tracking-wider mb-2 text-blue-600"><i class="fa-solid fa-sun mr-1"></i> Weather, Sun &amp; Moon</h4>
             <div class="space-y-1.5 text-[11px]">
@@ -689,7 +833,6 @@
 
     container.innerHTML = `
       <div class="apple-card p-3.5 sm:p-5">
-        <!-- TOOLBAR -->
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3.5 mb-3.5 border-b" style="border-color: var(--border-color);">
           <div class="flex items-center gap-2.5">
             <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center text-sm font-bold shadow-sm"><i class="fa-solid fa-newspaper"></i></div>
@@ -699,7 +842,6 @@
             </div>
           </div>
 
-          <!-- DATE SELECTOR -->
           <div class="flex items-center gap-1.5 flex-wrap">
             <button type="button" onclick="selectEpaperDate('${shiftDate(edition.date, -1)}')" class="w-8 h-8 rounded-xl border flex items-center justify-center text-xs" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);" title="Previous Day"><i class="fa-solid fa-chevron-left"></i></button>
             <input type="date" id="epaper-date-input" value="${esc(edition.date)}" max="${todayStr}" onchange="selectEpaperDate(this.value)" class="px-2.5 py-1.5 rounded-xl border text-xs font-bold focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
@@ -707,7 +849,6 @@
           </div>
         </div>
 
-        <!-- QUICK DATES + ACTIONS (READ / SHARE / DOWNLOAD / ZOOM) -->
         <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b" style="border-color: var(--border-color);">
           <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             <button type="button" onclick="selectEpaperDate('${todayStr}')" class="choice-pill ${edition.date === todayStr ? 'selected' : ''}">Today</button>
@@ -727,7 +868,6 @@
           </div>
         </div>
 
-        <!-- BROADSHEET VIEWPORT -->
         <div class="overflow-x-auto">
           <div id="tc-epaper-zoom-wrap" style="transform: scale(${currentZoom / 100}); transform-origin: top left; width: ${10000 / currentZoom}%;">
             ${renderBroadsheetHtml(edition)}
@@ -916,7 +1056,6 @@
         }
       };
 
-      // Masthead
       doc.setDrawColor(20, 20, 20);
       doc.setLineWidth(0.7);
       doc.line(margin, y, pageW - margin, y);
@@ -987,7 +1126,6 @@
 
       doc.save(filename);
     } catch {
-      // Offline fallback: download standalone readable HTML newspaper
       const htmlDoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>T&C News E-Paper (${esc(ed.date)})</title></head><body style="max-width:900px;margin:24px auto;font-family:Georgia,serif;">${renderBroadsheetHtml(ed)}</body></html>`;
       const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
       const a = document.createElement('a');
@@ -1009,6 +1147,7 @@
   window.initOrRefreshEpaperTab = async function () {
     injectEpaperStyles();
     injectEpaperReaderModal();
+    hideResearchSections();
     if (epaperInitialized && currentEditionData) {
       renderEpaperShell(currentEditionData);
       return;
@@ -1020,7 +1159,8 @@
   function init() {
     injectEpaperStyles();
     injectEpaperReaderModal();
-    absorbInjectedNavTabsIntoMore();
+    syncResponsiveNavLayout();
+    observeInjectedNavTabs();
 
     document.addEventListener('click', (e) => {
       const menu = document.getElementById('tc-more-menu');
@@ -1033,6 +1173,10 @@
     });
 
     window.addEventListener('resize', () => {
+      const isDesk = window.innerWidth >= DESKTOP_BP;
+      if (isDesk !== lastViewportIsDesktop) {
+        syncResponsiveNavLayout();
+      }
       const menu = document.getElementById('tc-more-menu');
       if (menu && !menu.classList.contains('hidden')) positionMoreMenu();
     });
