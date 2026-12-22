@@ -6,6 +6,15 @@
   const ENABLE_TAB_SWIPE = true; // Set false to disable left/right swipe tab switching
   const PRIMARY_KEYS = new Set(['news', 'shorts', 'wanted']);
   const BUILTIN_KEYS = new Set(['news', 'shorts', 'press', 'wanted', 'video', 'osint', 'jobs', 'epaper']);
+  const BUILTIN_VIEW_GAP = {
+    news: 'gap-6',
+    shorts: 'gap-3',
+    press: 'gap-6',
+    wanted: 'gap-6',
+    osint: 'gap-6',
+    jobs: 'gap-6',
+    epaper: 'gap-5'
+  };
 
   let currentEditionDate = getTodayIstStr();
   let currentEditionData = null;
@@ -15,6 +24,7 @@
   let activeReaderArticle = null;
   let epaperInitialized = false;
   let lastViewportIsDesktop = null;
+  let activeIntentTab = 'news';
 
   const MORE_TAB_LABELS = {
     epaper: 'E-Paper',
@@ -145,7 +155,26 @@
       if (exceptKey && el.id && el.id.toLowerCase().includes(exceptKey)) return;
       el.classList.add('hidden');
       el.classList.remove('flex');
+      el.style.display = 'none';
     });
+  }
+
+  function restoreDynamicAddonView(key) {
+    if (!key) return;
+    getDynamicViewSections().forEach((el) => {
+      if (el.id && el.id.toLowerCase().includes(key)) {
+        el.style.display = '';
+      }
+    });
+  }
+
+  function restoreFlexGapOnBuiltinView(tab) {
+    const gapCls = BUILTIN_VIEW_GAP[tab];
+    const el = document.getElementById(`view-${tab}`);
+    if (!el || !gapCls) return;
+    el.style.display = '';
+    el.classList.remove('hidden');
+    el.classList.add('flex', 'flex-col', gapCls);
   }
 
   function ensureEpaperSection() {
@@ -169,6 +198,15 @@
     btn.style.backgroundColor = '#0071e3';
     btn.style.color = '#ffffff';
     btn.style.boxShadow = '0 2px 8px rgba(0, 113, 227, 0.35)';
+  }
+
+  function applyRedActiveStyle(btn) {
+    if (!btn) return;
+    btn.classList.add('tab-btn', 'active-tab-red');
+    btn.classList.remove('active-tab');
+    btn.style.backgroundColor = '#dc2626';
+    btn.style.color = '#ffffff';
+    btn.style.boxShadow = '0 2px 10px rgba(220, 38, 38, 0.35)';
   }
 
   function resetAllNonActiveButtons(exceptKey) {
@@ -196,16 +234,18 @@
   }
 
   function activateEpaperTabDirectly() {
+    activeIntentTab = 'epaper';
     const viewEpaper = ensureEpaperSection();
     ['view-news', 'view-shorts', 'view-press', 'view-wanted', 'view-osint', 'view-jobs'].forEach((id) => {
       const el = document.getElementById(id);
-      if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
+      if (el) { el.classList.add('hidden'); el.classList.remove('flex'); el.style.display = ''; }
     });
     hideDynamicAddonViews();
 
     if (viewEpaper) {
+      viewEpaper.style.display = '';
       viewEpaper.classList.remove('hidden');
-      viewEpaper.classList.add('flex');
+      viewEpaper.classList.add('flex', 'flex-col', 'gap-5');
     }
 
     resetAllNonActiveButtons('epaper');
@@ -215,35 +255,61 @@
     window.initOrRefreshEpaperTab();
   }
 
+  function enforceBuiltinTabVisuals(tab) {
+    if (activeIntentTab !== tab) return;
+    hideDynamicAddonViews();
+    const viewEp = document.getElementById('view-epaper');
+    if (viewEp && tab !== 'epaper') {
+      viewEp.classList.add('hidden');
+      viewEp.classList.remove('flex');
+    }
+
+    // Clear any inline display:none/block left behind by other scripts & restore flex gap
+    restoreFlexGapOnBuiltinView(tab);
+    ['news', 'shorts', 'press', 'wanted', 'osint', 'jobs', 'epaper'].forEach((k) => {
+      if (k !== tab) {
+        const other = document.getElementById(`view-${k}`);
+        if (other) other.style.display = '';
+      }
+    });
+
+    resetAllNonActiveButtons(tab);
+    const activeBtn = findBtnByKey(tab);
+    if (activeBtn) {
+      if (tab === 'wanted') applyRedActiveStyle(activeBtn);
+      else applyBlueActiveStyle(activeBtn);
+    }
+    window.syncMoreMenuUI(tab);
+  }
+
   function installSwitchMainTabGuard() {
     if (typeof window.switchMainTab !== 'function' || window.switchMainTab._tcEpaperGuarded) return;
     const origSwitch = window.switchMainTab;
     const guarded = function (tab) {
+      activeIntentTab = tab;
+
       if (tab === 'epaper') {
         try { origSwitch.apply(this, arguments); } catch {}
         activateEpaperTabDirectly();
         return;
       }
 
-      // Hide dynamic addon sections BEFORE origSwitch so observers don't re-highlight Research/Corporate
       if (BUILTIN_KEYS.has(tab)) {
         hideDynamicAddonViews();
+      } else {
+        restoreDynamicAddonView(tab);
       }
 
       try { origSwitch.apply(this, arguments); } catch {}
 
-      const viewEp = document.getElementById('view-epaper');
-      if (viewEp) { viewEp.classList.add('hidden'); viewEp.classList.remove('flex'); }
+      if (BUILTIN_KEYS.has(tab)) {
+        enforceBuiltinTabVisuals(tab);
+        setTimeout(() => enforceBuiltinTabVisuals(tab), 40);
+        setTimeout(() => enforceBuiltinTabVisuals(tab), 150);
+      } else {
+        const viewEp = document.getElementById('view-epaper');
+        if (viewEp) { viewEp.classList.add('hidden'); viewEp.classList.remove('flex'); }
 
-      const btnEp = document.getElementById('tab-btn-epaper');
-      if (btnEp) {
-        btnEp.classList.remove('active-tab', 'active-tab-red');
-        btnEp.style.backgroundColor = 'transparent';
-        btnEp.style.color = 'var(--text-sub)';
-        btnEp.style.boxShadow = 'none';
-      }
-
-      if (!BUILTIN_KEYS.has(tab)) {
         const customView = document.getElementById(`view-${tab}`);
         const customBtn = findBtnByKey(tab);
         if (customView) {
@@ -252,6 +318,7 @@
             if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
           });
           hideDynamicAddonViews(tab);
+          customView.style.display = '';
           customView.classList.remove('hidden');
           customView.classList.add('flex');
           window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -261,41 +328,12 @@
         if (customBtn) {
           resetAllNonActiveButtons(tab);
           applyBlueActiveStyle(customBtn);
-        }
-      } else {
-        hideDynamicAddonViews();
-        resetAllNonActiveButtons(tab);
-        const activeBuiltInBtn = findBtnByKey(tab);
-        if (activeBuiltInBtn && tab !== 'wanted') {
-          applyBlueActiveStyle(activeBuiltInBtn);
+          window.syncMoreMenuUI(tab, customBtn.dataset.tcTabLabel || extractCleanBtnLabel(customBtn));
         }
       }
-
-      window.syncMoreMenuUI(tab);
     };
     guarded._tcEpaperGuarded = true;
     window.switchMainTab = guarded;
-  }
-
-  function observeDynamicButtonState(btn) {
-    if (!btn || btn.dataset.tcDynObs === '1' || typeof MutationObserver === 'undefined') return;
-    btn.dataset.tcDynObs = '1';
-    let syncing = false;
-    const obs = new MutationObserver(() => {
-      if (syncing) return;
-      const key = getTabKeyForBtn(btn);
-      const dynSec = document.getElementById(`view-${key}`);
-      const secVisible = dynSec && !dynSec.classList.contains('hidden') && dynSec.style.display !== 'none';
-      // Only sync if this button actually became active (or its section is open)
-      if (isBtnVisuallyActive(btn) || secVisible) {
-        syncing = true;
-        applyBlueActiveStyle(btn);
-        resetAllNonActiveButtons(key);
-        window.syncMoreMenuUI(key, btn.dataset.tcTabLabel || extractCleanBtnLabel(btn));
-        setTimeout(() => { syncing = false; }, 0);
-      }
-    });
-    obs.observe(btn, { attributes: true, attributeFilter: ['class', 'style'] });
   }
 
   function wireTabButton(btn) {
@@ -304,7 +342,6 @@
     const cleanLabel = extractCleanBtnLabel(btn);
     btn.classList.add('tab-btn');
     if (cleanLabel) btn.dataset.tcTabLabel = cleanLabel;
-    if (!BUILTIN_KEYS.has(key)) observeDynamicButtonState(btn);
     if (btn.dataset.tcNavWired === '1') return;
 
     btn.dataset.tcNavWired = '1';
@@ -313,13 +350,16 @@
     btn.addEventListener(
       'click',
       () => {
+        activeIntentTab = key;
         window.closeMoreNavMenu();
         if (!BUILTIN_KEYS.has(key)) {
           const ep = document.getElementById('view-epaper');
           if (ep) { ep.classList.add('hidden'); ep.classList.remove('flex'); }
+          restoreDynamicAddonView(key);
           hideDynamicAddonViews(key);
 
           const syncActive = () => {
+            if (activeIntentTab !== key) return;
             resetAllNonActiveButtons(key);
             applyBlueActiveStyle(btn);
             window.syncMoreMenuUI(key, btn.dataset.tcTabLabel || cleanLabel);
@@ -329,7 +369,7 @@
           setTimeout(syncActive, 140);
         } else {
           hideDynamicAddonViews();
-          resetAllNonActiveButtons(key);
+          setTimeout(() => enforceBuiltinTabVisuals(key), 25);
         }
       },
       true
@@ -579,18 +619,16 @@
         const dy = e.changedTouches[0].clientY - startY;
         const dt = Date.now() - startTime;
 
-        // Require deliberate horizontal swipe
         if (dt > 550 || Math.abs(dx) < 75 || Math.abs(dx) < Math.abs(dy) * 1.9) return;
 
         const keys = getOrderedTabKeys();
         if (keys.length < 2) return;
 
         const activeBtn = getAllNavButtons().find((b) => isBtnVisuallyActive(b));
-        const currKey = activeBtn ? getTabKeyForBtn(activeBtn) : 'news';
+        const currKey = activeBtn ? getTabKeyForBtn(activeBtn) : activeIntentTab;
         const currIdx = keys.indexOf(currKey);
         if (currIdx === -1) return;
 
-        // Swipe left (dx < 0) -> next tab; swipe right (dx > 0) -> previous tab
         const nextIdx = dx < 0 ? currIdx + 1 : currIdx - 1;
         if (nextIdx < 0 || nextIdx >= keys.length) return;
 
@@ -607,7 +645,7 @@
   }
 
   /* =========================================================================
-     ASTRONOMICAL SUN & MOON ALMANAC (Works for any date!)
+     ASTRONOMICAL SUN & MOON ALMANAC
      ========================================================================= */
   function getLunarInfo(dateStr) {
     const [y, m, d] = dateStr.split('-').map(Number);
