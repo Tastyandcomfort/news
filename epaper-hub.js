@@ -83,9 +83,7 @@
   }
 
   /* =========================================================================
-     RESPONSIVE NAV CONTROLLER
-     - Desktop (>= 1024px): Full horizontal bar with all tabs visible
-     - Mobile/Tablet (< 1024px): Headlines, News, Most Wanted + More ▾
+     RESPONSIVE NAV CONTROLLER + ACTIVE TAB / ICON FIXES
      ========================================================================= */
   function findResearchBtn() {
     return (
@@ -120,13 +118,41 @@
     });
   }
 
+  function isResearchSectionVisible() {
+    const els = Array.from(document.querySelectorAll('main section[id*="research" i], main div[id*="research-view" i]'));
+    return els.some((el) => !el.classList.contains('hidden') && el.style.display !== 'none' && el.offsetHeight > 0);
+  }
+
+  function ensureEpaperSection() {
+    let sec = document.getElementById('view-epaper');
+    if (!sec) {
+      const col = document.querySelector('main .lg\\:col-span-8');
+      if (col) {
+        sec = document.createElement('section');
+        sec.id = 'view-epaper';
+        sec.className = 'hidden flex-col gap-5';
+        col.appendChild(sec);
+      }
+    }
+    return sec;
+  }
+
+  function applyBlueActiveStyle(btn) {
+    if (!btn) return;
+    btn.classList.add('tab-btn', 'active-tab');
+    btn.classList.remove('active-tab-red');
+    btn.style.backgroundColor = '#0071e3';
+    btn.style.color = '#ffffff';
+    btn.style.boxShadow = '0 2px 8px rgba(0, 113, 227, 0.35)';
+  }
+
   function resetAllNonActiveButtons(exceptKey) {
     const allBtns = Array.from(document.querySelectorAll('#tc-main-nav button, #tc-more-menu button')).filter(
       (b) => b.id !== 'tab-btn-more'
     );
     allBtns.forEach((b) => {
       if (getTabKeyForBtn(b) === exceptKey) return;
-      b.classList.remove('active-tab', 'active-tab-red');
+      b.classList.remove('active-tab', 'active-tab-red', 'bg-blue-600', 'text-white');
       b.style.backgroundColor = 'transparent';
       b.style.color = 'var(--text-sub)';
       b.style.boxShadow = 'none';
@@ -136,16 +162,92 @@
   function isBtnVisuallyActive(btn) {
     if (!btn) return false;
     if (btn.classList.contains('active-tab') || btn.classList.contains('active-tab-red')) return true;
-    const bg = (btn.style.backgroundColor || '').toLowerCase();
-    return bg.includes('0, 113, 227') || bg.includes('#0071e3');
+    const inlineBg = (btn.style.backgroundColor || '').toLowerCase();
+    if (inlineBg.includes('0, 113, 227') || inlineBg.includes('#0071e3') || inlineBg.includes('37, 99, 235')) return true;
+    try {
+      const compBg = window.getComputedStyle(btn).backgroundColor;
+      if (compBg && compBg !== 'rgba(0, 0, 0, 0)' && compBg !== 'transparent') {
+        return compBg.includes('0, 113, 227') || compBg.includes('37, 99, 235') || compBg.includes('59, 130, 246');
+      }
+    } catch {}
+    return false;
+  }
+
+  function activateEpaperTabDirectly() {
+    const viewEpaper = ensureEpaperSection();
+    ['view-news', 'view-shorts', 'view-press', 'view-wanted', 'view-osint', 'view-jobs'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
+    });
+    hideResearchSections();
+
+    if (viewEpaper) {
+      viewEpaper.classList.remove('hidden');
+      viewEpaper.classList.add('flex');
+    }
+
+    resetAllNonActiveButtons('epaper');
+    applyBlueActiveStyle(document.getElementById('tab-btn-epaper'));
+    window.syncMoreMenuUI('epaper');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.initOrRefreshEpaperTab();
+  }
+
+  function installSwitchMainTabGuard() {
+    if (typeof window.switchMainTab !== 'function' || window.switchMainTab._tcEpaperGuarded) return;
+    const origSwitch = window.switchMainTab;
+    const guarded = function (tab) {
+      if (tab === 'epaper') {
+        try { origSwitch.apply(this, arguments); } catch {}
+        activateEpaperTabDirectly();
+        return;
+      }
+
+      try { origSwitch.apply(this, arguments); } catch {}
+
+      const viewEp = document.getElementById('view-epaper');
+      if (viewEp) { viewEp.classList.add('hidden'); viewEp.classList.remove('flex'); }
+
+      const btnEp = document.getElementById('tab-btn-epaper');
+      if (btnEp) {
+        btnEp.classList.remove('active-tab', 'active-tab-red');
+        btnEp.style.backgroundColor = 'transparent';
+        btnEp.style.color = 'var(--text-sub)';
+        btnEp.style.boxShadow = 'none';
+      }
+
+      if (tab === 'research') {
+        const rBtn = findResearchBtn();
+        applyBlueActiveStyle(rBtn);
+      } else {
+        hideResearchSections();
+        const rBtn = findResearchBtn();
+        if (rBtn) {
+          rBtn.classList.remove('active-tab', 'active-tab-red', 'bg-blue-600', 'text-white');
+          rBtn.style.backgroundColor = 'transparent';
+          rBtn.style.color = 'var(--text-sub)';
+          rBtn.style.boxShadow = 'none';
+        }
+      }
+
+      window.syncMoreMenuUI(tab);
+    };
+    guarded._tcEpaperGuarded = true;
+    window.switchMainTab = guarded;
   }
 
   function observeResearchButtonState(btn) {
     if (!btn || btn.dataset.tcResearchObs === '1' || typeof MutationObserver === 'undefined') return;
     btn.dataset.tcResearchObs = '1';
+    let syncing = false;
     const obs = new MutationObserver(() => {
-      if (isBtnVisuallyActive(btn)) {
+      if (syncing) return;
+      if (isBtnVisuallyActive(btn) || isResearchSectionVisible()) {
+        syncing = true;
+        applyBlueActiveStyle(btn);
+        resetAllNonActiveButtons('research');
         window.syncMoreMenuUI('research');
+        setTimeout(() => { syncing = false; }, 0);
       }
     });
     obs.observe(btn, { attributes: true, attributeFilter: ['class', 'style'] });
@@ -154,13 +256,13 @@
   function wireTabButton(btn) {
     if (!btn || btn.id === 'tab-btn-more') return;
     const key = getTabKeyForBtn(btn);
+    btn.classList.add('tab-btn');
     if (key === 'research') observeResearchButtonState(btn);
     if (btn.dataset.tcNavWired === '1') return;
 
     btn.dataset.tcNavWired = '1';
     btn.dataset.tcTabKey = key;
 
-    // Capture phase ensures it still runs even if another script calls stopPropagation()
     btn.addEventListener(
       'click',
       () => {
@@ -168,15 +270,19 @@
         if (key === 'research') {
           const ep = document.getElementById('view-epaper');
           if (ep) { ep.classList.add('hidden'); ep.classList.remove('flex'); }
-          resetAllNonActiveButtons('research');
-          window.syncMoreMenuUI('research');
-          setTimeout(() => window.syncMoreMenuUI('research'), 30);
-          setTimeout(() => window.syncMoreMenuUI('research'), 120);
+          const syncResearchActive = () => {
+            resetAllNonActiveButtons('research');
+            applyBlueActiveStyle(btn);
+            window.syncMoreMenuUI('research');
+          };
+          syncResearchActive();
+          setTimeout(syncResearchActive, 30);
+          setTimeout(syncResearchActive, 140);
         } else {
           hideResearchSections();
           const rBtn = findResearchBtn();
           if (rBtn && rBtn !== btn) {
-            rBtn.classList.remove('active-tab', 'active-tab-red');
+            rBtn.classList.remove('active-tab', 'active-tab-red', 'bg-blue-600', 'text-white');
             rBtn.style.backgroundColor = 'transparent';
             rBtn.style.color = 'var(--text-sub)';
             rBtn.style.boxShadow = 'none';
@@ -190,7 +296,7 @@
   function styleAsNavTab(btn) {
     if (!btn) return;
     btn.classList.remove('w-full', 'text-left', 'justify-start', 'px-3', 'py-2', 'rounded-xl', 'justify-between');
-    btn.classList.add('flex-1', 'px-2', 'py-1.5', 'rounded-lg', 'text-center', 'inline-flex', 'items-center', 'justify-center', 'gap-1');
+    btn.classList.add('tab-btn', 'flex-1', 'px-2', 'py-1.5', 'rounded-lg', 'text-center', 'inline-flex', 'items-center', 'justify-center', 'gap-1');
     btn.style.justifyContent = '';
     btn.style.textAlign = '';
     btn.style.width = '';
@@ -201,7 +307,7 @@
   function styleAsMoreItem(btn) {
     if (!btn) return;
     btn.classList.remove('sm:flex-1', 'flex-1', 'text-center', 'justify-center', 'px-2', 'py-1.5', 'rounded-lg');
-    btn.classList.add('w-full', 'px-3', 'py-2', 'rounded-xl', 'text-left', 'inline-flex', 'items-center', 'justify-start');
+    btn.classList.add('tab-btn', 'w-full', 'px-3', 'py-2', 'rounded-xl', 'text-left', 'inline-flex', 'items-center', 'justify-start');
     btn.style.justifyContent = 'flex-start';
     btn.style.textAlign = 'left';
     const newBadge = btn.querySelector('.bg-blue-500\\/15');
@@ -654,6 +760,17 @@
         margin-right: 8px !important;
         flex-shrink: 0 !important;
       }
+      /* Force active tab icon & text to crisp white so blue icons never turn blue-on-blue */
+      #tc-main-nav .tab-btn.active-tab,
+      #tc-main-nav .tab-btn.active-tab *,
+      #tc-more-menu .tab-btn.active-tab,
+      #tc-more-menu .tab-btn.active-tab * {
+        color: #ffffff !important;
+      }
+      #tc-main-nav .tab-btn.active-tab-red,
+      #tc-main-nav .tab-btn.active-tab-red * {
+        color: #ffffff !important;
+      }
       .tc-epaper-paper {
         background-color: #fcfaf4;
         color: #161616;
@@ -874,7 +991,7 @@
   }
 
   function renderEpaperShell(edition) {
-    const container = document.getElementById('view-epaper');
+    const container = ensureEpaperSection();
     if (!container) return;
 
     const todayStr = getTodayIstStr();
@@ -888,7 +1005,7 @@
             <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center text-sm font-bold shadow-sm"><i class="fa-solid fa-newspaper"></i></div>
             <div>
               <h2 class="text-sm sm:text-base font-extrabold" style="color: var(--text-main);">T&amp;C News E-Paper</h2>
-              <p class="text-[10.5px]" style="color: var(--text-sub);">Daily Broadsheet • Local, National, World, Jobs &amp; Sun/Moon</p>
+              <p class="text-[10.5px]" style="color: var(--text-sub);">Daily E-Paper • Local | National | World &amp; More</p>
             </div>
           </div>
 
@@ -935,7 +1052,7 @@
     const todayStr = getTodayIstStr();
     if (dateStr > todayStr) dateStr = todayStr;
 
-    const container = document.getElementById('view-epaper');
+    const container = ensureEpaperSection();
     if (container) {
       container.innerHTML = `<div class="apple-card p-10 text-center text-xs" style="color: var(--text-sub);"><i class="fa-solid fa-spinner fa-spin mr-2 text-blue-500"></i>Compiling T&amp;C News E-Paper (${esc(formatShortDate(dateStr))})...</div>`;
     }
@@ -1206,13 +1323,45 @@
     await window.selectEpaperDate(currentEditionDate);
   };
 
+  function openDeepLinkIfPresent() {
+    const params = new URLSearchParams(window.location.search);
+    const epDate = params.get('epaper');
+    const tabParam = params.get('tab');
+    if (epDate || tabParam === 'epaper') {
+      if (epDate && /^\d{4}-\d{2}-\d{2}$/.test(epDate)) {
+        const today = getTodayIstStr();
+        currentEditionDate = epDate <= today ? epDate : today;
+      }
+      if (typeof window.switchMainTab === 'function') {
+        window.switchMainTab('epaper');
+      } else {
+        activateEpaperTabDirectly();
+      }
+    }
+  }
+
   function init() {
     injectEpaperStyles();
     injectEpaperReaderModal();
+    installSwitchMainTabGuard();
     syncResponsiveNavLayout();
     observeInjectedNavTabs();
+    openDeepLinkIfPresent();
 
-    window.addEventListener('load', () => setTimeout(syncResponsiveNavLayout, 300));
+    window.addEventListener('load', () => {
+      installSwitchMainTabGuard();
+      setTimeout(() => {
+        installSwitchMainTabGuard();
+        syncResponsiveNavLayout();
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('epaper') || params.get('tab') === 'epaper') {
+          const viewEp = document.getElementById('view-epaper');
+          if (!viewEp || viewEp.classList.contains('hidden')) {
+            openDeepLinkIfPresent();
+          }
+        }
+      }, 280);
+    });
 
     document.addEventListener('click', (e) => {
       const menu = document.getElementById('tc-more-menu');
@@ -1239,19 +1388,6 @@
         window.closeEpaperReader();
       }
     });
-
-    const params = new URLSearchParams(window.location.search);
-    const epDate = params.get('epaper');
-    const tabParam = params.get('tab');
-    if (epDate || tabParam === 'epaper') {
-      if (epDate && /^\d{4}-\d{2}-\d{2}$/.test(epDate)) {
-        const today = getTodayIstStr();
-        currentEditionDate = epDate <= today ? epDate : today;
-      }
-      setTimeout(() => {
-        if (typeof window.switchMainTab === 'function') window.switchMainTab('epaper');
-      }, 150);
-    }
   }
 
   if (document.readyState === 'loading') {
