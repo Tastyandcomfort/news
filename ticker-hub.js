@@ -921,21 +921,30 @@ const TC_SPOTLIGHT_MESSAGES = [
   }
 
   /* ---------- Data Fetchers ---------- */
+  let quakesLoadedFromApi = false;
+
   async function fetchQuakes() {
+    if (Array.isArray(window._tcSharedQuakes) && window._tcSharedQuakes.length > 0) {
+      quakesCache = window._tcSharedQuakes;
+      quakesLoadedFromApi = true;
+      if (activeModalKind === 'quakes') renderTickerModalBody();
+      return;
+    }
+
     try {
-      // 1. Primary: Merged India All-Magnitudes (NCS + EMSC + USGS) + Global M4.5+
-      const res = await fetch('https://news-lemon-two.vercel.app/api/quakes');
+      const res = await fetch(`https://news-lemon-two.vercel.app/api/quakes?t=${Date.now()}`, { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data?.features)) {
           quakesCache = data.features;
+          quakesLoadedFromApi = true;
           if (activeModalKind === 'quakes') renderTickerModalBody();
           return;
         }
       }
     } catch {}
 
-    // 2. Direct Browser Fallback: USGS all_day (All India + Global M4.5+) + EMSC India
+    // Fallback if offline
     try {
       const isoStart = new Date(Date.now() - 24 * 3600 * 1000).toISOString().slice(0, 19);
       const [uRes, eRes] = await Promise.allSettled([
@@ -1481,7 +1490,7 @@ const TC_SPOTLIGHT_MESSAGES = [
     selectedAnnouncementIdx = null;
     renderTickerModalBody();
     document.getElementById('tc-ticker-modal')?.classList.remove('hidden');
-    if (kind === 'quakes' && !quakesCache) fetchQuakes();
+    if (kind === 'quakes' && (!quakesCache || !quakesLoadedFromApi)) fetchQuakes();
     if (kind === 'fx' && !fxCache) fetchFxRates();
     if (kind === 'hub') fetchHubPulse();
     if (kind === 'sky' && !issCache) fetchIss();
