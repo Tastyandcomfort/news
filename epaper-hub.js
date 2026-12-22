@@ -515,9 +515,12 @@
   }
 
   async function fetchSunWeatherForDate(dateStr) {
-    const lat = parseFloat(localStorage.getItem('tc_gps_lat')) || 17.3850;
-    const lon = parseFloat(localStorage.getItem('tc_gps_lon')) || 78.4867;
-    const city = localStorage.getItem('tc_pref_weather-city') || 'Hyderabad';
+    const gpsLat = parseFloat(localStorage.getItem('tc_gps_lat'));
+    const gpsLon = parseFloat(localStorage.getItem('tc_gps_lon'));
+    const hasGps = Number.isFinite(gpsLat) && Number.isFinite(gpsLon);
+    const lat = hasGps ? gpsLat : 17.3850;
+    const lon = hasGps ? gpsLon : 78.4867;
+    const city = hasGps ? 'Your Location' : 'Hyderabad';
     const moon = getLunarInfo(dateStr);
 
     const todayStr = getTodayIstStr();
@@ -721,9 +724,9 @@
       generatedAt: new Date().toISOString(),
       sourceMode,
       almanac,
-      local: local.slice(0, 8),
-      national: national.slice(0, 8),
-      world: world.slice(0, 8),
+      local: local.slice(0, 10),
+      national: national.slice(0, 10),
+      world: world.slice(0, 10),
       bulletins: bj.bulletins.slice(0, 6),
       jobs: bj.jobs.slice(0, 8)
     };
@@ -744,7 +747,6 @@
     const style = document.createElement('style');
     style.id = 'tc-epaper-styles';
     style.textContent = `
-      /* Guarantee clean left-aligned layout for ALL buttons inside mobile More menu */
       #tc-more-menu > button,
       #tc-more-menu > a {
         display: flex !important;
@@ -763,7 +765,6 @@
         margin-right: 8px !important;
         flex-shrink: 0 !important;
       }
-      /* Force active tab icon & text to crisp white so blue icons never turn blue-on-blue */
       #tc-main-nav .tab-btn.active-tab,
       #tc-main-nav .tab-btn.active-tab *,
       #tc-more-menu .tab-btn.active-tab,
@@ -894,7 +895,7 @@
       <div class="tc-epaper-paper p-4 sm:p-7 rounded-xl">
         <div class="tc-epaper-masthead py-3 mb-4 text-center">
           <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] font-sans font-bold uppercase tracking-widest opacity-75 pb-2 border-b tc-epaper-rule">
-            <span>${esc(sun.city)} • TELANGANA • INDIA • WORLD</span>
+            <span>HYDERABAD • TELANGANA • INDIA • WORLD</span>
             <span>${esc(edition.sourceMode)}</span>
             <span>${esc(formatDisplayDate(edition.date))}</span>
           </div>
@@ -1260,7 +1261,7 @@
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(7);
       doc.setTextColor(80, 80, 80);
-      doc.text(pdfSafeText(`${sun.city || 'HYDERABAD'}  |  TELANGANA  |  INDIA  |  WORLD`), M, y);
+      doc.text('HYDERABAD  |  TELANGANA  |  INDIA  |  WORLD', M, y);
       doc.text(pdfSafeText(formatDisplayDate(ed.date).toUpperCase()), pageW - M, y, { align: 'right' });
       y += 8.5;
 
@@ -1334,13 +1335,14 @@
           const half = Math.ceil(bodyLines.length / 2);
           const colA = bodyLines.slice(0, half);
           const colB = bodyLines.slice(half);
-          const maxRows = Math.floor((zoneBottom - ly - 4) / 3.8);
+          const maxRows = Math.floor((zoneBottom - ly - 3) / 3.8);
           doc.text(colA.slice(0, maxRows), M, ly);
           doc.text(colB.slice(0, maxRows), M + miniW + 5, ly);
           ly += Math.min(half, maxRows) * 3.8 + 4;
         }
       }
 
+      let usedBriefs = 0;
       if (ly + 24 < zoneBottom && localRest.length > 0) {
         doc.setDrawColor(25, 25, 25);
         doc.setLineWidth(0.4);
@@ -1353,7 +1355,8 @@
         ly += 4.5;
 
         const miniW = (leadW - 5) / 2;
-        for (let i = 0; i < Math.min(2, localRest.length); i++) {
+        usedBriefs = Math.min(2, localRest.length);
+        for (let i = 0; i < usedBriefs; i++) {
           const item = localRest[i];
           const cx = M + i * (miniW + 5);
           let cy = ly;
@@ -1374,6 +1377,7 @@
         }
       }
 
+      // Right Sidebar: Sun & Moon Box + Bulletins with short summaries
       let sy = zoneTop;
       doc.setFillColor(244, 240, 230);
       doc.setDrawColor(160, 155, 145);
@@ -1388,7 +1392,7 @@
       doc.setFontSize(7.5);
       doc.setTextColor(30, 30, 30);
       const almanacLines = [
-        `City: ${pdfSafeText(sun.city || 'Hyderabad')}`,
+        `Region: ${pdfSafeText(sun.city || 'Hyderabad')}, Telangana`,
         `High / Low: ${pdfSafeText(sun.tempMax || '--')} / ${pdfSafeText(sun.tempMin || '--')}`,
         `Sunrise: ${pdfSafeText(sun.sunrise || '--')} | Sunset: ${pdfSafeText(sun.sunset || '--')}`,
         `Daylight: ${pdfSafeText(sun.daylight || '--')}`,
@@ -1409,13 +1413,24 @@
       sy += 7;
 
       (ed.bulletins || []).slice(0, 5).forEach((b) => {
-        if (sy + 9 > zoneBottom) return;
+        if (sy + 11 > zoneBottom) return;
         doc.setFont('times', 'bold');
-        doc.setFontSize(8.2);
+        doc.setFontSize(8);
         doc.setTextColor(22, 22, 22);
         const bLines = doc.splitTextToSize(pdfSafeText(b.title), sideW).slice(0, 2);
         doc.text(bLines, sideX, sy);
-        sy += bLines.length * 3.5 + 2.5;
+        sy += bLines.length * 3.4;
+
+        const bSum = pdfSafeText(b.summary);
+        if (bSum && sy + 4 < zoneBottom) {
+          doc.setFont('times', 'normal');
+          doc.setFontSize(7.2);
+          doc.setTextColor(70, 70, 70);
+          const sLines = doc.splitTextToSize(bSum, sideW).slice(0, 2);
+          doc.text(sLines, sideX, sy);
+          sy += sLines.length * 3.0;
+        }
+        sy += 2.2;
       });
 
       doc.setDrawColor(22, 22, 22);
@@ -1467,7 +1482,8 @@
       };
 
       const drawColSectionHeader = (label, r, g, b) => {
-        ensureColSpace(14);
+        // Require room for header + at least 1 story so headers never strand at bottom
+        ensureColSpace(36);
         const cx = M + colIdx * (colW + colGap);
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(8.2);
@@ -1479,54 +1495,77 @@
         colY += 7.5;
       };
 
-      const drawColStory = (title, body, meta) => {
-        const cx = M + colIdx * (colW + colGap);
+      const drawColStory = (title, body, meta, boxed = false) => {
         const safeT = pdfSafeText(title);
         const safeB = pdfSafeText(body);
         const showBody = safeB && safeB.toLowerCase() !== safeT.toLowerCase();
+        const innerW = boxed ? colW - 4 : colW;
 
         doc.setFont('times', 'bold');
-        doc.setFontSize(9.2);
-        const tLines = doc.splitTextToSize(safeT, colW);
+        doc.setFontSize(9.1);
+        const tLines = doc.splitTextToSize(safeT, innerW).slice(0, 5);
 
         doc.setFont('times', 'normal');
-        doc.setFontSize(8);
-        const bLines = showBody ? doc.splitTextToSize(safeB, colW).slice(0, 6) : [];
+        doc.setFontSize(7.9);
+        const bLines = showBody ? doc.splitTextToSize(safeB, innerW).slice(0, 7) : [];
 
-        const totalH = (meta ? 3.2 : 0) + tLines.length * 3.7 + (bLines.length ? bLines.length * 3.2 + 1 : 0) + 4;
-        ensureColSpace(Math.min(totalH, 45));
+        const contentH =
+          (meta ? 3.4 : 0) +
+          tLines.length * 3.7 +
+          (bLines.length ? bLines.length * 3.2 + 1.0 : 0);
+        const totalH = contentH + (boxed ? 5.5 : 4.2);
+
+        ensureColSpace(totalH);
+
+        // Compute cx AFTER ensureColSpace so column jumps never draw on stale X!
+        const cx = M + colIdx * (colW + colGap);
+
+        if (boxed) {
+          doc.setFillColor(244, 240, 230);
+          doc.setDrawColor(165, 160, 150);
+          doc.setLineWidth(0.25);
+          doc.rect(cx, colY - 2, colW, contentH + 3.5, 'FD');
+        }
+
+        const tx = boxed ? cx + 2 : cx;
+        let ty = boxed ? colY + 1 : colY;
 
         if (meta) {
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(6.5);
           doc.setTextColor(110, 110, 110);
-          doc.text(doc.splitTextToSize(pdfSafeText(meta), colW)[0], cx, colY);
-          colY += 3.2;
+          doc.text(doc.splitTextToSize(pdfSafeText(meta), innerW)[0], tx, ty);
+          ty += 3.4;
         }
 
         doc.setFont('times', 'bold');
-        doc.setFontSize(9.2);
+        doc.setFontSize(9.1);
         doc.setTextColor(18, 18, 18);
-        doc.text(tLines, cx, colY);
-        colY += tLines.length * 3.7 + 0.8;
+        doc.text(tLines, tx, ty);
+        ty += tLines.length * 3.7 + 0.8;
 
         if (bLines.length) {
           doc.setFont('times', 'normal');
-          doc.setFontSize(8);
+          doc.setFontSize(7.9);
           doc.setTextColor(50, 50, 50);
-          doc.text(bLines, cx, colY);
-          colY += bLines.length * 3.2 + 0.5;
+          doc.text(bLines, tx, ty);
+          ty += bLines.length * 3.2 + 0.4;
         }
 
-        doc.setDrawColor(215, 210, 200);
-        doc.setLineWidth(0.2);
-        doc.line(cx, colY + 1, cx + colW, colY + 1);
-        colY += 4;
+        if (!boxed) {
+          doc.setDrawColor(215, 210, 200);
+          doc.setLineWidth(0.2);
+          doc.line(cx, ty + 0.8, cx + colW, ty + 0.8);
+          colY = ty + 3.8;
+        } else {
+          colY = ty + 4.0;
+        }
       };
 
-      if (localRest.length > 2) {
-        drawColSectionHeader('TELANGANA (CONT.)', 0, 88, 175);
-        localRest.slice(2).forEach((a) => drawColStory(a.title, a.summary, a.source));
+      const remainingLocal = localRest.slice(usedBriefs);
+      if (remainingLocal.length) {
+        drawColSectionHeader('TELANGANA & LOCAL', 0, 88, 175);
+        remainingLocal.forEach((a) => drawColStory(a.title, a.summary, a.source));
       }
 
       const natList = (ed.national || []).filter((a) => a !== lead);
@@ -1541,12 +1580,29 @@
         worldList.forEach((a) => drawColStory(a.title, a.summary, a.source));
       }
 
+      if ((ed.bulletins || []).length) {
+        drawColSectionHeader('T&C SPECIAL BULLETINS', 180, 95, 6);
+        ed.bulletins.forEach((b) => drawColStory(b.title, b.summary, b.category || 'OFFICIAL BULLETIN'));
+      }
+
       if ((ed.jobs || []).length) {
         drawColSectionHeader('CAREER & JOBS CLASSIFIEDS', 5, 150, 105);
         ed.jobs.forEach((j) => {
           const info = `${j.company || ''} | ${j.location || ''} | ${j.eligibility || ''} | ${j.salary || ''}`;
-          drawColStory(j.title, info, 'VERIFIED OPENING');
+          drawColStory(j.title, info, 'VERIFIED OPENING', true);
         });
+      }
+
+      const fxUsd = document.getElementById('side-usdinr')?.textContent?.trim();
+      const fxEur = document.getElementById('side-eurinr')?.textContent?.trim();
+      if (fxUsd || fxEur) {
+        drawColSectionHeader('MARKETS & ADVISORY', 51, 65, 85);
+        drawColStory(
+          'Daily Forex & Public Notice',
+          `USD / INR: ${fxUsd || '--'} | EUR / INR: ${fxEur || '--'}. Verify all job listings independently before applying; do not pay any amount.`,
+          'T&C DESK',
+          true
+        );
       }
 
       doc.save(filename);
