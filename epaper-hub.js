@@ -1,0 +1,1066 @@
+/* epaper-hub.js — T&C Broadsheet E-Paper (Live + Archive, Sun & Moon Almanac, Read/Share/Download) + More Menu */
+(function () {
+  const NEWS_API = 'https://news-lemon-two.vercel.app/api/news';
+  const BASE_URL = 'https://tastyandcomfort.github.io/news/';
+
+  let currentEditionDate = getTodayIstStr();
+  let currentEditionData = null;
+  let currentZoom = 100;
+  let readerFontScale = 100;
+  let readerPaperTone = 'paper'; // 'paper' | 'dark'
+  let activeReaderArticle = null;
+  let epaperInitialized = false;
+
+  const MORE_TAB_LABELS = {
+    epaper: 'E-Paper',
+    press: 'Press Releases',
+    video: 'TV & Media',
+    osint: 'Radar',
+    jobs: 'Find Jobs',
+    research: 'Research'
+  };
+
+  function getTodayIstStr() {
+    const ist = new Date(Date.now() + 5.5 * 3600 * 1000);
+    return ist.toISOString().slice(0, 10);
+  }
+
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function decodeHtml(str) {
+    return String(str || '')
+      .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+      .replace(/&amp;/g, '&')
+      .replace(/&quot;/g, '"')
+      .replace(/&#0*39;|&apos;/g, "'")
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&nbsp;/gi, ' ');
+  }
+
+  function stripTags(html) {
+    return decodeHtml(String(html || '').replace(/<[^>]+>/g, ' '))
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function formatDisplayDate(dateStr) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+    return dt.toLocaleDateString('en-IN', {
+      weekday: 'long',
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC'
+    });
+  }
+
+  function formatShortDate(dateStr) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+    return dt.toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC'
+    });
+  }
+
+  function shiftDate(dateStr, deltaDays) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d + deltaDays, 12, 0, 0));
+    return dt.toISOString().slice(0, 10);
+  }
+
+  /* =========================================================================
+     MORE ▾ MENU CONTROLLER (Keeps Headlines, News, Most Wanted + More ▾)
+     ========================================================================= */
+  function positionMoreMenu() {
+    const btn = document.getElementById('tab-btn-more');
+    const menu = document.getElementById('tc-more-menu');
+    if (!btn || !menu) return;
+    const rect = btn.getBoundingClientRect();
+    const menuW = Math.min(230, window.innerWidth - 16);
+    const left = Math.max(8, Math.min(rect.right - menuW, window.innerWidth - menuW - 8));
+    const top = Math.min(rect.bottom + 8, window.innerHeight - 260);
+    menu.style.width = `${menuW}px`;
+    menu.style.left = `${left}px`;
+    menu.style.top = `${top}px`;
+  }
+
+  window.toggleMoreNavMenu = function (e) {
+    if (e) e.stopPropagation();
+    const menu = document.getElementById('tc-more-menu');
+    if (!menu) return;
+    const isHidden = menu.classList.contains('hidden');
+    if (isHidden) {
+      positionMoreMenu();
+      menu.classList.remove('hidden');
+    } else {
+      menu.classList.add('hidden');
+    }
+  };
+
+  window.closeMoreNavMenu = function () {
+    document.getElementById('tc-more-menu')?.classList.add('hidden');
+  };
+
+  window.syncMoreMenuUI = function (activeTab) {
+    window.closeMoreNavMenu();
+    const moreBtn = document.getElementById('tab-btn-more');
+    const moreLabel = document.getElementById('tab-more-label');
+    if (!moreBtn || !moreLabel) return;
+
+    const label = MORE_TAB_LABELS[activeTab];
+    if (label) {
+      moreBtn.classList.add('active-tab');
+      moreBtn.style.backgroundColor = '#0071e3';
+      moreBtn.style.color = '#ffffff';
+      moreBtn.style.boxShadow = '0 2px 8px rgba(0, 113, 227, 0.35)';
+      moreLabel.textContent = label;
+    } else {
+      moreBtn.classList.remove('active-tab');
+      moreBtn.style.backgroundColor = 'transparent';
+      moreBtn.style.color = 'var(--text-sub)';
+      moreBtn.style.boxShadow = 'none';
+      moreLabel.textContent = 'More';
+    }
+  };
+
+  function absorbInjectedNavTabsIntoMore() {
+    const nav = document.getElementById('tc-main-nav');
+    const menu = document.getElementById('tc-more-menu');
+    if (!nav || !menu) return;
+
+    const keepIds = new Set(['tab-btn-news', 'tab-btn-shorts', 'tab-btn-wanted', 'tab-btn-more']);
+    const moveExtras = () => {
+      Array.from(nav.children).forEach((child) => {
+        if (!keepIds.has(child.id)) {
+          child.classList.remove('sm:flex-1', 'text-center');
+          child.classList.add('w-full', 'text-left', 'flex', 'items-center', 'justify-between', 'px-3', 'py-2', 'rounded-xl');
+          child.addEventListener('click', () => window.syncMoreMenuUI('research'));
+          menu.appendChild(child);
+        }
+      });
+    };
+
+    moveExtras();
+    if (typeof MutationObserver !== 'undefined') {
+      const obs = new MutationObserver(moveExtras);
+      obs.observe(nav, { childList: true });
+    }
+  }
+
+  /* =========================================================================
+     ASTRONOMICAL SUN & MOON ALMANAC (Works for any date!)
+     ========================================================================= */
+  function getLunarInfo(dateStr) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const targetMs = Date.UTC(y, m - 1, d, 6, 30, 0); // ~12:00 IST
+    const knownNewMoonMs = Date.UTC(2000, 0, 6, 18, 14, 0);
+    const synodicMonth = 29.53058867;
+    const daysSince = (targetMs - knownNewMoonMs) / 86400000;
+    let age = daysSince % synodicMonth;
+    if (age < 0) age += synodicMonth;
+
+    const ratio = age / synodicMonth;
+    const illumination = Math.round(((1 - Math.cos(ratio * 2 * Math.PI)) / 2) * 100);
+
+    let phaseName = 'New Moon';
+    let icon = '🌑';
+    if (age < 1.85 || age >= 27.68) { phaseName = 'New Moon'; icon = '🌑'; }
+    else if (age < 5.54) { phaseName = 'Waxing Crescent'; icon = '🌒'; }
+    else if (age < 9.23) { phaseName = 'First Quarter'; icon = '🌓'; }
+    else if (age < 12.92) { phaseName = 'Waxing Gibbous'; icon = '🌔'; }
+    else if (age < 16.61) { phaseName = 'Full Moon'; icon = '🌕'; }
+    else if (age < 20.30) { phaseName = 'Waning Gibbous'; icon = '🌖'; }
+    else if (age < 23.99) { phaseName = 'Last Quarter'; icon = '🌗'; }
+    else { phaseName = 'Waning Crescent'; icon = '🌘'; }
+
+    let daysToFull = (synodicMonth / 2) - age;
+    if (daysToFull < -0.5) daysToFull += synodicMonth;
+    const fullNote = Math.abs(daysToFull) < 0.7 ? 'Full Moon Today' : `Full Moon in ${Math.max(1, Math.round(daysToFull))}d`;
+
+    const daysToNew = Math.max(0, Math.round(synodicMonth - age));
+    const newNote = daysToNew === 0 ? 'New Moon Today' : `New Moon in ${daysToNew}d`;
+
+    return {
+      ageDays: age.toFixed(1),
+      illumination,
+      phaseName,
+      icon,
+      fullNote,
+      newNote
+    };
+  }
+
+  function weatherCodeText(code) {
+    const map = {
+      0: 'Clear Sky', 1: 'Mainly Clear', 2: 'Partly Cloudy', 3: 'Overcast',
+      45: 'Foggy', 48: 'Rime Fog', 51: 'Light Drizzle', 53: 'Drizzle',
+      61: 'Light Rain', 63: 'Moderate Rain', 65: 'Heavy Rain',
+      80: 'Rain Showers', 95: 'Thunderstorm'
+    };
+    return map[code] || 'Fair Conditions';
+  }
+
+  async function fetchSunWeatherForDate(dateStr) {
+    const lat = parseFloat(localStorage.getItem('tc_gps_lat')) || 17.3850;
+    const lon = parseFloat(localStorage.getItem('tc_gps_lon')) || 78.4867;
+    const city = localStorage.getItem('tc_pref_weather-city') || 'Hyderabad';
+    const moon = getLunarInfo(dateStr);
+
+    const todayStr = getTodayIstStr();
+    const diffDays = Math.round((new Date(todayStr) - new Date(dateStr)) / 86400000);
+    const endpoint = diffDays > 5
+      ? `https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min,weathercode&start_date=${dateStr}&end_date=${dateStr}&timezone=auto`
+      : `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min,weathercode,uv_index_max&current=temperature_2m,weathercode,windspeed_10m&start_date=${dateStr}&end_date=${dateStr}&timezone=auto`;
+
+    let sun = {
+      city,
+      sunrise: '06:42 AM',
+      sunset: '05:49 PM',
+      daylight: '11h 07m',
+      tempMax: '--',
+      tempMin: '--',
+      currentTemp: '--',
+      condition: 'Clear / Fair',
+      uv: '--',
+      wind: '--'
+    };
+
+    try {
+      const res = await fetch(endpoint, { signal: AbortSignal.timeout(5000) });
+      if (res.ok) {
+        const d = await res.json();
+        const srIso = d?.daily?.sunrise?.[0];
+        const ssIso = d?.daily?.sunset?.[0];
+        if (srIso && ssIso) {
+          const sr = new Date(srIso);
+          const ss = new Date(ssIso);
+          sun.sunrise = sr.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          sun.sunset = ss.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          const mins = Math.max(0, Math.round((ss - sr) / 60000));
+          sun.daylight = `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, '0')}m`;
+        }
+        if (d?.daily?.temperature_2m_max?.[0] != null) sun.tempMax = `${Math.round(d.daily.temperature_2m_max[0])}°C`;
+        if (d?.daily?.temperature_2m_min?.[0] != null) sun.tempMin = `${Math.round(d.daily.temperature_2m_min[0])}°C`;
+        if (d?.daily?.weathercode?.[0] != null) sun.condition = weatherCodeText(d.daily.weathercode[0]);
+        if (d?.daily?.uv_index_max?.[0] != null) sun.uv = String(Math.round(d.daily.uv_index_max[0]));
+        if (d?.current?.temperature_2m != null) sun.currentTemp = `${Math.round(d.current.temperature_2m)}°C`;
+        if (d?.current?.windspeed_10m != null) sun.wind = `${Math.round(d.current.windspeed_10m)} km/h`;
+      }
+    } catch {}
+
+    return { sun, moon };
+  }
+
+  /* =========================================================================
+     DATA COMPILER (LIVE NEWS + BULLETINS + JOBS + ARCHIVE)
+     ========================================================================= */
+  async function fetchNewsScope(scope) {
+    try {
+      const res = await fetch(`${NEWS_API}?scope=${scope}`, { signal: AbortSignal.timeout(6500) });
+      if (!res.ok) return [];
+      const xml = await res.text();
+      const items = xml.match(/<item>[\s\S]*?<\/item>/gi) || [];
+      return items.map((item, idx) => {
+        const title = stripTags(item.match(/<title>([\s\S]*?)<\/title>/i)?.[1] || '').replace(/^\[\d+\]\s*/, '');
+        const link = decodeHtml(item.match(/<link>([\s\S]*?)<\/link>/i)?.[1] || '').replace(/<[^>]+>/g, '').trim();
+        const pubDate = (item.match(/<pubDate>([\s\S]*?)<\/pubDate>/i)?.[1] || '').trim();
+        const descRaw = item.match(/<description>([\s\S]*?)<\/description>/i)?.[1] || '';
+        const summary = stripTags(descRaw) || title;
+        const source = stripTags(item.match(/<source[^>]*>([\s\S]*?)<\/source>/i)?.[1] || '') || 'T&C Wire';
+        const imgRaw =
+          item.match(/<media:content[^>]+url=["']([^"']+)["']/i)?.[1] ||
+          item.match(/<media:thumbnail[^>]+url=["']([^"']+)["']/i)?.[1] ||
+          descRaw.match(/<img[^>]+src=["']([^"']+)["']/i)?.[1] || '';
+        const image = imgRaw && /^https?:\/\//i.test(decodeHtml(imgRaw))
+          ? decodeHtml(imgRaw).replace(/^http:\/\//i, 'https://')
+          : '';
+        let dateIso = '';
+        if (pubDate) {
+          const parsed = new Date(pubDate);
+          if (!isNaN(parsed.getTime())) {
+            dateIso = new Date(parsed.getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+          }
+        }
+        return { id: `${scope}-${idx}`, scope, title, summary, link, source, pubDate, dateIso, image };
+      }).filter(a => a.title.length > 8);
+    } catch {
+      return [];
+    }
+  }
+
+  async function fetchBulletinsAndJobs() {
+    const t = Date.now();
+    const [bRes, jRes] = await Promise.allSettled([
+      fetch(`./bulletins.json?t=${t}`, { cache: 'no-store' }),
+      fetch(`./manual-jobs.json?t=${t}`, { cache: 'no-store' })
+    ]);
+    const bRaw = (bRes.status === 'fulfilled' && bRes.value.ok) ? await bRes.value.json() : [];
+    const jRaw = (jRes.status === 'fulfilled' && jRes.value.ok) ? await jRes.value.json() : [];
+
+    const bulletins = (Array.isArray(bRaw) ? bRaw : (Array.isArray(bRaw?.bulletins) ? bRaw.bulletins : []))
+      .map((b, i) => ({
+        id: `bul-${i}`,
+        title: b.title || b.headline || 'T&C Bulletin',
+        summary: b.summary || b.description || b.content || '',
+        category: b.category || 'Official Bulletin',
+        date: b.date || b.publishedAt || ''
+      }));
+
+    const todayIso = getTodayIstStr();
+    const jobs = (Array.isArray(jRaw) ? jRaw : (Array.isArray(jRaw?.jobs) ? jRaw.jobs : []))
+      .filter(j => j?.title && (!j.status || String(j.status).toLowerCase() === 'active') && (!j.expiresAt || String(j.expiresAt) >= todayIso))
+      .map((j, i) => ({
+        id: j.id || `job-${i}`,
+        title: j.title,
+        company: j.company || 'Verified Employer',
+        location: j.location || 'Telangana / India',
+        eligibility: j.eligibility || 'Check details',
+        salary: j.salary || 'As per norms'
+      }));
+
+    return { bulletins, jobs };
+  }
+
+  function saveLocalEditionCache(dateStr, edition) {
+    try {
+      localStorage.setItem(`tc_epaper_v1_${dateStr}`, JSON.stringify(edition));
+      const dates = JSON.parse(localStorage.getItem('tc_epaper_dates') || '[]');
+      if (!dates.includes(dateStr)) {
+        dates.unshift(dateStr);
+        localStorage.setItem('tc_epaper_dates', JSON.stringify(dates.slice(0, 30)));
+      }
+    } catch {}
+  }
+
+  function getAvailableSavedDates() {
+    try {
+      return JSON.parse(localStorage.getItem('tc_epaper_dates') || '[]');
+    } catch {
+      return [];
+    }
+  }
+
+  async function loadEditionForDate(dateStr) {
+    const todayStr = getTodayIstStr();
+    currentEditionDate = dateStr;
+
+    // 1. If historical date, check repo archive (/epaper/YYYY-MM-DD.json) then localStorage
+    if (dateStr !== todayStr) {
+      try {
+        const archRes = await fetch(`./epaper/${dateStr}.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (archRes.ok) {
+          const arch = await archRes.json();
+          if (arch && (arch.local?.length || arch.national?.length || arch.world?.length)) {
+            if (!arch.almanac) arch.almanac = await fetchSunWeatherForDate(dateStr);
+            arch.sourceMode = 'Archived Repo Edition';
+            currentEditionData = arch;
+            return arch;
+          }
+        }
+      } catch {}
+
+      try {
+        const cachedRaw = localStorage.getItem(`tc_epaper_v1_${dateStr}`);
+        if (cachedRaw) {
+          const cached = JSON.parse(cachedRaw);
+          if (!cached.almanac) cached.almanac = await fetchSunWeatherForDate(dateStr);
+          cached.sourceMode = 'Device Saved Edition';
+          currentEditionData = cached;
+          return cached;
+        }
+      } catch {}
+    }
+
+    // 2. Fetch live sources (for Today, or date-filtered live RSS fallback for recent past days)
+    const [localAll, natAll, worldAll, bj, almanac] = await Promise.all([
+      fetchNewsScope('local'),
+      fetchNewsScope('national'),
+      fetchNewsScope('world'),
+      fetchBulletinsAndJobs(),
+      fetchSunWeatherForDate(dateStr)
+    ]);
+
+    let local = localAll;
+    let national = natAll;
+    let world = worldAll;
+    let sourceMode = dateStr === todayStr ? 'Live Daily Broadsheet' : 'Date-Filtered Feed';
+
+    if (dateStr !== todayStr) {
+      const fl = localAll.filter(a => a.dateIso === dateStr);
+      const fn = natAll.filter(a => a.dateIso === dateStr);
+      const fw = worldAll.filter(a => a.dateIso === dateStr);
+      if (fl.length + fn.length + fw.length > 0) {
+        local = fl;
+        national = fn;
+        world = fw;
+      } else {
+        local = [];
+        national = [];
+        world = [];
+        sourceMode = 'No Archive Saved For This Date';
+      }
+    }
+
+    const edition = {
+      date: dateStr,
+      generatedAt: new Date().toISOString(),
+      sourceMode,
+      almanac,
+      local: local.slice(0, 8),
+      national: national.slice(0, 8),
+      world: world.slice(0, 8),
+      bulletins: bj.bulletins.slice(0, 6),
+      jobs: bj.jobs.slice(0, 8)
+    };
+
+    if (dateStr === todayStr && (edition.local.length || edition.national.length || edition.world.length)) {
+      saveLocalEditionCache(dateStr, edition);
+    }
+
+    currentEditionData = edition;
+    return edition;
+  }
+
+  /* =========================================================================
+     IN-APP STYLES + BROADSHEET RENDERER
+     ========================================================================= */
+  function injectEpaperStyles() {
+    if (document.getElementById('tc-epaper-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'tc-epaper-styles';
+    style.textContent = `
+      .tc-epaper-paper {
+        background-color: #fcfaf4;
+        color: #161616;
+        border: 1px solid #d6d0c4;
+        font-family: 'Georgia', 'Times New Roman', serif;
+        box-shadow: 0 12px 36px rgba(15, 23, 42, 0.12);
+      }
+      .dark .tc-epaper-paper {
+        background-color: #13151a;
+        color: #eceff4;
+        border-color: rgba(255, 255, 255, 0.14);
+      }
+      .tc-epaper-masthead {
+        border-top: 3px solid currentColor;
+        border-bottom: 3px double currentColor;
+      }
+      .tc-epaper-rule {
+        border-color: rgba(100, 116, 139, 0.35);
+      }
+      .tc-epaper-dropcap::first-letter {
+        float: left;
+        font-size: 2.5em;
+        line-height: 0.85;
+        font-weight: 800;
+        padding-right: 6px;
+        padding-top: 3px;
+      }
+      .tc-epaper-story {
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+        border-radius: 6px;
+        padding: 6px;
+        margin: -6px;
+      }
+      .tc-epaper-story:hover {
+        background-color: rgba(0, 113, 227, 0.07);
+      }
+      @media (min-width: 768px) {
+        .tc-broadsheet-cols {
+          column-count: 2;
+          column-gap: 24px;
+          column-rule: 1px solid rgba(100, 116, 139, 0.28);
+        }
+        .tc-broadsheet-cols > article {
+          break-inside: avoid;
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function injectEpaperReaderModal() {
+    if (document.getElementById('tc-epaper-reader-modal')) return;
+    document.body.insertAdjacentHTML('beforeend', `
+      <div id="tc-epaper-reader-modal" class="hidden fixed inset-0 z-[140] bg-black/75 backdrop-blur-md flex flex-col">
+        <div class="flex items-center justify-between gap-2 px-3 sm:px-5 py-3 border-b" style="background-color: var(--header-bg); border-color: var(--border-color);">
+          <div class="flex items-center gap-2 min-w-0">
+            <button type="button" id="ep-reader-back-btn" onclick="backToBroadsheetInReader()" class="hidden px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-600 text-white">
+              <i class="fa-solid fa-arrow-left mr-1"></i>Broadsheet
+            </button>
+            <span id="ep-reader-title" class="text-xs sm:text-sm font-extrabold truncate" style="color: var(--text-main);">T&amp;C News E-Paper • Reader</span>
+          </div>
+          <div class="flex items-center gap-1.5 flex-shrink-0">
+            <button type="button" onclick="adjustReaderFont(-10)" class="px-2 py-1 rounded-lg text-xs font-bold border" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">A-</button>
+            <button type="button" onclick="adjustReaderFont(10)" class="px-2 py-1 rounded-lg text-xs font-bold border" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">A+</button>
+            <button type="button" onclick="toggleReaderTone()" class="px-2.5 py-1 rounded-lg text-xs font-bold border" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);" title="Paper / Dark Theme"><i class="fa-solid fa-circle-half-stroke"></i></button>
+            <button type="button" onclick="shareEpaperEdition(this)" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-600 text-white"><i class="fa-solid fa-share-nodes mr-1"></i>Share</button>
+            <button type="button" onclick="downloadEpaperPdf(this)" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white"><i class="fa-solid fa-download mr-1"></i>PDF</button>
+            <button type="button" onclick="closeEpaperReader()" class="w-8 h-8 rounded-full flex items-center justify-center text-xs" style="background-color: var(--bg-sub); color: var(--text-main);"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+        </div>
+        <div id="ep-reader-scroll" class="flex-1 overflow-y-auto p-3 sm:p-6">
+          <div id="ep-reader-content" class="max-w-4xl mx-auto"></div>
+        </div>
+      </div>
+    `);
+  }
+
+  function renderArticleCard(art, listIndex) {
+    return `
+      <article class="tc-epaper-story pb-3 mb-3 border-b tc-epaper-rule" onclick="openEpaperStoryInReader(${listIndex})">
+        <div class="flex items-center justify-between gap-2 text-[10px] font-sans uppercase tracking-wider opacity-70 mb-1">
+          <span>${esc(art.source)}</span>
+          <span>${esc(art.scope)}</span>
+        </div>
+        <h4 class="text-sm font-bold leading-snug mb-1">${esc(art.title)}</h4>
+        <p class="text-[11.5px] leading-relaxed opacity-85 line-clamp-3">${esc(art.summary)}</p>
+        <span class="inline-block mt-1 text-[10px] font-sans font-bold text-blue-600 dark:text-blue-400">Read in E-Paper →</span>
+      </article>
+    `;
+  }
+
+  function buildFlatStoriesList(edition) {
+    return [
+      ...(edition.local || []),
+      ...(edition.national || []),
+      ...(edition.world || []),
+      ...(edition.bulletins || []).map(b => ({
+        scope: 'bulletin',
+        source: b.category || 'T&C Bulletin',
+        title: b.title,
+        summary: b.summary,
+        pubDate: b.date,
+        link: '',
+        image: ''
+      }))
+    ];
+  }
+
+  function renderBroadsheetHtml(edition) {
+    const allStories = buildFlatStoriesList(edition);
+    window._tcEpaperStories = allStories;
+
+    const lead = allStories[0] || null;
+    const localRest = (edition.local || []).filter(a => a !== lead);
+    const natList = (edition.national || []).filter(a => a !== lead);
+    const worldList = (edition.world || []).filter(a => a !== lead);
+
+    const findIdx = (item) => allStories.indexOf(item);
+    const { sun, moon } = edition.almanac || {
+      sun: { city: 'Hyderabad', sunrise: '--', sunset: '--', daylight: '--', tempMax: '--', tempMin: '--', currentTemp: '--', condition: 'Fair', uv: '--', wind: '--' },
+      moon: getLunarInfo(edition.date)
+    };
+
+    const hasStories = allStories.length > 0;
+
+    return `
+      <div class="tc-epaper-paper p-4 sm:p-7 rounded-xl">
+        <!-- MASTHEAD -->
+        <div class="tc-epaper-masthead py-3 mb-4 text-center">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] font-sans font-bold uppercase tracking-widest opacity-75 pb-2 border-b tc-epaper-rule">
+            <span>${esc(sun.city)} • TELANGANA • INDIA • WORLD</span>
+            <span>${esc(edition.sourceMode)}</span>
+            <span>${esc(formatDisplayDate(edition.date))}</span>
+          </div>
+
+          <h1 class="text-2xl sm:text-4xl font-black tracking-tight my-2.5">T&amp;C NEWS E-PAPER</h1>
+
+          <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] font-sans pt-2 border-t tc-epaper-rule">
+            <span>☀️ Sunrise: <b>${esc(sun.sunrise)}</b></span>
+            <span>🌇 Sunset: <b>${esc(sun.sunset)}</b></span>
+            <span>🕒 Daylight: <b>${esc(sun.daylight)}</b></span>
+            <span>🌡️ ${esc(sun.city)}: <b>${esc(sun.currentTemp !== '--' ? sun.currentTemp : sun.tempMax)}</b> (${esc(sun.condition)})</span>
+            <span>${moon.icon} <b>${esc(moon.phaseName)}</b> (${moon.illumination}% Lit • ${esc(moon.fullNote)})</span>
+          </div>
+        </div>
+
+        ${!hasStories ? `
+          <div class="p-6 text-center border tc-epaper-rule rounded-lg my-4 font-sans">
+            <p class="text-sm font-bold mb-1">No Archived Newspaper Found for ${esc(formatShortDate(edition.date))}</p>
+            <p class="text-xs opacity-75 mb-3">Past editions load from <code>/epaper/${esc(edition.date)}.json</code> or editions you previously opened on this device. Sun &amp; Moon Almanac for this date is shown below.</p>
+            <button type="button" onclick="selectEpaperDate('${getTodayIstStr()}')" class="px-4 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold">Open Today's Live E-Paper</button>
+          </div>
+        ` : `
+          <!-- FRONT PAGE GRID -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-5 pb-5 mb-5 border-b-2 tc-epaper-rule">
+            <!-- LEAD STORY -->
+            <div class="md:col-span-8 md:pr-4 md:border-r tc-epaper-rule">
+              ${lead ? `
+                <article class="tc-epaper-story" onclick="openEpaperStoryInReader(${findIdx(lead)})">
+                  <div class="text-[10px] font-sans font-extrabold uppercase tracking-widest text-red-600 mb-1">LEAD STORY • ${esc(lead.scope)} • ${esc(lead.source)}</div>
+                  <h2 class="text-xl sm:text-2xl font-black leading-tight mb-2">${esc(lead.title)}</h2>
+                  ${lead.image ? `<img src="${esc(lead.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'" class="w-full max-h-60 object-cover rounded-lg mb-2.5 border tc-epaper-rule">` : ''}
+                  <p class="tc-epaper-dropcap text-xs sm:text-[13px] leading-relaxed opacity-90">${esc(lead.summary)}</p>
+                  <span class="inline-block mt-2 text-[11px] font-sans font-bold text-blue-600 dark:text-blue-400">Tap to Read Full Story Inside App →</span>
+                </article>
+              ` : ''}
+            </div>
+
+            <!-- LOCAL / TELANGANA COLUMN -->
+            <div class="md:col-span-4">
+              <h3 class="text-xs font-sans font-black uppercase tracking-widest pb-1.5 mb-2.5 border-b-2 border-current">Telangana &amp; Local</h3>
+              ${localRest.length ? localRest.slice(0, 4).map(a => renderArticleCard(a, findIdx(a))).join('') : '<p class="text-xs opacity-70">No extra local stories.</p>'}
+            </div>
+          </div>
+
+          <!-- NATIONAL & WORLD BROADSHEET COLUMNS -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pb-5 mb-5 border-b-2 tc-epaper-rule">
+            <div class="md:pr-4 md:border-r tc-epaper-rule">
+              <h3 class="text-xs font-sans font-black uppercase tracking-widest pb-1.5 mb-3 border-b-2 border-current">India &amp; National</h3>
+              ${natList.length ? natList.slice(0, 5).map(a => renderArticleCard(a, findIdx(a))).join('') : '<p class="text-xs opacity-70">No national stories in this snapshot.</p>'}
+            </div>
+            <div>
+              <h3 class="text-xs font-sans font-black uppercase tracking-widest pb-1.5 mb-3 border-b-2 border-current">World Desk</h3>
+              ${worldList.length ? worldList.slice(0, 5).map(a => renderArticleCard(a, findIdx(a))).join('') : '<p class="text-xs opacity-70">No world stories in this snapshot.</p>'}
+            </div>
+          </div>
+        `}
+
+        <!-- BULLETINS + JOBS + SUN & MOON ALMANAC -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 font-sans">
+          <!-- Bulletins -->
+          <div class="p-3.5 rounded-lg border tc-epaper-rule">
+            <h4 class="text-[11px] font-black uppercase tracking-wider mb-2 text-amber-600"><i class="fa-solid fa-newspaper mr-1"></i> T&amp;C Bulletins</h4>
+            ${(edition.bulletins || []).length ? edition.bulletins.slice(0, 4).map(b => {
+              const idx = allStories.findIndex(s => s.title === b.title && s.scope === 'bulletin');
+              return `
+                <div class="py-1.5 border-b tc-epaper-rule last:border-b-0 cursor-pointer hover:text-blue-600" onclick="openEpaperStoryInReader(${idx})">
+                  <div class="text-xs font-bold leading-snug">${esc(b.title)}</div>
+                  <div class="text-[10.5px] opacity-75 line-clamp-2 mt-0.5">${esc(b.summary)}</div>
+                </div>
+              `;
+            }).join('') : '<p class="text-[11px] opacity-70">No bulletins listed.</p>'}
+          </div>
+
+          <!-- Career Classifieds -->
+          <div class="p-3.5 rounded-lg border tc-epaper-rule">
+            <h4 class="text-[11px] font-black uppercase tracking-wider mb-2 text-emerald-600"><i class="fa-solid fa-briefcase mr-1"></i> Jobs Classifieds</h4>
+            ${(edition.jobs || []).length ? edition.jobs.slice(0, 4).map(j => `
+              <div class="py-1.5 border-b tc-epaper-rule last:border-b-0">
+                <div class="text-xs font-bold leading-snug">${esc(j.title)}</div>
+                <div class="text-[10.5px] opacity-80">${esc(j.company)} • ${esc(j.location)}</div>
+                <div class="text-[10px] opacity-70">${esc(j.eligibility)} | ${esc(j.salary)}</div>
+              </div>
+            `).join('') : '<p class="text-[11px] opacity-70">No active job classifieds.</p>'}
+          </div>
+
+          <!-- Weather, Sun & Moon Almanac -->
+          <div class="p-3.5 rounded-lg border tc-epaper-rule">
+            <h4 class="text-[11px] font-black uppercase tracking-wider mb-2 text-blue-600"><i class="fa-solid fa-sun mr-1"></i> Weather, Sun &amp; Moon</h4>
+            <div class="space-y-1.5 text-[11px]">
+              <div class="flex justify-between"><span>Location:</span><b>${esc(sun.city)}</b></div>
+              <div class="flex justify-between"><span>High / Low:</span><b>${esc(sun.tempMax)} / ${esc(sun.tempMin)}</b></div>
+              <div class="flex justify-between"><span>Sunrise / Sunset:</span><b>${esc(sun.sunrise)} / ${esc(sun.sunset)}</b></div>
+              <div class="flex justify-between"><span>Daylight Span:</span><b>${esc(sun.daylight)}</b></div>
+              <div class="pt-1.5 mt-1.5 border-t tc-epaper-rule flex items-center justify-between">
+                <span>${moon.icon} <b>${esc(moon.phaseName)}</b></span>
+                <b>${moon.illumination}% Lit</b>
+              </div>
+              <div class="flex justify-between opacity-80"><span>Lunar Age:</span><span>${moon.ageDays}d • ${esc(moon.fullNote)}</span></div>
+              <div class="flex justify-between opacity-80"><span>Next Cycle:</span><span>${esc(moon.newNote)}</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderEpaperShell(edition) {
+    const container = document.getElementById('view-epaper');
+    if (!container) return;
+
+    const todayStr = getTodayIstStr();
+    const yesterdayStr = shiftDate(todayStr, -1);
+    const savedDates = getAvailableSavedDates().filter(d => d !== todayStr && d !== yesterdayStr).slice(0, 4);
+
+    container.innerHTML = `
+      <div class="apple-card p-3.5 sm:p-5">
+        <!-- TOOLBAR -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3.5 mb-3.5 border-b" style="border-color: var(--border-color);">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center text-sm font-bold shadow-sm"><i class="fa-solid fa-newspaper"></i></div>
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold" style="color: var(--text-main);">T&amp;C News E-Paper</h2>
+              <p class="text-[10.5px]" style="color: var(--text-sub);">Daily Broadsheet • Local, National, World, Jobs &amp; Sun/Moon</p>
+            </div>
+          </div>
+
+          <!-- DATE SELECTOR -->
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button type="button" onclick="selectEpaperDate('${shiftDate(edition.date, -1)}')" class="w-8 h-8 rounded-xl border flex items-center justify-center text-xs" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);" title="Previous Day"><i class="fa-solid fa-chevron-left"></i></button>
+            <input type="date" id="epaper-date-input" value="${esc(edition.date)}" max="${todayStr}" onchange="selectEpaperDate(this.value)" class="px-2.5 py-1.5 rounded-xl border text-xs font-bold focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
+            <button type="button" onclick="selectEpaperDate('${shiftDate(edition.date, 1)}')" ${edition.date >= todayStr ? 'disabled' : ''} class="w-8 h-8 rounded-xl border flex items-center justify-center text-xs disabled:opacity-40" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);" title="Next Day"><i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+        </div>
+
+        <!-- QUICK DATES + ACTIONS (READ / SHARE / DOWNLOAD / ZOOM) -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b" style="border-color: var(--border-color);">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button type="button" onclick="selectEpaperDate('${todayStr}')" class="choice-pill ${edition.date === todayStr ? 'selected' : ''}">Today</button>
+            <button type="button" onclick="selectEpaperDate('${yesterdayStr}')" class="choice-pill ${edition.date === yesterdayStr ? 'selected' : ''}">Yesterday</button>
+            ${savedDates.map(d => `<button type="button" onclick="selectEpaperDate('${d}')" class="choice-pill ${edition.date === d ? 'selected' : ''}">${esc(formatShortDate(d))}</button>`).join('')}
+          </div>
+
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <div class="hidden sm:inline-flex items-center rounded-xl border overflow-hidden" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+              <button type="button" onclick="setEpaperZoom(-10)" class="px-2 py-1 text-xs font-bold" style="color: var(--text-main);">-</button>
+              <span id="epaper-zoom-label" class="px-2 text-[11px] font-bold" style="color: var(--text-sub);">${currentZoom}%</span>
+              <button type="button" onclick="setEpaperZoom(10)" class="px-2 py-1 text-xs font-bold" style="color: var(--text-main);">+</button>
+            </div>
+            <button type="button" onclick="openEpaperBroadsheetReader()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-sm flex items-center gap-1.5"><i class="fa-solid fa-book-open text-[11px]"></i> Read</button>
+            <button type="button" onclick="shareEpaperEdition(this)" class="px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);"><i class="fa-solid fa-share-nodes text-blue-500 text-[11px]"></i> Share</button>
+            <button type="button" onclick="downloadEpaperPdf(this)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm flex items-center gap-1.5"><i class="fa-solid fa-download text-[11px]"></i> Download</button>
+          </div>
+        </div>
+
+        <!-- BROADSHEET VIEWPORT -->
+        <div class="overflow-x-auto">
+          <div id="tc-epaper-zoom-wrap" style="transform: scale(${currentZoom / 100}); transform-origin: top left; width: ${10000 / currentZoom}%;">
+            ${renderBroadsheetHtml(edition)}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  /* =========================================================================
+     ACTIONS: DATE, ZOOM, IN-APP READER, SHARE, DOWNLOAD PDF
+     ========================================================================= */
+  window.selectEpaperDate = async function (dateStr) {
+    if (!dateStr) return;
+    const todayStr = getTodayIstStr();
+    if (dateStr > todayStr) dateStr = todayStr;
+
+    const container = document.getElementById('view-epaper');
+    if (container) {
+      container.innerHTML = `<div class="apple-card p-10 text-center text-xs" style="color: var(--text-sub);"><i class="fa-solid fa-spinner fa-spin mr-2 text-blue-500"></i>Compiling T&amp;C News E-Paper (${esc(formatShortDate(dateStr))})...</div>`;
+    }
+    const edition = await loadEditionForDate(dateStr);
+    renderEpaperShell(edition);
+  };
+
+  window.setEpaperZoom = function (delta) {
+    currentZoom = Math.max(70, Math.min(140, currentZoom + delta));
+    const wrap = document.getElementById('tc-epaper-zoom-wrap');
+    const lbl = document.getElementById('epaper-zoom-label');
+    if (wrap) {
+      wrap.style.transform = `scale(${currentZoom / 100})`;
+      wrap.style.width = `${10000 / currentZoom}%`;
+    }
+    if (lbl) lbl.textContent = `${currentZoom}%`;
+  };
+
+  function applyReaderAppearance() {
+    const content = document.getElementById('ep-reader-content');
+    if (!content) return;
+    content.style.fontSize = `${readerFontScale}%`;
+    const paper = content.querySelector('.tc-epaper-paper');
+    if (paper) {
+      if (readerPaperTone === 'dark') {
+        paper.style.backgroundColor = '#111318';
+        paper.style.color = '#f1f5f9';
+        paper.style.borderColor = 'rgba(255,255,255,0.16)';
+      } else {
+        paper.style.backgroundColor = '#fcfaf4';
+        paper.style.color = '#161616';
+        paper.style.borderColor = '#d6d0c4';
+      }
+    }
+  }
+
+  window.openEpaperBroadsheetReader = function () {
+    if (!currentEditionData) return;
+    activeReaderArticle = null;
+    document.getElementById('ep-reader-back-btn')?.classList.add('hidden');
+    document.getElementById('ep-reader-title').textContent = `T&C News E-Paper • ${formatShortDate(currentEditionData.date)}`;
+    document.getElementById('ep-reader-content').innerHTML = renderBroadsheetHtml(currentEditionData);
+    applyReaderAppearance();
+    document.getElementById('tc-epaper-reader-modal')?.classList.remove('hidden');
+    document.getElementById('ep-reader-scroll').scrollTop = 0;
+  };
+
+  window.backToBroadsheetInReader = function () {
+    window.openEpaperBroadsheetReader();
+  };
+
+  window.openEpaperStoryInReader = function (idx) {
+    const stories = window._tcEpaperStories || [];
+    const art = stories[idx];
+    if (!art) return;
+    activeReaderArticle = idx;
+
+    document.getElementById('ep-reader-back-btn')?.classList.remove('hidden');
+    document.getElementById('ep-reader-title').textContent = `${art.source} • E-Paper Reader`;
+
+    const prevDisabled = idx <= 0 ? 'disabled' : '';
+    const nextDisabled = idx >= stories.length - 1 ? 'disabled' : '';
+
+    document.getElementById('ep-reader-content').innerHTML = `
+      <div class="tc-epaper-paper p-5 sm:p-8 rounded-2xl max-w-2xl mx-auto">
+        <div class="flex items-center justify-between gap-2 text-[11px] font-sans font-bold uppercase tracking-wider opacity-75 pb-3 mb-4 border-b tc-epaper-rule">
+          <span>${esc(art.scope)} • ${esc(art.source)}</span>
+          <span>${esc(formatShortDate(currentEditionDate))}</span>
+        </div>
+
+        <h1 class="text-xl sm:text-3xl font-black leading-tight mb-4">${esc(art.title)}</h1>
+
+        ${art.image ? `<img src="${esc(art.image)}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'" class="w-full max-h-80 object-cover rounded-xl mb-4 border tc-epaper-rule">` : ''}
+
+        <p class="tc-epaper-dropcap text-sm sm:text-base leading-relaxed mb-6">${esc(art.summary)}</p>
+
+        <div class="pt-4 border-t tc-epaper-rule flex flex-wrap items-center justify-between gap-2 font-sans">
+          <div class="flex items-center gap-2">
+            <button type="button" ${prevDisabled} onclick="openEpaperStoryInReader(${idx - 1})" class="px-3 py-1.5 rounded-xl border text-xs font-bold disabled:opacity-40 tc-epaper-rule"><i class="fa-solid fa-arrow-left mr-1"></i>Prev</button>
+            <button type="button" ${nextDisabled} onclick="openEpaperStoryInReader(${idx + 1})" class="px-3 py-1.5 rounded-xl border text-xs font-bold disabled:opacity-40 tc-epaper-rule">Next<i class="fa-solid fa-arrow-right ml-1"></i></button>
+          </div>
+          ${art.link ? `<a href="${esc(art.link)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold">Original Source ↗</a>` : ''}
+        </div>
+      </div>
+    `;
+    applyReaderAppearance();
+    document.getElementById('tc-epaper-reader-modal')?.classList.remove('hidden');
+    document.getElementById('ep-reader-scroll').scrollTop = 0;
+  };
+
+  window.closeEpaperReader = function () {
+    document.getElementById('tc-epaper-reader-modal')?.classList.add('hidden');
+  };
+
+  window.adjustReaderFont = function (delta) {
+    readerFontScale = Math.max(85, Math.min(135, readerFontScale + delta));
+    applyReaderAppearance();
+  };
+
+  window.toggleReaderTone = function () {
+    readerPaperTone = readerPaperTone === 'paper' ? 'dark' : 'paper';
+    applyReaderAppearance();
+  };
+
+  window.shareEpaperEdition = async function (btnEl) {
+    const dateStr = currentEditionDate || getTodayIstStr();
+    const shortDate = formatShortDate(dateStr);
+    const shareUrl = `${BASE_URL}?epaper=${encodeURIComponent(dateStr)}`;
+    const shareTitle = `T&C News E-Paper (${shortDate})`;
+    const shareText = `📰 T&C News E-Paper — ${shortDate}\nRead today's Telangana, India, World, Jobs & Sun/Moon broadsheet edition inside the app:`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: shareTitle, text: shareText, url: shareUrl });
+        return;
+      } catch {}
+    }
+
+    try {
+      await navigator.clipboard.writeText(`${shareTitle}\n${shareUrl}`);
+      if (btnEl) {
+        const old = btnEl.innerHTML;
+        btnEl.innerHTML = '<i class="fa-solid fa-check text-emerald-500"></i> Copied Link!';
+        setTimeout(() => { btnEl.innerHTML = old; }, 1600);
+        return;
+      }
+    } catch {}
+
+    window.open(`https://wa.me/?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`, '_blank', 'noopener');
+  };
+
+  async function ensureJsPdfLoaded() {
+    if (window.jspdf && window.jspdf.jsPDF) return window.jspdf.jsPDF;
+    await new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+    return window.jspdf.jsPDF;
+  }
+
+  window.downloadEpaperPdf = async function (btnEl) {
+    if (!currentEditionData) return;
+    const oldHtml = btnEl ? btnEl.innerHTML : '';
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Building PDF...';
+    }
+
+    const ed = currentEditionData;
+    const filename = `TC-News-Epaper-${ed.date}.pdf`;
+
+    try {
+      const jsPDF = await ensureJsPdfLoaded();
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pageW = doc.internal.pageSize.getWidth();
+      const pageH = doc.internal.pageSize.getHeight();
+      const margin = 12;
+      const contentW = pageW - margin * 2;
+      let y = 14;
+
+      const checkPage = (needed = 12) => {
+        if (y + needed > pageH - 14) {
+          doc.addPage();
+          y = 14;
+        }
+      };
+
+      // Masthead
+      doc.setDrawColor(20, 20, 20);
+      doc.setLineWidth(0.7);
+      doc.line(margin, y, pageW - margin, y);
+      y += 7;
+
+      doc.setFont('times', 'bold');
+      doc.setFontSize(22);
+      doc.text('T&C NEWS E-PAPER', pageW / 2, y, { align: 'center' });
+      y += 5;
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.text(`${formatDisplayDate(ed.date)}  |  Digital Broadsheet Edition  |  tastyandcomfort.github.io/news/`, pageW / 2, y, { align: 'center' });
+      y += 3;
+
+      const { sun, moon } = ed.almanac || { sun: {}, moon: getLunarInfo(ed.date) };
+      doc.setFontSize(8);
+      doc.text(
+        `Sunrise: ${sun.sunrise || '--'}  |  Sunset: ${sun.sunset || '--'}  |  Daylight: ${sun.daylight || '--'}  |  Weather: ${sun.tempMax || '--'}/${sun.tempMin || '--'} (${sun.condition || ''})  |  Moon: ${moon.phaseName} (${moon.illumination}%)`,
+        pageW / 2,
+        y + 2,
+        { align: 'center', maxWidth: contentW }
+      );
+      y += 6;
+      doc.line(margin, y, pageW - margin, y);
+      y += 6;
+
+      const addSection = (heading, items) => {
+        if (!items || !items.length) return;
+        checkPage(16);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(11);
+        doc.setTextColor(0, 90, 185);
+        doc.text(heading.toUpperCase(), margin, y);
+        y += 2;
+        doc.setDrawColor(180, 180, 180);
+        doc.setLineWidth(0.25);
+        doc.line(margin, y, pageW - margin, y);
+        y += 5;
+        doc.setTextColor(20, 20, 20);
+
+        items.forEach((item) => {
+          checkPage(18);
+          doc.setFont('times', 'bold');
+          doc.setFontSize(10.5);
+          const titleLines = doc.splitTextToSize(item.title || '', contentW);
+          doc.text(titleLines, margin, y);
+          y += titleLines.length * 4.5;
+
+          const bodyText = item.summary || (item.company ? `${item.company} • ${item.location} • ${item.eligibility} • ${item.salary}` : '');
+          if (bodyText) {
+            doc.setFont('times', 'normal');
+            doc.setFontSize(9.2);
+            const bodyLines = doc.splitTextToSize(bodyText, contentW).slice(0, 6);
+            checkPage(bodyLines.length * 4 + 4);
+            doc.text(bodyLines, margin, y);
+            y += bodyLines.length * 3.9 + 3;
+          }
+        });
+        y += 3;
+      };
+
+      addSection('Telangana & Local Headlines', ed.local);
+      addSection('India & National Desk', ed.national);
+      addSection('World Affairs', ed.world);
+      addSection('T&C Bulletins', ed.bulletins);
+      addSection('Career & Jobs Classifieds', ed.jobs);
+
+      doc.save(filename);
+    } catch {
+      // Offline fallback: download standalone readable HTML newspaper
+      const htmlDoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>T&C News E-Paper (${esc(ed.date)})</title></head><body style="max-width:900px;margin:24px auto;font-family:Georgia,serif;">${renderBroadsheetHtml(ed)}</body></html>`;
+      const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `TC-News-Epaper-${ed.date}.html`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    } finally {
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.innerHTML = oldHtml;
+      }
+    }
+  };
+
+  /* =========================================================================
+     INIT & DEEP LINK (?epaper=YYYY-MM-DD)
+     ========================================================================= */
+  window.initOrRefreshEpaperTab = async function () {
+    injectEpaperStyles();
+    injectEpaperReaderModal();
+    if (epaperInitialized && currentEditionData) {
+      renderEpaperShell(currentEditionData);
+      return;
+    }
+    epaperInitialized = true;
+    await window.selectEpaperDate(currentEditionDate);
+  };
+
+  function init() {
+    injectEpaperStyles();
+    injectEpaperReaderModal();
+    absorbInjectedNavTabsIntoMore();
+
+    document.addEventListener('click', (e) => {
+      const menu = document.getElementById('tc-more-menu');
+      const btn = document.getElementById('tab-btn-more');
+      if (menu && !menu.classList.contains('hidden')) {
+        if (!menu.contains(e.target) && (!btn || !btn.contains(e.target))) {
+          window.closeMoreNavMenu();
+        }
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      const menu = document.getElementById('tc-more-menu');
+      if (menu && !menu.classList.contains('hidden')) positionMoreMenu();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        window.closeMoreNavMenu();
+        window.closeEpaperReader();
+      }
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    const epDate = params.get('epaper');
+    const tabParam = params.get('tab');
+    if (epDate || tabParam === 'epaper') {
+      if (epDate && /^\d{4}-\d{2}-\d{2}$/.test(epDate)) {
+        const today = getTodayIstStr();
+        currentEditionDate = epDate <= today ? epDate : today;
+      }
+      setTimeout(() => {
+        if (typeof window.switchMainTab === 'function') window.switchMainTab('epaper');
+      }, 150);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
