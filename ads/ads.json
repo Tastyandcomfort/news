@@ -2,6 +2,7 @@
   {
     "id": "sample-img-ad",
     "slot": "home-top",
+    "slots": ["press","wanted-home","jobs","radar","research","feed","wanted", "bulletins"],
     "badge": "Sponsored",
     "tag": "Sample Image",
     "mediaType": "image",
@@ -17,41 +18,7 @@
   {
     "id": "sample-video-ad",
     "slot": "feed",
-    "slots": ["wanted", "bulletins"],
-    "badge": "Sponsored",
-    "tag": "Timed Video",
-    "mediaType": "video",
-    "media": "samplevideo.mp4",
-    "poster": "https://storage.googleapis.com/gtv-videos-bucket/sample/images/ForBiggerBlazes.jpg",
-    "title": "Sample Ad-Video",
-    "text": "Ad-space for your business",
-    "cta": "Enquire on WhatsApp",
-    "url": "https://wa.me/919800000000",
-    "startsAt": "2026-12-22",
-    "expiresAt": "2026-12-31",
-    "showSeconds": 25,
-    "repeatEverySeconds": 45,
-    "active": true
-  },
-  {
-    "id": "sample-img-ad",
-    "slot": "epaper",
-    "badge": "Sponsored",
-    "tag": "Sample Image",
-    "mediaType": "image",
-    "media": "samplephoto.jpg",
-    "title": "Sample Ad-Image",
-    "text": "Ad-space for your business",
-    "cta": "Learn More",
-    "url": "https://tastyandcomfort.github.io/news/",
-    "startsAt": "2026-12-22",
-    "expiresAt": "2026-12-31",
-    "active": true
-  },
-  {
-    "id": "sample-video-ad",
-    "slot": "feed",
-    "slots": ["video","wanted", "bulletins"],
+    "slots": ["sidebar","wanted", "bulletins"],
     "badge": "Sponsored",
     "tag": "Timed Video",
     "mediaType": "video",
@@ -67,5 +34,5 @@
     "repeatEverySeconds": 45,
     "active": true
   }
-
+  
 ]
