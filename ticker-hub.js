@@ -756,21 +756,22 @@ const TC_SPOTLIGHT_MESSAGES = [
     }
 
     if (topic === 'quakes') {
-      let text = (nativeRefs.quakes?.textContent || '').replace(/\s+/g, ' ').trim() || 'USGS Quakes: Syncing...';
+      let text = (nativeRefs.quakes?.textContent || '').replace(/\s+/g, ' ').trim() || 'Quakes: Syncing...';
       if (Array.isArray(quakesCache)) {
         if (quakesCache.length > 0) {
+          const indiaQuakes = quakesCache.filter(f => f.properties?.isIndia || isIndiaRegion(f.geometry?.coordinates?.[1], f.geometry?.coordinates?.[0]));
           let maxQ = quakesCache[0];
-          let indiaCount = 0;
           quakesCache.forEach(f => {
             if ((f.properties?.mag || 0) > (maxQ.properties?.mag || 0)) maxQ = f;
-            const coords = f.geometry?.coordinates || [];
-            if (isIndiaRegion(coords[1], coords[0])) indiaCount++;
           });
           const m = Number(maxQ.properties?.mag || 0).toFixed(1);
           const place = String(maxQ.properties?.place || 'Global').split(' of ').pop();
-          text = `${quakesCache.length} M4.5+ Quakes (24h)  •  Strongest: M${m} ${place}  •  India Region: ${indiaCount}`;
+          const indiaNote = indiaQuakes.length > 0
+            ? `India: ${indiaQuakes.length} (Latest M${Number(indiaQuakes[0].properties?.mag || 0).toFixed(1)} ${String(indiaQuakes[0].properties?.place || '').split('(')[0].trim()})`
+            : 'India: 0';
+          text = `${indiaNote}  •  Global M4.5+: ${quakesCache.filter(f => (f.properties?.mag || 0) >= 4.5).length}  •  Max: M${m} ${place}`;
         } else {
-          text = '0 M4.5+ Quakes in last 24h';
+          text = '0 Quakes recorded in last 24h';
         }
       }
       return {
@@ -781,7 +782,7 @@ const TC_SPOTLIGHT_MESSAGES = [
         text
       };
     }
-
+    
     if (topic === 'cricket') {
       return {
         kind: 'cricket',
@@ -922,15 +923,61 @@ const TC_SPOTLIGHT_MESSAGES = [
   /* ---------- Data Fetchers ---------- */
   async function fetchQuakes() {
     try {
-      const res = await fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson');
+      // 1. Primary: Merged India All-Magnitudes (NCS + EMSC + USGS) + Global M4.5+
+      const res = await fetch('https://news-lemon-two.vercel.app/api/quakes');
       if (res.ok) {
         const data = await res.json();
-        quakesCache = Array.isArray(data.features) ? data.features : [];
-        if (activeModalKind === 'quakes') renderTickerModalBody();
+        if (Array.isArray(data?.features)) {
+          quakesCache = data.features;
+          if (activeModalKind === 'quakes') renderTickerModalBody();
+          return;
+        }
       }
     } catch {}
-  }
 
+    // 2. Direct Browser Fallback: USGS all_day (All India + Global M4.5+) + EMSC India
+    try {
+      const isoStart = new Date(Date.now() - 24 * 3600 * 1000).toISOString().slice(0, 19);
+      const [uRes, eRes] = await Promise.allSettled([
+        fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson'),
+        fetch(`https://www.seismicportal.eu/fdsnws/event/1/query?format=json&minlat=6&maxlat=37.5&minlon=68&maxlon=98&starttime=${encodeURIComponent(isoStart)}&limit=40`)
+      ]);
+      const items = [];
+      if (uRes.status === 'fulfilled' && uRes.value.ok) {
+        const uData = await uRes.value.json();
+        (uData.features || []).forEach(f => {
+          const [lon, lat] = f.geometry?.coordinates || [0, 0];
+          const mag = Number(f.properties?.mag || 0);
+          const inIndia = isIndiaRegion(lat, lon);
+          if (inIndia || mag >= 4.5) {
+            f.properties.isIndia = inIndia;
+            f.properties.source = 'USGS';
+            items.push(f);
+          }
+        });
+      }
+      if (eRes.status === 'fulfilled' && eRes.value.ok) {
+        const eData = await eRes.value.json();
+        (eData.features || []).forEach(f => {
+          const [lon, lat, depth] = f.geometry?.coordinates || [0, 0, 10];
+          const ts = Date.parse(f.properties?.time || '');
+          if (!isIndiaRegion(lat, lon) || !Number.isFinite(ts)) return;
+          const dup = items.some(k => Math.abs(ts - k.properties.time) < 120000 && haversineKm(lat, lon, k.geometry.coordinates[1], k.geometry.coordinates[0]) < 45);
+          if (!dup) {
+            items.push({
+              type: 'Feature',
+              properties: { mag: Number(f.properties?.mag || 0), place: f.properties?.flynn_region || 'India Region', time: ts, source: 'EMSC', isIndia: true },
+              geometry: { type: 'Point', coordinates: [lon, lat, Math.abs(Number(depth) || 10)] }
+            });
+          }
+        });
+      }
+      items.sort((a, b) => (b.properties?.time || 0) - (a.properties?.time || 0));
+      quakesCache = items;
+      if (activeModalKind === 'quakes') renderTickerModalBody();
+    } catch {}
+  }
+  
   async function fetchFxRates() {
     try {
       const res = await fetch('https://open.er-api.com/v6/latest/USD');
@@ -1003,52 +1050,54 @@ const TC_SPOTLIGHT_MESSAGES = [
     if (activeModalKind === 'quakes') {
       iconEl.className = 'w-8 h-8 rounded-xl bg-red-500/15 text-red-500 flex items-center justify-center text-sm font-bold border border-red-500/25';
       iconEl.innerHTML = '<i class="fa-solid fa-wave-square"></i>';
-      titleEl.textContent = 'USGS M4.5+ Earthquakes (24h)';
-      subEl.textContent = 'Synced with your Flights & ISS Radar Map';
+      titleEl.textContent = 'India (All) & Global M4.5+ Quakes';
+      subEl.textContent = 'NCS India + EMSC + USGS (24h Live Feed)';
 
       if (!quakesCache) {
-        body.innerHTML = `<div class="p-6 text-center text-xs" style="color: var(--text-sub);"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Loading USGS M4.5+ feed...</div>`;
+        body.innerHTML = `<div class="p-6 text-center text-xs" style="color: var(--text-sub);"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Loading India &amp; Global quake feed...</div>`;
         return;
       }
 
+      const indiaAll = quakesCache.filter(f => f.properties?.isIndia || isIndiaRegion(f.geometry?.coordinates?.[1], f.geometry?.coordinates?.[0]));
       const list = quakesCache.filter(f => {
         const mag = f.properties?.mag || 0;
-        const [lon, lat] = f.geometry?.coordinates || [0, 0];
-        if (activeQuakeFilter === 'india') return isIndiaRegion(lat, lon);
-        if (activeQuakeFilter === 'major') return mag >= 5.5;
+        const inIndia = f.properties?.isIndia || isIndiaRegion(f.geometry?.coordinates?.[1], f.geometry?.coordinates?.[0]);
+        if (activeQuakeFilter === 'india') return inIndia;
+        if (activeQuakeFilter === 'major') return mag >= 4.5;
         return true;
       });
 
       body.innerHTML = `
         <div class="flex items-center gap-1.5 mb-3 flex-wrap">
-          <button type="button" onclick="setQuakeFilter('all')" class="choice-pill ${activeQuakeFilter === 'all' ? 'selected-red' : ''}">All M4.5+ (${quakesCache.length})</button>
-          <button type="button" onclick="setQuakeFilter('india')" class="choice-pill ${activeQuakeFilter === 'india' ? 'selected-red' : ''}">India Region</button>
-          <button type="button" onclick="setQuakeFilter('major')" class="choice-pill ${activeQuakeFilter === 'major' ? 'selected-red' : ''}">M5.5+ Major</button>
+          <button type="button" onclick="setQuakeFilter('all')" class="choice-pill ${activeQuakeFilter === 'all' ? 'selected-red' : ''}">All (${quakesCache.length})</button>
+          <button type="button" onclick="setQuakeFilter('india')" class="choice-pill ${activeQuakeFilter === 'india' ? 'selected-red' : ''}">India All (${indiaAll.length})</button>
+          <button type="button" onclick="setQuakeFilter('major')" class="choice-pill ${activeQuakeFilter === 'major' ? 'selected-red' : ''}">M4.5+ Strong</button>
         </div>
         <div class="space-y-2 max-h-[52vh] overflow-y-auto pr-1">
           ${list.length > 0 ? list.map(f => {
             const mag = Number(f.properties?.mag || 0).toFixed(1);
             const place = String(f.properties?.place || 'Unknown region');
+            const src = f.properties?.source || 'USGS';
             const [lon, lat, depth] = f.geometry?.coordinates || [0, 0, 0];
-            const magCls = mag >= 5.5 ? 'bg-red-600 text-white' : 'bg-amber-500 text-white';
+            const magCls = mag >= 5.0 ? 'bg-red-600 text-white' : (mag >= 3.5 ? 'bg-amber-500 text-white' : 'bg-emerald-500/15 text-emerald-600');
             return `
               <div class="p-2.5 rounded-2xl border flex items-center justify-between gap-3" style="background-color: var(--bg-sub); border-color: var(--border-color);">
                 <div class="flex items-center gap-2.5 min-w-0">
                   <span class="px-2 py-1 rounded-lg text-xs font-black flex-shrink-0 ${magCls}">M${esc(mag)}</span>
                   <div class="min-w-0">
                     <div class="text-xs font-extrabold truncate" style="color: var(--text-main);">${esc(place)}</div>
-                    <div class="text-[10.5px]" style="color: var(--text-sub);">${timeAgo(f.properties?.time)} • Depth: ${Math.round(depth)} km</div>
+                    <div class="text-[10.5px]" style="color: var(--text-sub);">${esc(src)} • ${timeAgo(f.properties?.time)} • Depth: ${Math.round(depth)} km</div>
                   </div>
                 </div>
                 <button type="button" onclick="openQuakeOnRadarLeaflet(${lat}, ${lon}, '${esc(mag)}', '${esc(place)}')" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10.5px] font-bold flex-shrink-0">Radar Map ↗</button>
               </div>
             `;
-          }).join('') : `<div class="p-4 text-center text-xs" style="color: var(--text-sub);">No M4.5+ earthquakes in this filter in the last 24h.</div>`}
+          }).join('') : `<div class="p-4 text-center text-xs" style="color: var(--text-sub);">No earthquakes recorded in this filter in the last 24h.</div>`}
         </div>
       `;
       return;
     }
-
+    
     if (activeModalKind === 'fx') {
       iconEl.className = 'w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center text-sm font-bold border border-emerald-500/25';
       iconEl.innerHTML = '<i class="fa-solid fa-coins"></i>';
