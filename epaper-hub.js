@@ -145,26 +145,15 @@
       'view-news', 'view-shorts', 'view-press', 'view-wanted',
       'view-video', 'view-osint', 'view-jobs', 'view-epaper'
     ]);
-    return Array.from(mainCol.children).filter(
-      (el) => (el.tagName === 'SECTION' || (el.id && /^view-|research|corporate/i.test(el.id))) && !builtInIds.has(el.id)
-    );
+    return Array.from(mainCol.children).filter((el) => !builtInIds.has(el.id));
   }
 
   function hideDynamicAddonViews(exceptKey = '') {
     getDynamicViewSections().forEach((el) => {
       if (exceptKey && el.id && el.id.toLowerCase().includes(exceptKey)) return;
+      el.style.display = ''; // Clear any inline display:block without trapping with display:none
       el.classList.add('hidden');
       el.classList.remove('flex');
-      el.style.display = 'none';
-    });
-  }
-
-  function restoreDynamicAddonView(key) {
-    if (!key) return;
-    getDynamicViewSections().forEach((el) => {
-      if (el.id && el.id.toLowerCase().includes(key)) {
-        el.style.display = '';
-      }
     });
   }
 
@@ -256,7 +245,6 @@
   }
 
   function enforceBuiltinTabVisuals(tab) {
-    if (activeIntentTab !== tab) return;
     hideDynamicAddonViews();
     const viewEp = document.getElementById('view-epaper');
     if (viewEp && tab !== 'epaper') {
@@ -264,7 +252,6 @@
       viewEp.classList.remove('flex');
     }
 
-    // Clear any inline display:none/block left behind by other scripts & restore flex gap
     restoreFlexGapOnBuiltinView(tab);
     ['news', 'shorts', 'press', 'wanted', 'osint', 'jobs', 'epaper'].forEach((k) => {
       if (k !== tab) {
@@ -296,16 +283,12 @@
 
       if (BUILTIN_KEYS.has(tab)) {
         hideDynamicAddonViews();
-      } else {
-        restoreDynamicAddonView(tab);
       }
 
       try { origSwitch.apply(this, arguments); } catch {}
 
       if (BUILTIN_KEYS.has(tab)) {
         enforceBuiltinTabVisuals(tab);
-        setTimeout(() => enforceBuiltinTabVisuals(tab), 40);
-        setTimeout(() => enforceBuiltinTabVisuals(tab), 150);
       } else {
         const viewEp = document.getElementById('view-epaper');
         if (viewEp) { viewEp.classList.add('hidden'); viewEp.classList.remove('flex'); }
@@ -322,8 +305,6 @@
           customView.classList.remove('hidden');
           customView.classList.add('flex');
           window.scrollTo({ top: 0, behavior: 'smooth' });
-        } else {
-          hideDynamicAddonViews(tab);
         }
         if (customBtn) {
           resetAllNonActiveButtons(tab);
@@ -355,8 +336,6 @@
         if (!BUILTIN_KEYS.has(key)) {
           const ep = document.getElementById('view-epaper');
           if (ep) { ep.classList.add('hidden'); ep.classList.remove('flex'); }
-          restoreDynamicAddonView(key);
-          hideDynamicAddonViews(key);
 
           const syncActive = () => {
             if (activeIntentTab !== key) return;
@@ -364,12 +343,15 @@
             applyBlueActiveStyle(btn);
             window.syncMoreMenuUI(key, btn.dataset.tcTabLabel || cleanLabel);
           };
-          syncActive();
-          setTimeout(syncActive, 30);
-          setTimeout(syncActive, 140);
+          setTimeout(syncActive, 20);
+          setTimeout(syncActive, 100);
         } else {
           hideDynamicAddonViews();
-          setTimeout(() => enforceBuiltinTabVisuals(key), 25);
+          if (key !== 'epaper') {
+            setTimeout(() => {
+              if (activeIntentTab === key) enforceBuiltinTabVisuals(key);
+            }, 20);
+          }
         }
       },
       true
