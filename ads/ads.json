@@ -1,8 +1,8 @@
 [
   {
     "id": "sample-img-ad",
-    "slot": "home-top",
-    "slots": ["home-top","press","jobs","radar","feed"],
+    "slot": "press",
+    "slots": ["press","jobs","radar","feed"],
     "badge": "Sponsored",
     "tag": "T&C apply",
     "mediaType": "image",
@@ -18,8 +18,8 @@
   },
   {
     "id": "sample-video-ad",
-    "slot": "research",
-    "slots": ["wanted-home","research","video"],
+    "slot": "home-top",
+    "slots": ["home-top","wanted-home","video"],
     "badge": "Sponsored",
     "tag": "T&C apply",
     "mediaType": "video",
@@ -32,7 +32,7 @@
     "startsAt": "2026-12-22",
     "expiresAt": "2027-12-30",
     "showSeconds": 12,
-    "repeatEverySeconds": 10,
+    "repeatEverySeconds": 24,
     "active": true
   }
   
