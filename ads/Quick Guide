@@ -1,0 +1,42 @@
+Use any of these inside "slot": "..." (or "slots": ["...", "..."] for multiple tabs at once):
+
+"slot" Name	Tab	Exact Spot Where Image / Video Card Appears
+
+"sidebar"	All Desktop / Bottom on Mobile	Clean card at bottom of Right Sidebar
+
+"home-top"	Headlines	Directly below World Highlights
+
+"feed" (or "headlines")	Headlines	Inside the live news list (after the 4th story)
+
+"bulletins"	Headlines (Bulletins box)	Inside the T&C News | Bulletins card
+
+"wanted-home"	Headlines (Most Wanted strip)	Directly inside the Public Safety & Most Wanted strip
+
+"wanted"	Most Wanted	Top of the Official Most Wanted directory
+
+"epaper"	E-Paper	Directly below the T&C News E-Paper Masthead
+
+"press"	Press Releases	Inside the releases list (after the 3rd release)
+
+"jobs"	Find Jobs	Near the top of Career & Job Vacancies (after 2nd job)
+
+"video"	TV & Media	Inside the TV card below the channel selector
+
+"radar"	Radar	Inside the Radar card below the ISS / USGS stats bar
+
+"research"	Research	Bottom of the Global Research Encyclopedia tab
+
+"corporate"	Corporate	Bottom of the Corporate tab
+
+Quick Guide for "Come & Go" Timing Fields:
+
+Date range: "startsAt": "2026-12-23", "expiresAt": "2026-12-30"
+
+Daily IST hours: "startHour": 9, "endHour": 21 (shows only 9 AM–9 PM IST)
+
+Show & auto-hide: "showSeconds": 20 (disappears after 20s)
+
+Come & go loop: "showSeconds": 20, "repeatEverySeconds": 60 (shows for 20s, vanishes for 40s, repeats)
+
+Multiple ads in same slot: "rotateSeconds": 12 (alternates between active ads every 12s)
+
