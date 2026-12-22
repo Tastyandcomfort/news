@@ -2,7 +2,7 @@
   {
     "id": "sample-img-ad",
     "slot": "home-top",
-    "slots": ["press","jobs","radar","feed","wanted"],
+    "slots": ["home-top","press","jobs","radar","feed"],
     "badge": "Sponsored",
     "tag": "Sample Image",
     "mediaType": "image",
@@ -17,8 +17,8 @@
   },
   {
     "id": "sample-video-ad",
-    "slot": "sidebar",
-    "slots": ["sidebar","wanted-home","video"],
+    "slot": "research",
+    "slots": ["research","video"],
     "badge": "Sponsored",
     "tag": "Timed Video",
     "mediaType": "video",
