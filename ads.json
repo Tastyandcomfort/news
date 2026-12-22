@@ -1,0 +1,33 @@
+[
+  {
+    "id": "sample-sidebar-1",
+    "slot": "sidebar",
+    "title": "ABC Coaching Centre, Ameerpet",
+    "text": "New TGPSC & SSC batches starting Monday. Free demo class available.",
+    "cta": "WhatsApp Now",
+    "url": "https://wa.me/919800000000",
+    "image": "",
+    "active": false,
+    "expiresAt": "2026-12-31"
+  },
+  {
+    "id": "sample-feed-1",
+    "slot": "feed",
+    "title": "Green Valley Residency — Shamshabad",
+    "text": "HMDA approved open plots starting Rs. 18,999/sq.yd. Weekend site visit free.",
+    "cta": "View Details",
+    "url": "https://example.com",
+    "active": false,
+    "expiresAt": "2026-12-31"
+  },
+  {
+    "id": "sample-epaper-1",
+    "slot": "epaper",
+    "title": "Sri Sai Medicals & Diagnostics, Panjagutta",
+    "text": "24/7 Pharmacy & Full Body Health Checkup at 30% Off for T&C Readers.",
+    "cta": "Call / Book",
+    "url": "tel:+919800000000",
+    "active": false,
+    "expiresAt": "2026-12-31"
+  }
+]
