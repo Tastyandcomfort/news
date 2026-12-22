@@ -133,30 +133,58 @@
     });
   }
 
+  function isBtnVisuallyActive(btn) {
+    if (!btn) return false;
+    if (btn.classList.contains('active-tab') || btn.classList.contains('active-tab-red')) return true;
+    const bg = (btn.style.backgroundColor || '').toLowerCase();
+    return bg.includes('0, 113, 227') || bg.includes('#0071e3');
+  }
+
+  function observeResearchButtonState(btn) {
+    if (!btn || btn.dataset.tcResearchObs === '1' || typeof MutationObserver === 'undefined') return;
+    btn.dataset.tcResearchObs = '1';
+    const obs = new MutationObserver(() => {
+      if (isBtnVisuallyActive(btn)) {
+        window.syncMoreMenuUI('research');
+      }
+    });
+    obs.observe(btn, { attributes: true, attributeFilter: ['class', 'style'] });
+  }
+
   function wireTabButton(btn) {
-    if (!btn || btn.id === 'tab-btn-more' || btn.dataset.tcNavWired === '1') return;
+    if (!btn || btn.id === 'tab-btn-more') return;
     const key = getTabKeyForBtn(btn);
+    if (key === 'research') observeResearchButtonState(btn);
+    if (btn.dataset.tcNavWired === '1') return;
+
     btn.dataset.tcNavWired = '1';
     btn.dataset.tcTabKey = key;
 
-    btn.addEventListener('click', () => {
-      window.closeMoreNavMenu();
-      if (key === 'research') {
-        const ep = document.getElementById('view-epaper');
-        if (ep) { ep.classList.add('hidden'); ep.classList.remove('flex'); }
-        resetAllNonActiveButtons('research');
-        setTimeout(() => window.syncMoreMenuUI('research'), 0);
-      } else {
-        hideResearchSections();
-        const rBtn = findResearchBtn();
-        if (rBtn && rBtn !== btn) {
-          rBtn.classList.remove('active-tab', 'active-tab-red');
-          rBtn.style.backgroundColor = 'transparent';
-          rBtn.style.color = 'var(--text-sub)';
-          rBtn.style.boxShadow = 'none';
+    // Capture phase ensures it still runs even if another script calls stopPropagation()
+    btn.addEventListener(
+      'click',
+      () => {
+        window.closeMoreNavMenu();
+        if (key === 'research') {
+          const ep = document.getElementById('view-epaper');
+          if (ep) { ep.classList.add('hidden'); ep.classList.remove('flex'); }
+          resetAllNonActiveButtons('research');
+          window.syncMoreMenuUI('research');
+          setTimeout(() => window.syncMoreMenuUI('research'), 30);
+          setTimeout(() => window.syncMoreMenuUI('research'), 120);
+        } else {
+          hideResearchSections();
+          const rBtn = findResearchBtn();
+          if (rBtn && rBtn !== btn) {
+            rBtn.classList.remove('active-tab', 'active-tab-red');
+            rBtn.style.backgroundColor = 'transparent';
+            rBtn.style.color = 'var(--text-sub)';
+            rBtn.style.boxShadow = 'none';
+          }
         }
-      }
-    });
+      },
+      true
+    );
   }
 
   function styleAsNavTab(btn) {
@@ -173,7 +201,7 @@
   function styleAsMoreItem(btn) {
     if (!btn) return;
     btn.classList.remove('sm:flex-1', 'flex-1', 'text-center', 'justify-center', 'px-2', 'py-1.5', 'rounded-lg');
-    btn.classList.add('w-full', 'px-3', 'py-2', 'rounded-xl', 'text-left', 'inline-flex', 'items-center', 'justify-start', 'gap-2');
+    btn.classList.add('w-full', 'px-3', 'py-2', 'rounded-xl', 'text-left', 'inline-flex', 'items-center', 'justify-start');
     btn.style.justifyContent = 'flex-start';
     btn.style.textAlign = 'left';
     const newBadge = btn.querySelector('.bg-blue-500\\/15');
@@ -189,7 +217,6 @@
     const moreBtn = document.getElementById('tab-btn-more');
     if (!nav || !menu || !moreBtn) return;
 
-    // Give desktop nav slightly wider container so all tabs breathe cleanly
     const navWrap = nav.parentElement;
     if (navWrap) {
       navWrap.classList.remove('max-w-5xl');
@@ -219,7 +246,6 @@
           nav.insertBefore(byKey[k], moreBtn);
         }
       });
-      // Any other custom injected buttons
       allButtons.forEach((b) => {
         if (!desktopOrder.includes(getTabKeyForBtn(b))) {
           styleAsNavTab(b);
@@ -251,6 +277,11 @@
           menu.appendChild(b);
         }
       });
+
+      const activeMoreKey = Object.keys(byKey).find(
+        (k) => !primaryOrder.includes(k) && isBtnVisuallyActive(byKey[k])
+      );
+      if (activeMoreKey) window.syncMoreMenuUI(activeMoreKey);
     }
 
     lastViewportIsDesktop = isDesktop;
@@ -604,6 +635,25 @@
     const style = document.createElement('style');
     style.id = 'tc-epaper-styles';
     style.textContent = `
+      /* Guarantee clean left-aligned layout for ALL buttons inside mobile More menu */
+      #tc-more-menu > button,
+      #tc-more-menu > a {
+        display: flex !important;
+        width: 100% !important;
+        justify-content: flex-start !important;
+        align-items: center !important;
+        text-align: left !important;
+        padding: 8px 12px !important;
+        border-radius: 12px !important;
+        gap: 0 !important;
+      }
+      #tc-more-menu > button > i,
+      #tc-more-menu > a > i {
+        width: 16px !important;
+        text-align: center !important;
+        margin-right: 8px !important;
+        flex-shrink: 0 !important;
+      }
       .tc-epaper-paper {
         background-color: #fcfaf4;
         color: #161616;
@@ -1161,6 +1211,8 @@
     injectEpaperReaderModal();
     syncResponsiveNavLayout();
     observeInjectedNavTabs();
+
+    window.addEventListener('load', () => setTimeout(syncResponsiveNavLayout, 300));
 
     document.addEventListener('click', (e) => {
       const menu = document.getElementById('tc-more-menu');
