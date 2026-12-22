@@ -785,7 +785,7 @@ const TC_SPOTLIGHT_MESSAGES = [
     if (topic === 'cricket') {
       return {
         kind: 'cricket',
-        badgeHtml: '<i class="fa-solid fa-baseball-bat-ball"></i><span>Cricket</span>',
+        badgeHtml: '<i class="fa-solid fa-baseball-bat-ball"></i><span>Sports</span>',
         badgeCls: 'bg-emerald-500/15 text-emerald-500 border-emerald-500/35 tc-badge-glow-cricket',
         shine: false,
         text: readLiveCricketSummary()
