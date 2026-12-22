@@ -244,12 +244,18 @@
     .channel-card.active-mode { border: 2px solid #0071e3 !important; box-shadow: 0 4px 18px rgba(0, 113, 227, 0.35) !important; background-color: var(--bg-card) !important; }
     .channel-thumb-box { width: 100%; height: 72px; border-radius: 12px; overflow: hidden; position: relative; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 10px rgba(0,0,0,0.25); }
 
-    .wanted-strip-carousel { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
-    .wanted-strip-item { width: 250px; flex-shrink: 0; scroll-snap-align: start; }
-    @media (min-width: 768px) {
-      .wanted-strip-carousel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow-x: visible; padding-bottom: 0; }
-      .wanted-strip-item { width: auto; }
+    .wanted-strip-carousel { position: relative; overflow: hidden; width: 100%; }
+    @keyframes tcWantedSlideNext {
+      from { opacity: 0; transform: translateX(22px); }
+      to   { opacity: 1; transform: translateX(0); }
     }
+    @keyframes tcWantedSlidePrev {
+      from { opacity: 0; transform: translateX(-22px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    .wanted-slide-next { animation: tcWantedSlideNext 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .wanted-slide-prev { animation: tcWantedSlidePrev 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    
   </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between antialiased relative">
@@ -514,17 +520,6 @@
             <div id="pinned-world-news" class="grid grid-cols-1 md:grid-cols-3 gap-3"><div class="text-xs italic" style="color: var(--text-sub);" data-i18n="connectingRss">Connecting to live RSS feed...</div></div>
           </div>
           
-          <!-- PUBLIC ALERT STRIP -->
-          <div class="apple-card p-4 border border-red-500/20">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-3 mb-3" style="border-color: var(--border-color);">
-              <div class="flex items-center gap-2 flex-wrap">
-                <h2 class="text-xs font-extrabold uppercase tracking-wider text-red-500 flex items-center gap-1.5"><i class="fa-solid fa-shield-halved"></i><span data-i18n="publicAlertStrip">Public Safety &amp; Most Wanted Alerts</span></h2>
-                <span id="wanted-strip-sync-pill" class="text-[10px] bg-red-500/10 text-red-500 border border-red-500/20 px-2 py-0.5 rounded-full font-bold">Auto-Synced</span>
-              </div>
-              <button onclick="switchMainTab('wanted')" class="self-start sm:self-auto px-3 py-1 rounded-xl bg-red-600 hover:bg-red-500 text-white text-[11px] font-bold shadow-sm transition-all flex items-center gap-1.5"><span data-i18n="viewAllWanted">View All Wanted</span> <i class="fa-solid fa-arrow-right text-[9px]"></i></button>
-            </div>
-            <div id="wanted-home-strip" class="wanted-strip-carousel desktop-scrollbar"><div class="text-xs italic py-4" style="color: var(--text-sub);">Syncing official law-enforcement alerts...</div></div>
-          </div>
           
         
           <div class="apple-card p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
@@ -548,7 +543,7 @@
             <div id="news-feed-container" class="space-y-3 max-h-[600px] overflow-y-auto pr-1"><div class="text-center py-10 text-xs" style="color: var(--text-sub);" data-i18n="queryingRss">Querying real-time RSS API...</div></div>
           </div>
         </section>
-
+       
         <!-- TAB 1B: NEWS (WAY2NEWS-STYLE VERTICAL SWIPE) -->
         <section id="view-shorts" class="hidden flex-col gap-3">
           <div class="apple-card p-2.5 sm:p-3.5">
@@ -789,6 +784,27 @@
           </div>
         </div>
 
+
+        <!-- PUBLIC SAFETY & MOST WANTED SLIDER -->
+        <div class="apple-card p-4 border border-red-500/20">
+          <div class="flex items-center justify-between gap-2 border-b pb-2.5 mb-3" style="border-color: var(--border-color);">
+            <div class="min-w-0">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-red-500 flex items-center gap-1.5">
+                <i class="fa-solid fa-shield-halved flex-shrink-0"></i>
+                <span class="truncate" data-i18n="publicAlertStrip">Most Wanted Alerts</span>
+              </h3>
+              <span id="wanted-strip-sync-pill" class="inline-block mt-1 text-[9.5px] bg-red-500/10 text-red-500 border border-red-500/20 px-2 py-0.5 rounded-full font-bold">Auto-Synced</span>
+            </div>
+            <button onclick="switchMainTab('wanted')" class="px-2.5 py-1 rounded-xl bg-red-600 hover:bg-red-500 text-white text-[10.5px] font-bold shadow-sm transition-all flex items-center gap-1 flex-shrink-0">
+              <span data-i18n="viewAllWanted">View All</span> <i class="fa-solid fa-arrow-right text-[9px]"></i>
+            </button>
+          </div>
+          <div id="wanted-home-strip" class="wanted-strip-carousel">
+            <div class="text-xs italic py-4" style="color: var(--text-sub);">Syncing official law-enforcement alerts...</div>
+          </div>
+        </div>
+
+        
         <div class="apple-card p-4">
           <h3 class="text-xs font-bold uppercase tracking-wider text-blue-500 mb-3 flex items-center gap-2"><i class="fa-solid fa-shield-halved"></i> <span data-i18n="factCheck">T&C NEWS HUB: Fact-Check Portal</span></h3>
           <div class="flex flex-col gap-2 text-xs">
@@ -1174,16 +1190,103 @@
       renderWantedDirectory();
     }
 
-    function renderWantedHomeStrip() {
-      const container = document.getElementById('wanted-home-strip'); if (!container) return;
-      if (!wantedDataset.length) { container.innerHTML = '<div class="text-xs italic py-4" style="color: var(--text-sub);">No official alerts loaded.</div>'; return; }
-      const preview = [...wantedDataset.filter(i => i.agency === 'NIA').slice(0, 2), ...wantedDataset.filter(i => i.agency === 'ED').slice(0, 1), ...wantedDataset.filter(i => i.agency === 'INTERPOL').slice(0, 2), ...wantedDataset.filter(i => i.agency === 'FBI').slice(0, 4)].slice(0, 4);
-      container.innerHTML = preview.map(item => {
-        const photoHtml = item.photo ? `<img src="${escapeHtml(item.photo)}" alt="${escapeHtml(item.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" class="w-14 h-16 rounded-xl object-cover border flex-shrink-0" style="border-color: var(--border-color);"><div style="display:none; border-color: var(--border-color);" class="w-14 h-16 rounded-xl bg-red-500/10 text-red-500 border items-center justify-center flex-shrink-0"><i class="fa-solid fa-user-secret text-lg"></i></div>` : `<div class="w-14 h-16 rounded-xl bg-red-500/10 text-red-500 border flex items-center justify-center flex-shrink-0" style="border-color: var(--border-color);"><i class="fa-solid fa-user-secret text-lg"></i></div>`;
-        return `<div class="wanted-strip-item p-3 rounded-2xl border flex flex-col justify-between gap-2.5 transition-all hover:border-red-500/40" style="background-color: var(--bg-sub); border-color: var(--border-color);"><div class="flex items-start gap-2.5 cursor-pointer" onclick="openWantedDossier('${escapeHtml(item.id)}')">${photoHtml}<div class="min-w-0 flex-grow"><div class="flex items-center gap-1.5 flex-wrap mb-1"><span class="text-[9px] font-black px-1.5 py-0.5 rounded bg-red-600 text-white uppercase">${escapeHtml(item.noticeType || 'WANTED')}</span>${item.rewardText ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500 border border-amber-500/30 truncate max-w-[110px]">Reward</span>` : ''}</div><h4 class="text-xs font-extrabold truncate" style="color: var(--text-main);">${escapeHtml(item.name)}</h4><p class="text-[10px] truncate mt-0.5" style="color: var(--text-sub);"><i class="fa-solid fa-building-shield mr-1 text-red-500"></i>${escapeHtml(item.department)}</p><p class="text-[10px] truncate" style="color: var(--text-sub);"><i class="fa-solid fa-location-dot mr-1 text-blue-500"></i>${escapeHtml(item.location)}</p></div></div><div class="pt-2 border-t flex items-center justify-between gap-2 flex-wrap" style="border-color: var(--border-color);"><span class="text-[9.5px]" style="color: var(--text-sub);"><i class="fa-regular fa-clock mr-1"></i>${escapeHtml(formatAgencyTimestamp(item.publishedAt || item.updatedAt))}</span><a href="${escapeHtml(item.sourceUrl)}" target="_blank" rel="noopener" class="px-2 py-1 bg-blue-500/10 text-blue-500 hover:bg-blue-600 hover:text-white rounded-lg text-[10px] font-bold transition-all whitespace-nowrap flex items-center gap-1 border border-blue-500/30"><i class="fa-solid fa-circle-check text-[9px]"></i> Verified by ${escapeHtml(item.verifiedBy)}</a></div></div>`;
-      }).join('');
+    let wantedStripList = [], wantedStripIdx = 0, wantedStripTimer = null, wantedStripPaused = false;
+
+    function drawWantedStripSlide(dir = 'next') {
+      const container = document.getElementById('wanted-home-strip');
+      if (!container || !wantedStripList.length) return;
+      const item = wantedStripList[wantedStripIdx];
+      const animCls = dir === 'prev' ? 'wanted-slide-prev' : 'wanted-slide-next';
+
+      const photoHtml = item.photo
+        ? `<img src="${escapeHtml(item.photo)}" alt="${escapeHtml(item.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" class="w-16 h-20 rounded-xl object-cover border flex-shrink-0" style="border-color: var(--border-color);"><div style="display:none; border-color: var(--border-color);" class="w-16 h-20 rounded-xl bg-red-500/10 text-red-500 border items-center justify-center flex-shrink-0"><i class="fa-solid fa-user-secret text-xl"></i></div>`
+        : `<div class="w-16 h-20 rounded-xl bg-red-500/10 text-red-500 border flex items-center justify-center flex-shrink-0" style="border-color: var(--border-color);"><i class="fa-solid fa-user-secret text-xl"></i></div>`;
+
+      const dotsHtml = wantedStripList.map((_, i) => `
+        <button type="button" onclick="goWantedStrip(${i})" aria-label="Slide ${i + 1}" class="h-1.5 rounded-full transition-all ${i === wantedStripIdx ? 'w-4 bg-red-500' : 'w-1.5 bg-slate-400/40 hover:bg-slate-400/70'}"></button>
+      `).join('');
+
+      container.innerHTML = `
+        <div class="${animCls} p-3 rounded-2xl border flex flex-col gap-2.5" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+          <div class="flex items-start gap-3 cursor-pointer" onclick="openWantedDossier('${escapeHtml(item.id)}')">
+            ${photoHtml}
+            <div class="min-w-0 flex-grow">
+              <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                <span class="text-[9px] font-black px-1.5 py-0.5 rounded bg-red-600 text-white uppercase">${escapeHtml(item.noticeType || 'WANTED')}</span>
+                ${item.rewardText ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500 border border-amber-500/30">Reward</span>` : ''}
+              </div>
+              <h4 class="text-xs font-extrabold truncate" style="color: var(--text-main);">${escapeHtml(item.name)}</h4>
+              <p class="text-[10.5px] truncate mt-0.5" style="color: var(--text-sub);"><i class="fa-solid fa-building-shield mr-1 text-red-500"></i>${escapeHtml(item.department)}</p>
+              <p class="text-[10.5px] truncate" style="color: var(--text-sub);"><i class="fa-solid fa-location-dot mr-1 text-blue-500"></i>${escapeHtml(item.location)}</p>
+            </div>
+          </div>
+          <div class="pt-2 border-t flex items-center justify-between gap-2 flex-wrap" style="border-color: var(--border-color);">
+            <span class="text-[9.5px]" style="color: var(--text-sub);"><i class="fa-regular fa-clock mr-1"></i>${escapeHtml(formatAgencyTimestamp(item.publishedAt || item.updatedAt))}</span>
+            <a href="${escapeHtml(item.sourceUrl)}" target="_blank" rel="noopener" class="px-2 py-1 bg-blue-500/10 text-blue-500 hover:bg-blue-600 hover:text-white rounded-lg text-[10px] font-bold transition-all whitespace-nowrap flex items-center gap-1 border border-blue-500/30"><i class="fa-solid fa-circle-check text-[9px]"></i> Verified by ${escapeHtml(item.verifiedBy)}</a>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-2 mt-2.5 px-1">
+          <button type="button" onclick="stepWantedStrip(-1)" class="w-6 h-6 rounded-full border flex items-center justify-center text-[10px] hover:border-red-500/50" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);" title="Previous"><i class="fa-solid fa-chevron-left"></i></button>
+          <div class="flex items-center gap-1">${dotsHtml}</div>
+          <button type="button" onclick="stepWantedStrip(1)" class="w-6 h-6 rounded-full border flex items-center justify-center text-[10px] hover:border-red-500/50" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);" title="Next"><i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+      `;
     }
 
+    function resetWantedStripTimer() {
+      clearInterval(wantedStripTimer);
+      if (wantedStripList.length <= 1) return;
+      wantedStripTimer = setInterval(() => {
+        if (wantedStripPaused || document.hidden) return;
+        wantedStripIdx = (wantedStripIdx + 1) % wantedStripList.length;
+        drawWantedStripSlide('next');
+      }, 4500);
+    }
+
+    function stepWantedStrip(dir) {
+      if (!wantedStripList.length) return;
+      wantedStripIdx = (wantedStripIdx + dir + wantedStripList.length) % wantedStripList.length;
+      drawWantedStripSlide(dir < 0 ? 'prev' : 'next');
+      resetWantedStripTimer();
+    }
+
+    function goWantedStrip(idx) {
+      if (!wantedStripList.length) return;
+      const dir = idx < wantedStripIdx ? 'prev' : 'next';
+      wantedStripIdx = idx % wantedStripList.length;
+      drawWantedStripSlide(dir);
+      resetWantedStripTimer();
+    }
+
+    function renderWantedHomeStrip() {
+      const container = document.getElementById('wanted-home-strip');
+      if (!container) return;
+      if (!wantedDataset.length) {
+        container.innerHTML = '<div class="text-xs italic py-4" style="color: var(--text-sub);">No official alerts loaded.</div>';
+        return;
+      }
+
+      const rawPick = [
+        ...wantedDataset.filter(i => i.agency === 'NIA').slice(0, 2),
+        ...wantedDataset.filter(i => i.agency === 'ED').slice(0, 2),
+        ...wantedDataset.filter(i => i.agency === 'INTERPOL').slice(0, 2),
+        ...wantedDataset.filter(i => i.agency === 'FBI').slice(0, 2)
+      ];
+      wantedStripList = rawPick.length ? rawPick : wantedDataset.slice(0, 6);
+      wantedStripIdx = 0;
+
+      if (!container.dataset.hoverBound) {
+        container.dataset.hoverBound = '1';
+        container.addEventListener('mouseenter', () => { wantedStripPaused = true; });
+        container.addEventListener('mouseleave', () => { wantedStripPaused = false; });
+        container.addEventListener('touchstart', () => { wantedStripPaused = true; }, { passive: true });
+        container.addEventListener('touchend', () => { wantedStripPaused = false; }, { passive: true });
+      }
+
+      drawWantedStripSlide('next');
+      resetWantedStripTimer();
+    }
+    
     function renderWantedDirectory() {
       const container = document.getElementById('wanted-directory-container'), countBadge = document.getElementById('wanted-count-badge'); if (!container) return;
       const query = (document.getElementById('wanted-search-input')?.value || '').trim().toLowerCase(), sortMode = document.getElementById('wanted-sort-select')?.value || 'latest';
