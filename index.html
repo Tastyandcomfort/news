@@ -750,7 +750,7 @@
               <div><p class="text-[10px] uppercase font-bold" style="color: var(--text-sub);">ISS Altitude</p><p class="text-sm font-extrabold text-blue-500" id="osint-iss-alt">Fetching...</p></div>
               <div><p class="text-[10px] uppercase font-bold" style="color: var(--text-sub);">ISS Velocity</p><p class="text-sm font-extrabold text-green-500" id="osint-iss-spd">Fetching...</p></div>
               <div><p class="text-[10px] uppercase font-bold" style="color: var(--text-sub);">Space Crew Active</p><p class="text-sm font-extrabold text-amber-500" id="osint-iss-crew">Offline</p></div>
-              <div><p class="text-[10px] uppercase font-bold" style="color: var(--text-sub);">USGS M4.5+ Earthquakes</p><p class="text-sm font-extrabold text-red-500" id="osint-quake-count">Fetching...</p></div>
+              <div><p class="text-[10px] uppercase font-bold" style="color: var(--text-sub);">India &amp; Global M4.5+ Quakes</p><p class="text-sm font-extrabold text-red-500" id="osint-quake-count">Fetching...</p></div>
             </div>
           </div>
         </section>
@@ -1465,28 +1465,69 @@
       window.addEventListener('pointerup', () => { if (isCornerResizing || isDragging) savePipBounds(); isCornerResizing = false; isDragging = false; document.body.style.userSelect = ''; });
     }
 
+    let quakeLayerGroup = null;
+
+    async function fetchOsintQuakes() {
+      let data = null;
+      try {
+        const res = await fetch(`https://news-lemon-two.vercel.app/api/quakes?t=${Date.now()}`);
+        if (res.ok) data = await res.json();
+      } catch {}
+
+      if (!data || !Array.isArray(data.features)) {
+        try {
+          const r = await fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson');
+          if (r.ok) data = await r.json();
+        } catch {}
+      }
+      if (!data || !Array.isArray(data.features)) return;
+
+      const feats = data.features;
+      const indiaCount = feats.filter(f => {
+        const [lon, lat] = f.geometry?.coordinates || [0, 0];
+        return f.properties?.isIndia || (lat >= 6 && lat <= 37.5 && lon >= 68 && lon <= 98);
+      }).length;
+
+      const tickerQ = document.getElementById('ticker-quake-count');
+      const osintQ = document.getElementById('osint-quake-count');
+      if (tickerQ) tickerQ.textContent = `${feats.length} Quakes`;
+      if (osintQ) osintQ.textContent = `${feats.length} Events (${indiaCount} India)`;
+
+      if (quakeLayerGroup) {
+        quakeLayerGroup.clearLayers();
+        feats.forEach(q => {
+          const [lon, lat] = q.geometry.coordinates;
+          const mag = Number(q.properties?.mag || 0);
+          const isIndia = q.properties?.isIndia || (lat >= 6 && lat <= 37.5 && lon >= 68 && lon <= 98);
+          const src = q.properties?.source || 'USGS';
+          const color = mag >= 4.5 ? '#ff3b30' : '#f59e0b';
+          const radius = Math.max(5, mag * 1.6);
+
+          L.circleMarker([lat, lon], { radius, color, weight: isIndia ? 2.5 : 1.5, fillColor: color, fillOpacity: 0.75 })
+            .bindPopup(`<div style="font-family: inherit; font-size: 12px;"><b style="color: ${color};">${isIndia ? '🇮🇳' : '🔴'} ${escapeHtml(src)} Earthquake Event</b><br><b>Magnitude:</b> M${mag.toFixed(1)}<br><b>Location:</b> ${escapeHtml(q.properties?.place || 'Unknown')}<br><b>Time:</b> ${new Date(q.properties?.time).toLocaleString()}<br><b>Coordinates:</b> ${lat.toFixed(2)}°, ${lon.toFixed(2)}°</div>`)
+            .addTo(quakeLayerGroup);
+        });
+      }
+    }
+
     function initOSINTMap() {
       leafletMap = L.map('osint-map', { zoomControl: true }).setView([20.5937, 78.9629], 3);
+      window._tcRadarMap = leafletMap;
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(leafletMap);
-      flightLayerGroup = L.layerGroup().addTo(leafletMap); flightPolylineGroup = L.layerGroup().addTo(leafletMap);
+      flightLayerGroup = L.layerGroup().addTo(leafletMap);
+      flightPolylineGroup = L.layerGroup().addTo(leafletMap);
+      quakeLayerGroup = L.layerGroup().addTo(leafletMap);
+
       const legend = L.control({ position: 'bottomright' });
       legend.onAdd = function () {
         const div = L.DomUtil.create('div', 'leaflet-apple-legend');
-        div.innerHTML = `<div onclick="toggleLegendContent()" style="cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 11px;"><span>Map Legend</span><i id="legend-icon" class="fa-solid fa-chevron-down text-[10px]"></i></div><div id="legend-body" style="display: none; margin-top: 6px; border-top: 1px solid var(--border-color); padding-top: 5px;"><div class="legend-item"><i class="fa-solid fa-satellite text-green-400 text-xs"></i><span style="font-size:11px;">ISS </span></div><div class="legend-item"><i class="fa-solid fa-plane text-blue-500 text-xs"></i><span style="font-size:11px;">Flight </span></div><div class="legend-item"><span style="width: 8px; height: 8px; background-color: #ff3b30; border-radius: 50%;"></span><span style="font-size:11px;">Earthquake</span></div></div>`;
+        div.innerHTML = `<div onclick="toggleLegendContent()" style="cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 11px;"><span>Map Legend</span><i id="legend-icon" class="fa-solid fa-chevron-down text-[10px]"></i></div><div id="legend-body" style="display: none; margin-top: 6px; border-top: 1px solid var(--border-color); padding-top: 5px;"><div class="legend-item"><i class="fa-solid fa-satellite text-green-400 text-xs"></i><span style="font-size:11px;">ISS </span></div><div class="legend-item"><i class="fa-solid fa-plane text-blue-500 text-xs"></i><span style="font-size:11px;">Flight </span></div><div class="legend-item"><span style="width: 8px; height: 8px; background-color: #ff3b30; border-radius: 50%;"></span><span style="font-size:11px;">Quake (M4.5+)</span></div><div class="legend-item"><span style="width: 8px; height: 8px; background-color: #f59e0b; border-radius: 50%;"></span><span style="font-size:11px;">India Quake (&lt;4.5)</span></div></div>`;
         L.DomEvent.disableClickPropagation(div); return div;
       };
       legend.addTo(leafletMap);
-      fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson').then(r => r.json()).then(data => {
-        const count = data.features ? data.features.length : 0;
-        document.getElementById('ticker-quake-count').textContent = `${count} Quakes`; document.getElementById('osint-quake-count').textContent = `${count} Events (24h)`;
-        (data.features || []).forEach(q => {
-          const [lon, lat] = q.geometry.coordinates;
-          L.circleMarker([lat, lon], { radius: q.properties.mag * 1.5, color: '#ff3b30', fillColor: '#ff3b30', fillOpacity: 0.7 })
-            .bindPopup(`<div style="font-family: inherit; font-size: 12px;"><b style="color: #ff3b30;">🔴 USGS Earthquake Event</b><br><b>Magnitude:</b> ${q.properties.mag}<br><b>Location:</b> ${escapeHtml(q.properties.place)}<br><b>Time:</b> ${new Date(q.properties.time).toLocaleString()}<br><b>Coordinates:</b> ${lat.toFixed(2)}°, ${lon.toFixed(2)}°</div>`).addTo(leafletMap);
-        });
-      }).catch(() => {});
+      fetchOsintQuakes();
     }
-
+    
     function toggleLegendContent() {
       const b = document.getElementById('legend-body'), i = document.getElementById('legend-icon');
       if (b.style.display === 'none') { b.style.display = 'block'; i.className = "fa-solid fa-chevron-up text-[10px]"; } else { b.style.display = 'none'; i.className = "fa-solid fa-chevron-down text-[10px]"; }
