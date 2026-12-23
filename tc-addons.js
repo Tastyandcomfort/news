@@ -477,7 +477,7 @@
     .w2n-ad-face-back {
       transform: rotateY(180deg);
       background: var(--bg-card);
-      padding: 24px;
+      padding: 20px 18px calc(16px + env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -491,11 +491,12 @@
       right: 0;
       bottom: 0;
       z-index: 6;
-      padding: 56px 18px calc(16px + env(safe-area-inset-bottom));
-      background: linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.62) 55%, rgba(0,0,0,0) 100%);
+      padding: 64px 16px calc(16px + env(safe-area-inset-bottom));
+      background: linear-gradient(to top, rgba(0,0,0,0.94) 0%, rgba(0,0,0,0.66) 55%, rgba(0,0,0,0) 100%);
     }
     @media (min-width: 768px) {
-      .w2n-ad-shorts-overlay { padding: 64px 28px 20px; }
+      .w2n-ad-shorts-overlay { padding: 68px 28px 22px; }
+      .w2n-ad-face-back { padding: 28px 34px 24px; }
     }
   `;
   document.head.appendChild(addonStyle);
@@ -2198,7 +2199,7 @@
       summary: ad.text || '',
       backText: ad.backText || ad.text || '',
       tag: ad.tag || 'T&C apply',
-      cta: ad.cta || 'Know More',
+      cta: ad.cta || 'Enquire Now',
       url: ad.resolvedUrl || '#',
       secondaryCta: ad.secondaryCta || '',
       secondaryUrl: ad.resolvedSecondaryUrl || '#',
@@ -2371,14 +2372,14 @@
       return `
         <div class="w2n-card w2n-ad-shorts-card">
           <div class="w2n-ad-flip-inner">
-            <!-- FRONT: Full-Card Shorts / Reels Video + Floating Bottom Overlay -->
+            <!-- FRONT: Full-Card Shorts / Reels Video + Bottom-Right Thumb Controls -->
             <div class="w2n-ad-face w2n-ad-face-front">
               ${ambientBg}
               <div class="${videoBoxClass}">
                 ${adMediaHtml}
               </div>
 
-              <!-- Top Bar -->
+              <!-- Top Bar (Sponsored Badge + Play/Mute only) -->
               <div style="position:absolute;top:14px;left:14px;right:14px;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:8px;">
                 <div style="display:flex;align-items:center;gap:6px;">
                   <span style="padding:4px 10px;border-radius:9999px;background:rgba(245,158,11,0.95);color:#111827;font-size:10px;font-weight:900;letter-spacing:0.4px;text-transform:uppercase;">${escapeHtml(card.category)}</span>
@@ -2386,64 +2387,70 @@
                 </div>
                 <div style="display:flex;align-items:center;gap:6px;">
                   ${card.mediaType === 'video' && !isFlipPreview && card.muteButton !== false ? `
-                    <button type="button" class="w2n-ad-play-btn" style="width:32px;height:32px;border-radius:9999px;background:rgba(0,0,0,0.65);backdrop-filter:blur(8px);color:#fff;border:1px solid rgba(255,255,255,0.22);display:flex;align-items:center;justify-content:center;font-size:11px;cursor:pointer;" title="Play / Pause">
+                    <button type="button" class="w2n-ad-play-btn" style="width:34px;height:34px;border-radius:9999px;background:rgba(0,0,0,0.65);backdrop-filter:blur(8px);color:#fff;border:1px solid rgba(255,255,255,0.22);display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer;" title="Play / Pause">
                       <i class="fa-solid fa-pause"></i>
                     </button>
-                    <button type="button" class="w2n-ad-mute-btn" style="width:32px;height:32px;border-radius:9999px;background:rgba(0,0,0,0.65);backdrop-filter:blur(8px);color:#fff;border:1px solid rgba(255,255,255,0.22);display:flex;align-items:center;justify-content:center;font-size:11px;cursor:pointer;" title="Mute / Unmute">
+                    <button type="button" class="w2n-ad-mute-btn" style="width:34px;height:34px;border-radius:9999px;background:rgba(0,0,0,0.65);backdrop-filter:blur(8px);color:#fff;border:1px solid rgba(255,255,255,0.22);display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer;" title="Mute / Unmute">
                       <i class="fa-solid fa-volume-xmark"></i>
                     </button>
                   ` : ''}
-                  <button type="button" class="w2n-ad-flip-btn" style="padding:6px 11px;border-radius:9999px;background:rgba(0,0,0,0.68);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.24);color:#ffffff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
-                    <span>Details</span> <i class="fa-solid fa-rotate" style="font-size:10px;"></i>
-                  </button>
                 </div>
               </div>
 
-              <!-- Bottom Shorts-Style Overlay -->
+              <!-- Bottom Shorts-Style Overlay: Details & Enquire anchored on Bottom-Right -->
               <div class="w2n-ad-shorts-overlay">
                 <h2 style="font-size:20px;line-height:1.25;font-weight:800;color:#ffffff;margin:0 0 6px 0;text-shadow:0 2px 10px rgba(0,0,0,0.6);">${escapeHtml(card.title)}</h2>
                 <p style="font-size:13.5px;line-height:1.45;color:rgba(255,255,255,0.88);margin:0 0 14px 0;max-width:680px;text-shadow:0 1px 6px rgba(0,0,0,0.6);">${escapeHtml(card.summary)}</p>
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-                  ${hasPrimary ? `
-                    <a href="${escapeHtml(card.url)}" target="_blank" rel="noopener sponsored" onclick="window.tcTrackAdClick && tcTrackAdClick('${escapeHtml(card.adId)}')" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 20px;border-radius:12px;background:#0071e3;color:#ffffff;font-size:13px;font-weight:800;text-decoration:none;box-shadow:0 6px 20px rgba(0,113,227,0.45);">
-                      <span>${escapeHtml(card.cta)}</span>
-                      <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:11px;"></i>
-                    </a>
-                  ` : '<span></span>'}
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap-reverse;">
                   <span style="font-size:11.5px;font-weight:700;color:rgba(255,255,255,0.78);">
-                    Swipe up for next story • <b style="color:#fff;">${idx + 1} / ${total}${w2nHasMore ? '+' : ''}</b>
+                    Swipe up for next • <b style="color:#fff;">${idx + 1} / ${total}${w2nHasMore ? '+' : ''}</b>
                   </span>
+                  <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto;flex-wrap:wrap;">
+                    <button type="button" class="w2n-ad-flip-btn" style="padding:10px 15px;border-radius:12px;background:rgba(255,255,255,0.16);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.32);color:#ffffff;font-size:12.5px;font-weight:800;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+                      <span>Details</span> <i class="fa-solid fa-rotate" style="font-size:11px;"></i>
+                    </button>
+                    ${hasPrimary ? `
+                      <a href="${escapeHtml(card.url)}" target="_blank" rel="noopener sponsored" onclick="window.tcTrackAdClick && tcTrackAdClick('${escapeHtml(card.adId)}')" style="display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 18px;border-radius:12px;background:#0071e3;color:#ffffff;font-size:12.5px;font-weight:800;text-decoration:none;box-shadow:0 6px 20px rgba(0,113,227,0.45);">
+                        <span>${escapeHtml(card.cta)}</span>
+                        <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10.5px;"></i>
+                      </a>
+                    ` : ''}
+                  </div>
                 </div>
               </div>
             </div>
 
-            <!-- BACK: 3D Flipped Offer Details & Dual CTAs -->
+            <!-- BACK: 3D Flipped Offer Details + Visit Website & Enquire on Bottom-Right -->
             <div class="w2n-ad-face w2n-ad-face-back">
               <div>
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px;">
-                  <span style="padding:3px 10px;border-radius:9999px;background:rgba(245,158,11,0.16);color:#d97706;font-size:10.5px;font-weight:800;border:1px solid rgba(245,158,11,0.35);">${escapeHtml(card.category)} • OFFER DETAILS</span>
-                  <button type="button" class="w2n-ad-unflip-btn" style="padding:6px 12px;border-radius:9999px;background:var(--bg-sub);border:1px solid var(--border-color);color:var(--text-main);font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
-                    <i class="fa-solid fa-rotate-left" style="font-size:10px;"></i> <span>Back to Video</span>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:18px;">
+                  <span style="padding:4px 10px;border-radius:9999px;background:rgba(245,158,11,0.16);color:#d97706;font-size:10.5px;font-weight:800;border:1px solid rgba(245,158,11,0.35);">${escapeHtml(card.category)} • OFFER DETAILS</span>
+                  <button type="button" class="w2n-ad-unflip-btn" style="padding:7px 13px;border-radius:9999px;background:var(--bg-sub);border:1px solid var(--border-color);color:var(--text-main);font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+                    <i class="fa-solid fa-rotate-left" style="font-size:10px;"></i> <span>Back to Ad</span>
                   </button>
                 </div>
-                <h2 class="w2n-headline">${escapeHtml(card.title)}</h2>
-                <p class="w2n-summary" style="max-width:680px;">${escapeHtml(card.backText || card.summary)}</p>
-                <p style="margin-top:14px;font-size:12px;color:var(--text-sub);"><i class="fa-solid fa-circle-info" style="color:#f59e0b;margin-right:6px;"></i>${escapeHtml(card.tag)}</p>
+                <h2 class="w2n-headline" style="margin-bottom:12px;">${escapeHtml(card.title)}</h2>
+                <div style="padding:14px 16px;border-radius:16px;background:var(--bg-sub);border:1px solid var(--border-color);max-width:720px;">
+                  <p class="w2n-summary">${escapeHtml(card.backText || card.summary)}</p>
+                </div>
+                <p style="margin-top:12px;font-size:12px;color:var(--text-sub);"><i class="fa-solid fa-circle-info" style="color:#f59e0b;margin-right:6px;"></i>${escapeHtml(card.tag)}</p>
               </div>
-              <div style="display:flex;flex-direction:column;gap:10px;max-width:440px;padding-top:16px;">
-                ${hasPrimary ? `
-                  <a href="${escapeHtml(card.url)}" target="_blank" rel="noopener sponsored" onclick="window.tcTrackAdClick && tcTrackAdClick('${escapeHtml(card.adId)}')" style="display:inline-flex;width:100%;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:12px;background:#0071e3;color:#ffffff;font-size:13px;font-weight:800;text-decoration:none;">
-                    <span>${escapeHtml(card.cta)}</span> <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;"></i>
-                  </a>
-                ` : ''}
-                ${hasSecondary ? `
-                  <a href="${escapeHtml(card.secondaryUrl)}" target="_blank" rel="noopener sponsored" onclick="window.tcTrackAdClick && tcTrackAdClick('${escapeHtml(card.adId)}')" style="display:inline-flex;width:100%;align-items:center;justify-content:center;gap:8px;padding:11px 16px;border-radius:12px;background:var(--bg-sub);color:var(--text-main);border:1px solid var(--border-color);font-size:13px;font-weight:800;text-decoration:none;">
-                    <span>${escapeHtml(card.secondaryCta || 'More Info')}</span> <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;"></i>
-                  </a>
-                ` : ''}
-                <div class="w2n-meta-footer" style="margin-top:6px;">
-                  <span>Sponsored Reel • Swipe up for next story</span>
-                  <span style="font-weight:800;color:var(--text-main);">${idx + 1} / ${total}${w2nHasMore ? '+' : ''}</span>
+
+              <div class="w2n-meta-footer" style="padding-top:14px;flex-wrap:wrap-reverse;gap:10px;align-items:center;">
+                <span>Sponsored • <b style="color:var(--text-main);">${idx + 1} / ${total}${w2nHasMore ? '+' : ''}</b></span>
+                <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto;flex-wrap:wrap;">
+                  ${hasSecondary ? `
+                    <a href="${escapeHtml(card.secondaryUrl)}" target="_blank" rel="noopener sponsored" onclick="window.tcTrackAdClick && tcTrackAdClick('${escapeHtml(card.adId)}')" style="display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 16px;border-radius:12px;background:var(--bg-sub);color:var(--text-main);border:1px solid var(--border-color);font-size:12.5px;font-weight:800;text-decoration:none;">
+                      <span>${escapeHtml(card.secondaryCta || 'Visit Website')}</span>
+                      <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10.5px;"></i>
+                    </a>
+                  ` : ''}
+                  ${hasPrimary ? `
+                    <a href="${escapeHtml(card.url)}" target="_blank" rel="noopener sponsored" onclick="window.tcTrackAdClick && tcTrackAdClick('${escapeHtml(card.adId)}')" style="display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 18px;border-radius:12px;background:#0071e3;color:#ffffff;font-size:12.5px;font-weight:800;text-decoration:none;box-shadow:0 6px 18px rgba(0,113,227,0.35);">
+                      <span>${escapeHtml(card.cta)}</span>
+                      <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10.5px;"></i>
+                    </a>
+                  ` : ''}
                 </div>
               </div>
             </div>
@@ -3112,7 +3119,7 @@
   function updateRestingFooterCounter() {
     const slot = document.getElementById('w2n-base-card-slot');
     if (!slot || w2nDeck.length === 0) return;
-    const footerCount = slot.querySelector('.w2n-meta-footer span:last-child, .w2n-ad-shorts-overlay span b');
+    const footerCount = slot.querySelector('.w2n-meta-footer span:last-child, .w2n-ad-shorts-overlay span b, .w2n-ad-face-back .w2n-meta-footer span b');
     if (footerCount) {
       footerCount.textContent = `${w2nIndex + 1} / ${w2nDeck.length}${w2nHasMore ? '+' : ''}`;
     }
