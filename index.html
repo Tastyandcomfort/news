@@ -1301,13 +1301,15 @@
       `;
     }
 
-    function resetWantedStripTimer() {
+function resetWantedStripTimer() {
       clearTimeout(wantedStripTimer);
       if (wantedStripList.length <= 1) return;
       const cur = wantedStripList[wantedStripIdx];
+      const cfg = typeof window.tcGetAdSettings === 'function' ? window.tcGetAdSettings() : {};
+      const customSec = Number(cur?.slideSeconds || 0);
 
-      /* Wait for video 'ended' event (no early cutoff; only 90s emergency fallback if stalled) */
-      if (cur?.isAd && cur.resolvedMediaType === 'video') {
+      if (cur?.isAd && cur.resolvedMediaType === 'video' && customSec <= 0) {
+        const maxWaitMs = Math.max(10000, Number(cfg.wantedMaxVideoSeconds || 90) * 1000);
         wantedStripTimer = setTimeout(() => {
           const vid = document.querySelector('#wanted-home-strip video');
           if (!vid || vid.error || (vid.paused && !wantedStripPaused)) {
@@ -1315,11 +1317,16 @@
             drawWantedStripSlide('next');
           }
           resetWantedStripTimer();
-        }, 90000);
+        }, maxWaitMs);
         return;
       }
 
-      const delay = cur?.isAd && cur.resolvedMediaType === 'youtube' ? 15000 : 4500;
+      const defaultCardMs = Math.max(2000, Number(cfg.wantedSlideSeconds || 4.5) * 1000);
+      const defaultYtMs = Math.max(3000, Number(cfg.wantedYoutubeSlideSeconds || 15) * 1000);
+      const delay = customSec > 0
+        ? customSec * 1000
+        : (cur?.isAd && cur.resolvedMediaType === 'youtube' ? defaultYtMs : defaultCardMs);
+
       wantedStripTimer = setTimeout(() => {
         if (!wantedStripPaused && !document.hidden) {
           wantedStripIdx = (wantedStripIdx + 1) % wantedStripList.length;
@@ -1328,7 +1335,7 @@
         resetWantedStripTimer();
       }, delay);
     }
-
+    
     function stepWantedStrip(dir) {
       if (!wantedStripList.length) return;
       wantedStripIdx = (wantedStripIdx + dir + wantedStripList.length) % wantedStripList.length;
