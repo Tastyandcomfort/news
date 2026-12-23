@@ -1,4 +1,4 @@
-/* ads/ads-hub.js — High-Performance Lazy & Viewport-Aware Inline Ads + JSON Settings */
+/* ads/ads-hub.js — Lazy Inline Ads, Impressions/CTR, House Fallback, Call/Promo & Advertise Modal */
 (function () {
   const DEFAULT_SETTINGS = {
     defaultRotateSeconds: 20,
@@ -8,15 +8,36 @@
     wantedMaxVideoSeconds: 90
   };
 
+  const DEFAULT_ADVERTISE = {
+    headline: 'Grow Your Business on T&C News Hub',
+    subtext: 'Reach daily Telangana, India & Global readers across Desktop, Mobile & Installed App.',
+    whatsapp: '',
+    email: 'muralimanohar.in@gmail.com',
+    packages: [
+      { id: 'prime-top', name: 'Prime Home-Top Spot', price: 'Contact for Pricing', badge: 'Most Visible', desc: 'Featured card directly below World Highlights on Headlines.' },
+      { id: 'quick-shorts', name: 'Quick News Video Reel (Shorts)', price: 'Contact for Pricing', badge: 'High Engagement', desc: 'Full-screen flippable video / poster card inside Quick News.' },
+      { id: 'wanted-carousel', name: 'Most Wanted & Sidebar Slider', price: 'Contact for Pricing', badge: 'Persistent', desc: 'Native slide inside the always-visible right sidebar alerts.' },
+      { id: 'all-tabs', name: 'All-Tabs Combo Bundle', price: 'Best Value', badge: 'Full Site', desc: 'Headlines, Quick News, Press, Jobs, TV, Radar, E-Paper & Research.' }
+    ]
+  };
+
   let adSettings = { ...DEFAULT_SETTINGS };
+  let advertiseConfig = { ...DEFAULT_ADVERTISE };
   let adsCache = [];
   const firstShownAt = {};
   const dismissedIds = new Set();
+  const viewedSessionIds = new Set();
+  try {
+    const saved = JSON.parse(sessionStorage.getItem('tc_ads_viewed_v1') || '[]');
+    if (Array.isArray(saved)) saved.forEach((id) => viewedSessionIds.add(String(id)));
+  } catch {}
+
   let renderTimer = null;
   let tickTimer = null;
   const observedDynamicRoots = new WeakSet();
   const observedTabAttrs = new WeakSet();
   let videoObserver = null;
+  let impressionObserver = null;
 
   function esc(str) {
     return String(str ?? '')
@@ -29,7 +50,13 @@
 
   function safeActionUrl(raw) {
     const s = String(raw || '').trim();
+    if (s === '#advertise') return '#advertise';
     return /^(https?:\/\/|mailto:|tel:)/i.test(s) ? s : '#';
+  }
+
+  function safePhoneHref(raw) {
+    const cleaned = String(raw || '').replace(/[^\d+]/g, '');
+    return cleaned.replace(/\D/g, '').length >= 7 ? `tel:${cleaned}` : '';
   }
 
   function safeMediaUrl(raw) {
@@ -123,6 +150,8 @@
       aspect: rawAspect,
       muteButton: ad.muteButton !== false,
       slideSeconds: Number(ad.slideSeconds || 0),
+      safePhone: safePhoneHref(ad.phone),
+      promoCode: String(ad.promoCode || '').trim(),
       resolvedMediaUrl,
       resolvedMediaType,
       resolvedPosterUrl,
@@ -132,10 +161,11 @@
     };
   }
 
+  /* Paid ads take priority per slot; House Ads show only if no paid ad is active in that slot */
   function getActiveAdsForSlots(slotList) {
     const wanted = new Set((Array.isArray(slotList) ? slotList : [slotList]).map((s) => String(s).toLowerCase()));
     const seen = new Set();
-    return adsCache
+    const matching = adsCache
       .filter((ad) => {
         if (!isAdActiveNow(ad)) return false;
         if (!getSlotsForAd(ad).some((s) => wanted.has(s))) return false;
@@ -145,6 +175,10 @@
         return true;
       })
       .map(resolveAd);
+
+    const paid = matching.filter((a) => a.house !== true);
+    if (paid.length > 0) return paid;
+    return matching.filter((a) => a.house === true);
   }
 
   function pickAdForSlots(slotList) {
@@ -171,12 +205,30 @@
     }, { threshold: 0.25 });
   }
 
-  function watchVideosIn(rootEl) {
-    if (!rootEl) return;
+  function ensureImpressionObserver() {
+    if (impressionObserver || typeof IntersectionObserver === 'undefined') return;
+    impressionObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting || document.hidden) return;
+        const el = entry.target;
+        const adId = el?.dataset?.tcAdId;
+        if (adId && isContainerVisible(el)) {
+          window.tcTrackAdImpression(adId);
+          impressionObserver.unobserve(el);
+        }
+      });
+    }, { threshold: 0.45 });
+  }
+
+  function observeSlotContainer(el, adId) {
+    if (!el) return;
+    el.dataset.tcAdId = String(adId);
     ensureVideoObserver();
-    rootEl.querySelectorAll('video').forEach((vid) => {
+    el.querySelectorAll('video').forEach((vid) => {
       if (videoObserver) videoObserver.observe(vid);
     });
+    ensureImpressionObserver();
+    if (impressionObserver) impressionObserver.observe(el);
   }
 
   function pauseHiddenSlotVideos() {
@@ -186,6 +238,26 @@
       }
     });
   }
+
+  window.tcTrackAdImpression = function (adId) {
+    try {
+      const id = String(adId || '').trim();
+      if (!id || viewedSessionIds.has(id)) return;
+      viewedSessionIds.add(id);
+      try {
+        sessionStorage.setItem('tc_ads_viewed_v1', JSON.stringify(Array.from(viewedSessionIds).slice(-100)));
+      } catch {}
+      if (typeof db !== 'undefined' && typeof firebase !== 'undefined') {
+        db.collection('ad_clicks').doc(id).set(
+          {
+            impressions: firebase.firestore.FieldValue.increment(1),
+            lastViewedAt: new Date()
+          },
+          { merge: true }
+        ).catch(() => {});
+      }
+    } catch {}
+  };
 
   window.tcTrackAdClick = function (adId) {
     try {
@@ -201,6 +273,20 @@
     } catch {}
   };
 
+  window.tcCopyPromoCode = async function (btnEl, code) {
+    if (!code) return;
+    const old = btnEl ? btnEl.innerHTML : '';
+    try {
+      await navigator.clipboard.writeText(code);
+      if (btnEl) {
+        btnEl.innerHTML = `<i class="fa-solid fa-check text-emerald-500"></i> <span>Copied ${esc(code)}!</span>`;
+        setTimeout(() => { btnEl.innerHTML = old; }, 1800);
+      }
+    } catch {
+      prompt('Copy Promo Code:', code);
+    }
+  };
+
   window.tcDismissAd = function (adId, slot) {
     dismissedIds.add(String(adId));
     if (slot === 'video') {
@@ -209,6 +295,7 @@
         tvBox.innerHTML = tvBox.dataset.origHtml;
         tvBox.className = tvBox.dataset.origClass || 'p-6 rounded-xl text-center text-xs';
         delete tvBox.dataset.tcAdKey;
+        delete tvBox.dataset.tcAdId;
       }
       return;
     }
@@ -230,6 +317,133 @@
   window.tcGetQuickNewsAds = function () {
     return getActiveAdsForSlots(['news', 'shorts']);
   };
+
+  /* =========================================================
+     INTERACTIVE "ADVERTISE WITH US" RATE CARD & BOOKING MODAL
+     ========================================================= */
+  let selectedPkgIdx = 0;
+
+  window.openAdvertiseModal = function (pkgId) {
+    let modal = document.getElementById('tc-advertise-modal');
+    if (!modal) {
+      document.body.insertAdjacentHTML('beforeend', `
+        <div id="tc-advertise-modal" class="hidden fixed inset-0 z-[135] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-md overflow-y-auto">
+          <div class="apple-card max-w-xl w-full p-5 sm:p-6 shadow-2xl relative border border-amber-500/30 my-auto">
+            <div class="flex items-center justify-between pb-3 border-b mb-4" style="border-color: var(--border-color);">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-500 border border-amber-500/30 flex items-center justify-center text-sm font-bold">
+                  <i class="fa-solid fa-bullhorn"></i>
+                </div>
+                <div>
+                  <h3 id="tc-adv-headline" class="text-sm sm:text-base font-extrabold" style="color: var(--text-main);">Advertise on T&amp;C News Hub</h3>
+                  <p id="tc-adv-subtext" class="text-[10.5px]" style="color: var(--text-sub);"></p>
+                </div>
+              </div>
+              <button type="button" onclick="closeAdvertiseModal()" class="w-7 h-7 rounded-full flex items-center justify-center text-xs" style="background-color: var(--bg-sub); color: var(--text-sub);"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div id="tc-adv-packages" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4"></div>
+
+            <div class="p-3 rounded-xl border text-[11px] mb-4 leading-relaxed" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-sub);">
+              <b style="color: var(--text-main);"><i class="fa-solid fa-circle-check text-emerald-500 mr-1"></i> What to send:</b>
+              Your poster image (JPG/PNG) or short video (720p MP4 under 5 MB), offer text, and WhatsApp/Website link. Ads go live within hours after confirmation.
+            </div>
+
+            <div id="tc-adv-actions" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5"></div>
+          </div>
+        </div>
+      `);
+      modal = document.getElementById('tc-advertise-modal');
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) window.closeAdvertiseModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !modal.classList.contains('hidden')) window.closeAdvertiseModal();
+      });
+    }
+
+    const pkgs = Array.isArray(advertiseConfig.packages) && advertiseConfig.packages.length
+      ? advertiseConfig.packages
+      : DEFAULT_ADVERTISE.packages;
+
+    if (pkgId) {
+      const found = pkgs.findIndex((p) => p.id === pkgId);
+      if (found >= 0) selectedPkgIdx = found;
+    }
+
+    document.getElementById('tc-adv-headline').textContent = advertiseConfig.headline || DEFAULT_ADVERTISE.headline;
+    document.getElementById('tc-adv-subtext').textContent = advertiseConfig.subtext || DEFAULT_ADVERTISE.subtext;
+
+    renderAdvertisePackages(pkgs);
+    modal.classList.remove('hidden');
+  };
+
+  window.closeAdvertiseModal = function () {
+    document.getElementById('tc-advertise-modal')?.classList.add('hidden');
+  };
+
+  window.selectAdvertisePkg = function (idx) {
+    selectedPkgIdx = idx;
+    const pkgs = Array.isArray(advertiseConfig.packages) && advertiseConfig.packages.length
+      ? advertiseConfig.packages
+      : DEFAULT_ADVERTISE.packages;
+    renderAdvertisePackages(pkgs);
+  };
+
+  function renderAdvertisePackages(pkgs) {
+    const grid = document.getElementById('tc-adv-packages');
+    const actions = document.getElementById('tc-adv-actions');
+    if (!grid || !actions) return;
+
+    grid.innerHTML = pkgs.map((p, idx) => {
+      const active = idx === selectedPkgIdx;
+      return `
+        <button type="button" onclick="selectAdvertisePkg(${idx})" class="text-left p-3 rounded-2xl border transition-all flex flex-col justify-between gap-1.5" style="background-color: var(--bg-sub); border-color: ${active ? '#0071e3' : 'var(--border-color)'}; box-shadow: ${active ? '0 0 0 2px rgba(0,113,227,0.25)' : 'none'};">
+          <div class="flex items-center justify-between gap-2 w-full">
+            <span class="text-[9.5px] font-black uppercase px-2 py-0.5 rounded-full ${active ? 'bg-blue-600 text-white' : 'bg-amber-500/15 text-amber-600'}">${esc(p.badge || 'Ad Plan')}</span>
+            <span class="text-[11px] font-extrabold text-blue-500">${esc(p.price || 'Enquire')}</span>
+          </div>
+          <h4 class="text-xs font-extrabold mt-0.5" style="color: var(--text-main);">${esc(p.name)}</h4>
+          <p class="text-[10.5px] leading-snug" style="color: var(--text-sub);">${esc(p.desc)}</p>
+        </button>
+      `;
+    }).join('');
+
+    const chosen = pkgs[selectedPkgIdx] || pkgs[0];
+    const msg = `Hello T&C News Hub, I would like to advertise with the "${chosen.name}" (${chosen.price}) package.`;
+    const waDigits = String(advertiseConfig.whatsapp || '').replace(/\D/g, '');
+    const hasWa = waDigits.length >= 10;
+    const email = String(advertiseConfig.email || DEFAULT_ADVERTISE.email).trim();
+
+    actions.innerHTML = `
+      ${hasWa ? `
+        <a href="https://wa.me/${esc(waDigits)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md inline-flex items-center justify-center gap-2 transition-all">
+          <i class="fa-brands fa-whatsapp text-sm"></i>
+          <span>Book "${esc(chosen.name)}" on WhatsApp</span>
+        </a>
+      ` : ''}
+      ${email ? `
+        <a href="mailto:${esc(email)}?subject=${encodeURIComponent('Ad Enquiry: ' + chosen.name)}&body=${encodeURIComponent(msg)}" class="${hasWa ? '' : 'flex-1'} py-2.5 px-4 rounded-xl ${hasWa ? 'border' : 'bg-blue-600 hover:bg-blue-500 text-white shadow-md'} text-xs font-bold inline-flex items-center justify-center gap-2 transition-all" ${hasWa ? 'style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);"' : ''}>
+          <i class="fa-regular fa-envelope"></i>
+          <span>${hasWa ? 'Email' : 'Book via Email (' + esc(chosen.name) + ')'}</span>
+        </a>
+      ` : ''}
+    `;
+  }
+
+  /* Intercept clicks on top ADVERTISE strip (without needing changes in ticker-hub.js) */
+  document.addEventListener('click', (e) => {
+    const target = e.target;
+    if (!target || target.closest('[id^="tc-ad-slot-"], #wanted-home-strip, #w2n-fullscreen-stage, #tc-advertise-modal')) return;
+    const clickable = target.closest('a, button, [onclick], .cursor-pointer');
+    const holder = clickable || target.closest('div');
+    const txt = (holder?.textContent || '').trim();
+    if (/\bADVERTISE\b/i.test(txt) && /Post Your Ad|Business Notice|contact us/i.test(txt)) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.openAdvertiseModal();
+    }
+  }, true);
 
   function getNormalSlotFrameClass(aspect, isYoutube = false, compact = false) {
     if (compact) {
@@ -308,23 +522,37 @@
     `;
   }
 
-  function buildCardHtml(ad, slot, compact = false) {
-    const adId = String(ad.id || ad.title);
-    const badge = ad.badge || 'Sponsored';
+  function buildCtaBlock(ad, adId) {
     const actionUrl = ad.resolvedUrl;
     const secondaryUrl = ad.resolvedSecondaryUrl;
     const hasLink = actionUrl !== '#';
     const hasSecondary = secondaryUrl !== '#';
+    const hasPhone = Boolean(ad.safePhone);
+    const hasPromo = Boolean(ad.promoCode);
+    const isAdvertise = actionUrl === '#advertise';
     const isExt = /^https?:\/\//i.test(actionUrl);
     const isSecExt = /^https?:\/\//i.test(secondaryUrl);
-    const mediaHtml = buildMediaHtml(ad, compact);
 
-    const ctasHtml = (hasLink || hasSecondary) ? `
+    const promoHtml = hasPromo ? `
+      <button type="button" onclick="event.preventDefault(); tcCopyPromoCode(this, '${esc(ad.promoCode)}')" class="mb-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-dashed border-amber-500/60 bg-amber-500/10 text-amber-600 text-[10.5px] font-extrabold hover:bg-amber-500/15 transition-all" title="Tap to copy promo code">
+        <i class="fa-solid fa-tag text-[9px]"></i>
+        <span>Code: ${esc(ad.promoCode)}</span>
+        <i class="fa-regular fa-copy text-[9px] opacity-80"></i>
+      </button>
+    ` : '';
+
+    const buttonsHtml = (hasLink || hasSecondary || hasPhone) ? `
       <div class="flex items-center gap-2 flex-wrap">
         ${hasLink ? `
-          <a href="${esc(actionUrl)}" ${isExt ? 'target="_blank" rel="noopener sponsored"' : ''} onclick="tcTrackAdClick('${esc(adId)}')" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold shadow-sm transition-all">
+          <a href="${esc(actionUrl)}" ${isExt ? 'target="_blank" rel="noopener sponsored"' : ''} onclick="${isAdvertise ? `event.preventDefault(); tcTrackAdClick('${esc(adId)}'); openAdvertiseModal();` : `tcTrackAdClick('${esc(adId)}')`}" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold shadow-sm transition-all">
             <span>${esc(ad.cta || 'Know More')}</span>
-            <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+            <i class="fa-solid ${isAdvertise ? 'fa-bullhorn' : 'fa-arrow-up-right-from-square'} text-[9px]"></i>
+          </a>
+        ` : ''}
+        ${hasPhone ? `
+          <a href="${esc(ad.safePhone)}" onclick="tcTrackAdClick('${esc(adId)}')" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold shadow-sm transition-all">
+            <i class="fa-solid fa-phone text-[9px]"></i>
+            <span>Call Now</span>
           </a>
         ` : ''}
         ${hasSecondary ? `
@@ -335,6 +563,15 @@
         ` : ''}
       </div>
     ` : '';
+
+    return `${promoHtml}${buttonsHtml}`;
+  }
+
+  function buildCardHtml(ad, slot, compact = false) {
+    const adId = String(ad.id || ad.title);
+    const badge = ad.badge || 'Sponsored';
+    const mediaHtml = buildMediaHtml(ad, compact);
+    const ctasHtml = buildCtaBlock(ad, adId);
 
     if (compact) {
       return `
@@ -383,12 +620,12 @@
       return;
     }
 
-    const adKey = `${ad.id || ad.title}::${ad.resolvedMediaUrl}::${ad.aspect}`;
+    const adKey = `${ad.id || ad.title}::${ad.resolvedMediaUrl}::${ad.aspect}::${ad.house ? 1 : 0}`;
     if (existing && existing.dataset.tcAdKey === adKey) return;
     if (existing) existing.remove();
 
     mountFn(ad, elId, adKey);
-    watchVideosIn(document.getElementById(elId));
+    observeSlotContainer(document.getElementById(elId), ad.id || ad.title);
   }
 
   function createStyledWrapper(elId, adKey, extraClass, useCardSurface = false, accentBorder = false) {
@@ -467,7 +704,7 @@
     if (document.hidden) return;
     pauseHiddenSlotVideos();
 
-    // 1. HEADLINES PRIME SPOT — Extra card directly below World Highlights
+    // 1. HEADLINES PRIME SPOT
     const viewNews = document.getElementById('view-news');
     mountSlot('home-top', 'home-top', viewNews, (ad, elId, adKey) => {
       if (!viewNews.firstElementChild) return;
@@ -476,7 +713,7 @@
       viewNews.firstElementChild.insertAdjacentElement('afterend', box);
     });
 
-    // 2. HEADLINES FEED — Inline inside #news-feed-container
+    // 2. HEADLINES FEED
     const feedEl = document.getElementById('news-feed-container');
     if (feedEl && isContainerVisible(feedEl) && !feedEl.querySelector('.fa-spinner')) {
       mountSlot(['feed', 'headlines'], 'feed', feedEl, (ad, elId, adKey) => {
@@ -488,7 +725,7 @@
       });
     }
 
-    // 3. BULLETINS ARCHIVE — Inline inside All Bulletins modal (#bulletin-modal-body)
+    // 3. BULLETINS ARCHIVE
     const bulBody = document.getElementById('bulletin-modal-body');
     const bulModal = document.getElementById('bulletin-modal');
     const bulHeader = document.getElementById('bulletin-modal-header');
@@ -505,7 +742,7 @@
       document.getElementById('tc-ad-slot-bulletins')?.remove();
     }
 
-    // 4. MOST WANTED TAB — Inline inside #wanted-directory-container
+    // 4. MOST WANTED TAB
     const dir = document.getElementById('wanted-directory-container');
     if (dir && isContainerVisible(dir) && !dir.querySelector('.fa-spinner')) {
       mountSlot('wanted', 'wanted', dir, (ad, elId, adKey) => {
@@ -517,7 +754,7 @@
       });
     }
 
-    // 5. PRESS RELEASES TAB — Inline inside #press-feed-container
+    // 5. PRESS RELEASES TAB
     const press = document.getElementById('press-feed-container');
     if (press && isContainerVisible(press) && !press.querySelector('.fa-spinner')) {
       mountSlot('press', 'press', press, (ad, elId, adKey) => {
@@ -529,7 +766,7 @@
       });
     }
 
-    // 6. FIND JOBS TAB — Inline inside #job-listings-container
+    // 6. FIND JOBS TAB
     const jobs = document.getElementById('job-listings-container');
     if (jobs && isContainerVisible(jobs) && !jobs.querySelector('.fa-spinner')) {
       mountSlot('jobs', 'jobs', jobs, (ad, elId, adKey) => {
@@ -558,6 +795,7 @@
           tvBox.innerHTML = tvBox.dataset.origHtml;
           tvBox.className = tvBox.dataset.origClass;
           delete tvBox.dataset.tcAdKey;
+          delete tvBox.dataset.tcAdId;
         }
       } else {
         const adKey = `${tvAd.id || tvAd.title}::${tvAd.resolvedMediaUrl}::${tvAd.aspect}`;
@@ -565,14 +803,14 @@
           tvBox.dataset.tcAdKey = adKey;
           tvBox.className = 'p-3.5 rounded-xl text-left text-xs';
           tvBox.innerHTML = buildCardHtml(tvAd, 'video', false);
-          watchVideosIn(tvBox);
+          observeSlotContainer(tvBox, tvAd.id || tvAd.title);
         } else {
           tvBox.querySelectorAll('video').forEach((v) => { if (v.paused && !isSlowNetwork()) v.play().catch(() => {}); });
         }
       }
     }
 
-    // 8. RADAR TAB — Compact inline strip inside #view-osint .apple-card
+    // 8. RADAR TAB
     const radarCard = document.querySelector('#view-osint .apple-card');
     mountSlot('radar', 'radar', radarCard, (ad, elId, adKey) => {
       const box = createStyledWrapper(elId, adKey, 'mt-3 p-3 rounded-xl border', false);
@@ -580,7 +818,7 @@
       radarCard.appendChild(box);
     });
 
-    // 9. E-PAPER TAB — Newspaper-style inline ad inside .tc-epaper-paper
+    // 9. E-PAPER TAB
     const paper = document.querySelector('#view-epaper .tc-epaper-paper');
     mountSlot('epaper', 'epaper', paper, (ad, elId, adKey) => {
       const box = createStyledWrapper(elId, adKey, 'mb-4 p-3.5 rounded-xl border font-sans', false);
@@ -590,10 +828,10 @@
       else paper.insertAdjacentElement('afterbegin', box);
     });
 
-    // 10. RESEARCH TAB — Blended inline inside Research tab
+    // 10. RESEARCH TAB
     mountBlendedDynamicTab('research', 'research');
 
-    // 11. CORPORATE TAB — Blended inline inside Corporate tab
+    // 11. CORPORATE TAB
     mountBlendedDynamicTab('corporate', 'corporate');
   }
 
@@ -658,6 +896,7 @@
       const raw = await res.json();
       if (Array.isArray(raw)) {
         adSettings = { ...DEFAULT_SETTINGS };
+        advertiseConfig = { ...DEFAULT_ADVERTISE };
         adsCache = raw.filter((a) => a && a.active === true);
       } else if (raw && typeof raw === 'object') {
         const s = raw.settings || {};
@@ -668,6 +907,9 @@
           wantedYoutubeSlideSeconds: Math.max(3, Number(s.wantedYoutubeSlideSeconds || DEFAULT_SETTINGS.wantedYoutubeSlideSeconds)),
           wantedMaxVideoSeconds: Math.max(10, Number(s.wantedMaxVideoSeconds || DEFAULT_SETTINGS.wantedMaxVideoSeconds))
         };
+        if (raw.advertise && typeof raw.advertise === 'object') {
+          advertiseConfig = { ...DEFAULT_ADVERTISE, ...raw.advertise };
+        }
         adsCache = Array.isArray(raw.ads) ? raw.ads.filter((a) => a && a.active === true) : [];
       }
     } catch {
