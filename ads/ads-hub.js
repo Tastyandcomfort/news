@@ -1,4 +1,4 @@
-/* ads/ads-hub.js — Prime Home-Top + Blended Inline Ads Across All Tabs (Including Research & Corporate) */
+/* ads/ads-hub.js — High-Performance Lazy & Viewport-Aware Inline Ads Across All Tabs */
 (function () {
   const DEFAULT_ROTATE_SEC = 20;
   let adsCache = [];
@@ -7,6 +7,8 @@
   let renderTimer = null;
   let tickTimer = null;
   const observedDynamicRoots = new WeakSet();
+  const observedTabAttrs = new WeakSet();
+  let videoObserver = null;
 
   function esc(str) {
     return String(str ?? '')
@@ -48,6 +50,16 @@
     if (getYoutubeId(url)) return 'youtube';
     if (/\.(mp4|webm|mov|m4v)(\?|$)/i.test(url)) return 'video';
     return 'image';
+  }
+
+  function isContainerVisible(el) {
+    if (!el || !el.isConnected) return false;
+    if (el.closest('.hidden')) return false;
+    return el.offsetParent !== null || el.getClientRects().length > 0;
+  }
+
+  function isSlowNetwork() {
+    return document.body.classList.contains('net-slow') || document.body.classList.contains('net-offline');
   }
 
   function isAdActiveNow(ad) {
@@ -130,9 +142,40 @@
     const matching = getActiveAdsForSlots(slotList);
     if (matching.length === 0) return null;
     if (matching.length === 1) return matching[0];
-    const rotSec = Math.max(4, Number(matching[0].rotateSeconds || DEFAULT_ROTATE_SEC));
+    const rotSec = Math.max(5, Number(matching[0].rotateSeconds || DEFAULT_ROTATE_SEC));
     const idx = Math.floor(Date.now() / (rotSec * 1000)) % matching.length;
     return matching[idx];
+  }
+
+  function ensureVideoObserver() {
+    if (videoObserver || typeof IntersectionObserver === 'undefined') return;
+    videoObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        const vid = entry.target;
+        if (!vid || vid.tagName !== 'VIDEO') return;
+        if (entry.isIntersecting && isContainerVisible(vid) && !isSlowNetwork() && !document.hidden) {
+          vid.play().catch(() => {});
+        } else {
+          vid.pause();
+        }
+      });
+    }, { threshold: 0.25 });
+  }
+
+  function watchVideosIn(rootEl) {
+    if (!rootEl) return;
+    ensureVideoObserver();
+    rootEl.querySelectorAll('video').forEach((vid) => {
+      if (videoObserver) videoObserver.observe(vid);
+    });
+  }
+
+  function pauseHiddenSlotVideos() {
+    document.querySelectorAll('[id^="tc-ad-slot-"] video, #text-view video').forEach((vid) => {
+      if (!isContainerVisible(vid) || document.hidden) {
+        try { vid.pause(); } catch {}
+      }
+    });
   }
 
   window.tcTrackAdClick = function (adId) {
@@ -223,7 +266,7 @@
 
       return `
         <div class="${frameClass}" style="border-color: var(--border-color);">
-          <video class="${vidClass} ${showControls ? '' : 'pointer-events-none'}" autoplay muted loop playsinline ${showControls ? 'controls' : 'disablepictureinpicture controlslist="nodownload noplaybackrate"'} preload="metadata" ${poster ? `poster="${esc(poster)}"` : ''} ${autoDetectAttr}>
+          <video class="${vidClass} ${showControls ? '' : 'pointer-events-none'}" muted loop playsinline ${showControls ? 'controls' : 'disablepictureinpicture controlslist="nodownload noplaybackrate"'} preload="${isSlowNetwork() ? 'none' : 'metadata'}" ${poster ? `poster="${esc(poster)}"` : ''} ${autoDetectAttr}>
             <source src="${esc(url)}" type="video/mp4">
           </video>
           ${showMute ? `
@@ -315,11 +358,16 @@
     `;
   }
 
-  function mountSlot(slotOrList, slotKey, mountFn) {
-    const ad = pickAdForSlots(slotOrList);
+  function mountSlot(slotOrList, slotKey, containerEl, mountFn) {
     const elId = `tc-ad-slot-${slotKey}`;
     const existing = document.getElementById(elId);
 
+    /* Skip mounting in hidden tabs to eliminate background CPU & bandwidth usage */
+    if (!containerEl || !isContainerVisible(containerEl)) {
+      return;
+    }
+
+    const ad = pickAdForSlots(slotOrList);
     if (!ad) {
       if (existing) existing.remove();
       return;
@@ -330,6 +378,7 @@
     if (existing) existing.remove();
 
     mountFn(ad, elId, adKey);
+    watchVideosIn(document.getElementById(elId));
   }
 
   function createStyledWrapper(elId, adKey, extraClass, useCardSurface = false, accentBorder = false) {
@@ -353,16 +402,25 @@
   }
 
   function observeDynamicSectionOnce(el) {
-    if (!el || observedDynamicRoots.has(el) || typeof MutationObserver === 'undefined') return;
-    observedDynamicRoots.add(el);
-    const obs = new MutationObserver((mutations) => {
-      const isOwn = mutations.every((m) =>
-        Array.from(m.addedNodes).every((n) => n.nodeType === 1 && String(n.id || '').startsWith('tc-ad-slot-')) &&
-        Array.from(m.removedNodes).every((n) => n.nodeType === 1 && String(n.id || '').startsWith('tc-ad-slot-'))
-      );
-      if (!isOwn && adsCache.length > 0) scheduleRender();
-    });
-    obs.observe(el, { childList: true, subtree: true });
+    if (!el || typeof MutationObserver === 'undefined') return;
+    if (!observedDynamicRoots.has(el)) {
+      observedDynamicRoots.add(el);
+      const obs = new MutationObserver((mutations) => {
+        const isOwn = mutations.every((m) =>
+          Array.from(m.addedNodes).every((n) => n.nodeType === 1 && String(n.id || '').startsWith('tc-ad-slot-')) &&
+          Array.from(m.removedNodes).every((n) => n.nodeType === 1 && String(n.id || '').startsWith('tc-ad-slot-'))
+        );
+        if (!isOwn && adsCache.length > 0 && isContainerVisible(el)) scheduleRender();
+      });
+      obs.observe(el, { childList: true, subtree: true });
+    }
+    if (!observedTabAttrs.has(el)) {
+      observedTabAttrs.add(el);
+      const attrObs = new MutationObserver(() => {
+        if (adsCache.length > 0) scheduleRender();
+      });
+      attrObs.observe(el, { attributes: true, attributeFilter: ['class', 'style'] });
+    }
   }
 
   function mountBlendedDynamicTab(keyword, slotKey) {
@@ -370,7 +428,7 @@
     if (!sec) return;
     observeDynamicSectionOnce(sec);
 
-    mountSlot(slotKey, slotKey, (ad, elId, adKey) => {
+    mountSlot(slotKey, slotKey, sec, (ad, elId, adKey) => {
       const listTarget = sec.querySelector(
         '[id*="list"], [id*="feed"], [id*="results"], [id*="container"], [id*="grid"], .space-y-3, .space-y-3\\.5, .space-y-4'
       );
@@ -396,10 +454,13 @@
   }
 
   function renderAllSlots() {
+    if (document.hidden) return;
+    pauseHiddenSlotVideos();
+
     // 1. HEADLINES PRIME SPOT — Extra card directly below World Highlights
-    mountSlot('home-top', 'home-top', (ad, elId, adKey) => {
-      const viewNews = document.getElementById('view-news');
-      if (!viewNews || !viewNews.firstElementChild) return;
+    const viewNews = document.getElementById('view-news');
+    mountSlot('home-top', 'home-top', viewNews, (ad, elId, adKey) => {
+      if (!viewNews.firstElementChild) return;
       const box = createStyledWrapper(elId, adKey, 'apple-card p-4 border border-amber-500/30', true, true);
       box.innerHTML = buildCardHtml(ad, 'home-top', false);
       viewNews.firstElementChild.insertAdjacentElement('afterend', box);
@@ -407,73 +468,70 @@
 
     // 2. HEADLINES FEED — Inline inside #news-feed-container
     const feedEl = document.getElementById('news-feed-container');
-    const feedAd = pickAdForSlots(['feed', 'headlines']);
-    if (!feedAd || !feedEl || /Querying real-time RSS|Loading stories/i.test(feedEl.textContent || '')) {
-      document.getElementById('tc-ad-slot-feed')?.remove();
-    } else {
-      const adKey = `${feedAd.id || feedAd.title}::${feedAd.resolvedMediaUrl}::${feedAd.aspect}`;
-      const ex = document.getElementById('tc-ad-slot-feed');
-      if (!ex || ex.dataset.tcAdKey !== adKey) {
-        ex?.remove();
-        const box = createStyledWrapper('tc-ad-slot-feed', adKey, 'p-3.5 rounded-xl border', false);
-        box.innerHTML = buildCardHtml(feedAd, 'feed', false);
+    if (feedEl && isContainerVisible(feedEl) && !feedEl.querySelector('.fa-spinner')) {
+      mountSlot(['feed', 'headlines'], 'feed', feedEl, (ad, elId, adKey) => {
+        const box = createStyledWrapper(elId, adKey, 'p-3.5 rounded-xl border', false);
+        box.innerHTML = buildCardHtml(ad, 'feed', false);
         const anchor = feedEl.children[3] || feedEl.lastElementChild;
         if (anchor) anchor.insertAdjacentElement('afterend', box);
         else feedEl.appendChild(box);
-      }
+      });
     }
 
-    // 3. BULLETINS ARCHIVE — Inline inside the All Bulletins list (#bulletin-modal-body)
+    // 3. BULLETINS ARCHIVE — Inline inside All Bulletins modal (#bulletin-modal-body)
     const bulBody = document.getElementById('bulletin-modal-body');
     const bulModal = document.getElementById('bulletin-modal');
     const bulHeader = document.getElementById('bulletin-modal-header');
     const isBulArchive = bulModal && !bulModal.classList.contains('hidden') && /ARCHIVE/i.test(bulHeader?.textContent || '');
-    if (!isBulArchive || !bulBody) {
-      document.getElementById('tc-ad-slot-bulletins')?.remove();
-    } else {
-      mountSlot('bulletins', 'bulletins', (ad, elId, adKey) => {
+    if (isBulArchive && bulBody) {
+      mountSlot('bulletins', 'bulletins', bulBody, (ad, elId, adKey) => {
         const box = createStyledWrapper(elId, adKey, 'p-3.5 rounded-2xl border', false);
         box.innerHTML = buildCardHtml(ad, 'bulletins', true);
         const anchor = bulBody.children[0] || bulBody.lastElementChild;
         if (anchor) anchor.insertAdjacentElement('afterend', box);
         else bulBody.appendChild(box);
       });
+    } else {
+      document.getElementById('tc-ad-slot-bulletins')?.remove();
     }
 
-    // 4. MOST WANTED TAB — Inline inside #wanted-directory-container (after 2nd dossier)
-    mountSlot('wanted', 'wanted', (ad, elId, adKey) => {
-      const dir = document.getElementById('wanted-directory-container');
-      if (!dir || /Fetching verified/i.test(dir.textContent || '')) return;
-      const box = createStyledWrapper(elId, adKey, 'p-4 rounded-2xl border', false);
-      box.innerHTML = buildCardHtml(ad, 'wanted', false);
-      const anchor = dir.children[1] || dir.lastElementChild;
-      if (anchor) anchor.insertAdjacentElement('afterend', box);
-      else dir.appendChild(box);
-    });
+    // 4. MOST WANTED TAB — Inline inside #wanted-directory-container
+    const dir = document.getElementById('wanted-directory-container');
+    if (dir && isContainerVisible(dir) && !dir.querySelector('.fa-spinner')) {
+      mountSlot('wanted', 'wanted', dir, (ad, elId, adKey) => {
+        const box = createStyledWrapper(elId, adKey, 'p-4 rounded-2xl border', false);
+        box.innerHTML = buildCardHtml(ad, 'wanted', false);
+        const anchor = dir.children[1] || dir.lastElementChild;
+        if (anchor) anchor.insertAdjacentElement('afterend', box);
+        else dir.appendChild(box);
+      });
+    }
 
-    // 5. PRESS RELEASES TAB — Inline inside #press-feed-container (after 2nd item)
-    mountSlot('press', 'press', (ad, elId, adKey) => {
-      const press = document.getElementById('press-feed-container');
-      if (!press || /Loading official|Fetching live/i.test(press.textContent || '')) return;
-      const box = createStyledWrapper(elId, adKey, 'p-3.5 rounded-xl border', false);
-      box.innerHTML = buildCardHtml(ad, 'press', false);
-      const anchor = press.children[1] || press.lastElementChild;
-      if (anchor) anchor.insertAdjacentElement('afterend', box);
-      else press.appendChild(box);
-    });
+    // 5. PRESS RELEASES TAB — Inline inside #press-feed-container
+    const press = document.getElementById('press-feed-container');
+    if (press && isContainerVisible(press) && !press.querySelector('.fa-spinner')) {
+      mountSlot('press', 'press', press, (ad, elId, adKey) => {
+        const box = createStyledWrapper(elId, adKey, 'p-3.5 rounded-xl border', false);
+        box.innerHTML = buildCardHtml(ad, 'press', false);
+        const anchor = press.children[1] || press.lastElementChild;
+        if (anchor) anchor.insertAdjacentElement('afterend', box);
+        else press.appendChild(box);
+      });
+    }
 
-    // 6. FIND JOBS TAB — Inline inside #job-listings-container (after 1st job)
-    mountSlot('jobs', 'jobs', (ad, elId, adKey) => {
-      const jobs = document.getElementById('job-listings-container');
-      if (!jobs || /Loading live verified/i.test(jobs.textContent || '')) return;
-      const box = createStyledWrapper(elId, adKey, 'p-4 rounded-2xl border', false);
-      box.innerHTML = buildCardHtml(ad, 'jobs', false);
-      const anchor = jobs.children[0] || jobs.lastElementChild;
-      if (anchor) anchor.insertAdjacentElement('afterend', box);
-      else jobs.appendChild(box);
-    });
+    // 6. FIND JOBS TAB — Inline inside #job-listings-container
+    const jobs = document.getElementById('job-listings-container');
+    if (jobs && isContainerVisible(jobs) && !jobs.querySelector('.fa-spinner')) {
+      mountSlot('jobs', 'jobs', jobs, (ad, elId, adKey) => {
+        const box = createStyledWrapper(elId, adKey, 'p-4 rounded-2xl border', false);
+        box.innerHTML = buildCardHtml(ad, 'jobs', false);
+        const anchor = jobs.children[0] || jobs.lastElementChild;
+        if (anchor) anchor.insertAdjacentElement('afterend', box);
+        else jobs.appendChild(box);
+      });
+    }
 
-    // 7. TV & MEDIA TAB — Inside existing #text-view idle box (disappears when live channel plays)
+    // 7. TV & MEDIA TAB — Inside existing #text-view idle box (only when TV tab open & idle)
     const tvView = document.getElementById('view-video');
     const tvBox = document.getElementById('text-view');
     const tvAd = pickAdForSlots('video');
@@ -497,25 +555,24 @@
           tvBox.dataset.tcAdKey = adKey;
           tvBox.className = 'p-3.5 rounded-xl text-left text-xs';
           tvBox.innerHTML = buildCardHtml(tvAd, 'video', false);
+          watchVideosIn(tvBox);
         } else {
-          tvBox.querySelectorAll('video').forEach((v) => { if (v.paused) v.play().catch(() => {}); });
+          tvBox.querySelectorAll('video').forEach((v) => { if (v.paused && !isSlowNetwork()) v.play().catch(() => {}); });
         }
       }
     }
 
-    // 8. RADAR TAB — Compact inline bar inside #view-osint .apple-card
-    mountSlot('radar', 'radar', (ad, elId, adKey) => {
-      const radarCard = document.querySelector('#view-osint .apple-card');
-      if (!radarCard) return;
+    // 8. RADAR TAB — Compact inline strip inside #view-osint .apple-card
+    const radarCard = document.querySelector('#view-osint .apple-card');
+    mountSlot('radar', 'radar', radarCard, (ad, elId, adKey) => {
       const box = createStyledWrapper(elId, adKey, 'mt-3 p-3 rounded-xl border', false);
       box.innerHTML = buildCardHtml(ad, 'radar', true);
       radarCard.appendChild(box);
     });
 
     // 9. E-PAPER TAB — Newspaper-style inline ad inside .tc-epaper-paper
-    mountSlot('epaper', 'epaper', (ad, elId, adKey) => {
-      const paper = document.querySelector('#view-epaper .tc-epaper-paper');
-      if (!paper) return;
+    const paper = document.querySelector('#view-epaper .tc-epaper-paper');
+    mountSlot('epaper', 'epaper', paper, (ad, elId, adKey) => {
       const box = createStyledWrapper(elId, adKey, 'mb-4 p-3.5 rounded-xl border font-sans', false);
       box.innerHTML = buildCardHtml(ad, 'epaper', true);
       const masthead = paper.querySelector('.tc-epaper-masthead');
@@ -523,10 +580,10 @@
       else paper.insertAdjacentElement('afterbegin', box);
     });
 
-    // 10. RESEARCH TAB — Blended inline inside Research tab data/content
+    // 10. RESEARCH TAB — Blended inline inside Research tab
     mountBlendedDynamicTab('research', 'research');
 
-    // 11. CORPORATE TAB — Blended inline inside Corporate tab data/content
+    // 11. CORPORATE TAB — Blended inline inside Corporate tab
     mountBlendedDynamicTab('corporate', 'corporate');
   }
 
@@ -558,7 +615,14 @@
 
     childTargets.forEach((t) => obs.observe(t, { childList: true }));
 
+    /* Watch tab visibility changes so ads mount lazily only when a tab is opened */
     const attrTargets = [
+      document.getElementById('view-news'),
+      document.getElementById('view-wanted'),
+      document.getElementById('view-press'),
+      document.getElementById('view-jobs'),
+      document.getElementById('view-osint'),
+      document.getElementById('view-epaper'),
       document.getElementById('view-video'),
       document.getElementById('text-view'),
       document.getElementById('bulletin-modal')
@@ -567,7 +631,15 @@
     const attrObs = new MutationObserver(() => {
       if (adsCache.length > 0) scheduleRender();
     });
-    attrTargets.forEach((t) => attrObs.observe(t, { attributes: true, attributeFilter: ['class', 'style'] }));
+    attrTargets.forEach((t) => {
+      observedTabAttrs.add(t);
+      attrObs.observe(t, { attributes: true, attributeFilter: ['class', 'style'] });
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) pauseHiddenSlotVideos();
+      else if (adsCache.length > 0) scheduleRender();
+    });
   }
 
   async function initAds() {
@@ -587,11 +659,14 @@
     if (typeof window.renderWantedHomeStrip === 'function') window.renderWantedHomeStrip();
     window.dispatchEvent(new CustomEvent('tc-ads-ready', { detail: { count: adsCache.length } }));
 
-    const needsTimer = adsCache.some(
-      (a) => a.showSeconds || a.repeatEverySeconds || a.startHour != null || a.endHour != null || adsCache.length > 1
+    /* Only run a periodic timer if timed ads or multi-ad rotation actually exist */
+    const needsRotation = adsCache.length > 1;
+    const needsSchedule = adsCache.some(
+      (a) => a.showSeconds || a.repeatEverySeconds || a.startHour != null || a.endHour != null
     );
-    if (needsTimer && !tickTimer) {
-      tickTimer = setInterval(renderAllSlots, 2000);
+    if ((needsRotation || needsSchedule) && !tickTimer) {
+      const intervalMs = needsSchedule ? 5000 : 10000;
+      tickTimer = setInterval(renderAllSlots, intervalMs);
     }
   }
 
