@@ -1,7 +1,7 @@
 [
   {
     "id": "sample-img-ad",
-    "slots": ["press", "jobs", "radar", "feed"],
+    "slots": ["press", "wanted-home","jobs", "radar", "feed"],
     "badge": "Sponsored",
     "tag": "T&C apply",
     "mediaType": "image",
@@ -20,7 +20,7 @@
   },
   {
     "id": "sample-video-ad",
-    "slots": ["home-top", "wanted-home", "video"],
+    "slots": ["home-top", "video"],
     "badge": "Sponsored",
     "tag": "T&C apply",
     "mediaType": "video",
@@ -47,9 +47,9 @@
     "aspect": "portrait",
     "media": "bmwshortsvideo.mp4",
     "poster": "your-vertical-poster.jpg",
-    "title": "Vertical 9:16 Video Ad Title",
-    "text": "Short 1-line ad message shown on the video.",
-    "backText": "Full offer details & terms shown when the user taps Details.",
+    "title": "BMW Krishna Automotive",
+    "text": "Drive home your dream BMW",
+    "backText": "Visit BMW Krishna Hyderabad for the latest deals, finance options, and test drive slots. T&C apply.",
     "cta": "Enquire Now",
     "url": "https://wa.me/910000000000",
     "secondaryCta": "Visit Website",
