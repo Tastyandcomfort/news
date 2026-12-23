@@ -45,7 +45,7 @@
     "tag": "T&C apply",
     "mediaType": "video",
     "aspect": "portrait",
-    "media": "your-vertical-reel.mp4",
+    "media": "bmwshortsvideo.mp4",
     "poster": "your-vertical-poster.jpg",
     "title": "Vertical 9:16 Video Ad Title",
     "text": "Short 1-line ad message shown on the video.",
@@ -57,7 +57,7 @@
     "muteButton": true,
     "startsAt": "2026-12-22",
     "expiresAt": "2027-12-30",
-    "active": false
+    "active": true
   },
   {
     "id": "template-portrait-image",
