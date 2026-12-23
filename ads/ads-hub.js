@@ -476,17 +476,21 @@
       `;
     }
 
-    if (type === 'video') {
+if (type === 'video') {
       const poster = safeMediaUrl(ad.poster || '');
       return `
-        <div class="w-full rounded-xl overflow-hidden mb-2.5 border" style="border-color: var(--border-color); background:#000;">
-          <video class="w-full max-h-56 object-cover" autoplay muted loop playsinline controls preload="metadata" ${poster ? `poster="${esc(poster)}"` : ''}>
+        <div class="relative w-full rounded-xl overflow-hidden mb-2.5 border" style="border-color: var(--border-color); background:#000;">
+          <video class="w-full max-h-56 object-cover" autoplay muted loop playsinline preload="metadata" ${poster ? `poster="${esc(poster)}"` : ''}>
             <source src="${esc(url)}" type="video/mp4">
           </video>
+          <button type="button" onclick="event.preventDefault(); event.stopPropagation(); const v=this.previousElementSibling; v.muted=!v.muted; this.innerHTML=v.muted?'<i class=\\'fa-solid fa-volume-xmark\\'></i>':'<i class=\\'fa-solid fa-volume-high\\'></i>';" class="absolute bottom-2 right-2 w-7 h-7 rounded-full bg-black/65 text-white border border-white/25 flex items-center justify-center text-[11px]" title="Mute / Unmute">
+            <i class="fa-solid fa-volume-xmark"></i>
+          </button>
         </div>
       `;
     }
-
+    
+    
     return `
       <img src="${esc(url)}" alt="${esc(ad.title)}" loading="lazy" onerror="this.style.display='none'" class="w-full max-h-52 object-cover rounded-xl mb-2.5 border" style="border-color: var(--border-color);">
     `;
