@@ -2,6 +2,9 @@ Use any of these inside "slot": "..." (or "slots": ["...", "..."] for multiple t
 
 "slot" Name	Tab	Exact Spot Where Image / Video Card Appears
 
+"slots": ["feed", "wanted-home", "news", "shorts", "wanted", "press", "jobs", "video", "radar", "epaper", "bulletins", "research", "corporate"]
+
+
 "sidebar"	All Desktop / Bottom on Mobile	Clean card at bottom of Right Sidebar
 
 "home-top"	Headlines	Directly below World Highlights
