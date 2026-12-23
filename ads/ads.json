@@ -20,7 +20,7 @@
   },
   {
     "id": "sample-video-ad",
-    "slots": ["home-top", "wanted-home", "video", "news", "shorts"],
+    "slots": ["home-top", "wanted-home", "video"],
     "badge": "Sponsored",
     "tag": "T&C apply",
     "mediaType": "video",
@@ -40,7 +40,7 @@
 
   {
     "id": "template-portrait-video",
-    "slots": ["news", "shorts", "sidebar", "home-top"],
+    "slots": ["news", "shorts"],
     "badge": "Sponsored",
     "tag": "T&C apply",
     "mediaType": "video",
