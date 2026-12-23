@@ -39,7 +39,7 @@
   [
     {
       "id": "sample-img-ad",
-      "slots": ["press", "jobs", "radar", "feed"],
+      "slots": ["press", "jobs", "wanted-home", "radar", "feed"],
       "badge": "Sponsored",
       "tag": "T&C apply",
       "mediaType": "image",
@@ -64,7 +64,7 @@
     },
     {
       "id": "sample-video-ad",
-      "slots": ["home-top", "wanted-home", "research", "video", "news", "shorts"],
+      "slots": ["home-top", "research", "video", "news", "shorts"],
       "badge": "Sponsored",
       "tag": "T&C apply",
       "mediaType": "video",
