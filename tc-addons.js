@@ -1,4 +1,3 @@
-
 /* T&C News Hub — Bulletins, Live Press Releases, Most Wanted, Apple Reader & Way2News 3D Quick News */
 (function () {
   const GOV_API_BASE = 'https://news-lemon-two.vercel.app';
@@ -448,36 +447,56 @@
       cursor: pointer;
     }
 
-    /* Quick News In-Deck Ad Card: 3D Content Flip (Details / T&C) */
-    .w2n-ad-flip-scene { perspective: 1000px; flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+    /* Quick News In-Deck Ad Card: Full-Card Shorts / Reels + 3D Flip */
+    .w2n-ad-shorts-card {
+      position: absolute;
+      inset: 0;
+      perspective: 1400px;
+      -webkit-perspective: 1400px;
+      background: #07090f;
+    }
     .w2n-ad-flip-inner {
       position: relative;
-      flex: 1 1 auto;
-      display: flex;
-      flex-direction: column;
+      width: 100%;
+      height: 100%;
       transform-style: preserve-3d;
       -webkit-transform-style: preserve-3d;
-      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
-      min-height: 0;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .w2n-ad-flip-inner.is-flipped { transform: rotateY(180deg); }
     .w2n-ad-face {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
+      overflow: hidden;
+    }
+    .w2n-ad-face-front { background: #000; }
+    .w2n-ad-face-back {
+      transform: rotateY(180deg);
+      background: var(--bg-card);
+      padding: 24px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      flex: 1 1 auto;
-      min-height: 0;
-    }
-    .w2n-ad-face-back {
-      position: absolute;
-      inset: 0;
-      transform: rotateY(180deg);
       overflow-y: auto;
     }
     .w2n-ad-flip-inner.is-flipped .w2n-ad-face-front { pointer-events: none; }
     .w2n-ad-flip-inner:not(.is-flipped) .w2n-ad-face-back { pointer-events: none; }
+    .w2n-ad-shorts-overlay {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 6;
+      padding: 56px 18px calc(16px + env(safe-area-inset-bottom));
+      background: linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.62) 55%, rgba(0,0,0,0) 100%);
+    }
+    @media (min-width: 768px) {
+      .w2n-ad-shorts-overlay { padding: 64px 28px 20px; }
+    }
   `;
   document.head.appendChild(addonStyle);
 
@@ -2133,7 +2152,7 @@
   }
 
   // =========================================================================================
-  // 8. WAY2NEWS 99% QUICK NEWS (Landscape Desktop / Vertical Mobile + 5s Auto-Hide + Short Links + In-Deck Video Ads)
+  // 8. WAY2NEWS 99% QUICK NEWS (Landscape Desktop / Vertical Mobile + 5s Auto-Hide + Short Links + In-Deck Shorts Ads)
   // =========================================================================================
   const QUICK_CATEGORIES = [
     { id: 'all', label: 'All (Latest)' },
@@ -2187,7 +2206,8 @@
       mediaUrl: ad.resolvedMediaUrl || '',
       posterUrl: ad.resolvedPosterUrl || '',
       youtubeId: ad.youtubeId || '',
-      aspect: ad.aspect || 'portrait',
+      aspect: ad.aspect || 'auto',
+      muteButton: ad.muteButton !== false,
       image: ad.resolvedPosterUrl || ad.resolvedMediaUrl || '',
       relTime: ad.badge || 'Sponsored',
       link: ad.resolvedUrl || 'https://tastyandcomfort.github.io/news/'
@@ -2292,36 +2312,38 @@
       const hasPrimary = card.url && card.url !== '#';
       const hasSecondary = card.secondaryUrl && card.secondaryUrl !== '#';
       const isSlow = document.body.classList.contains('net-slow') || document.body.classList.contains('net-offline');
-      const fitMode = card.aspect === 'portrait' ? 'object-contain bg-black' : 'object-cover';
+      const aspect = String(card.aspect || 'auto').toLowerCase();
+      const isPortrait = aspect === 'portrait';
+      const isSquare = aspect === 'square';
+      const videoBoxClass = isPortrait
+        ? 'w2n-ad-box relative h-full w-auto max-w-full aspect-[9/16] mx-auto shadow-2xl overflow-hidden bg-black'
+        : (isSquare
+          ? 'w2n-ad-box relative h-full w-auto max-w-full aspect-square mx-auto shadow-2xl overflow-hidden bg-black'
+          : 'w2n-ad-box relative w-full h-full overflow-hidden bg-black');
 
       let adMediaHtml = '';
       if (card.mediaType === 'video' && card.mediaUrl && !isFlipPreview) {
         adMediaHtml = `
           <video
-            class="w2n-ad-video w-full h-full ${fitMode}"
+            class="w2n-ad-video w-full h-full object-cover pointer-events-none"
             muted
             loop
             playsinline
+            disablepictureinpicture
+            controlslist="nodownload noplaybackrate"
             preload="${isSlow ? 'none' : 'metadata'}"
             ${card.posterUrl ? `poster="${escapeHtml(card.posterUrl)}"` : ''}
+            ${aspect === 'auto' ? `onloadedmetadata="if(this.videoHeight>this.videoWidth){this.parentElement.className='w2n-ad-box relative h-full w-auto max-w-full aspect-[9/16] mx-auto shadow-2xl overflow-hidden bg-black';const ab=this.parentElement.previousElementSibling;if(ab)ab.style.display='block';}"` : ''}
             src="${escapeHtml(card.mediaUrl)}">
           </video>
-          <div style="position:absolute;top:0;left:0;right:0;height:3px;background:rgba(255,255,255,0.22);z-index:4;">
+          <div style="position:absolute;top:0;left:0;right:0;height:3px;background:rgba(255,255,255,0.22);z-index:8;">
             <div class="w2n-ad-prog" style="height:100%;width:0%;background:#f59e0b;transition:width 0.15s linear;"></div>
           </div>
-          <button type="button" class="w2n-ad-play-overlay ${isSlow ? 'flex' : 'hidden'}" style="position:absolute;inset:0;z-index:5;align-items:center;justify-content:center;background:rgba(0,0,0,0.48);color:#fff;">
-            <span style="padding:8px 14px;border-radius:9999px;background:rgba(0,0,0,0.78);border:1px solid rgba(255,255,255,0.28);font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:7px;">
+          <button type="button" class="w2n-ad-play-overlay ${isSlow ? 'flex' : 'hidden'}" style="position:absolute;inset:0;z-index:9;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);color:#fff;">
+            <span style="padding:10px 18px;border-radius:9999px;background:rgba(0,0,0,0.8);border:1px solid rgba(255,255,255,0.3);font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:8px;">
               <i class="fa-solid fa-play"></i> Play Short Video
             </span>
           </button>
-          <div style="position:absolute;bottom:10px;right:12px;z-index:6;display:flex;align-items:center;gap:6px;">
-            <button type="button" class="w2n-ad-play-btn" style="width:32px;height:32px;border-radius:9999px;background:rgba(0,0,0,0.68);color:#fff;border:1px solid rgba(255,255,255,0.22);display:flex;align-items:center;justify-content:center;font-size:11px;" title="Play / Pause">
-              <i class="fa-solid fa-pause"></i>
-            </button>
-            <button type="button" class="w2n-ad-mute-btn" style="width:32px;height:32px;border-radius:9999px;background:rgba(0,0,0,0.68);color:#fff;border:1px solid rgba(255,255,255,0.22);display:flex;align-items:center;justify-content:center;font-size:11px;" title="Mute / Unmute">
-              <i class="fa-solid fa-volume-xmark"></i>
-            </button>
-          </div>
         `;
       } else if (card.mediaType === 'youtube' && card.youtubeId && !isFlipPreview) {
         adMediaHtml = `
@@ -2330,84 +2352,100 @@
       } else if (card.posterUrl || (card.mediaType === 'image' && card.mediaUrl)) {
         const imgSrc = card.posterUrl || card.mediaUrl;
         adMediaHtml = `
-          <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(card.title)}" class="w-full h-full ${fitMode}">
-          ${card.mediaType === 'video' ? `<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;"><span style="width:44px;height:44px;border-radius:9999px;background:rgba(0,0,0,0.62);color:#fff;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.3);"><i class="fa-solid fa-play"></i></span></span>` : ''}
+          <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(card.title)}" class="w-full h-full object-cover" ${aspect === 'auto' ? `onload="if(this.naturalHeight>this.naturalWidth*1.15){this.parentElement.className='w2n-ad-box relative h-full w-auto max-w-full aspect-[9/16] mx-auto shadow-2xl overflow-hidden bg-black';const ab=this.parentElement.previousElementSibling;if(ab)ab.style.display='block';}"` : ''}>
+          ${card.mediaType === 'video' ? `<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;"><span style="width:52px;height:52px;border-radius:9999px;background:rgba(0,0,0,0.65);color:#fff;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.3);"><i class="fa-solid fa-play"></i></span></span>` : ''}
         `;
       } else {
         adMediaHtml = `
-          <div class="w-full h-full flex flex-col items-center justify-center p-5 text-center" style="background:linear-gradient(135deg,#b45309,#1e1b4b);">
-            <i class="fa-solid fa-bullhorn text-white text-3xl mb-2"></i>
+          <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center" style="background:linear-gradient(135deg,#b45309,#1e1b4b);">
+            <i class="fa-solid fa-bullhorn text-white text-4xl mb-3"></i>
             <span class="text-white text-xs font-extrabold uppercase tracking-wider">${escapeHtml(card.category)}</span>
           </div>
         `;
       }
 
-      return `
-        <div class="w2n-card">
-          <div class="w2n-media-box">
-            ${adMediaHtml}
-            <div class="w2n-media-gradient"></div>
-            <span style="position:absolute;top:12px;left:14px;z-index:4;padding:3px 9px;border-radius:9999px;background:rgba(245,158,11,0.92);color:#111827;font-size:10px;font-weight:900;letter-spacing:0.4px;text-transform:uppercase;">${escapeHtml(card.category)}</span>
-          </div>
-          <div class="w2n-content-box">
-            <div class="w2n-ad-flip-scene">
-              <div class="w2n-ad-flip-inner">
-                <!-- FRONT: Video Info + Primary CTA + Flip Button -->
-                <div class="w2n-ad-face w2n-ad-face-front">
-                  <div style="min-height:0;overflow:hidden;">
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px;">
-                      <span style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:6px;background:rgba(245,158,11,0.16);color:#d97706;font-size:10.5px;font-weight:800;border:1px solid rgba(245,158,11,0.35);">
-                        <i class="fa-solid fa-bolt" style="font-size:9px;"></i> ${escapeHtml(card.tag)}
-                      </span>
-                      <button type="button" class="w2n-ad-flip-btn" style="padding:4px 10px;border-radius:9999px;background:var(--bg-sub);border:1px solid var(--border-color);color:var(--text-main);font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
-                        <span>Details</span> <i class="fa-solid fa-rotate" style="font-size:10px;"></i>
-                      </button>
-                    </div>
-                    <h2 class="w2n-headline">${escapeHtml(card.title)}</h2>
-                    <p class="w2n-summary">${escapeHtml(card.summary)}</p>
-                  </div>
-                  <div style="padding-top:10px;">
-                    ${hasPrimary ? `
-                      <a href="${escapeHtml(card.url)}" target="_blank" rel="noopener sponsored" onclick="window.tcTrackAdClick && tcTrackAdClick('${escapeHtml(card.adId)}')" style="display:inline-flex;width:100%;align-items:center;justify-content:center;gap:8px;padding:11px 16px;border-radius:12px;background:#0071e3;color:#ffffff;font-size:13px;font-weight:800;text-decoration:none;box-shadow:0 6px 18px rgba(0,113,227,0.3);">
-                        <span>${escapeHtml(card.cta)}</span>
-                        <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:11px;"></i>
-                      </a>
-                    ` : ''}
-                  </div>
-                </div>
+      const ambientBg = card.posterUrl
+        ? `<div class="w2n-ad-ambient" style="display:${isPortrait || isSquare ? 'block' : 'none'};position:absolute;inset:-24px;background:url('${escapeHtml(card.posterUrl)}') center/cover no-repeat;filter:blur(32px) brightness(0.45);pointer-events:none;"></div>`
+        : `<div class="w2n-ad-ambient" style="display:none;"></div>`;
 
-                <!-- BACK: Full Offer Details & Secondary CTA -->
-                <div class="w2n-ad-face w2n-ad-face-back">
-                  <div>
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
-                      <span style="padding:2px 8px;border-radius:6px;background:rgba(245,158,11,0.16);color:#d97706;font-size:10.5px;font-weight:800;">OFFER DETAILS</span>
-                      <button type="button" class="w2n-ad-unflip-btn" style="padding:4px 10px;border-radius:9999px;background:var(--bg-sub);border:1px solid var(--border-color);color:var(--text-main);font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
-                        <i class="fa-solid fa-rotate-left" style="font-size:10px;"></i> <span>Back</span>
-                      </button>
-                    </div>
-                    <h2 class="w2n-headline">${escapeHtml(card.title)}</h2>
-                    <p class="w2n-summary">${escapeHtml(card.backText || card.summary)}</p>
-                    <p style="margin-top:10px;font-size:11px;color:var(--text-sub);"><i class="fa-solid fa-circle-info" style="color:#f59e0b;margin-right:4px;"></i> ${escapeHtml(card.tag)}</p>
-                  </div>
-                  <div style="display:flex;flex-direction:column;gap:8px;padding-top:10px;">
-                    ${hasPrimary ? `
-                      <a href="${escapeHtml(card.url)}" target="_blank" rel="noopener sponsored" onclick="window.tcTrackAdClick && tcTrackAdClick('${escapeHtml(card.adId)}')" style="display:inline-flex;width:100%;align-items:center;justify-content:center;gap:8px;padding:10px 14px;border-radius:12px;background:#0071e3;color:#ffffff;font-size:12.5px;font-weight:800;text-decoration:none;">
-                        <span>${escapeHtml(card.cta)}</span> <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;"></i>
-                      </a>
-                    ` : ''}
-                    ${hasSecondary ? `
-                      <a href="${escapeHtml(card.secondaryUrl)}" target="_blank" rel="noopener sponsored" onclick="window.tcTrackAdClick && tcTrackAdClick('${escapeHtml(card.adId)}')" style="display:inline-flex;width:100%;align-items:center;justify-content:center;gap:8px;padding:10px 14px;border-radius:12px;background:var(--bg-sub);color:var(--text-main);border:1px solid var(--border-color);font-size:12.5px;font-weight:800;text-decoration:none;">
-                        <span>${escapeHtml(card.secondaryCta || 'More Info')}</span> <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;"></i>
-                      </a>
-                    ` : ''}
-                  </div>
+      return `
+        <div class="w2n-card w2n-ad-shorts-card">
+          <div class="w2n-ad-flip-inner">
+            <!-- FRONT: Full-Card Shorts / Reels Video + Floating Bottom Overlay -->
+            <div class="w2n-ad-face w2n-ad-face-front">
+              ${ambientBg}
+              <div class="${videoBoxClass}">
+                ${adMediaHtml}
+              </div>
+
+              <!-- Top Bar -->
+              <div style="position:absolute;top:14px;left:14px;right:14px;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span style="padding:4px 10px;border-radius:9999px;background:rgba(245,158,11,0.95);color:#111827;font-size:10px;font-weight:900;letter-spacing:0.4px;text-transform:uppercase;">${escapeHtml(card.category)}</span>
+                  <span style="padding:4px 9px;border-radius:9999px;background:rgba(0,0,0,0.62);backdrop-filter:blur(8px);color:#fde68a;font-size:10px;font-weight:700;border:1px solid rgba(255,255,255,0.16);">${escapeHtml(card.tag)}</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  ${card.mediaType === 'video' && !isFlipPreview && card.muteButton !== false ? `
+                    <button type="button" class="w2n-ad-play-btn" style="width:32px;height:32px;border-radius:9999px;background:rgba(0,0,0,0.65);backdrop-filter:blur(8px);color:#fff;border:1px solid rgba(255,255,255,0.22);display:flex;align-items:center;justify-content:center;font-size:11px;cursor:pointer;" title="Play / Pause">
+                      <i class="fa-solid fa-pause"></i>
+                    </button>
+                    <button type="button" class="w2n-ad-mute-btn" style="width:32px;height:32px;border-radius:9999px;background:rgba(0,0,0,0.65);backdrop-filter:blur(8px);color:#fff;border:1px solid rgba(255,255,255,0.22);display:flex;align-items:center;justify-content:center;font-size:11px;cursor:pointer;" title="Mute / Unmute">
+                      <i class="fa-solid fa-volume-xmark"></i>
+                    </button>
+                  ` : ''}
+                  <button type="button" class="w2n-ad-flip-btn" style="padding:6px 11px;border-radius:9999px;background:rgba(0,0,0,0.68);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.24);color:#ffffff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+                    <span>Details</span> <i class="fa-solid fa-rotate" style="font-size:10px;"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Bottom Shorts-Style Overlay -->
+              <div class="w2n-ad-shorts-overlay">
+                <h2 style="font-size:20px;line-height:1.25;font-weight:800;color:#ffffff;margin:0 0 6px 0;text-shadow:0 2px 10px rgba(0,0,0,0.6);">${escapeHtml(card.title)}</h2>
+                <p style="font-size:13.5px;line-height:1.45;color:rgba(255,255,255,0.88);margin:0 0 14px 0;max-width:680px;text-shadow:0 1px 6px rgba(0,0,0,0.6);">${escapeHtml(card.summary)}</p>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                  ${hasPrimary ? `
+                    <a href="${escapeHtml(card.url)}" target="_blank" rel="noopener sponsored" onclick="window.tcTrackAdClick && tcTrackAdClick('${escapeHtml(card.adId)}')" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 20px;border-radius:12px;background:#0071e3;color:#ffffff;font-size:13px;font-weight:800;text-decoration:none;box-shadow:0 6px 20px rgba(0,113,227,0.45);">
+                      <span>${escapeHtml(card.cta)}</span>
+                      <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:11px;"></i>
+                    </a>
+                  ` : '<span></span>'}
+                  <span style="font-size:11.5px;font-weight:700;color:rgba(255,255,255,0.78);">
+                    Swipe up for next story • <b style="color:#fff;">${idx + 1} / ${total}${w2nHasMore ? '+' : ''}</b>
+                  </span>
                 </div>
               </div>
             </div>
 
-            <div class="w2n-meta-footer">
-              <span>Sponsored Reel • Swipe up for next story</span>
-              <span style="font-weight:800;color:var(--text-main);">${idx + 1} / ${total}${w2nHasMore ? '+' : ''}</span>
+            <!-- BACK: 3D Flipped Offer Details & Dual CTAs -->
+            <div class="w2n-ad-face w2n-ad-face-back">
+              <div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px;">
+                  <span style="padding:3px 10px;border-radius:9999px;background:rgba(245,158,11,0.16);color:#d97706;font-size:10.5px;font-weight:800;border:1px solid rgba(245,158,11,0.35);">${escapeHtml(card.category)} • OFFER DETAILS</span>
+                  <button type="button" class="w2n-ad-unflip-btn" style="padding:6px 12px;border-radius:9999px;background:var(--bg-sub);border:1px solid var(--border-color);color:var(--text-main);font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+                    <i class="fa-solid fa-rotate-left" style="font-size:10px;"></i> <span>Back to Video</span>
+                  </button>
+                </div>
+                <h2 class="w2n-headline">${escapeHtml(card.title)}</h2>
+                <p class="w2n-summary" style="max-width:680px;">${escapeHtml(card.backText || card.summary)}</p>
+                <p style="margin-top:14px;font-size:12px;color:var(--text-sub);"><i class="fa-solid fa-circle-info" style="color:#f59e0b;margin-right:6px;"></i>${escapeHtml(card.tag)}</p>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:10px;max-width:440px;padding-top:16px;">
+                ${hasPrimary ? `
+                  <a href="${escapeHtml(card.url)}" target="_blank" rel="noopener sponsored" onclick="window.tcTrackAdClick && tcTrackAdClick('${escapeHtml(card.adId)}')" style="display:inline-flex;width:100%;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:12px;background:#0071e3;color:#ffffff;font-size:13px;font-weight:800;text-decoration:none;">
+                    <span>${escapeHtml(card.cta)}</span> <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;"></i>
+                  </a>
+                ` : ''}
+                ${hasSecondary ? `
+                  <a href="${escapeHtml(card.secondaryUrl)}" target="_blank" rel="noopener sponsored" onclick="window.tcTrackAdClick && tcTrackAdClick('${escapeHtml(card.adId)}')" style="display:inline-flex;width:100%;align-items:center;justify-content:center;gap:8px;padding:11px 16px;border-radius:12px;background:var(--bg-sub);color:var(--text-main);border:1px solid var(--border-color);font-size:13px;font-weight:800;text-decoration:none;">
+                    <span>${escapeHtml(card.secondaryCta || 'More Info')}</span> <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;"></i>
+                  </a>
+                ` : ''}
+                <div class="w2n-meta-footer" style="margin-top:6px;">
+                  <span>Sponsored Reel • Swipe up for next story</span>
+                  <span style="font-weight:800;color:var(--text-main);">${idx + 1} / ${total}${w2nHasMore ? '+' : ''}</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -2584,6 +2622,15 @@
         playBtn.innerHTML = vid.paused ? '<i class="fa-solid fa-play"></i>' : '<i class="fa-solid fa-pause"></i>';
       }
     };
+
+    vid.addEventListener('error', () => {
+      if (vid.poster) {
+        const img = document.createElement('img');
+        img.src = vid.poster;
+        img.className = 'w-full h-full object-cover';
+        vid.replaceWith(img);
+      }
+    });
 
     vid.addEventListener('timeupdate', () => {
       if (prog && vid.duration) {
@@ -3063,9 +3110,11 @@
   }
 
   function updateRestingFooterCounter() {
-    const counterEl = document.querySelector('#w2n-base-card-slot .w2n-meta-footer span:last-child');
-    if (counterEl && w2nDeck.length > 0) {
-      counterEl.textContent = `${w2nIndex + 1} / ${w2nDeck.length}${w2nHasMore ? '+' : ''}`;
+    const slot = document.getElementById('w2n-base-card-slot');
+    if (!slot || w2nDeck.length === 0) return;
+    const footerCount = slot.querySelector('.w2n-meta-footer span:last-child, .w2n-ad-shorts-overlay span b');
+    if (footerCount) {
+      footerCount.textContent = `${w2nIndex + 1} / ${w2nDeck.length}${w2nHasMore ? '+' : ''}`;
     }
   }
 
