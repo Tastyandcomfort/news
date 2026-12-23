@@ -1,6 +1,4 @@
 
-
-
 /* T&C News Hub — Bulletins, Live Press Releases, Most Wanted, Apple Reader & Way2News 3D Quick News */
 (function () {
   const GOV_API_BASE = 'https://news-lemon-two.vercel.app';
@@ -449,6 +447,37 @@
       font-weight: 700;
       cursor: pointer;
     }
+
+    /* Quick News In-Deck Ad Card: 3D Content Flip (Details / T&C) */
+    .w2n-ad-flip-scene { perspective: 1000px; flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+    .w2n-ad-flip-inner {
+      position: relative;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      min-height: 0;
+    }
+    .w2n-ad-flip-inner.is-flipped { transform: rotateY(180deg); }
+    .w2n-ad-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+    .w2n-ad-face-back {
+      position: absolute;
+      inset: 0;
+      transform: rotateY(180deg);
+      overflow-y: auto;
+    }
+    .w2n-ad-flip-inner.is-flipped .w2n-ad-face-front { pointer-events: none; }
+    .w2n-ad-flip-inner:not(.is-flipped) .w2n-ad-face-back { pointer-events: none; }
   `;
   document.head.appendChild(addonStyle);
 
@@ -1007,6 +1036,23 @@
 
   async function shareStoryObject(story, btnEl) {
     const oldHtml = btnEl ? btnEl.innerHTML : '';
+    if (story.isAd) {
+      const targetUrl = story.url && story.url !== '#' ? story.url : 'https://tastyandcomfort.github.io/news/';
+      const shareText = `📢 ${story.title}\n${story.summary ? story.summary + '\n' : ''}${targetUrl}`;
+      if (navigator.share) {
+        try { await navigator.share({ title: story.title, text: story.summary || story.title, url: targetUrl }); return; }
+        catch (err) { if (err && err.name === 'AbortError') return; }
+      }
+      try {
+        await navigator.clipboard.writeText(shareText);
+        if (btnEl) {
+          btnEl.innerHTML = '<i class="fa-solid fa-check text-green-500"></i> <span>Link Copied!</span>';
+          setTimeout(() => { btnEl.innerHTML = oldHtml; }, 1800);
+        }
+      } catch { prompt('Copy offer link:', targetUrl); }
+      return;
+    }
+
     if (btnEl) btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-blue-400"></i> <span>Preparing...</span>';
     const shareUrl = await createShortShareLink(story);
     if (btnEl) btnEl.innerHTML = oldHtml;
@@ -2087,7 +2133,7 @@
   }
 
   // =========================================================================================
-  // 8. WAY2NEWS 99% QUICK NEWS (Landscape Desktop / Vertical Mobile + 5s Auto-Hide + Short Links)
+  // 8. WAY2NEWS 99% QUICK NEWS (Landscape Desktop / Vertical Mobile + 5s Auto-Hide + Short Links + In-Deck Video Ads)
   // =========================================================================================
   const QUICK_CATEGORIES = [
     { id: 'all', label: 'All (Latest)' },
@@ -2107,6 +2153,9 @@
   let w2nDeck = [];
   let w2nIndex = 0;
   let w2nPage = 1;
+  let w2nNewsCount = 0;
+  let w2nAdCursor = 0;
+  const W2N_AD_EVERY_N = 4;
   let w2nHasMore = true;
   let w2nLoadingInitial = false;
   let w2nLoadingMore = false;
@@ -2118,6 +2167,50 @@
   let w2nWheelLock = false;
   const w2nSeenLinksSession = new Set();
   const w2nSeenNormsSession = new Set();
+
+  function makeQuickAdCard(ad) {
+    return {
+      isAd: true,
+      adId: String(ad.id || ad.title),
+      scope: 'SPONSORED',
+      category: ad.badge || 'Sponsored',
+      source: ad.title,
+      title: ad.title,
+      summary: ad.text || '',
+      backText: ad.backText || ad.text || '',
+      tag: ad.tag || 'T&C apply',
+      cta: ad.cta || 'Know More',
+      url: ad.resolvedUrl || '#',
+      secondaryCta: ad.secondaryCta || '',
+      secondaryUrl: ad.resolvedSecondaryUrl || '#',
+      mediaType: ad.resolvedMediaType || 'image',
+      mediaUrl: ad.resolvedMediaUrl || '',
+      posterUrl: ad.resolvedPosterUrl || '',
+      youtubeId: ad.youtubeId || '',
+      aspect: ad.aspect || 'portrait',
+      image: ad.resolvedPosterUrl || ad.resolvedMediaUrl || '',
+      relTime: ad.badge || 'Sponsored',
+      link: ad.resolvedUrl || 'https://tastyandcomfort.github.io/news/'
+    };
+  }
+
+  function spliceQuickNewsAds(newsItems) {
+    const ads = typeof window.tcGetQuickNewsAds === 'function' ? window.tcGetQuickNewsAds() : [];
+    if (!ads.length) {
+      w2nNewsCount += newsItems.length;
+      return newsItems;
+    }
+    const out = [];
+    for (const item of newsItems) {
+      out.push(item);
+      w2nNewsCount += 1;
+      if (w2nNewsCount % W2N_AD_EVERY_N === 0) {
+        out.push(makeQuickAdCard(ads[w2nAdCursor % ads.length]));
+        w2nAdCursor += 1;
+      }
+    }
+    return out;
+  }
 
   function format60WordsClient(text) {
     const clean = String(text || '').replace(/\s+/g, ' ').trim();
@@ -2169,7 +2262,7 @@
   }
 
   function markQuickStorySeen(card) {
-    if (!card?.normKey) return;
+    if (!card?.normKey || card.isAd) return;
     try {
       const raw = JSON.parse(localStorage.getItem('tc_w2n_seen_v1') || '[]');
       const cutoff = Date.now() - 12 * 3600 * 1000;
@@ -2192,8 +2285,135 @@
     }
   }
 
-  function buildCardHtml(card, idx, total) {
+  function buildCardHtml(card, idx, total, isFlipPreview = false) {
     if (!card) return '';
+
+    if (card.isAd) {
+      const hasPrimary = card.url && card.url !== '#';
+      const hasSecondary = card.secondaryUrl && card.secondaryUrl !== '#';
+      const isSlow = document.body.classList.contains('net-slow') || document.body.classList.contains('net-offline');
+      const fitMode = card.aspect === 'portrait' ? 'object-contain bg-black' : 'object-cover';
+
+      let adMediaHtml = '';
+      if (card.mediaType === 'video' && card.mediaUrl && !isFlipPreview) {
+        adMediaHtml = `
+          <video
+            class="w2n-ad-video w-full h-full ${fitMode}"
+            muted
+            loop
+            playsinline
+            preload="${isSlow ? 'none' : 'metadata'}"
+            ${card.posterUrl ? `poster="${escapeHtml(card.posterUrl)}"` : ''}
+            src="${escapeHtml(card.mediaUrl)}">
+          </video>
+          <div style="position:absolute;top:0;left:0;right:0;height:3px;background:rgba(255,255,255,0.22);z-index:4;">
+            <div class="w2n-ad-prog" style="height:100%;width:0%;background:#f59e0b;transition:width 0.15s linear;"></div>
+          </div>
+          <button type="button" class="w2n-ad-play-overlay ${isSlow ? 'flex' : 'hidden'}" style="position:absolute;inset:0;z-index:5;align-items:center;justify-content:center;background:rgba(0,0,0,0.48);color:#fff;">
+            <span style="padding:8px 14px;border-radius:9999px;background:rgba(0,0,0,0.78);border:1px solid rgba(255,255,255,0.28);font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:7px;">
+              <i class="fa-solid fa-play"></i> Play Short Video
+            </span>
+          </button>
+          <div style="position:absolute;bottom:10px;right:12px;z-index:6;display:flex;align-items:center;gap:6px;">
+            <button type="button" class="w2n-ad-play-btn" style="width:32px;height:32px;border-radius:9999px;background:rgba(0,0,0,0.68);color:#fff;border:1px solid rgba(255,255,255,0.22);display:flex;align-items:center;justify-content:center;font-size:11px;" title="Play / Pause">
+              <i class="fa-solid fa-pause"></i>
+            </button>
+            <button type="button" class="w2n-ad-mute-btn" style="width:32px;height:32px;border-radius:9999px;background:rgba(0,0,0,0.68);color:#fff;border:1px solid rgba(255,255,255,0.22);display:flex;align-items:center;justify-content:center;font-size:11px;" title="Mute / Unmute">
+              <i class="fa-solid fa-volume-xmark"></i>
+            </button>
+          </div>
+        `;
+      } else if (card.mediaType === 'youtube' && card.youtubeId && !isFlipPreview) {
+        adMediaHtml = `
+          <iframe class="w-full h-full border-0" src="https://www.youtube.com/embed/${escapeHtml(card.youtubeId)}?rel=0&playsinline=1" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        `;
+      } else if (card.posterUrl || (card.mediaType === 'image' && card.mediaUrl)) {
+        const imgSrc = card.posterUrl || card.mediaUrl;
+        adMediaHtml = `
+          <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(card.title)}" class="w-full h-full ${fitMode}">
+          ${card.mediaType === 'video' ? `<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;"><span style="width:44px;height:44px;border-radius:9999px;background:rgba(0,0,0,0.62);color:#fff;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.3);"><i class="fa-solid fa-play"></i></span></span>` : ''}
+        `;
+      } else {
+        adMediaHtml = `
+          <div class="w-full h-full flex flex-col items-center justify-center p-5 text-center" style="background:linear-gradient(135deg,#b45309,#1e1b4b);">
+            <i class="fa-solid fa-bullhorn text-white text-3xl mb-2"></i>
+            <span class="text-white text-xs font-extrabold uppercase tracking-wider">${escapeHtml(card.category)}</span>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="w2n-card">
+          <div class="w2n-media-box">
+            ${adMediaHtml}
+            <div class="w2n-media-gradient"></div>
+            <span style="position:absolute;top:12px;left:14px;z-index:4;padding:3px 9px;border-radius:9999px;background:rgba(245,158,11,0.92);color:#111827;font-size:10px;font-weight:900;letter-spacing:0.4px;text-transform:uppercase;">${escapeHtml(card.category)}</span>
+          </div>
+          <div class="w2n-content-box">
+            <div class="w2n-ad-flip-scene">
+              <div class="w2n-ad-flip-inner">
+                <!-- FRONT: Video Info + Primary CTA + Flip Button -->
+                <div class="w2n-ad-face w2n-ad-face-front">
+                  <div style="min-height:0;overflow:hidden;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px;">
+                      <span style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:6px;background:rgba(245,158,11,0.16);color:#d97706;font-size:10.5px;font-weight:800;border:1px solid rgba(245,158,11,0.35);">
+                        <i class="fa-solid fa-bolt" style="font-size:9px;"></i> ${escapeHtml(card.tag)}
+                      </span>
+                      <button type="button" class="w2n-ad-flip-btn" style="padding:4px 10px;border-radius:9999px;background:var(--bg-sub);border:1px solid var(--border-color);color:var(--text-main);font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+                        <span>Details</span> <i class="fa-solid fa-rotate" style="font-size:10px;"></i>
+                      </button>
+                    </div>
+                    <h2 class="w2n-headline">${escapeHtml(card.title)}</h2>
+                    <p class="w2n-summary">${escapeHtml(card.summary)}</p>
+                  </div>
+                  <div style="padding-top:10px;">
+                    ${hasPrimary ? `
+                      <a href="${escapeHtml(card.url)}" target="_blank" rel="noopener sponsored" onclick="window.tcTrackAdClick && tcTrackAdClick('${escapeHtml(card.adId)}')" style="display:inline-flex;width:100%;align-items:center;justify-content:center;gap:8px;padding:11px 16px;border-radius:12px;background:#0071e3;color:#ffffff;font-size:13px;font-weight:800;text-decoration:none;box-shadow:0 6px 18px rgba(0,113,227,0.3);">
+                        <span>${escapeHtml(card.cta)}</span>
+                        <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:11px;"></i>
+                      </a>
+                    ` : ''}
+                  </div>
+                </div>
+
+                <!-- BACK: Full Offer Details & Secondary CTA -->
+                <div class="w2n-ad-face w2n-ad-face-back">
+                  <div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+                      <span style="padding:2px 8px;border-radius:6px;background:rgba(245,158,11,0.16);color:#d97706;font-size:10.5px;font-weight:800;">OFFER DETAILS</span>
+                      <button type="button" class="w2n-ad-unflip-btn" style="padding:4px 10px;border-radius:9999px;background:var(--bg-sub);border:1px solid var(--border-color);color:var(--text-main);font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+                        <i class="fa-solid fa-rotate-left" style="font-size:10px;"></i> <span>Back</span>
+                      </button>
+                    </div>
+                    <h2 class="w2n-headline">${escapeHtml(card.title)}</h2>
+                    <p class="w2n-summary">${escapeHtml(card.backText || card.summary)}</p>
+                    <p style="margin-top:10px;font-size:11px;color:var(--text-sub);"><i class="fa-solid fa-circle-info" style="color:#f59e0b;margin-right:4px;"></i> ${escapeHtml(card.tag)}</p>
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:8px;padding-top:10px;">
+                    ${hasPrimary ? `
+                      <a href="${escapeHtml(card.url)}" target="_blank" rel="noopener sponsored" onclick="window.tcTrackAdClick && tcTrackAdClick('${escapeHtml(card.adId)}')" style="display:inline-flex;width:100%;align-items:center;justify-content:center;gap:8px;padding:10px 14px;border-radius:12px;background:#0071e3;color:#ffffff;font-size:12.5px;font-weight:800;text-decoration:none;">
+                        <span>${escapeHtml(card.cta)}</span> <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;"></i>
+                      </a>
+                    ` : ''}
+                    ${hasSecondary ? `
+                      <a href="${escapeHtml(card.secondaryUrl)}" target="_blank" rel="noopener sponsored" onclick="window.tcTrackAdClick && tcTrackAdClick('${escapeHtml(card.adId)}')" style="display:inline-flex;width:100%;align-items:center;justify-content:center;gap:8px;padding:10px 14px;border-radius:12px;background:var(--bg-sub);color:var(--text-main);border:1px solid var(--border-color);font-size:12.5px;font-weight:800;text-decoration:none;">
+                        <span>${escapeHtml(card.secondaryCta || 'More Info')}</span> <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;"></i>
+                      </a>
+                    ` : ''}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="w2n-meta-footer">
+              <span>Sponsored Reel • Swipe up for next story</span>
+              <span style="font-weight:800;color:var(--text-main);">${idx + 1} / ${total}${w2nHasMore ? '+' : ''}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     const theme = getCategoryTheme(card.category, card.title);
     const fallbackArt = `
       <div class="w-full h-full flex flex-col items-center justify-center p-5 text-center relative" style="background:${theme.grad};">
@@ -2332,9 +2552,89 @@
     if (pop) pop.classList.remove('open');
   }
 
+  function pauseAnyActiveQuickVideo() {
+    const slot = document.getElementById('w2n-base-card-slot');
+    slot?.querySelectorAll('video').forEach((v) => { try { v.pause(); } catch {} });
+  }
+
+  function wireActiveAdControls(slot) {
+    const flipInner = slot.querySelector('.w2n-ad-flip-inner');
+    const flipBtn = slot.querySelector('.w2n-ad-flip-btn');
+    const unflipBtn = slot.querySelector('.w2n-ad-unflip-btn');
+    const vid = slot.querySelector('.w2n-ad-video');
+    const prog = slot.querySelector('.w2n-ad-prog');
+    const playOverlay = slot.querySelector('.w2n-ad-play-overlay');
+    const playBtn = slot.querySelector('.w2n-ad-play-btn');
+    const muteBtn = slot.querySelector('.w2n-ad-mute-btn');
+    const isSlow = () => document.body.classList.contains('net-slow') || document.body.classList.contains('net-offline');
+
+    flipBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      flipInner?.classList.add('is-flipped');
+    });
+    unflipBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      flipInner?.classList.remove('is-flipped');
+    });
+
+    if (!vid) return;
+
+    const syncPlayIcon = () => {
+      if (playBtn) {
+        playBtn.innerHTML = vid.paused ? '<i class="fa-solid fa-play"></i>' : '<i class="fa-solid fa-pause"></i>';
+      }
+    };
+
+    vid.addEventListener('timeupdate', () => {
+      if (prog && vid.duration) {
+        prog.style.width = `${Math.min(100, (vid.currentTime / vid.duration) * 100)}%`;
+      }
+    });
+    vid.addEventListener('play', syncPlayIcon);
+    vid.addEventListener('pause', syncPlayIcon);
+
+    playOverlay?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      playOverlay.classList.add('hidden');
+      playOverlay.classList.remove('flex');
+      vid.play().catch(() => {});
+    });
+
+    playBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (vid.paused) {
+        playOverlay?.classList.add('hidden');
+        playOverlay?.classList.remove('flex');
+        vid.play().catch(() => {});
+      } else {
+        vid.pause();
+      }
+    });
+
+    muteBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      vid.muted = !vid.muted;
+      muteBtn.innerHTML = vid.muted
+        ? '<i class="fa-solid fa-volume-xmark"></i>'
+        : '<i class="fa-solid fa-volume-high"></i>';
+    });
+
+    if (!isSlow()) {
+      vid.play().catch(() => {
+        playOverlay?.classList.remove('hidden');
+        playOverlay?.classList.add('flex');
+        syncPlayIcon();
+      });
+    } else {
+      syncPlayIcon();
+    }
+  }
+
   function renderCurrentRestingCard() {
     const slot = document.getElementById('w2n-base-card-slot');
     if (!slot) return;
+    pauseAnyActiveQuickVideo();
+
     if (w2nLoadingInitial && w2nDeck.length === 0) {
       slot.innerHTML = `<div class="w2n-card" style="align-items:center;justify-content:center;padding:32px;text-align:center;"><i class="fa-solid fa-spinner fa-spin" style="font-size:24px;color:#0071e3;margin-bottom:12px;"></i><p style="font-size:13px;font-weight:700;color:var(--text-main);">Loading T&C News flip-cards</p><p style="font-size:11px;color:var(--text-sub);margin-top:4px;"> please wait...</p></div>`;
       return;
@@ -2345,9 +2645,16 @@
     }
 
     const card = w2nDeck[w2nIndex];
-    slot.innerHTML = buildCardHtml(card, w2nIndex, w2nDeck.length);
+    slot.innerHTML = buildCardHtml(card, w2nIndex, w2nDeck.length, false);
     updateAmbientBackdrop(card);
-    markQuickStorySeen(card);
+    if (card.isAd) {
+      wireActiveAdControls(slot);
+    } else {
+      markQuickStorySeen(card);
+    }
+
+    const readLbl = document.querySelector('#w2n-read-btn span');
+    if (readLbl) readLbl.textContent = card.isAd ? 'Open Offer' : 'Read Full';
 
     // Silent background auto-load 3 cards before end
     if (w2nIndex >= w2nDeck.length - 4 && w2nHasMore && !w2nLoadingMore) {
@@ -2358,9 +2665,10 @@
   function mount3DFlipStage(dir, currentCard, targetCard) {
     const stage = document.getElementById('w2n-flip-stage');
     if (!stage || !currentCard || !targetCard) return null;
-    const curHtml = buildCardHtml(currentCard, w2nIndex, w2nDeck.length);
+    pauseAnyActiveQuickVideo();
+    const curHtml = buildCardHtml(currentCard, w2nIndex, w2nDeck.length, true);
     const tgtIdx = dir > 0 ? w2nIndex + 1 : w2nIndex - 1;
-    const tgtHtml = buildCardHtml(targetCard, tgtIdx, w2nDeck.length);
+    const tgtHtml = buildCardHtml(targetCard, tgtIdx, w2nDeck.length, true);
 
     if (dir > 0) {
       stage.innerHTML = `
@@ -2446,6 +2754,7 @@
   function exitWay2NewsFullscreen() {
     if (!w2nOpen) return;
     w2nOpen = false;
+    pauseAnyActiveQuickVideo();
     hideHud();
     document.body.classList.remove('tc-way2news-open');
     const stage = document.getElementById('w2n-fullscreen-stage');
@@ -2512,6 +2821,12 @@
       resetHudAutoHideTimer();
       const c = w2nDeck[w2nIndex];
       if (!c) return;
+      if (c.isAd) {
+        const adUrl = c.url && c.url !== '#' ? c.url : 'https://tastyandcomfort.github.io/news/';
+        const msg = `*${c.title}*\n\n${c.summary}\n\n${adUrl}`;
+        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+        return;
+      }
       const oldHtml = waBtn.innerHTML;
       waBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Link...</span>';
       const shortUrl = await createShortShareLink(c);
@@ -2537,7 +2852,15 @@
       if (guardHudButtonClick()) return;
       resetHudAutoHideTimer();
       const c = w2nDeck[w2nIndex];
-      if (c) window.openNewsReader(c);
+      if (!c) return;
+      if (c.isAd) {
+        if (c.url && c.url !== '#') {
+          if (typeof window.tcTrackAdClick === 'function') window.tcTrackAdClick(c.adId);
+          window.open(c.url, '_blank', 'noopener');
+        }
+      } else {
+        window.openNewsReader(c);
+      }
     });
 
     if (prevArrow) prevArrow.addEventListener('click', (e) => { e.stopPropagation(); triggerProgrammaticFlip(-1); });
@@ -2739,6 +3062,13 @@
     return { items: translated, hasMore };
   }
 
+  function updateRestingFooterCounter() {
+    const counterEl = document.querySelector('#w2n-base-card-slot .w2n-meta-footer span:last-child');
+    if (counterEl && w2nDeck.length > 0) {
+      counterEl.textContent = `${w2nIndex + 1} / ${w2nDeck.length}${w2nHasMore ? '+' : ''}`;
+    }
+  }
+
   async function loadMoreQuickNewsBatch() {
     if (w2nLoadingMore || !w2nHasMore) return;
     w2nLoadingMore = true;
@@ -2748,12 +3078,8 @@
       w2nPage = nextPage;
       w2nHasMore = hasMore;
       if (items.length > 0) {
-        w2nDeck.push(...items);
-        const slot = document.getElementById('w2n-base-card-slot');
-        if (slot && !w2nFlipping) {
-          const card = w2nDeck[w2nIndex];
-          if (card) slot.innerHTML = buildCardHtml(card, w2nIndex, w2nDeck.length);
-        }
+        w2nDeck.push(...spliceQuickNewsAds(items));
+        if (!w2nFlipping) updateRestingFooterCounter();
       }
     } catch {
       w2nHasMore = false;
@@ -2785,6 +3111,8 @@
     w2nDeck = [];
     w2nIndex = 0;
     w2nPage = 1;
+    w2nNewsCount = 0;
+    w2nAdCursor = 0;
     w2nHasMore = true;
     w2nLoadingInitial = true;
     w2nSeenLinksSession.clear();
@@ -2793,7 +3121,7 @@
 
     try {
       const { items, hasMore } = await fetchQuickPageData(currentShortsCategory, 1);
-      w2nDeck = items;
+      w2nDeck = spliceQuickNewsAds(items);
       w2nHasMore = hasMore;
       w2nLastSyncAt = Date.now();
     } catch {
@@ -2840,6 +3168,8 @@
     w2nDeck = [];
     w2nIndex = 0;
     w2nPage = 1;
+    w2nNewsCount = 0;
+    w2nAdCursor = 0;
     w2nHasMore = true;
     w2nLoadingInitial = true;
     w2nInitialized = true;
@@ -2876,7 +3206,8 @@
 
     try {
       const { items, hasMore } = await fetchQuickPageData('all', 1);
-      w2nDeck = sharedCard ? [sharedCard, ...items] : items;
+      const splicedItems = spliceQuickNewsAds(items);
+      w2nDeck = sharedCard ? [sharedCard, ...splicedItems] : splicedItems;
       w2nHasMore = hasMore;
       w2nLastSyncAt = Date.now();
     } catch {
@@ -2887,6 +3218,17 @@
       renderCurrentRestingCard();
     }
   }
+
+  window.addEventListener('tc-ads-ready', () => {
+    if (!w2nDeck.length || w2nDeck.some((c) => c.isAd)) return;
+    const ads = typeof window.tcGetQuickNewsAds === 'function' ? window.tcGetQuickNewsAds() : [];
+    if (!ads.length) return;
+    const head = w2nDeck.slice(0, w2nIndex + 1);
+    const tail = w2nDeck.slice(w2nIndex + 1);
+    w2nNewsCount = head.filter((c) => !c.isAd).length;
+    w2nDeck = [...head, ...spliceQuickNewsAds(tail)];
+    if (w2nOpen && !w2nFlipping) updateRestingFooterCounter();
+  });
 
   // Language & Global Refresh Hooks
   const origChangeLanguage = window.changeLanguage;
