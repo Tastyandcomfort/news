@@ -1,4 +1,4 @@
-/* ads/ads-hub.js — Lazy Inline Ads, Impressions/CTR, House Fallback, Call/Promo & Advertise Modal */
+/* ads/ads-hub.js — Lazy Inline Ads, Impressions/CTR, House Fallback, Call/Promo, Advertise Modal & Live Reach */
 (function () {
   const DEFAULT_SETTINGS = {
     defaultRotateSeconds: 20,
@@ -322,6 +322,34 @@
      ========================================================= */
   let selectedPkgIdx = 0;
 
+  async function loadAdvertiseReachBadge() {
+    const el = document.getElementById('tc-adv-reach-badge');
+    if (!el || typeof db === 'undefined') return;
+    try {
+      const cached = JSON.parse(sessionStorage.getItem('tc_adv_reach_v1') || 'null');
+      let visits = cached?.visits || 0;
+      let pageviews = cached?.pageviews || 0;
+      if (!cached) {
+        const keys = Array.from({ length: 7 }, (_, i) =>
+          new Date(Date.now() + 5.5 * 3600 * 1000 - i * 86400000).toISOString().slice(0, 10)
+        );
+        const snaps = await Promise.allSettled(keys.map((k) => db.collection('traffic_daily').doc(k).get()));
+        snaps.forEach((s) => {
+          if (s.status === 'fulfilled' && s.value?.exists) {
+            const d = s.value.data() || {};
+            visits += Number(d.visits || 0);
+            pageviews += Number(d.pageviews || 0);
+          }
+        });
+        sessionStorage.setItem('tc_adv_reach_v1', JSON.stringify({ visits, pageviews }));
+      }
+      if (pageviews > 0) {
+        el.innerHTML = `<i class="fa-solid fa-chart-line"></i><span>Live 7-Day Site Reach: <b>${pageviews.toLocaleString('en-IN')}+</b> Views • <b>${visits.toLocaleString('en-IN')}+</b> Readers</span>`;
+        el.classList.remove('hidden');
+      }
+    } catch {}
+  }
+
   window.openAdvertiseModal = function (pkgId) {
     let modal = document.getElementById('tc-advertise-modal');
     if (!modal) {
@@ -341,7 +369,8 @@
               <button type="button" onclick="closeAdvertiseModal()" class="w-7 h-7 rounded-full flex items-center justify-center text-xs" style="background-color: var(--bg-sub); color: var(--text-sub);"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
-            <div id="tc-adv-packages" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4"></div>
+            <div id="tc-adv-packages" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3"></div>
+            <div id="tc-adv-reach-badge" class="hidden mb-3 px-3 py-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 text-[11px] font-bold flex items-center gap-2"></div>
 
             <div class="p-3 rounded-xl border text-[11px] mb-4 leading-relaxed" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-sub);">
               <b style="color: var(--text-main);"><i class="fa-solid fa-circle-check text-emerald-500 mr-1"></i> What to send:</b>
@@ -374,6 +403,7 @@
     document.getElementById('tc-adv-subtext').textContent = advertiseConfig.subtext || DEFAULT_ADVERTISE.subtext;
 
     renderAdvertisePackages(pkgs);
+    loadAdvertiseReachBadge();
     modal.classList.remove('hidden');
   };
 
