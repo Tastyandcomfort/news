@@ -1,4 +1,4 @@
-/* ads/ads-hub.js — Lazy Inline Ads, Impressions/CTR, House Fallback, Call/Promo, Advertise Modal & Live Reach */
+/* ads/ads-hub.js — Smooth-Buffer Video Ads, Single-Stream Coordinator, Lazy Slots & Impressions */
 (function () {
   const DEFAULT_SETTINGS = {
     defaultRotateSeconds: 20,
@@ -26,6 +26,7 @@
   let adsCache = [];
   const firstShownAt = {};
   const dismissedIds = new Set();
+  const preloadedImages = new Set();
   const viewedSessionIds = new Set();
   try {
     const saved = JSON.parse(sessionStorage.getItem('tc_ads_viewed_v1') || '[]');
@@ -93,6 +94,25 @@
     return el.offsetParent !== null || el.getClientRects().length > 0;
   }
 
+  function preloadImageAsset(url) {
+    if (!url || preloadedImages.has(url)) return;
+    preloadedImages.add(url);
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+  }
+
+  /* Ensure only 1 ad video uses slow internet bandwidth at a time */
+  window.tcPauseOtherAdVideos = function (keepVideoEl) {
+    document
+      .querySelectorAll('[id^="tc-ad-slot-"] video, #text-view video, #wanted-home-strip video, #w2n-base-card-slot video')
+      .forEach((v) => {
+        if (v !== keepVideoEl && !v.paused) {
+          try { v.pause(); } catch {}
+        }
+      });
+  };
+
   function isAdActiveNow(ad) {
     if (!ad || ad.active !== true || !ad.title) return false;
     if (dismissedIds.has(String(ad.id || ad.title))) return false;
@@ -157,7 +177,6 @@
     };
   }
 
-  /* Paid ads take priority per slot; House Ads show only if no paid ad is active in that slot */
   function getActiveAdsForSlots(slotList) {
     const wanted = new Set((Array.isArray(slotList) ? slotList : [slotList]).map((s) => String(s).toLowerCase()));
     const seen = new Set();
@@ -186,19 +205,36 @@
     return matching[idx];
   }
 
+  function getBufferedAhead(vid) {
+    try {
+      if (!vid || !vid.buffered || vid.buffered.length === 0) return 0;
+      const t = vid.currentTime || 0;
+      for (let i = 0; i < vid.buffered.length; i++) {
+        if (vid.buffered.start(i) <= t + 0.25 && vid.buffered.end(i) >= t) {
+          return vid.buffered.end(i) - t;
+        }
+      }
+      return vid.buffered.end(vid.buffered.length - 1) - t;
+    } catch {
+      return 0;
+    }
+  }
+
   function ensureVideoObserver() {
     if (videoObserver || typeof IntersectionObserver === 'undefined') return;
     videoObserver = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         const vid = entry.target;
         if (!vid || vid.tagName !== 'VIDEO') return;
+        vid.dataset.tcInView = entry.isIntersecting ? '1' : '0';
         if (entry.isIntersecting && isContainerVisible(vid) && !document.hidden) {
-          vid.play().catch(() => {});
+          if (typeof vid._tcTrySmoothPlay === 'function') vid._tcTrySmoothPlay(false);
+          else vid.play().catch(() => {});
         } else {
           vid.pause();
         }
       });
-    }, { threshold: 0.15 });
+    }, { threshold: 0.2 });
   }
 
   function ensureImpressionObserver() {
@@ -216,16 +252,115 @@
     }, { threshold: 0.45 });
   }
 
-  function observeSlotContainer(el, adId) {
+  function wireSlotMedia(el, ad) {
     if (!el) return;
-    el.dataset.tcAdId = String(adId);
-    ensureVideoObserver();
-    el.querySelectorAll('video').forEach((vid) => {
-      if (videoObserver) videoObserver.observe(vid);
-      if (isContainerVisible(vid) && !document.hidden) {
-        vid.play().catch(() => {});
+
+    /* Smooth image fade-in + auto portrait aspect detection */
+    el.querySelectorAll('img.tc-ad-img').forEach((img) => {
+      const reveal = () => { img.style.opacity = '1'; };
+      if (img.complete && img.naturalWidth > 0) reveal();
+      else img.addEventListener('load', reveal, { once: true });
+
+      if ((ad.aspect || 'auto') === 'auto') {
+        const adjustAspect = () => {
+          if (img.naturalHeight > img.naturalWidth * 1.15) {
+            img.className = 'tc-ad-img w-full max-w-[260px] mx-auto max-h-80 object-contain rounded-xl mb-2.5 border block transition-opacity duration-300';
+          }
+        };
+        if (img.complete && img.naturalWidth > 0) adjustAspect();
+        else img.addEventListener('load', adjustAspect, { once: true });
       }
     });
+
+    /* Smooth buffered video playback + poster cover while loading */
+    el.querySelectorAll('video.tc-ad-video').forEach((vid) => {
+      const frame = vid.parentElement;
+      const posterCover = frame?.querySelector('.tc-vid-poster');
+      const loaderPill = frame?.querySelector('.tc-vid-loader');
+      let hasStarted = false;
+      let forceTimer = null;
+
+      if ((ad.aspect || 'auto') === 'auto') {
+        vid.addEventListener('loadedmetadata', () => {
+          if (vid.videoHeight > vid.videoWidth && frame) {
+            vid.className = 'tc-ad-video w-full h-full object-cover pointer-events-none';
+            frame.className = 'w-full max-w-[260px] mx-auto aspect-[9/16] rounded-xl overflow-hidden mb-2.5 border bg-slate-900 relative';
+          }
+        });
+      }
+
+      const hideOverlay = () => {
+        if (posterCover) {
+          posterCover.style.opacity = '0';
+          posterCover.style.pointerEvents = 'none';
+        }
+        if (loaderPill) loaderPill.style.display = 'none';
+      };
+
+      const showBuffering = () => {
+        if (loaderPill) loaderPill.style.display = 'inline-flex';
+      };
+
+      const trySmoothPlay = (force = false) => {
+        if (!isContainerVisible(vid) || document.hidden || vid.dataset.tcInView === '0') return;
+        const dur = Number(vid.duration || 0);
+        const ahead = getBufferedAhead(vid);
+        const enoughBuffered =
+          vid.readyState >= 4 ||
+          (vid.readyState >= 3 && (ahead >= 2.5 || (dur > 0 && ahead >= dur * 0.45))) ||
+          (force && vid.readyState >= 2);
+
+        if (enoughBuffered) {
+          window.tcPauseOtherAdVideos(vid);
+          vid.play().then(() => {
+            hasStarted = true;
+            hideOverlay();
+          }).catch(() => {});
+        } else {
+          showBuffering();
+        }
+      };
+
+      vid._tcTrySmoothPlay = trySmoothPlay;
+
+      vid.addEventListener('canplaythrough', () => trySmoothPlay(true));
+      vid.addEventListener('canplay', () => trySmoothPlay(false));
+      vid.addEventListener('progress', () => { if (!hasStarted) trySmoothPlay(false); });
+      vid.addEventListener('playing', () => {
+        hasStarted = true;
+        hideOverlay();
+      });
+      vid.addEventListener('waiting', () => {
+        showBuffering();
+      });
+      vid.addEventListener('error', () => {
+        if (loaderPill) loaderPill.style.display = 'none';
+        if (posterCover) {
+          posterCover.style.opacity = '1';
+        } else if (frame) {
+          frame.style.display = 'none';
+        }
+      });
+
+      /* Safety trigger for Safari/mobile if readyState reaches 2+ without firing canplaythrough */
+      forceTimer = setTimeout(() => {
+        if (!hasStarted && isContainerVisible(vid) && vid.dataset.tcInView !== '0') {
+          trySmoothPlay(true);
+        }
+      }, 3200);
+
+      vid.addEventListener('emptied', () => clearTimeout(forceTimer), { once: true });
+
+      ensureVideoObserver();
+      if (videoObserver) videoObserver.observe(vid);
+    });
+  }
+
+  function observeSlotContainer(el, ad) {
+    if (!el) return;
+    const adId = ad.id || ad.title;
+    el.dataset.tcAdId = String(adId);
+    wireSlotMedia(el, ad);
     ensureImpressionObserver();
     if (impressionObserver) impressionObserver.observe(el);
   }
@@ -304,7 +439,6 @@
     }
   };
 
-  /* Expose settings & pre-resolved ads to index.html and tc-addons.js */
   window.tcGetAdSettings = function () {
     return { ...adSettings };
   };
@@ -460,7 +594,6 @@
     `;
   }
 
-  /* Intercept clicks on top ADVERTISE strip (without needing changes in ticker-hub.js) */
   document.addEventListener('click', (e) => {
     const target = e.target;
     if (!target || target.closest('[id^="tc-ad-slot-"], #wanted-home-strip, #w2n-fullscreen-stage, #tc-advertise-modal')) return;
@@ -477,18 +610,18 @@
   function getNormalSlotFrameClass(aspect, isYoutube = false, compact = false) {
     if (compact) {
       return isYoutube
-        ? 'w-28 sm:w-36 aspect-video rounded-xl overflow-hidden border bg-black flex-shrink-0'
-        : 'w-28 sm:w-36 h-20 sm:h-24 rounded-xl overflow-hidden border bg-black relative flex-shrink-0';
+        ? 'w-28 sm:w-36 aspect-video rounded-xl overflow-hidden border bg-slate-900 flex-shrink-0'
+        : 'w-28 sm:w-36 h-20 sm:h-24 rounded-xl overflow-hidden border bg-slate-900 relative flex-shrink-0';
     }
     if (aspect === 'portrait') {
-      return 'w-full max-w-[260px] mx-auto aspect-[9/16] rounded-xl overflow-hidden mb-2.5 border bg-black relative';
+      return 'w-full max-w-[260px] mx-auto aspect-[9/16] rounded-xl overflow-hidden mb-2.5 border bg-slate-900 relative';
     }
     if (aspect === 'square') {
-      return 'w-full max-w-[320px] mx-auto aspect-square rounded-xl overflow-hidden mb-2.5 border bg-black relative';
+      return 'w-full max-w-[320px] mx-auto aspect-square rounded-xl overflow-hidden mb-2.5 border bg-slate-900 relative';
     }
     return isYoutube
-      ? 'w-full aspect-video rounded-xl overflow-hidden mb-2.5 border bg-black'
-      : 'w-full rounded-xl overflow-hidden mb-2.5 border bg-black relative';
+      ? 'w-full aspect-video rounded-xl overflow-hidden mb-2.5 border bg-slate-900'
+      : 'w-full rounded-xl overflow-hidden mb-2.5 border bg-slate-900 relative';
   }
 
   function buildMediaHtml(ad, compact = false) {
@@ -513,21 +646,19 @@
       const showMute = !showControls && ad.muteButton !== false && !compact;
       const frameClass = getNormalSlotFrameClass(aspect, false, compact);
       const vidClass = compact
-        ? 'w-full h-full object-cover'
-        : (aspect === 'portrait' || aspect === 'square' ? 'w-full h-full object-cover' : 'w-full max-h-56 object-cover');
-
-      const autoDetectAttr = !compact && aspect === 'auto'
-        ? `onloadedmetadata="if(this.videoHeight>this.videoWidth){this.className='w-full h-full object-cover pointer-events-none';this.parentElement.className='w-full max-w-[260px] mx-auto aspect-[9/16] rounded-xl overflow-hidden mb-2.5 border bg-black relative';}"`
-        : '';
-
-      const videoFallback = `const p=this.parentElement;if(this.poster){const i=document.createElement('img');i.src=this.poster;i.className=this.className;i.onerror=()=>p.style.display='none';this.replaceWith(i);}else{p.style.display='none';}`;
+        ? 'tc-ad-video w-full h-full object-cover'
+        : (aspect === 'portrait' || aspect === 'square' ? 'tc-ad-video w-full h-full object-cover' : 'tc-ad-video w-full max-h-56 object-cover');
 
       return `
         <div class="${frameClass}" style="border-color: var(--border-color);">
-          <video class="${vidClass} ${showControls ? '' : 'pointer-events-none'}" autoplay muted loop playsinline ${showControls ? 'controls' : 'disablepictureinpicture controlslist="nodownload noplaybackrate"'} preload="metadata" ${poster ? `poster="${esc(poster)}"` : ''} ${autoDetectAttr} src="${esc(url)}" onerror="${videoFallback}">
-          </video>
+          <video class="${vidClass} ${showControls ? '' : 'pointer-events-none'}" muted loop playsinline ${showControls ? 'controls' : 'disablepictureinpicture controlslist="nodownload noplaybackrate"'} preload="auto" ${poster ? `poster="${esc(poster)}"` : ''} src="${esc(url)}"></video>
+          ${poster ? `<img src="${esc(poster)}" alt="" class="tc-vid-poster absolute inset-0 w-full h-full object-cover pointer-events-none transition-opacity duration-300" style="z-index:2;opacity:1;">` : ''}
+          <span class="tc-vid-loader absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/70 text-white text-[9.5px] font-bold items-center gap-1.5 backdrop-blur-sm pointer-events-none" style="z-index:3;display:inline-flex;">
+            <i class="fa-solid fa-spinner fa-spin text-[9px] text-amber-400"></i>
+            <span>Loading video...</span>
+          </span>
           ${showMute ? `
-            <button type="button" onclick="event.preventDefault(); event.stopPropagation(); const v=this.previousElementSibling; v.muted=!v.muted; this.innerHTML=v.muted?'<i class=\\'fa-solid fa-volume-xmark\\'></i>':'<i class=\\'fa-solid fa-volume-high\\'></i>';" class="absolute bottom-2 right-2 w-7 h-7 rounded-full bg-black/65 text-white border border-white/25 flex items-center justify-center text-[11px]" title="Mute / Unmute">
+            <button type="button" onclick="event.preventDefault(); event.stopPropagation(); const v=this.parentElement.querySelector('video'); v.muted=!v.muted; this.innerHTML=v.muted?'<i class=\\'fa-solid fa-volume-xmark\\'></i>':'<i class=\\'fa-solid fa-volume-high\\'></i>';" class="absolute bottom-2 right-2 w-7 h-7 rounded-full bg-black/65 text-white border border-white/25 flex items-center justify-center text-[11px]" style="z-index:4;" title="Mute / Unmute">
               <i class="fa-solid fa-volume-xmark"></i>
             </button>
           ` : ''}
@@ -536,19 +667,15 @@
     }
 
     const imgClass = compact
-      ? 'w-28 sm:w-36 h-20 sm:h-24 object-cover rounded-xl border flex-shrink-0'
+      ? 'tc-ad-img w-28 sm:w-36 h-20 sm:h-24 object-cover rounded-xl border flex-shrink-0 transition-opacity duration-300'
       : (aspect === 'portrait'
-        ? 'w-full max-w-[260px] mx-auto aspect-[9/16] object-cover rounded-xl mb-2.5 border block'
+        ? 'tc-ad-img w-full max-w-[260px] mx-auto aspect-[9/16] object-cover rounded-xl mb-2.5 border block transition-opacity duration-300'
         : (aspect === 'square'
-          ? 'w-full max-w-[320px] mx-auto aspect-square object-cover rounded-xl mb-2.5 border block'
-          : 'w-full max-h-52 object-cover rounded-xl mb-2.5 border block'));
-
-    const imgAutoDetect = !compact && aspect === 'auto'
-      ? `onload="if(this.naturalHeight>this.naturalWidth*1.15){this.className='w-full max-w-[260px] mx-auto max-h-80 object-contain rounded-xl mb-2.5 border block';}"`
-      : '';
+          ? 'tc-ad-img w-full max-w-[320px] mx-auto aspect-square object-cover rounded-xl mb-2.5 border block transition-opacity duration-300'
+          : 'tc-ad-img w-full max-h-52 object-cover rounded-xl mb-2.5 border block transition-opacity duration-300'));
 
     return `
-      <img src="${esc(url)}" alt="${esc(ad.title)}" loading="lazy" ${imgAutoDetect} onerror="this.style.display='none'" class="${imgClass}" style="border-color: var(--border-color);">
+      <img src="${esc(url)}" alt="${esc(ad.title)}" loading="eager" decoding="async" onerror="this.style.display='none'" class="${imgClass}" style="border-color: var(--border-color); background-color: var(--bg-card); opacity: 0;">
     `;
   }
 
@@ -655,7 +782,7 @@
     if (existing) existing.remove();
 
     mountFn(ad, elId, adKey);
-    observeSlotContainer(document.getElementById(elId), ad.id || ad.title);
+    observeSlotContainer(document.getElementById(elId), ad);
   }
 
   function createStyledWrapper(elId, adKey, extraClass, useCardSurface = false, accentBorder = false) {
@@ -833,9 +960,11 @@
           tvBox.dataset.tcAdKey = adKey;
           tvBox.className = 'p-3.5 rounded-xl text-left text-xs';
           tvBox.innerHTML = buildCardHtml(tvAd, 'video', false);
-          observeSlotContainer(tvBox, tvAd.id || tvAd.title);
+          observeSlotContainer(tvBox, tvAd);
         } else {
-          tvBox.querySelectorAll('video').forEach((v) => { if (v.paused) v.play().catch(() => {}); });
+          tvBox.querySelectorAll('video').forEach((v) => {
+            if (v.paused && typeof v._tcTrySmoothPlay === 'function') v._tcTrySmoothPlay(false);
+          });
         }
       }
     }
@@ -947,6 +1076,14 @@
     }
 
     if (adsCache.length === 0) return;
+
+    /* Preload active ad images & posters immediately for smooth display on slow networks */
+    adsCache.forEach((ad) => {
+      if (!isAdActiveNow(ad)) return;
+      const r = resolveAd(ad);
+      if (r.resolvedPosterUrl) preloadImageAsset(r.resolvedPosterUrl);
+      if (r.resolvedMediaType === 'image' && r.resolvedMediaUrl) preloadImageAsset(r.resolvedMediaUrl);
+    });
 
     renderAllSlots();
     startObservers();
