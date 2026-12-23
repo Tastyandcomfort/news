@@ -1057,7 +1057,9 @@
   async function shareStoryObject(story, btnEl) {
     const oldHtml = btnEl ? btnEl.innerHTML : '';
     if (story.isAd) {
-      const targetUrl = story.url && story.url !== '#' ? story.url : 'https://tastyandcomfort.github.io/news/';
+      const targetUrl = story.url && story.url !== '#' && story.url !== '#advertise'
+        ? story.url
+        : 'https://tastyandcomfort.github.io/news/';
       const shareText = `📢 ${story.title}\n${story.summary ? story.summary + '\n' : ''}${targetUrl}`;
       if (navigator.share) {
         try { await navigator.share({ title: story.title, text: story.summary || story.title, url: targetUrl }); return; }
@@ -2203,6 +2205,8 @@
       url: ad.resolvedUrl || '#',
       secondaryCta: ad.secondaryCta || '',
       secondaryUrl: ad.resolvedSecondaryUrl || '#',
+      phone: ad.safePhone || '',
+      promoCode: ad.promoCode || '',
       mediaType: ad.resolvedMediaType || 'image',
       mediaUrl: ad.resolvedMediaUrl || '',
       posterUrl: ad.resolvedPosterUrl || '',
@@ -2314,6 +2318,9 @@
     if (card.isAd) {
       const hasPrimary = card.url && card.url !== '#';
       const hasSecondary = card.secondaryUrl && card.secondaryUrl !== '#';
+      const hasPhone = Boolean(card.phone);
+      const hasPromo = Boolean(card.promoCode);
+      const isAdvertise = card.url === '#advertise';
       const isSlow = document.body.classList.contains('net-slow') || document.body.classList.contains('net-offline');
       const aspect = String(card.aspect || 'auto').toLowerCase();
       const isPortrait = aspect === 'portrait';
@@ -2371,6 +2378,18 @@
         ? `<div class="w2n-ad-ambient" style="display:${isPortrait || isSquare ? 'block' : 'none'};position:absolute;inset:-24px;background:url('${escapeHtml(card.posterUrl)}') center/cover no-repeat;filter:blur(32px) brightness(0.45);pointer-events:none;"></div>`
         : `<div class="w2n-ad-ambient" style="display:none;"></div>`;
 
+      const promoFrontHtml = hasPromo
+        ? `<button type="button" onclick="event.stopPropagation(); window.tcCopyPromoCode && tcCopyPromoCode(this, '${escapeHtml(card.promoCode)}')" style="margin-bottom:10px;display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:8px;border:1px dashed rgba(251,191,36,0.75);background:rgba(245,158,11,0.2);color:#fde68a;font-size:11px;font-weight:800;cursor:pointer;"><i class="fa-solid fa-tag" style="font-size:10px;"></i><span>Code: ${escapeHtml(card.promoCode)}</span><i class="fa-regular fa-copy" style="font-size:10px;"></i></button>`
+        : '';
+
+      const promoBackHtml = hasPromo
+        ? `<button type="button" onclick="event.stopPropagation(); window.tcCopyPromoCode && tcCopyPromoCode(this, '${escapeHtml(card.promoCode)}')" style="margin-top:12px;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:10px;border:1px dashed rgba(245,158,11,0.65);background:rgba(245,158,11,0.12);color:#d97706;font-size:11.5px;font-weight:800;cursor:pointer;"><i class="fa-solid fa-tag" style="font-size:10px;"></i><span>Promo Code: ${escapeHtml(card.promoCode)}</span><i class="fa-regular fa-copy" style="font-size:10px;"></i></button>`
+        : '';
+
+      const primaryOnclick = isAdvertise
+        ? `event.preventDefault(); window.tcTrackAdClick && tcTrackAdClick('${escapeHtml(card.adId)}'); window.openAdvertiseModal && openAdvertiseModal();`
+        : `window.tcTrackAdClick && tcTrackAdClick('${escapeHtml(card.adId)}')`;
+
       return `
         <div class="w2n-card w2n-ad-shorts-card">
           <div class="w2n-ad-flip-inner">
@@ -2399,22 +2418,29 @@
                 </div>
               </div>
 
-              <!-- Bottom Shorts-Style Overlay: Details & Enquire anchored on Bottom-Right -->
+              <!-- Bottom Shorts-Style Overlay: Details, Call Now & Enquire anchored on Bottom-Right -->
               <div class="w2n-ad-shorts-overlay">
                 <h2 style="font-size:20px;line-height:1.25;font-weight:800;color:#ffffff;margin:0 0 6px 0;text-shadow:0 2px 10px rgba(0,0,0,0.6);">${escapeHtml(card.title)}</h2>
-                <p style="font-size:13.5px;line-height:1.45;color:rgba(255,255,255,0.88);margin:0 0 14px 0;max-width:680px;text-shadow:0 1px 6px rgba(0,0,0,0.6);">${escapeHtml(card.summary)}</p>
+                <p style="font-size:13.5px;line-height:1.45;color:rgba(255,255,255,0.88);margin:0 0 12px 0;max-width:680px;text-shadow:0 1px 6px rgba(0,0,0,0.6);">${escapeHtml(card.summary)}</p>
+                ${promoFrontHtml}
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap-reverse;">
                   <span style="font-size:11.5px;font-weight:700;color:rgba(255,255,255,0.78);">
                     Swipe up for next • <b style="color:#fff;">${idx + 1} / ${total}${w2nHasMore ? '+' : ''}</b>
                   </span>
                   <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto;flex-wrap:wrap;">
-                    <button type="button" class="w2n-ad-flip-btn" style="padding:10px 15px;border-radius:12px;background:rgba(255,255,255,0.16);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.32);color:#ffffff;font-size:12.5px;font-weight:800;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+                    <button type="button" class="w2n-ad-flip-btn" style="padding:10px 14px;border-radius:12px;background:rgba(255,255,255,0.16);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.32);color:#ffffff;font-size:12.5px;font-weight:800;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
                       <span>Details</span> <i class="fa-solid fa-rotate" style="font-size:11px;"></i>
                     </button>
+                    ${hasPhone ? `
+                      <a href="${escapeHtml(card.phone)}" onclick="window.tcTrackAdClick && tcTrackAdClick('${escapeHtml(card.adId)}')" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 15px;border-radius:12px;background:#16a34a;color:#ffffff;font-size:12.5px;font-weight:800;text-decoration:none;box-shadow:0 6px 18px rgba(22,163,74,0.4);">
+                        <i class="fa-solid fa-phone" style="font-size:10.5px;"></i>
+                        <span>Call Now</span>
+                      </a>
+                    ` : ''}
                     ${hasPrimary ? `
-                      <a href="${escapeHtml(card.url)}" target="_blank" rel="noopener sponsored" onclick="window.tcTrackAdClick && tcTrackAdClick('${escapeHtml(card.adId)}')" style="display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 18px;border-radius:12px;background:#0071e3;color:#ffffff;font-size:12.5px;font-weight:800;text-decoration:none;box-shadow:0 6px 20px rgba(0,113,227,0.45);">
+                      <a href="${escapeHtml(card.url)}" ${isAdvertise ? '' : 'target="_blank" rel="noopener sponsored"'} onclick="${primaryOnclick}" style="display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 18px;border-radius:12px;background:#0071e3;color:#ffffff;font-size:12.5px;font-weight:800;text-decoration:none;box-shadow:0 6px 20px rgba(0,113,227,0.45);">
                         <span>${escapeHtml(card.cta)}</span>
-                        <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10.5px;"></i>
+                        <i class="fa-solid ${isAdvertise ? 'fa-bullhorn' : 'fa-arrow-up-right-from-square'}" style="font-size:10.5px;"></i>
                       </a>
                     ` : ''}
                   </div>
@@ -2422,7 +2448,7 @@
               </div>
             </div>
 
-            <!-- BACK: 3D Flipped Offer Details + Visit Website & Enquire on Bottom-Right -->
+            <!-- BACK: 3D Flipped Offer Details + Visit Website, Call Now & Enquire on Bottom-Right -->
             <div class="w2n-ad-face w2n-ad-face-back">
               <div>
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:18px;">
@@ -2435,6 +2461,7 @@
                 <div style="padding:14px 16px;border-radius:16px;background:var(--bg-sub);border:1px solid var(--border-color);max-width:720px;">
                   <p class="w2n-summary">${escapeHtml(card.backText || card.summary)}</p>
                 </div>
+                ${promoBackHtml}
                 <p style="margin-top:12px;font-size:12px;color:var(--text-sub);"><i class="fa-solid fa-circle-info" style="color:#f59e0b;margin-right:6px;"></i>${escapeHtml(card.tag)}</p>
               </div>
 
@@ -2447,10 +2474,16 @@
                       <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10.5px;"></i>
                     </a>
                   ` : ''}
+                  ${hasPhone ? `
+                    <a href="${escapeHtml(card.phone)}" onclick="window.tcTrackAdClick && tcTrackAdClick('${escapeHtml(card.adId)}')" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 15px;border-radius:12px;background:#16a34a;color:#ffffff;font-size:12.5px;font-weight:800;text-decoration:none;">
+                      <i class="fa-solid fa-phone" style="font-size:10.5px;"></i>
+                      <span>Call Now</span>
+                    </a>
+                  ` : ''}
                   ${hasPrimary ? `
-                    <a href="${escapeHtml(card.url)}" target="_blank" rel="noopener sponsored" onclick="window.tcTrackAdClick && tcTrackAdClick('${escapeHtml(card.adId)}')" style="display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 18px;border-radius:12px;background:#0071e3;color:#ffffff;font-size:12.5px;font-weight:800;text-decoration:none;box-shadow:0 6px 18px rgba(0,113,227,0.35);">
+                    <a href="${escapeHtml(card.url)}" ${isAdvertise ? '' : 'target="_blank" rel="noopener sponsored"'} onclick="${primaryOnclick}" style="display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 18px;border-radius:12px;background:#0071e3;color:#ffffff;font-size:12.5px;font-weight:800;text-decoration:none;box-shadow:0 6px 18px rgba(0,113,227,0.35);">
                       <span>${escapeHtml(card.cta)}</span>
-                      <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10.5px;"></i>
+                      <i class="fa-solid ${isAdvertise ? 'fa-bullhorn' : 'fa-arrow-up-right-from-square'}" style="font-size:10.5px;"></i>
                     </a>
                   ` : ''}
                 </div>
@@ -2705,6 +2738,9 @@
     updateAmbientBackdrop(card);
     if (card.isAd) {
       wireActiveAdControls(slot);
+      if (w2nOpen && typeof window.tcTrackAdImpression === 'function') {
+        window.tcTrackAdImpression(card.adId);
+      }
     } else {
       markQuickStorySeen(card);
     }
@@ -2878,7 +2914,9 @@
       const c = w2nDeck[w2nIndex];
       if (!c) return;
       if (c.isAd) {
-        const adUrl = c.url && c.url !== '#' ? c.url : 'https://tastyandcomfort.github.io/news/';
+        const adUrl = c.url && c.url !== '#' && c.url !== '#advertise'
+          ? c.url
+          : 'https://tastyandcomfort.github.io/news/';
         const msg = `*${c.title}*\n\n${c.summary}\n\n${adUrl}`;
         window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
         return;
@@ -2910,7 +2948,10 @@
       const c = w2nDeck[w2nIndex];
       if (!c) return;
       if (c.isAd) {
-        if (c.url && c.url !== '#') {
+        if (c.url === '#advertise') {
+          if (typeof window.tcTrackAdClick === 'function') window.tcTrackAdClick(c.adId);
+          if (typeof window.openAdvertiseModal === 'function') window.openAdvertiseModal();
+        } else if (c.url && c.url !== '#') {
           if (typeof window.tcTrackAdClick === 'function') window.tcTrackAdClick(c.adId);
           window.open(c.url, '_blank', 'noopener');
         }
