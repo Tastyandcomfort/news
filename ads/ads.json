@@ -25,7 +25,7 @@
     "tag": "T&C apply",
     "mediaType": "video",
     "aspect": "landscape",
-    "media": "bmw-ad.mp4",
+    "media": "bmwvideo.mp4",
     "poster": "https://storage.googleapis.com/gtv-videos-bucket/sample/images/ForBiggerBlazes.jpg",
     "title": "BMW Krishna Automotive",
     "text": "Drive home your dream BMW. Whatsapp us BMW Krishna Hyderabad for the latest deals and discounts.",
@@ -61,7 +61,7 @@
   },
   {
     "id": "template-portrait-image",
-    "slots": ["news", "shorts", "sidebar", "epaper", "bulletins"],
+    "slots": ["news", "shorts"],
     "badge": "Sponsored",
     "tag": "Limited Offer",
     "mediaType": "image",
