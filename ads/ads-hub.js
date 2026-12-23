@@ -425,6 +425,41 @@
     return root;
   };
 
+  /* Expose pre-resolved Quick News / Shorts ads for tc-addons.js */
+  window.tcGetQuickNewsAds = function () {
+    const wanted = new Set(['news', 'shorts']);
+    const seen = new Set();
+    return adsCache
+      .filter((ad) => {
+        if (!isAdActiveNow(ad)) return false;
+        const matches = getSlotsForAd(ad).some((s) => wanted.has(s));
+        if (!matches) return false;
+        const key = String(ad.id || ad.title);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .map((ad) => {
+        const resolvedMediaUrl = safeMediaUrl(ad.media || ad.video || ad.image || '');
+        const resolvedMediaType = detectMediaType(ad, resolvedMediaUrl);
+        const youtubeId = resolvedMediaType === 'youtube' ? getYoutubeId(resolvedMediaUrl) : '';
+        const resolvedPosterUrl =
+          safeMediaUrl(ad.poster || '') ||
+          (youtubeId ? `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg` : '') ||
+          (resolvedMediaType === 'image' ? resolvedMediaUrl : '');
+
+        return {
+          ...ad,
+          resolvedMediaUrl,
+          resolvedMediaType,
+          resolvedPosterUrl,
+          youtubeId,
+          resolvedUrl: safeActionUrl(ad.url),
+          resolvedSecondaryUrl: safeActionUrl(ad.secondaryUrl)
+        };
+      });
+  };
+
   function buildMediaHtml(ad) {
     const rawMedia = ad.media || ad.video || ad.image || '';
     const url = safeMediaUrl(rawMedia);
