@@ -1,42 +1,61 @@
 {
-  "_notes": 
-  [
-    "Quick Ref for Slots, Timing Fields and bottoms settings are global can handel any ad in whole website",
-
-    "all slots", "feed", "wanted-home", "news", "shorts", "wanted", "press", "jobs", "video", "radar", "epaper", "bulletins", "corporate",
-    
+  "_notes": [
+    "Quick Ref for Slots, Timing Fields and settings below (global settings control ads across the whole website).",
+    "All slots: home-top, feed, wanted-home, news, shorts, wanted, press, jobs, video, radar, epaper, bulletins, research, corporate",
     "defaultRotateSeconds: Default seconds before switching when 2+ ads share the same slot (20).",
-    
     "quickNewsEveryCards: Show 1 ad after every N news cards in the News tab (4).",
-    
     "wantedSlideSeconds: Seconds for each Most Wanted card / image ad (4.5).",
-    
     "wantedYoutubeSlideSeconds: Seconds for YouTube ads in Most Wanted (15).",
-    
     "wantedMaxVideoSeconds: Safety limit if a video stalls (90).",
-    
     "slideSeconds (per ad): Leave 0 so videos play fully until finished; set e.g. 12 to cap a video or hold an image for 12s in Most Wanted.",
-    
     "showSeconds / repeatEverySeconds (per ad): Leave 0 to always show; set e.g. 15 and 60 to show 15s every minute.",
-    
-    "startHour / endHour (per ad): 0 to 23 (all day), or e.g. 9 to 21 (9 AM - 9 PM IST)."
+    "startHour / endHour (per ad): 0 to 23 (all day), or e.g. 9 to 21 (9 AM - 9 PM IST).",
+    "house: true makes an ad act as a fallback when no paid ad is active in that slot."
   ],
-  
-  "settings": 
-  {
+  "settings": {
     "defaultRotateSeconds": 20,
-    
     "quickNewsEveryCards": 4,
-    
     "wantedSlideSeconds": 4.5,
-    
     "wantedYoutubeSlideSeconds": 15,
-    
     "wantedMaxVideoSeconds": 90
   },
-
-  "ads": 
-  [
+  "advertise": {
+    "headline": "Grow Your Business on T&C News Hub",
+    "subtext": "Reach daily Telangana, India & Global readers across Desktop, Mobile & Installed App.",
+    "whatsapp": "https://wa.me/919553904524",
+    "email": "muralimanohar.in@gmail.com",
+    "packages": [
+      {
+        "id": "prime-top",
+        "name": "Prime Home-Top Spot",
+        "price": "Contact for Pricing",
+        "badge": "Most Visible",
+        "desc": "Featured card directly below World Highlights on Headlines."
+      },
+      {
+        "id": "quick-shorts",
+        "name": "Quick News Video Reel (Shorts)",
+        "price": "Contact for Pricing",
+        "badge": "High Engagement",
+        "desc": "Full-screen flippable video / poster card inside Quick News."
+      },
+      {
+        "id": "wanted-carousel",
+        "name": "Most Wanted & Sidebar Slider",
+        "price": "Contact for Pricing",
+        "badge": "Persistent",
+        "desc": "Native slide inside the always-visible right sidebar alerts."
+      },
+      {
+        "id": "all-tabs",
+        "name": "All-Tabs Combo Bundle",
+        "price": "Best Value",
+        "badge": "Full Site",
+        "desc": "Headlines, Quick News, Press, Jobs, TV, Radar, E-Paper & Research."
+      }
+    ]
+  },
+  "ads": [
     {
       "id": "sample-img-ad",
       "slots": ["press", "jobs", "wanted-home", "radar", "epaper", "feed"],
@@ -52,6 +71,8 @@
       "url": "https://audihyderabadcentral.in/?gad_source=1&gad_campaignid=24075120409&gbraid=0AAAABEU8N96uNt_0g2NLkyS0IjOc0GdvO&gclid=Cj0KCQiA3KjZBhDWARIsAKJESt8x-Zccn444KmTRYaXmAPfab3J9QuXvtOhnOx5N-NFfHGNhpUFREGwaAhoeEALw_wcB",
       "secondaryCta": "WhatsApp",
       "secondaryUrl": "https://wa.me/919154947122",
+      "phone": "",
+      "promoCode": "",
       "startsAt": "2026-12-22",
       "expiresAt": "2027-12-30",
       "startHour": 0,
@@ -76,6 +97,8 @@
       "backText": "Drive home your dream BMW. WhatsApp BMW Krishna Hyderabad for the latest deals, finance options, and test drive slots.",
       "cta": "Enquire on WhatsApp",
       "url": "https://wa.me/919512000124",
+      "phone": "",
+      "promoCode": "",
       "muteButton": true,
       "startsAt": "2026-12-22",
       "expiresAt": "2027-12-30",
@@ -95,7 +118,7 @@
       "mediaType": "video",
       "aspect": "portrait",
       "media": "bmwshortsvideo.mp4",
-      "poster": "your-vertical-poster.jpg",
+      "poster": "bmwptpic.jpg",
       "title": "BMW Krishna Automotive",
       "text": "Visit us - BMW Krishna Hyderabad for the latest deals and discounts.",
       "backText": "Drive home your dream BMW. WhatsApp BMW Krishna Hyderabad for the latest deals, finance options, and test drive slots.",
@@ -103,6 +126,8 @@
       "url": "https://wa.me/910000000000",
       "secondaryCta": "Visit Website",
       "secondaryUrl": "https://example.com",
+      "phone": "",
+      "promoCode": "",
       "muteButton": true,
       "startsAt": "2026-12-22",
       "expiresAt": "2027-12-30",
@@ -127,6 +152,8 @@
       "backText": "Drive home your dream BMW. WhatsApp BMW Krishna Hyderabad for the latest deals, finance options, and test drive slots.",
       "cta": "Learn More",
       "url": "https://example.com",
+      "phone": "",
+      "promoCode": "",
       "startsAt": "2026-12-22",
       "expiresAt": "2027-12-30",
       "startHour": 0,
@@ -150,6 +177,8 @@
       "backText": "Full details shown on the flipped side of the card.",
       "cta": "Visit Channel",
       "url": "https://youtube.com",
+      "phone": "",
+      "promoCode": "",
       "startsAt": "2026-12-22",
       "expiresAt": "2027-12-30",
       "startHour": 0,
@@ -159,6 +188,30 @@
       "showSeconds": 0,
       "repeatEverySeconds": 0,
       "active": false
+    },
+    {
+      "id": "house-advertise-here",
+      "house": true,
+      "slots": ["home-top", "feed", "wanted-home", "wanted", "press", "jobs", "video", "radar", "epaper", "bulletins", "research", "corporate", "news", "shorts"],
+      "badge": "T&C Ads",
+      "tag": "Self Promo",
+      "mediaType": "image",
+      "aspect": "auto",
+      "media": "",
+      "title": "Advertise Your Business on T&C News Hub",
+      "text": "Promote your brand with video reels, posters & WhatsApp CTAs across Telangana & India readers.",
+      "backText": "Choose Prime Home-Top, Quick News Video Reels, Most Wanted Slider, or All-Tabs Bundles. Tap View Ad Packages to see plans.",
+      "cta": "View Ad Packages",
+      "url": "#advertise",
+      "startsAt": "2026-12-22",
+      "expiresAt": "2028-12-30",
+      "startHour": 0,
+      "endHour": 23,
+      "rotateSeconds": 20,
+      "slideSeconds": 0,
+      "showSeconds": 0,
+      "repeatEverySeconds": 0,
+      "active": true
     }
   ]
 }
