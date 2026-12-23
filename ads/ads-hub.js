@@ -1,6 +1,14 @@
-/* ads/ads-hub.js — High-Performance Lazy & Viewport-Aware Inline Ads Across All Tabs */
+/* ads/ads-hub.js — High-Performance Lazy & Viewport-Aware Inline Ads + JSON Settings */
 (function () {
-  const DEFAULT_ROTATE_SEC = 20;
+  const DEFAULT_SETTINGS = {
+    defaultRotateSeconds: 20,
+    quickNewsEveryCards: 4,
+    wantedSlideSeconds: 4.5,
+    wantedYoutubeSlideSeconds: 15,
+    wantedMaxVideoSeconds: 90
+  };
+
+  let adSettings = { ...DEFAULT_SETTINGS };
   let adsCache = [];
   const firstShownAt = {};
   const dismissedIds = new Set();
@@ -114,6 +122,7 @@
       ...ad,
       aspect: rawAspect,
       muteButton: ad.muteButton !== false,
+      slideSeconds: Number(ad.slideSeconds || 0),
       resolvedMediaUrl,
       resolvedMediaType,
       resolvedPosterUrl,
@@ -142,7 +151,7 @@
     const matching = getActiveAdsForSlots(slotList);
     if (matching.length === 0) return null;
     if (matching.length === 1) return matching[0];
-    const rotSec = Math.max(5, Number(matching[0].rotateSeconds || DEFAULT_ROTATE_SEC));
+    const rotSec = Math.max(5, Number(matching[0].rotateSeconds || adSettings.defaultRotateSeconds));
     const idx = Math.floor(Date.now() / (rotSec * 1000)) % matching.length;
     return matching[idx];
   }
@@ -209,7 +218,11 @@
     }
   };
 
-  /* Expose pre-resolved ads to index.html (#wanted-home-strip) and tc-addons.js (Quick News) */
+  /* Expose settings & pre-resolved ads to index.html and tc-addons.js */
+  window.tcGetAdSettings = function () {
+    return { ...adSettings };
+  };
+
   window.tcGetAdsForSlot = function (slot) {
     return getActiveAdsForSlots(Array.isArray(slot) ? slot : [slot]);
   };
@@ -362,10 +375,7 @@
     const elId = `tc-ad-slot-${slotKey}`;
     const existing = document.getElementById(elId);
 
-    /* Skip mounting in hidden tabs to eliminate background CPU & bandwidth usage */
-    if (!containerEl || !isContainerVisible(containerEl)) {
-      return;
-    }
+    if (!containerEl || !isContainerVisible(containerEl)) return;
 
     const ad = pickAdForSlots(slotOrList);
     if (!ad) {
@@ -531,7 +541,7 @@
       });
     }
 
-    // 7. TV & MEDIA TAB — Inside existing #text-view idle box (only when TV tab open & idle)
+    // 7. TV & MEDIA TAB — Inside existing #text-view idle box
     const tvView = document.getElementById('view-video');
     const tvBox = document.getElementById('text-view');
     const tvAd = pickAdForSlots('video');
@@ -615,7 +625,6 @@
 
     childTargets.forEach((t) => obs.observe(t, { childList: true }));
 
-    /* Watch tab visibility changes so ads mount lazily only when a tab is opened */
     const attrTargets = [
       document.getElementById('view-news'),
       document.getElementById('view-wanted'),
@@ -647,7 +656,20 @@
       const res = await fetch(`./ads/ads.json?t=${Date.now()}`, { cache: 'no-store' });
       if (!res.ok) return;
       const raw = await res.json();
-      adsCache = Array.isArray(raw) ? raw.filter((a) => a && a.active === true) : [];
+      if (Array.isArray(raw)) {
+        adSettings = { ...DEFAULT_SETTINGS };
+        adsCache = raw.filter((a) => a && a.active === true);
+      } else if (raw && typeof raw === 'object') {
+        const s = raw.settings || {};
+        adSettings = {
+          defaultRotateSeconds: Math.max(5, Number(s.defaultRotateSeconds || DEFAULT_SETTINGS.defaultRotateSeconds)),
+          quickNewsEveryCards: Math.max(1, Number(s.quickNewsEveryCards || DEFAULT_SETTINGS.quickNewsEveryCards)),
+          wantedSlideSeconds: Math.max(2, Number(s.wantedSlideSeconds || DEFAULT_SETTINGS.wantedSlideSeconds)),
+          wantedYoutubeSlideSeconds: Math.max(3, Number(s.wantedYoutubeSlideSeconds || DEFAULT_SETTINGS.wantedYoutubeSlideSeconds)),
+          wantedMaxVideoSeconds: Math.max(10, Number(s.wantedMaxVideoSeconds || DEFAULT_SETTINGS.wantedMaxVideoSeconds))
+        };
+        adsCache = Array.isArray(raw.ads) ? raw.ads.filter((a) => a && a.active === true) : [];
+      }
     } catch {
       adsCache = [];
     }
@@ -659,10 +681,13 @@
     if (typeof window.renderWantedHomeStrip === 'function') window.renderWantedHomeStrip();
     window.dispatchEvent(new CustomEvent('tc-ads-ready', { detail: { count: adsCache.length } }));
 
-    /* Only run a periodic timer if timed ads or multi-ad rotation actually exist */
     const needsRotation = adsCache.length > 1;
     const needsSchedule = adsCache.some(
-      (a) => a.showSeconds || a.repeatEverySeconds || a.startHour != null || a.endHour != null
+      (a) =>
+        Number(a.showSeconds || 0) > 0 ||
+        Number(a.repeatEverySeconds || 0) > 0 ||
+        (typeof a.startHour === 'number' && a.startHour > 0) ||
+        (typeof a.endHour === 'number' && a.endHour < 23)
     );
     if ((needsRotation || needsSchedule) && !tickTimer) {
       const intervalMs = needsSchedule ? 5000 : 10000;
