@@ -93,10 +93,6 @@
     return el.offsetParent !== null || el.getClientRects().length > 0;
   }
 
-  function isSlowNetwork() {
-    return document.body.classList.contains('net-slow') || document.body.classList.contains('net-offline');
-  }
-
   function isAdActiveNow(ad) {
     if (!ad || ad.active !== true || !ad.title) return false;
     if (dismissedIds.has(String(ad.id || ad.title))) return false;
@@ -196,13 +192,13 @@
       entries.forEach((entry) => {
         const vid = entry.target;
         if (!vid || vid.tagName !== 'VIDEO') return;
-        if (entry.isIntersecting && isContainerVisible(vid) && !isSlowNetwork() && !document.hidden) {
+        if (entry.isIntersecting && isContainerVisible(vid) && !document.hidden) {
           vid.play().catch(() => {});
         } else {
           vid.pause();
         }
       });
-    }, { threshold: 0.25 });
+    }, { threshold: 0.15 });
   }
 
   function ensureImpressionObserver() {
@@ -226,6 +222,9 @@
     ensureVideoObserver();
     el.querySelectorAll('video').forEach((vid) => {
       if (videoObserver) videoObserver.observe(vid);
+      if (isContainerVisible(vid) && !document.hidden) {
+        vid.play().catch(() => {});
+      }
     });
     ensureImpressionObserver();
     if (impressionObserver) impressionObserver.observe(el);
@@ -491,10 +490,11 @@
         ? `onloadedmetadata="if(this.videoHeight>this.videoWidth){this.className='w-full h-full object-cover pointer-events-none';this.parentElement.className='w-full max-w-[260px] mx-auto aspect-[9/16] rounded-xl overflow-hidden mb-2.5 border bg-black relative';}"`
         : '';
 
+      const videoFallback = `const p=this.parentElement;if(this.poster){const i=document.createElement('img');i.src=this.poster;i.className=this.className;i.onerror=()=>p.style.display='none';this.replaceWith(i);}else{p.style.display='none';}`;
+
       return `
         <div class="${frameClass}" style="border-color: var(--border-color);">
-          <video class="${vidClass} ${showControls ? '' : 'pointer-events-none'}" muted loop playsinline ${showControls ? 'controls' : 'disablepictureinpicture controlslist="nodownload noplaybackrate"'} preload="${isSlowNetwork() ? 'none' : 'metadata'}" ${poster ? `poster="${esc(poster)}"` : ''} ${autoDetectAttr}>
-            <source src="${esc(url)}" type="video/mp4">
+          <video class="${vidClass} ${showControls ? '' : 'pointer-events-none'}" autoplay muted loop playsinline ${showControls ? 'controls' : 'disablepictureinpicture controlslist="nodownload noplaybackrate"'} preload="metadata" ${poster ? `poster="${esc(poster)}"` : ''} ${autoDetectAttr} src="${esc(url)}" onerror="${videoFallback}">
           </video>
           ${showMute ? `
             <button type="button" onclick="event.preventDefault(); event.stopPropagation(); const v=this.previousElementSibling; v.muted=!v.muted; this.innerHTML=v.muted?'<i class=\\'fa-solid fa-volume-xmark\\'></i>':'<i class=\\'fa-solid fa-volume-high\\'></i>';" class="absolute bottom-2 right-2 w-7 h-7 rounded-full bg-black/65 text-white border border-white/25 flex items-center justify-center text-[11px]" title="Mute / Unmute">
@@ -805,7 +805,7 @@
           tvBox.innerHTML = buildCardHtml(tvAd, 'video', false);
           observeSlotContainer(tvBox, tvAd.id || tvAd.title);
         } else {
-          tvBox.querySelectorAll('video').forEach((v) => { if (v.paused && !isSlowNetwork()) v.play().catch(() => {}); });
+          tvBox.querySelectorAll('video').forEach((v) => { if (v.paused) v.play().catch(() => {}); });
         }
       }
     }
