@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>T&amp;C News Hub — Ad Performance Report</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    :root {
+      --bg-main: #f5f5f7;
+      --bg-card: rgba(255, 255, 255, 0.9);
+      --bg-sub: #ebebef;
+      --text-main: #1d1d1f;
+      --text-sub: #6e6e73;
+      --border-color: rgba(0, 0, 0, 0.1);
+    }
+    .dark {
+      --bg-main: #000000;
+      --bg-card: rgba(28, 28, 30, 0.88);
+      --bg-sub: #1c1c1e;
+      --text-main: #f5f5f7;
+      --text-sub: #a1a1a6;
+      --border-color: rgba(255, 255, 255, 0.12);
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      margin: 0;
+      min-height: 100dvh;
+    }
+    .apple-card {
+      background-color: var(--bg-card);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
+    }
+    .filter-pill {
+      padding: 6px 13px;
+      border-radius: 9999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-sub);
+      color: var(--text-sub);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .filter-pill.active {
+      background-color: #0071e3;
+      border-color: #0071e3;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-6">
+
+  <!-- PASSCODE LOCK GATE -->
+  <div id="lock-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4" style="background-color: var(--bg-main);">
+    <div class="apple-card max-w-sm w-full p-6 text-center space-y-4">
+      <div class="w-12 h-12 rounded-2xl bg-blue-600/15 text-blue-500 border border-blue-500/30 flex items-center justify-center text-xl mx-auto">
+        <i class="fa-solid fa-chart-pie"></i>
+      </div>
+      <div>
+        <h1 class="text-base font-extrabold">T&amp;C Ad Report Center</h1>
+        <p class="text-xs mt-1" style="color: var(--text-sub);">Enter your admin passcode to view live ad stats</p>
+      </div>
+      <form id="pin-form" class="space-y-3">
+        <input
+          type="password"
+          id="pin-input"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="Enter Passcode"
+          class="w-full px-4 py-2.5 rounded-xl text-center text-sm font-bold tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-500"
+          style="background-color: var(--bg-sub); color: var(--text-main); border: 1px solid var(--border-color);"
+          required
+        >
+        <p id="pin-error" class="hidden text-xs font-bold text-red-500">Incorrect passcode. Try again.</p>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md transition-all">
+          Unlock Dashboard
+        </button>
+      </form>
+      <a href="../index.html" class="inline-block text-[11px] font-semibold text-blue-500 hover:underline">← Back to T&amp;C News Hub</a>
+    </div>
+  </div>
+
+  <!-- MAIN DASHBOARD -->
+  <div id="dashboard-root" class="hidden max-w-6xl mx-auto space-y-5">
+
+    <!-- Top Header -->
+    <header class="apple-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center text-base font-black shadow-sm">
+          <i class="fa-solid fa-chart-line"></i>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold">T&amp;C News Hub — Ad Performance Report</h1>
+          <p id="last-updated-label" class="text-[11px]" style="color: var(--text-sub);">Syncing ads.json &amp; Firestore stats...</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <a href="../index.html" class="px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
+          <i class="fa-solid fa-arrow-left text-[10px]"></i> Site
+        </a>
+        <button type="button" onclick="loadReportData()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm">
+          <i id="sync-icon" class="fa-solid fa-arrows-rotate text-[11px]"></i> Refresh
+        </button>
+        <button type="button" onclick="toggleTheme()" class="w-8 h-8 rounded-xl border flex items-center justify-center text-xs" style="background-color: var(--bg-sub); border-color: var(--border-color);" title="Toggle Theme">
+          <i id="theme-icon" class="fa-solid fa-moon text-blue-500"></i>
+        </button>
+        <button type="button" onclick="lockDashboard()" class="px-3 py-1.5 rounded-xl border text-xs font-bold text-red-500" style="background-color: var(--bg-sub); border-color: var(--border-color);" title="Lock Report">
+          <i class="fa-solid fa-lock text-[10px] mr-1"></i> Lock
+        </button>
+      </div>
+    </header>
+
+    <!-- Firestore / Fetch Notice Banner -->
+    <div id="status-alert" class="hidden apple-card p-3.5 border border-amber-500/40 text-xs flex items-start gap-2.5">
+      <i class="fa-solid fa-triangle-exclamation text-amber-500 mt-0.5"></i>
+      <div id="status-alert-text" class="leading-relaxed"></div>
+    </div>
+
+    <!-- KPI Summary Row -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div class="apple-card p-4">
+        <p class="text-[10.5px] font-bold uppercase tracking-wider" style="color: var(--text-sub);">Live Campaigns</p>
+        <p id="kpi-active" class="text-xl sm:text-2xl font-black text-emerald-500 mt-1">-</p>
+        <p id="kpi-total-sub" class="text-[10.5px] mt-0.5" style="color: var(--text-sub);">of 0 total entries</p>
+      </div>
+      <div class="apple-card p-4">
+        <p class="text-[10.5px] font-bold uppercase tracking-wider" style="color: var(--text-sub);">Total Views</p>
+        <p id="kpi-views" class="text-xl sm:text-2xl font-black text-blue-500 mt-1">0</p>
+        <p class="text-[10.5px] mt-0.5" style="color: var(--text-sub);">Unique session impressions</p>
+      </div>
+      <div class="apple-card p-4">
+        <p class="text-[10.5px] font-bold uppercase tracking-wider" style="color: var(--text-sub);">Total Clicks</p>
+        <p id="kpi-clicks" class="text-xl sm:text-2xl font-black text-amber-500 mt-1">0</p>
+        <p class="text-[10.5px] mt-0.5" style="color: var(--text-sub);">CTA &amp; Call taps</p>
+      </div>
+      <div class="apple-card p-4">
+        <p class="text-[10.5px] font-bold uppercase tracking-wider" style="color: var(--text-sub);">Average CTR</p>
+        <p id="kpi-ctr" class="text-xl sm:text-2xl font-black mt-1" style="color: var(--text-main);">—</p>
+        <p class="text-[10.5px] mt-0.5" style="color: var(--text-sub);">Clicks ÷ Views × 100</p>
+      </div>
+    </section>
+
+    <!-- Filter & Search Controls -->
+    <section class="apple-card p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0" id="filter-bar">
+        <button type="button" onclick="setStatusFilter('all', this)" class="filter-pill active">All</button>
+        <button type="button" onclick="setStatusFilter('live', this)" class="filter-pill">Live</button>
+        <button type="button" onclick="setStatusFilter('scheduled', this)" class="filter-pill">Scheduled</button>
+        <button type="button" onclick="setStatusFilter('paused', this)" class="filter-pill">Paused</button>
+        <button type="button" onclick="setStatusFilter('expired', this)" class="filter-pill">Expired</button>
+        <button type="button" onclick="setStatusFilter('house', this)" class="filter-pill">House Ads</button>
+      </div>
+      <div class="flex items-center gap-2 px-3 py-2 rounded-xl sm:w-64" style="background-color: var(--bg-sub); border: 1px solid var(--border-color);">
+        <i class="fa-solid fa-magnifying-glass text-xs" style="color: var(--text-sub);"></i>
+        <input type="text" id="search-input" oninput="renderCards()" placeholder="Search brand or ad ID..." class="bg-transparent text-xs w-full focus:outline-none">
+      </div>
+    </section>
+
+    <!-- Campaigns List -->
+    <section id="campaigns-container" class="space-y-3.5">
+      <div class="apple-card p-8 text-center text-xs" style="color: var(--text-sub);">
+        <i class="fa-solid fa-spinner fa-spin mr-2"></i> Loading report...
+      </div>
+    </section>
+
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script>
+    /* Change this passcode anytime */
+    const REPORT_PIN = '2026';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAOn8eFL_CMGuYVeEa9hfpdkHRxZpjacqU",
+      authDomain: "news-61e62.firebaseapp.com",
+      projectId: "news-61e62",
+      storageBucket: "news-61e62.firebasestorage.app",
+      messagingSenderId: "1054060055660",
+      appId: "1:1054060055660:web:e192c256c82facb9af1c49"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    db.settings({ experimentalForceLongPolling: true });
+
+    let allAds = [];
+    let statsMap = {};
+    let currentFilter = 'all';
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getIstToday() {
+      return new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+    }
+
+    function getYoutubeId(url) {
+      const m = String(url || '').match(
+        /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/
+      );
+      return m ? m[1] : '';
+    }
+
+    function resolveReportThumb(ad) {
+      const raw = String(ad.poster || ad.image || ad.media || '').trim();
+      if (!raw) return '';
+      const ytId = getYoutubeId(ad.media || raw);
+      if (ytId && !ad.poster) return `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`;
+      if (/^https?:\/\//i.test(raw)) return raw;
+      if (/^\.?\/?ads\/ads-media\//i.test(raw)) return `./${raw.replace(/^\.?\/?ads\//i, '')}`;
+      if (/^\.?\/?ads-media\//i.test(raw)) return `./${raw.replace(/^\.?\/?/, '')}`;
+      if (/^[a-z0-9_.\-\/]+\.(jpg|jpeg|png|webp|gif|svg)$/i.test(raw)) return `./ads-media/${raw}`;
+      return '';
+    }
+
+    function getAdStatus(ad) {
+      const today = getIstToday();
+      if (ad.active !== true) return 'paused';
+      if (ad.expiresAt && String(ad.expiresAt) < today) return 'expired';
+      if (ad.startsAt && String(ad.startsAt) > today) return 'scheduled';
+      return 'live';
+    }
+
+    function getDaysLeftText(ad, status) {
+      if (!ad.expiresAt) return 'No end date';
+      const today = getIstToday();
+      const diff = Math.round((Date.parse(ad.expiresAt) - Date.parse(today)) / 86400000);
+      if (status === 'expired' || diff < 0) return `Ended ${Math.abs(diff)}d ago`;
+      if (diff === 0) return 'Ends today';
+      return `${diff}d left`;
+    }
+
+    function formatTs(val) {
+      if (!val) return 'Never';
+      try {
+        const d = typeof val.toDate === 'function' ? val.toDate() : new Date(val);
+        if (isNaN(d.getTime())) return 'Never';
+        return d.toLocaleString('en-IN', {
+          timeZone: 'Asia/Kolkata',
+          day: '2-digit',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      } catch {
+        return 'Never';
+      }
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('tc_report_theme', isDark ? 'dark' : 'light');
+      document.getElementById('theme-icon').className = isDark
+        ? 'fa-solid fa-sun text-amber-400'
+        : 'fa-solid fa-moon text-blue-500';
+    }
+
+    function unlockDashboard() {
+      sessionStorage.setItem('tc_report_unlocked', '1');
+      document.getElementById('lock-screen').classList.add('hidden');
+      document.getElementById('dashboard-root').classList.remove('hidden');
+      loadReportData();
+    }
+
+    function lockDashboard() {
+      sessionStorage.removeItem('tc_report_unlocked');
+      document.getElementById('pin-input').value = '';
+      document.getElementById('dashboard-root').classList.add('hidden');
+      document.getElementById('lock-screen').classList.remove('hidden');
+    }
+
+    document.getElementById('pin-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = document.getElementById('pin-input').value.trim();
+      if (val === REPORT_PIN) {
+        document.getElementById('pin-error').classList.add('hidden');
+        unlockDashboard();
+      } else {
+        document.getElementById('pin-error').classList.remove('hidden');
+      }
+    });
+
+    function setStatusFilter(filter, btnEl) {
+      currentFilter = filter;
+      document.querySelectorAll('#filter-bar .filter-pill').forEach((b) => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      renderCards();
+    }
+
+    async function loadReportData() {
+      const icon = document.getElementById('sync-icon');
+      const alertBox = document.getElementById('status-alert');
+      const alertText = document.getElementById('status-alert-text');
+      if (icon) icon.classList.add('fa-spin');
+      alertBox.classList.add('hidden');
+
+      const notices = [];
+
+      try {
+        const res = await fetch(`./ads.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const raw = await res.json();
+        allAds = Array.isArray(raw) ? raw : (Array.isArray(raw?.ads) ? raw.ads : []);
+      } catch (err) {
+        allAds = [];
+        notices.push(`<b>Could not load ads.json:</b> ${esc(err.message)}`);
+      }
+
+      statsMap = {};
+      try {
+        const snap = await db.collection('ad_clicks').get();
+        snap.forEach((doc) => {
+          statsMap[doc.id] = doc.data() || {};
+        });
+      } catch (err) {
+        notices.push(`<b>Firestore ad_clicks notice:</b> ${esc(err.message || 'Unable to read ad_clicks')}. Make sure Firestore Rules allow read access on <code>ad_clicks</code> if stats show 0.`);
+      }
+
+      if (notices.length > 0) {
+        alertText.innerHTML = notices.join('<br>');
+        alertBox.classList.remove('hidden');
+      }
+
+      const nowStr = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
+      document.getElementById('last-updated-label').textContent = `Last synced at ${nowStr} IST • ${allAds.length} campaigns in ads.json`;
+
+      if (icon) icon.classList.remove('fa-spin');
+      updateKpis();
+      renderCards();
+    }
+
+    function updateKpis() {
+      let liveCount = 0;
+      let totalViews = 0;
+      let totalClicks = 0;
+
+      allAds.forEach((ad) => {
+        if (getAdStatus(ad) === 'live') liveCount += 1;
+        const id = String(ad.id || ad.title);
+        const st = statsMap[id] || {};
+        totalViews += Number(st.impressions || 0);
+        totalClicks += Number(st.clicks || 0);
+      });
+
+      const ctr = totalViews > 0 ? `${((totalClicks / totalViews) * 100).toFixed(2)}%` : '—';
+      document.getElementById('kpi-active').textContent = liveCount;
+      document.getElementById('kpi-total-sub').textContent = `of ${allAds.length} total entries`;
+      document.getElementById('kpi-views').textContent = totalViews.toLocaleString('en-IN');
+      document.getElementById('kpi-clicks').textContent = totalClicks.toLocaleString('en-IN');
+      document.getElementById('kpi-ctr').textContent = ctr;
+    }
+
+    window.copyClientReport = async function (idx, btnEl) {
+      const ad = window._renderedAds?.[idx];
+      if (!ad) return;
+      const id = String(ad.id || ad.title);
+      const st = statsMap[id] || {};
+      const views = Number(st.impressions || 0);
+      const clicks = Number(st.clicks || 0);
+      const ctr = views > 0 ? `${((clicks / views) * 100).toFixed(2)}%` : 'N/A';
+      const status = getAdStatus(ad).toUpperCase();
+      const slots = (Array.isArray(ad.slots) && ad.slots.length ? ad.slots : [ad.slot || 'feed']).join(', ');
+
+      const msg = [
+        `📊 *T&C News Hub — Ad Performance Report*`,
+        `Brand: *${ad.title}*`,
+        `Status: ${status} (${getDaysLeftText(ad, getAdStatus(ad))})`,
+        `Period: ${ad.startsAt || 'Immediate'} to ${ad.expiresAt || 'Ongoing'}`,
+        `Placements: ${slots}`,
+        `👁️ Views: ${views.toLocaleString('en-IN')}`,
+        `👆 Clicks: ${clicks.toLocaleString('en-IN')}`,
+        `📈 CTR: ${ctr}`
+      ].join('\n');
+
+      try {
+        await navigator.clipboard.writeText(msg);
+        if (btnEl) {
+          const old = btnEl.innerHTML;
+          btnEl.innerHTML = '<i class="fa-solid fa-check text-emerald-500"></i> Copied!';
+          setTimeout(() => { btnEl.innerHTML = old; }, 1800);
+        }
+      } catch {
+        prompt('Copy this WhatsApp client report:', msg);
+      }
+    };
+
+    function renderCards() {
+      const container = document.getElementById('campaigns-container');
+      const query = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+
+      const filtered = allAds.filter((ad) => {
+        const st = getAdStatus(ad);
+        if (currentFilter === 'house' && ad.house !== true) return false;
+        if (['live', 'scheduled', 'paused', 'expired'].includes(currentFilter) && st !== currentFilter) return false;
+        if (query) {
+          const hay = `${ad.id || ''} ${ad.title || ''} ${ad.text || ''}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      window._renderedAds = filtered;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="apple-card p-8 text-center text-xs" style="color: var(--text-sub);">
+            No campaigns match this filter.
+          </div>
+        `;
+        return;
+      }
+
+      const statusBadges = {
+        live: 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30',
+        scheduled: 'bg-blue-500/15 text-blue-500 border-blue-500/30',
+        paused: 'bg-slate-500/15 text-slate-400 border-slate-500/30',
+        expired: 'bg-red-500/15 text-red-500 border-red-500/30'
+      };
+
+      container.innerHTML = filtered.map((ad, idx) => {
+        const id = String(ad.id || ad.title);
+        const status = getAdStatus(ad);
+        const st = statsMap[id] || {};
+        const views = Number(st.impressions || 0);
+        const clicks = Number(st.clicks || 0);
+        const ctr = views > 0 ? `${((clicks / views) * 100).toFixed(2)}%` : '—';
+        const thumb = resolveReportThumb(ad);
+        const slots = Array.isArray(ad.slots) && ad.slots.length ? ad.slots : [ad.slot || 'feed'];
+        const typeLabel = String(ad.mediaType || 'image').toUpperCase();
+        const daysLeft = getDaysLeftText(ad, status);
+
+        const thumbHtml = thumb
+          ? `<img src="${esc(thumb)}" alt="" onerror="this.style.display='none'" class="w-20 h-20 rounded-xl object-cover border flex-shrink-0" style="border-color: var(--border-color); background:#000;">`
+          : `<div class="w-20 h-20 rounded-xl border flex items-center justify-center flex-shrink-0 text-blue-500 text-xl" style="background-color: var(--bg-sub); border-color: var(--border-color);"><i class="fa-solid ${typeLabel === 'VIDEO' ? 'fa-film' : 'fa-rectangle-ad'}"></i></div>`;
+
+        return `
+          <div class="apple-card p-4 space-y-3">
+            <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+              <div class="flex items-start gap-3.5 min-w-0">
+                ${thumbHtml}
+                <div class="min-w-0 space-y-1">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase border ${statusBadges[status]}">${status}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[9.5px] font-bold border" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-sub);">${typeLabel}</span>
+                    ${ad.house === true ? `<span class="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-amber-500/15 text-amber-500 border border-amber-500/30">HOUSE AD</span>` : ''}
+                    <span class="text-[10.5px] font-semibold" style="color: var(--text-sub);">${esc(daysLeft)}</span>
+                  </div>
+                  <h3 class="text-sm font-extrabold truncate">${esc(ad.title)}</h3>
+                  <p class="text-[11px]" style="color: var(--text-sub);">
+                    ID: <code class="font-mono">${esc(id)}</code> • ${esc(ad.startsAt || 'Anytime')} → ${esc(ad.expiresAt || 'Ongoing')}
+                  </p>
+                  <div class="flex items-center gap-1 flex-wrap pt-0.5">
+                    ${slots.map(s => `<span class="px-1.5 py-0.5 rounded text-[9.5px] font-semibold" style="background-color: var(--bg-sub); color: var(--text-sub);">${esc(s)}</span>`).join('')}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Stats Grid -->
+              <div class="grid grid-cols-3 gap-2 sm:w-72 flex-shrink-0">
+                <div class="p-2.5 rounded-xl text-center border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+                  <p class="text-[9.5px] font-bold uppercase" style="color: var(--text-sub);">Views</p>
+                  <p class="text-sm font-black text-blue-500 mt-0.5">${views.toLocaleString('en-IN')}</p>
+                </div>
+                <div class="p-2.5 rounded-xl text-center border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+                  <p class="text-[9.5px] font-bold uppercase" style="color: var(--text-sub);">Clicks</p>
+                  <p class="text-sm font-black text-amber-500 mt-0.5">${clicks.toLocaleString('en-IN')}</p>
+                </div>
+                <div class="p-2.5 rounded-xl text-center border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+                  <p class="text-[9.5px] font-bold uppercase" style="color: var(--text-sub);">CTR</p>
+                  <p class="text-sm font-black text-emerald-500 mt-0.5">${ctr}</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-2.5 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px]" style="border-color: var(--border-color);">
+              <div class="flex items-center gap-3 flex-wrap" style="color: var(--text-sub);">
+                <span><i class="fa-regular fa-eye mr-1 text-blue-500"></i>Last View: ${esc(formatTs(st.lastViewedAt))}</span>
+                <span><i class="fa-solid fa-arrow-pointer mr-1 text-amber-500"></i>Last Click: ${esc(formatTs(st.lastClickedAt))}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="copyClientReport(${idx}, this)" class="px-3 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5 hover:border-blue-500/40" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
+                  <i class="fa-brands fa-whatsapp text-emerald-500"></i> Copy Client Report
+                </button>
+                ${ad.url && /^https?:\/\//i.test(ad.url) ? `
+                  <a href="${esc(ad.url)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold inline-flex items-center gap-1">
+                    Open Link <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                  </a>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    (function init() {
+      if (localStorage.getItem('tc_report_theme') === 'dark') {
+        document.documentElement.classList.add('dark');
+        document.getElementById('theme-icon').className = 'fa-solid fa-sun text-amber-400';
+      }
+      if (sessionStorage.getItem('tc_report_unlocked') === '1') {
+        unlockDashboard();
+      }
+    })();
+  </script>
+</body>
+</html>
