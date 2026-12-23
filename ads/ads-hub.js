@@ -1,4 +1,4 @@
-/* ads/ads-hub.js — Zero-Footprint Media Ads & Timed Promo Cards (./ads/ads-media/ Images, Videos & All Tabs) */
+/* ads/ads-hub.js — Zero-Footprint Media Ads, Timed Promo Cards & Flippable Quick-News Short Videos */
 (function () {
   const DEFAULT_ROTATE_SEC = 20;
   let adsCache = [];
@@ -95,6 +95,54 @@
     return matching[idx];
   }
 
+  function getActiveAdsForAnySlot(slotNames) {
+    const wanted = new Set(slotNames.map((s) => String(s).toLowerCase()));
+    const seen = new Set();
+    return adsCache.filter((ad) => {
+      if (!isAdActiveNow(ad)) return false;
+      const matches = getSlotsForAd(ad).some((s) => wanted.has(s));
+      if (!matches) return false;
+      const key = String(ad.id || ad.title);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }
+
+  function ensureFlipStyles() {
+    if (document.getElementById('tc-ads-flip-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'tc-ads-flip-styles';
+    style.textContent = `
+      .tc-flip-scene { perspective: 1200px; }
+      .tc-flip-card {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        min-height: 390px;
+        transform-style: preserve-3d;
+        transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .tc-flip-card.tc-is-flipped { transform: rotateY(180deg); }
+      .tc-flip-face {
+        position: relative;
+        width: 100%;
+        min-height: 390px;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+      }
+      .tc-flip-back {
+        position: absolute;
+        inset: 0;
+        transform: rotateY(180deg);
+        overflow-y: auto;
+      }
+      .tc-flip-card.tc-is-flipped .tc-flip-front { pointer-events: none; }
+      .tc-flip-card:not(.tc-is-flipped) .tc-flip-back { pointer-events: none; }
+    `;
+    document.head.appendChild(style);
+  }
+
   window.tcTrackAdClick = function (adId) {
     try {
       if (typeof db !== 'undefined' && typeof firebase !== 'undefined' && adId) {
@@ -112,6 +160,269 @@
   window.tcDismissAd = function (adId, slot) {
     dismissedIds.add(String(adId));
     document.getElementById(`tc-ad-slot-${slot}`)?.remove();
+  };
+
+  /* Expose active Quick News / Shorts ads for tc-addons.js */
+  window.tcGetQuickNewsAds = function () {
+    return getActiveAdsForAnySlot(['news', 'shorts']);
+  };
+
+  /* Build a 3D Flippable Short Video Ad card for insertion between Quick News swipe cards */
+  window.tcBuildFlipShortAdElement = function (adInput, options = {}) {
+    ensureFlipStyles();
+    const adList = Array.isArray(adInput) ? adInput.filter(Boolean) : [adInput].filter(Boolean);
+    if (adList.length === 0) return null;
+
+    let currentIdx = 0;
+    const isSlowNet = () => document.body.classList.contains('net-slow') || document.body.classList.contains('net-offline');
+
+    const root = document.createElement('div');
+    root.className = `tc-flip-scene w-full select-none ${options.className || ''}`.trim();
+    root.dataset.tcShortAd = '1';
+
+    function stopSwipePropagation(el) {
+      if (!el) return;
+      ['touchstart', 'pointerdown', 'mousedown'].forEach((evt) => {
+        el.addEventListener(evt, (e) => e.stopPropagation(), { passive: true });
+      });
+    }
+
+    function renderFace() {
+      const ad = adList[currentIdx];
+      const adId = String(ad.id || ad.title);
+      const rawMedia = ad.media || ad.video || ad.image || '';
+      const url = safeMediaUrl(rawMedia);
+      const type = detectMediaType(ad, url);
+      const poster = safeMediaUrl(ad.poster || '');
+      const actionUrl = safeActionUrl(ad.url);
+      const secondaryUrl = safeActionUrl(ad.secondaryUrl);
+      const hasPrimary = actionUrl !== '#';
+      const hasSecondary = secondaryUrl !== '#';
+      const isPortrait = String(ad.aspect || '').toLowerCase() === 'portrait';
+
+      let mediaMarkup = '';
+      if (type === 'video' && url) {
+        mediaMarkup = `
+          <div class="relative w-full ${isPortrait ? 'aspect-[9/14] max-h-[340px]' : 'aspect-video max-h-[260px]'} rounded-2xl overflow-hidden bg-black border" style="border-color: var(--border-color);">
+            <video
+              class="tc-short-vid w-full h-full object-cover"
+              muted
+              loop
+              playsinline
+              preload="${isSlowNet() ? 'none' : 'metadata'}"
+              ${poster ? `poster="${esc(poster)}"` : ''}
+              src="${esc(url)}">
+            </video>
+            <div class="absolute top-0 left-0 right-0 h-1 bg-white/20">
+              <div class="tc-short-prog h-full bg-amber-400 transition-all duration-150" style="width:0%"></div>
+            </div>
+            <button type="button" class="tc-short-play-overlay ${isSlowNet() ? 'flex' : 'hidden'} absolute inset-0 items-center justify-center bg-black/45 text-white">
+              <span class="px-3.5 py-2 rounded-full bg-black/75 border border-white/25 text-xs font-bold flex items-center gap-2">
+                <i class="fa-solid fa-play"></i> Play Short Video
+              </span>
+            </button>
+            <div class="absolute bottom-2.5 right-2.5 flex items-center gap-1.5">
+              <button type="button" class="tc-short-mute w-8 h-8 rounded-full bg-black/65 text-white border border-white/20 flex items-center justify-center text-xs backdrop-blur-sm" title="Mute / Unmute">
+                <i class="fa-solid fa-volume-xmark"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      } else if (type === 'youtube' && url) {
+        const ytId = getYoutubeId(url);
+        mediaMarkup = ytId ? `
+          <div class="w-full ${isPortrait ? 'aspect-[9/14] max-h-[340px]' : 'aspect-video max-h-[260px]'} rounded-2xl overflow-hidden bg-black border" style="border-color: var(--border-color);">
+            <iframe class="w-full h-full border-0" src="https://www.youtube.com/embed/${esc(ytId)}?rel=0&playsinline=1" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+          </div>
+        ` : '';
+      } else if (url) {
+        mediaMarkup = `
+          <img src="${esc(url)}" alt="${esc(ad.title)}" loading="lazy" class="w-full max-h-[300px] object-cover rounded-2xl border" style="border-color: var(--border-color);">
+        `;
+      }
+
+      const switcherHtml = adList.length > 1 ? `
+        <div class="flex items-center gap-1.5">
+          <button type="button" class="tc-short-prev w-6 h-6 rounded-full border flex items-center justify-center text-[10px]" style="border-color: var(--border-color); color: var(--text-main);" title="Previous Ad">
+            <i class="fa-solid fa-chevron-left"></i>
+          </button>
+          <span class="text-[10px] font-bold" style="color: var(--text-sub);">${currentIdx + 1}/${adList.length}</span>
+          <button type="button" class="tc-short-next w-6 h-6 rounded-full border flex items-center justify-center text-[10px]" style="border-color: var(--border-color); color: var(--text-main);" title="Next Ad">
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+        </div>
+      ` : '';
+
+      root.innerHTML = `
+        <div class="tc-flip-card">
+          <!-- FRONT FACE: Short Video / Media -->
+          <div class="tc-flip-face tc-flip-front apple-card p-3.5 sm:p-4 rounded-2xl border flex flex-col justify-between gap-2.5" style="border-color: rgba(245, 158, 11, 0.45);">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-[9.5px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 border border-amber-500/30">${esc(ad.badge || 'Sponsored')}</span>
+                <span class="text-[10px]" style="color: var(--text-sub);">${esc(ad.tag || 'T&C apply')}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                ${switcherHtml}
+                <button type="button" class="tc-flip-btn px-2.5 py-1 rounded-full text-[10px] font-bold border flex items-center gap-1 transition-all" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
+                  <span>Details</span>
+                  <i class="fa-solid fa-rotate"></i>
+                </button>
+              </div>
+            </div>
+
+            ${mediaMarkup}
+
+            <div>
+              <h4 class="text-sm font-extrabold leading-snug" style="color: var(--text-main);">${esc(ad.title)}</h4>
+              ${ad.text ? `<p class="text-[11.5px] mt-0.5 line-clamp-2" style="color: var(--text-sub);">${esc(ad.text)}</p>` : ''}
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-1">
+              ${hasPrimary ? `
+                <a href="${esc(actionUrl)}" target="_blank" rel="noopener sponsored" onclick="tcTrackAdClick('${esc(adId)}')" class="tc-short-cta flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-sm transition-all">
+                  <span>${esc(ad.cta || 'Know More')}</span>
+                  <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                </a>
+              ` : ''}
+            </div>
+          </div>
+
+          <!-- BACK FACE: Offer Details & Dual CTAs -->
+          <div class="tc-flip-face tc-flip-back apple-card p-4 sm:p-5 rounded-2xl border flex flex-col justify-between gap-3" style="border-color: rgba(245, 158, 11, 0.45);">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="text-[9.5px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 border border-amber-500/30">${esc(ad.badge || 'Sponsored')} • Info</span>
+                <button type="button" class="tc-flip-back-btn px-2.5 py-1 rounded-full text-[10px] font-bold border flex items-center gap-1" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
+                  <i class="fa-solid fa-rotate-left"></i>
+                  <span>Back to Video</span>
+                </button>
+              </div>
+              <h4 class="text-base font-extrabold mb-2" style="color: var(--text-main);">${esc(ad.title)}</h4>
+              <p class="text-xs leading-relaxed mb-3" style="color: var(--text-sub);">${esc(ad.backText || ad.text || '')}</p>
+              <div class="p-2.5 rounded-xl border text-[11px]" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-sub);">
+                <i class="fa-solid fa-circle-info mr-1 text-amber-500"></i> ${esc(ad.tag || 'Partner Highlight • T&C apply')}
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-2">
+              ${hasPrimary ? `
+                <a href="${esc(actionUrl)}" target="_blank" rel="noopener sponsored" onclick="tcTrackAdClick('${esc(adId)}')" class="tc-short-cta w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-sm transition-all">
+                  <span>${esc(ad.cta || 'Know More')}</span>
+                  <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                </a>
+              ` : ''}
+              ${hasSecondary ? `
+                <a href="${esc(secondaryUrl)}" target="_blank" rel="noopener sponsored" onclick="tcTrackAdClick('${esc(adId)}')" class="tc-short-cta w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border text-xs font-bold transition-all" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
+                  <span>${esc(ad.secondaryCta || 'More Info')}</span>
+                  <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                </a>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+
+      const cardEl = root.querySelector('.tc-flip-card');
+      const vid = root.querySelector('.tc-short-vid');
+      const prog = root.querySelector('.tc-short-prog');
+      const muteBtn = root.querySelector('.tc-short-mute');
+      const playOverlay = root.querySelector('.tc-short-play-overlay');
+      const flipBtn = root.querySelector('.tc-flip-btn');
+      const flipBackBtn = root.querySelector('.tc-flip-back-btn');
+      const prevBtn = root.querySelector('.tc-short-prev');
+      const nextBtn = root.querySelector('.tc-short-next');
+
+      [muteBtn, playOverlay, flipBtn, flipBackBtn, prevBtn, nextBtn, ...root.querySelectorAll('.tc-short-cta')]
+        .forEach(stopSwipePropagation);
+
+      flipBtn?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        cardEl.classList.add('tc-is-flipped');
+        if (vid && !vid.paused) vid.pause();
+      });
+
+      flipBackBtn?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        cardEl.classList.remove('tc-is-flipped');
+        if (vid && !isSlowNet()) vid.play().catch(() => {});
+      });
+
+      if (vid) {
+        vid.addEventListener('timeupdate', () => {
+          if (prog && vid.duration) {
+            prog.style.width = `${Math.min(100, (vid.currentTime / vid.duration) * 100)}%`;
+          }
+        });
+
+        vid.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (vid.paused) {
+            vid.play().catch(() => {});
+            playOverlay?.classList.add('hidden');
+            playOverlay?.classList.remove('flex');
+          } else {
+            vid.pause();
+          }
+        });
+
+        playOverlay?.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          playOverlay.classList.add('hidden');
+          playOverlay.classList.remove('flex');
+          vid.play().catch(() => {});
+        });
+
+        muteBtn?.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          vid.muted = !vid.muted;
+          muteBtn.innerHTML = vid.muted
+            ? '<i class="fa-solid fa-volume-xmark"></i>'
+            : '<i class="fa-solid fa-volume-high"></i>';
+        });
+      }
+
+      prevBtn?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        currentIdx = (currentIdx - 1 + adList.length) % adList.length;
+        renderFace();
+      });
+
+      nextBtn?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        currentIdx = (currentIdx + 1) % adList.length;
+        renderFace();
+      });
+
+      /* Auto-play when visible in viewport & tab is open; pause when swiped away */
+      if (vid && typeof IntersectionObserver !== 'undefined') {
+        const io = new IntersectionObserver((entries) => {
+          const entry = entries[0];
+          const viewShorts = document.getElementById('view-shorts');
+          const tabOpen = !viewShorts || !viewShorts.classList.contains('hidden');
+          if (entry && entry.isIntersecting && tabOpen && !cardEl.classList.contains('tc-is-flipped')) {
+            if (!isSlowNet()) {
+              vid.play().catch(() => {
+                playOverlay?.classList.remove('hidden');
+                playOverlay?.classList.add('flex');
+              });
+            }
+          } else {
+            vid.pause();
+          }
+        }, { threshold: 0.45 });
+        io.observe(root);
+      }
+    }
+
+    renderFace();
+    return root;
   };
 
   function buildMediaHtml(ad) {
@@ -382,6 +693,7 @@
 
     renderAllSlots();
     startObservers();
+    window.dispatchEvent(new CustomEvent('tc-ads-ready', { detail: { count: adsCache.length } }));
 
     const needsTimer = adsCache.some(
       (a) => a.showSeconds || a.repeatEverySeconds || a.startHour != null || a.endHour != null || adsCache.length > 1
