@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>T&amp;C News Hub — Ad Performance Report</title>
+  <title>T&amp;C News Hub — Ad &amp; Traffic Report Center</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <script src="https://cdn.tailwindcss.com"></script>
@@ -60,6 +60,19 @@
       border-color: #0071e3;
       color: #ffffff;
     }
+    .field-input {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 11px;
+      font-size: 12px;
+      background-color: var(--bg-sub);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      outline: none;
+    }
+    .field-input:focus {
+      border-color: #0071e3;
+    }
   </style>
 </head>
 <body class="p-3 sm:p-6">
@@ -72,7 +85,7 @@
       </div>
       <div>
         <h1 class="text-base font-extrabold">T&amp;C Ad Report Center</h1>
-        <p class="text-xs mt-1" style="color: var(--text-sub);">Enter your admin passcode to view live ad stats</p>
+        <p class="text-xs mt-1" style="color: var(--text-sub);">Enter your admin passcode to view live ad &amp; traffic stats</p>
       </div>
       <form id="pin-form" class="space-y-3">
         <input
@@ -104,12 +117,15 @@
           <i class="fa-solid fa-chart-line"></i>
         </div>
         <div>
-          <h1 class="text-sm sm:text-base font-extrabold">T&amp;C News Hub — Ad Performance Report</h1>
+          <h1 class="text-sm sm:text-base font-extrabold">T&amp;C News Hub — Ad &amp; Traffic Center</h1>
           <p id="last-updated-label" class="text-[11px]" style="color: var(--text-sub);">Syncing ads.json &amp; Firestore stats...</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
+        <button type="button" onclick="openAdBuilderModal()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm">
+          <i class="fa-solid fa-plus text-[11px]"></i> Create New Ad
+        </button>
         <a href="../index.html" class="px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
           <i class="fa-solid fa-arrow-left text-[10px]"></i> Site
         </a>
@@ -125,13 +141,47 @@
       </div>
     </header>
 
+    <!-- Expiring Soon Alert Banner -->
+    <div id="renewal-alert" class="hidden apple-card p-3.5 border border-amber-500/45 bg-amber-500/10 text-xs flex items-start gap-2.5">
+      <i class="fa-solid fa-clock-rotate-left text-amber-500 mt-0.5"></i>
+      <div id="renewal-alert-text" class="leading-relaxed"></div>
+    </div>
+
     <!-- Firestore / Fetch Notice Banner -->
-    <div id="status-alert" class="hidden apple-card p-3.5 border border-amber-500/40 text-xs flex items-start gap-2.5">
-      <i class="fa-solid fa-triangle-exclamation text-amber-500 mt-0.5"></i>
+    <div id="status-alert" class="hidden apple-card p-3.5 border border-red-500/35 text-xs flex items-start gap-2.5">
+      <i class="fa-solid fa-triangle-exclamation text-red-500 mt-0.5"></i>
       <div id="status-alert-text" class="leading-relaxed"></div>
     </div>
 
-    <!-- KPI Summary Row -->
+    <!-- LIVE SITE TRAFFIC ROW -->
+    <section class="apple-card p-3.5">
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-500 flex items-center gap-1.5">
+          <i class="fa-solid fa-signal"></i> Live Site Traffic (For Client Pitching)
+        </span>
+        <span class="text-[10px]" style="color: var(--text-sub);">IST (Last 7 Days)</span>
+      </div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <div class="p-3 rounded-xl border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+          <p class="text-[10px] font-bold uppercase" style="color: var(--text-sub);">Online Now</p>
+          <p id="traffic-online" class="text-lg font-black text-emerald-500 mt-0.5">—</p>
+        </div>
+        <div class="p-3 rounded-xl border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+          <p class="text-[10px] font-bold uppercase" style="color: var(--text-sub);">Today's Visits / Views</p>
+          <p id="traffic-today" class="text-lg font-black text-blue-500 mt-0.5">—</p>
+        </div>
+        <div class="p-3 rounded-xl border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+          <p class="text-[10px] font-bold uppercase" style="color: var(--text-sub);">7-Day Readers</p>
+          <p id="traffic-7d-visits" class="text-lg font-black mt-0.5">—</p>
+        </div>
+        <div class="p-3 rounded-xl border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+          <p class="text-[10px] font-bold uppercase" style="color: var(--text-sub);">7-Day Pageviews</p>
+          <p id="traffic-7d-views" class="text-lg font-black text-amber-500 mt-0.5">—</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- AD KPI SUMMARY ROW -->
     <section class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
       <div class="apple-card p-4">
         <p class="text-[10.5px] font-bold uppercase tracking-wider" style="color: var(--text-sub);">Live Campaigns</p>
@@ -139,12 +189,12 @@
         <p id="kpi-total-sub" class="text-[10.5px] mt-0.5" style="color: var(--text-sub);">of 0 total entries</p>
       </div>
       <div class="apple-card p-4">
-        <p class="text-[10.5px] font-bold uppercase tracking-wider" style="color: var(--text-sub);">Total Views</p>
+        <p class="text-[10.5px] font-bold uppercase tracking-wider" style="color: var(--text-sub);">Total Ad Views</p>
         <p id="kpi-views" class="text-xl sm:text-2xl font-black text-blue-500 mt-1">0</p>
         <p class="text-[10.5px] mt-0.5" style="color: var(--text-sub);">Unique session impressions</p>
       </div>
       <div class="apple-card p-4">
-        <p class="text-[10.5px] font-bold uppercase tracking-wider" style="color: var(--text-sub);">Total Clicks</p>
+        <p class="text-[10.5px] font-bold uppercase tracking-wider" style="color: var(--text-sub);">Total Ad Clicks</p>
         <p id="kpi-clicks" class="text-xl sm:text-2xl font-black text-amber-500 mt-1">0</p>
         <p class="text-[10.5px] mt-0.5" style="color: var(--text-sub);">CTA &amp; Call taps</p>
       </div>
@@ -160,6 +210,7 @@
       <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0" id="filter-bar">
         <button type="button" onclick="setStatusFilter('all', this)" class="filter-pill active">All</button>
         <button type="button" onclick="setStatusFilter('live', this)" class="filter-pill">Live</button>
+        <button type="button" onclick="setStatusFilter('expiring', this)" class="filter-pill">Expiring Soon</button>
         <button type="button" onclick="setStatusFilter('scheduled', this)" class="filter-pill">Scheduled</button>
         <button type="button" onclick="setStatusFilter('paused', this)" class="filter-pill">Paused</button>
         <button type="button" onclick="setStatusFilter('expired', this)" class="filter-pill">Expired</button>
@@ -180,11 +231,150 @@
 
   </div>
 
+  <!-- CREATE NEW AD (JSON GENERATOR) MODAL -->
+  <div id="ad-builder-modal" class="hidden fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-md overflow-y-auto">
+    <div class="apple-card max-w-2xl w-full p-5 sm:p-6 shadow-2xl relative border border-emerald-500/30 my-auto max-h-[92dvh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b" style="border-color: var(--border-color);">
+        <div>
+          <h2 class="text-sm sm:text-base font-extrabold">Create New Ad (JSON Builder)</h2>
+          <p class="text-[11px]" style="color: var(--text-sub);">Fill in client details &amp; copy or download ready-to-upload <code>ads.json</code></p>
+        </div>
+        <button type="button" onclick="closeAdBuilderModal()" class="w-7 h-7 rounded-full flex items-center justify-center text-xs" style="background-color: var(--bg-sub); color: var(--text-sub);"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Client / Brand Title *</label>
+          <input id="ab-title" type="text" oninput="updateAdBuilderPreview()" placeholder="e.g., Apollo Diagnostics" class="field-input">
+        </div>
+        <div>
+          <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Unique Ad ID (Auto if blank)</label>
+          <input id="ab-id" type="text" oninput="updateAdBuilderPreview()" placeholder="e.g., apollo-dec26" class="field-input">
+        </div>
+        <div>
+          <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Media Type</label>
+          <select id="ab-media-type" onchange="updateAdBuilderPreview()" class="field-input">
+            <option value="image">Image (JPG / PNG / WebP)</option>
+            <option value="video">Video (H.264 MP4)</option>
+            <option value="youtube">YouTube / Shorts URL</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Aspect / Shape</label>
+          <select id="ab-aspect" onchange="updateAdBuilderPreview()" class="field-input">
+            <option value="auto">Auto Detect (Recommended)</option>
+            <option value="landscape">Landscape (16:9)</option>
+            <option value="portrait">Portrait / Shorts (9:16)</option>
+            <option value="square">Square (1:1)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Media Filename or URL *</label>
+          <input id="ab-media" type="text" oninput="updateAdBuilderPreview()" placeholder="e.g., apollo-offer.jpg or video.mp4" class="field-input">
+        </div>
+        <div>
+          <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Poster Image (Optional for Video)</label>
+          <input id="ab-poster" type="text" oninput="updateAdBuilderPreview()" placeholder="Optional e.g., apollo-cover.jpg" class="field-input">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Short Description (Front)</label>
+          <input id="ab-text" type="text" oninput="updateAdBuilderPreview()" placeholder="Short 1-line offer..." class="field-input">
+        </div>
+        <div>
+          <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Full Details (Flipped Back in News)</label>
+          <input id="ab-back-text" type="text" oninput="updateAdBuilderPreview()" placeholder="Address, offer details &amp; T&amp;C..." class="field-input">
+        </div>
+        <div>
+          <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Primary Button Text &amp; Link</label>
+          <div class="flex gap-1.5">
+            <input id="ab-cta" type="text" oninput="updateAdBuilderPreview()" value="Enquire Now" class="field-input w-1/3">
+            <input id="ab-url" type="text" oninput="updateAdBuilderPreview()" placeholder="https://wa.me/91..." class="field-input w-2/3">
+          </div>
+        </div>
+        <div>
+          <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Secondary Button (Optional)</label>
+          <div class="flex gap-1.5">
+            <input id="ab-sec-cta" type="text" oninput="updateAdBuilderPreview()" placeholder="Visit Website" class="field-input w-1/3">
+            <input id="ab-sec-url" type="text" oninput="updateAdBuilderPreview()" placeholder="https://..." class="field-input w-2/3">
+          </div>
+        </div>
+        <div>
+          <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Call Now Phone (Optional)</label>
+          <input id="ab-phone" type="text" oninput="updateAdBuilderPreview()" placeholder="+919876543210" class="field-input">
+        </div>
+        <div>
+          <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Promo Code (Optional)</label>
+          <input id="ab-promo" type="text" oninput="updateAdBuilderPreview()" placeholder="TCNEWS10" class="field-input">
+        </div>
+        <div>
+          <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Start Date → End Date (IST)</label>
+          <div class="flex gap-1.5">
+            <input id="ab-start" type="date" onchange="updateAdBuilderPreview()" class="field-input">
+            <input id="ab-end" type="date" onchange="updateAdBuilderPreview()" class="field-input">
+          </div>
+        </div>
+        <div>
+          <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Most Wanted Slide Sec / Rotate Sec</label>
+          <div class="flex gap-1.5">
+            <input id="ab-slide" type="number" min="0" value="0" onchange="updateAdBuilderPreview()" class="field-input" title="0 = full video">
+            <input id="ab-rotate" type="number" min="5" value="20" onchange="updateAdBuilderPreview()" class="field-input">
+          </div>
+        </div>
+      </div>
+
+      <!-- Slots Checkboxes -->
+      <div>
+        <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
+          <label class="text-[10.5px] font-bold" style="color: var(--text-sub);">Placement Slots</label>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="applySlotPreset('all')" class="px-2 py-0.5 rounded text-[10px] font-bold border" style="background-color: var(--bg-sub); border-color: var(--border-color);">All Tabs</button>
+            <button type="button" onclick="applySlotPreset('shorts')" class="px-2 py-0.5 rounded text-[10px] font-bold border" style="background-color: var(--bg-sub); border-color: var(--border-color);">News Shorts Only</button>
+            <button type="button" onclick="applySlotPreset('prime')" class="px-2 py-0.5 rounded text-[10px] font-bold border" style="background-color: var(--bg-sub); border-color: var(--border-color);">Prime Bundle</button>
+          </div>
+        </div>
+        <div id="ab-slots-grid" class="grid grid-cols-3 sm:grid-cols-5 gap-1.5 text-[11px]"></div>
+      </div>
+
+      <div class="flex items-center gap-4 text-xs">
+        <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
+          <input id="ab-active" type="checkbox" checked onchange="updateAdBuilderPreview()"> Active immediately
+        </label>
+        <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
+          <input id="ab-house" type="checkbox" onchange="updateAdBuilderPreview()"> House Ad (Fallback only)
+        </label>
+      </div>
+
+      <!-- Live JSON Output -->
+      <div>
+        <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Generated JSON Block</label>
+        <pre id="ab-json-preview" class="p-3 rounded-xl text-[11px] font-mono overflow-x-auto max-h-44 border" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);"></pre>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-1">
+        <button type="button" onclick="copyGeneratedAdJson(this)" class="flex-1 py-2.5 px-4 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
+          <i class="fa-regular fa-copy text-blue-500"></i> Copy Single Ad JSON
+        </button>
+        <button type="button" onclick="downloadMergedAdsJson()" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md inline-flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-download"></i> Download Full Updated ads.json
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script>
     /* Change this passcode anytime */
-    const REPORT_PIN = '7286998824';
+    const REPORT_PIN = '2026';
+
+    const ALL_AD_SLOTS = [
+      'home-top', 'feed', 'wanted-home', 'news', 'shorts',
+      'wanted', 'press', 'jobs', 'video', 'radar',
+      'epaper', 'bulletins', 'research', 'corporate'
+    ];
 
     const firebaseConfig = {
       apiKey: "AIzaSyAOn8eFL_CMGuYVeEa9hfpdkHRxZpjacqU",
@@ -198,6 +388,7 @@
     const db = firebase.firestore();
     db.settings({ experimentalForceLongPolling: true });
 
+    let rawAdsFile = null;
     let allAds = [];
     let statsMap = {};
     let currentFilter = 'all';
@@ -211,8 +402,8 @@
         .replace(/'/g, '&#39;');
     }
 
-    function getIstToday() {
-      return new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+    function getIstToday(offsetDays = 0) {
+      return new Date(Date.now() + 5.5 * 3600 * 1000 + offsetDays * 86400000).toISOString().slice(0, 10);
     }
 
     function getYoutubeId(url) {
@@ -242,10 +433,21 @@
       return 'live';
     }
 
+    function getDaysLeftNum(ad) {
+      if (!ad.expiresAt) return null;
+      return Math.round((Date.parse(ad.expiresAt) - Date.parse(getIstToday())) / 86400000);
+    }
+
+    function isExpiringSoon(ad) {
+      const status = getAdStatus(ad);
+      if (status !== 'live' || ad.house === true) return false;
+      const d = getDaysLeftNum(ad);
+      return d !== null && d >= 0 && d <= 3;
+    }
+
     function getDaysLeftText(ad, status) {
-      if (!ad.expiresAt) return 'No end date';
-      const today = getIstToday();
-      const diff = Math.round((Date.parse(ad.expiresAt) - Date.parse(today)) / 86400000);
+      const diff = getDaysLeftNum(ad);
+      if (diff === null) return 'No end date';
       if (status === 'expired' || diff < 0) return `Ended ${Math.abs(diff)}d ago`;
       if (diff === 0) return 'Ends today';
       return `${diff}d left`;
@@ -266,6 +468,18 @@
       } catch {
         return 'Never';
       }
+    }
+
+    function extractClientWhatsappDigits(ad) {
+      const candidates = [ad.url, ad.secondaryUrl, ad.phone];
+      for (const c of candidates) {
+        const m = String(c || '').match(/wa\.me\/(\d{10,15})/i);
+        if (m?.[1]) return m[1];
+      }
+      const phoneDigits = String(ad.phone || '').replace(/\D/g, '');
+      if (phoneDigits.length === 10) return `91${phoneDigits}`;
+      if (phoneDigits.length > 10) return phoneDigits;
+      return '';
     }
 
     function toggleTheme() {
@@ -308,12 +522,60 @@
       renderCards();
     }
 
+    async function loadTrafficStats() {
+      const onlineEl = document.getElementById('traffic-online');
+      const todayEl = document.getElementById('traffic-today');
+      const visits7dEl = document.getElementById('traffic-7d-visits');
+      const views7dEl = document.getElementById('traffic-7d-views');
+
+      try {
+        const keys = Array.from({ length: 7 }, (_, i) => getIstToday(-i));
+        const [dailyResults, sessSnap] = await Promise.all([
+          Promise.allSettled(keys.map((k) => db.collection('traffic_daily').doc(k).get())),
+          db.collection('active_sessions').where('lastSeenMs', '>=', Date.now() - 180000).get().catch(() => null)
+        ]);
+
+        let todayVisits = 0;
+        let todayViews = 0;
+        let sumVisits = 0;
+        let sumViews = 0;
+
+        dailyResults.forEach((res, idx) => {
+          if (res.status !== 'fulfilled' || !res.value?.exists) return;
+          const d = res.value.data() || {};
+          const v = Number(d.visits || 0);
+          const pv = Number(d.pageviews || 0);
+          if (idx === 0) {
+            todayVisits = v;
+            todayViews = pv;
+          }
+          sumVisits += v;
+          sumViews += pv;
+        });
+
+        let onlineCount = null;
+        if (sessSnap && !sessSnap.empty) {
+          onlineCount = sessSnap.docs.filter((doc) => doc.data()?.isOnline !== false).length;
+        } else if (sessSnap) {
+          onlineCount = 0;
+        }
+
+        if (onlineEl) onlineEl.textContent = onlineCount !== null ? onlineCount : '—';
+        if (todayEl) todayEl.textContent = `${todayVisits.toLocaleString('en-IN')} / ${todayViews.toLocaleString('en-IN')}`;
+        if (visits7dEl) visits7dEl.textContent = sumVisits.toLocaleString('en-IN');
+        if (views7dEl) views7dEl.textContent = sumViews.toLocaleString('en-IN');
+      } catch {}
+    }
+
     async function loadReportData() {
       const icon = document.getElementById('sync-icon');
       const alertBox = document.getElementById('status-alert');
       const alertText = document.getElementById('status-alert-text');
+      const renewalBox = document.getElementById('renewal-alert');
+      const renewalText = document.getElementById('renewal-alert-text');
       if (icon) icon.classList.add('fa-spin');
       alertBox.classList.add('hidden');
+      renewalBox.classList.add('hidden');
 
       const notices = [];
 
@@ -321,8 +583,10 @@
         const res = await fetch(`./ads.json?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const raw = await res.json();
+        rawAdsFile = raw;
         allAds = Array.isArray(raw) ? raw : (Array.isArray(raw?.ads) ? raw.ads : []);
       } catch (err) {
+        rawAdsFile = null;
         allAds = [];
         notices.push(`<b>Could not load ads.json:</b> ${esc(err.message)}`);
       }
@@ -334,7 +598,15 @@
           statsMap[doc.id] = doc.data() || {};
         });
       } catch (err) {
-        notices.push(`<b>Firestore ad_clicks notice:</b> ${esc(err.message || 'Unable to read ad_clicks')}. Make sure Firestore Rules allow read access on <code>ad_clicks</code> if stats show 0.`);
+        notices.push(`<b>Firestore ad_clicks notice:</b> ${esc(err.message || 'Unable to read ad_clicks')}. Ensure Firestore Rules allow read access on <code>ad_clicks</code>.`);
+      }
+
+      loadTrafficStats();
+
+      const expiringAds = allAds.filter(isExpiringSoon);
+      if (expiringAds.length > 0) {
+        renewalText.innerHTML = `<b>Renewal Alert:</b> ${expiringAds.length} client ad(s) expiring within 3 days — ${expiringAds.map(a => `<b>${esc(a.title)}</b> (${esc(getDaysLeftText(a, 'live'))})`).join(', ')}.`;
+        renewalBox.classList.remove('hidden');
       }
 
       if (notices.length > 0) {
@@ -405,6 +677,40 @@
       }
     };
 
+    window.sendRenewalReminder = async function (idx, btnEl) {
+      const ad = window._renderedAds?.[idx];
+      if (!ad) return;
+      const id = String(ad.id || ad.title);
+      const st = statsMap[id] || {};
+      const views = Number(st.impressions || 0);
+      const clicks = Number(st.clicks || 0);
+      const status = getAdStatus(ad);
+      const leftTxt = getDaysLeftText(ad, status);
+
+      const msg = [
+        `Hello *${ad.title}* Team,`,
+        `Your ad campaign on *T&C News Hub* (${leftTxt}) has reached:`,
+        `👁️ *${views.toLocaleString('en-IN')}* Views • 👆 *${clicks.toLocaleString('en-IN')}* Clicks`,
+        `Would you like to renew your slot for the next term? Reply here to continue seamlessly!`
+      ].join('\n');
+
+      const waDigits = extractClientWhatsappDigits(ad);
+      if (waDigits) {
+        window.open(`https://wa.me/${waDigits}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(msg);
+        if (btnEl) {
+          const old = btnEl.innerHTML;
+          btnEl.innerHTML = '<i class="fa-solid fa-check text-emerald-500"></i> Reminder Copied!';
+          setTimeout(() => { btnEl.innerHTML = old; }, 1800);
+        }
+      } catch {
+        prompt('Copy renewal message:', msg);
+      }
+    };
+
     function renderCards() {
       const container = document.getElementById('campaigns-container');
       const query = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
@@ -412,6 +718,7 @@
       const filtered = allAds.filter((ad) => {
         const st = getAdStatus(ad);
         if (currentFilter === 'house' && ad.house !== true) return false;
+        if (currentFilter === 'expiring' && !isExpiringSoon(ad)) return false;
         if (['live', 'scheduled', 'paused', 'expired'].includes(currentFilter) && st !== currentFilter) return false;
         if (query) {
           const hay = `${ad.id || ''} ${ad.title || ''} ${ad.text || ''}`.toLowerCase();
@@ -441,6 +748,7 @@
       container.innerHTML = filtered.map((ad, idx) => {
         const id = String(ad.id || ad.title);
         const status = getAdStatus(ad);
+        const expiring = isExpiringSoon(ad);
         const st = statsMap[id] || {};
         const views = Number(st.impressions || 0);
         const clicks = Number(st.clicks || 0);
@@ -455,13 +763,14 @@
           : `<div class="w-20 h-20 rounded-xl border flex items-center justify-center flex-shrink-0 text-blue-500 text-xl" style="background-color: var(--bg-sub); border-color: var(--border-color);"><i class="fa-solid ${typeLabel === 'VIDEO' ? 'fa-film' : 'fa-rectangle-ad'}"></i></div>`;
 
         return `
-          <div class="apple-card p-4 space-y-3">
+          <div class="apple-card p-4 space-y-3 ${expiring ? 'border-amber-500/50' : ''}">
             <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
               <div class="flex items-start gap-3.5 min-w-0">
                 ${thumbHtml}
                 <div class="min-w-0 space-y-1">
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase border ${statusBadges[status]}">${status}</span>
+                    ${expiring ? `<span class="px-2 py-0.5 rounded-full text-[9.5px] font-black bg-amber-500 text-white">EXPIRING SOON</span>` : ''}
                     <span class="px-2 py-0.5 rounded-full text-[9.5px] font-bold border" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-sub);">${typeLabel}</span>
                     ${ad.house === true ? `<span class="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-amber-500/15 text-amber-500 border border-amber-500/30">HOUSE AD</span>` : ''}
                     <span class="text-[10.5px] font-semibold" style="color: var(--text-sub);">${esc(daysLeft)}</span>
@@ -498,7 +807,12 @@
                 <span><i class="fa-regular fa-eye mr-1 text-blue-500"></i>Last View: ${esc(formatTs(st.lastViewedAt))}</span>
                 <span><i class="fa-solid fa-arrow-pointer mr-1 text-amber-500"></i>Last Click: ${esc(formatTs(st.lastClickedAt))}</span>
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                ${(expiring || status === 'expired') && ad.house !== true ? `
+                  <button type="button" onclick="sendRenewalReminder(${idx}, this)" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold inline-flex items-center gap-1.5">
+                    <i class="fa-brands fa-whatsapp"></i> Renewal Reminder
+                  </button>
+                ` : ''}
                 <button type="button" onclick="copyClientReport(${idx}, this)" class="px-3 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5 hover:border-blue-500/40" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
                   <i class="fa-brands fa-whatsapp text-emerald-500"></i> Copy Client Report
                 </button>
@@ -513,6 +827,124 @@
         `;
       }).join('');
     }
+
+    /* =========================================================
+       CREATE NEW AD — JSON GENERATOR
+       ========================================================= */
+    function renderAdBuilderSlots() {
+      const grid = document.getElementById('ab-slots-grid');
+      if (!grid || grid.children.length > 0) return;
+      const defaultChecked = new Set(['home-top', 'feed', 'wanted-home', 'news', 'shorts']);
+      grid.innerHTML = ALL_AD_SLOTS.map((slot) => `
+        <label class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg border cursor-pointer" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+          <input type="checkbox" class="ab-slot-cb" value="${slot}" ${defaultChecked.has(slot) ? 'checked' : ''} onchange="updateAdBuilderPreview()">
+          <span class="truncate font-semibold">${slot}</span>
+        </label>
+      `).join('');
+    }
+
+    window.applySlotPreset = function (mode) {
+      const shorts = new Set(['news', 'shorts']);
+      const prime = new Set(['home-top', 'feed', 'wanted-home', 'news', 'shorts']);
+      document.querySelectorAll('.ab-slot-cb').forEach((cb) => {
+        if (mode === 'all') cb.checked = true;
+        else if (mode === 'shorts') cb.checked = shorts.has(cb.value);
+        else if (mode === 'prime') cb.checked = prime.has(cb.value);
+      });
+      updateAdBuilderPreview();
+    };
+
+    function buildAdObjectFromForm() {
+      const title = document.getElementById('ab-title').value.trim() || 'Client Brand Name';
+      const rawId = document.getElementById('ab-id').value.trim();
+      const autoId = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 28) || 'client-ad';
+      const slots = Array.from(document.querySelectorAll('.ab-slot-cb:checked')).map((c) => c.value);
+      const mediaType = document.getElementById('ab-media-type').value;
+
+      const obj = {
+        id: rawId || `${autoId}-${getIstToday().slice(5).replace('-', '')}`,
+        ...(document.getElementById('ab-house').checked ? { house: true } : {}),
+        slots: slots.length ? slots : ['feed'],
+        badge: 'Sponsored',
+        tag: 'T&C apply',
+        mediaType,
+        aspect: document.getElementById('ab-aspect').value,
+        media: document.getElementById('ab-media').value.trim(),
+        poster: document.getElementById('ab-poster').value.trim(),
+        title,
+        text: document.getElementById('ab-text').value.trim(),
+        backText: document.getElementById('ab-back-text').value.trim(),
+        cta: document.getElementById('ab-cta').value.trim() || 'Enquire Now',
+        url: document.getElementById('ab-url').value.trim(),
+        secondaryCta: document.getElementById('ab-sec-cta').value.trim(),
+        secondaryUrl: document.getElementById('ab-sec-url').value.trim(),
+        phone: document.getElementById('ab-phone').value.trim(),
+        promoCode: document.getElementById('ab-promo').value.trim(),
+        ...(mediaType === 'video' ? { muteButton: true } : {}),
+        startsAt: document.getElementById('ab-start').value || getIstToday(),
+        expiresAt: document.getElementById('ab-end').value || getIstToday(30),
+        startHour: 0,
+        endHour: 23,
+        rotateSeconds: Math.max(5, Number(document.getElementById('ab-rotate').value || 20)),
+        slideSeconds: Math.max(0, Number(document.getElementById('ab-slide').value || 0)),
+        showSeconds: 0,
+        repeatEverySeconds: 0,
+        active: document.getElementById('ab-active').checked
+      };
+      return obj;
+    }
+
+    window.updateAdBuilderPreview = function () {
+      const obj = buildAdObjectFromForm();
+      document.getElementById('ab-json-preview').textContent = JSON.stringify(obj, null, 2);
+    };
+
+    window.openAdBuilderModal = function () {
+      renderAdBuilderSlots();
+      if (!document.getElementById('ab-start').value) document.getElementById('ab-start').value = getIstToday();
+      if (!document.getElementById('ab-end').value) document.getElementById('ab-end').value = getIstToday(30);
+      updateAdBuilderPreview();
+      document.getElementById('ad-builder-modal').classList.remove('hidden');
+    };
+
+    window.closeAdBuilderModal = function () {
+      document.getElementById('ad-builder-modal').classList.add('hidden');
+    };
+
+    window.copyGeneratedAdJson = async function (btnEl) {
+      const text = JSON.stringify(buildAdObjectFromForm(), null, 2);
+      try {
+        await navigator.clipboard.writeText(text);
+        const old = btnEl.innerHTML;
+        btnEl.innerHTML = '<i class="fa-solid fa-check text-emerald-500"></i> Copied Ad JSON!';
+        setTimeout(() => { btnEl.innerHTML = old; }, 1800);
+      } catch {
+        prompt('Copy this Ad JSON:', text);
+      }
+    };
+
+    window.downloadMergedAdsJson = function () {
+      const newAd = buildAdObjectFromForm();
+      let payload;
+      if (rawAdsFile && !Array.isArray(rawAdsFile) && typeof rawAdsFile === 'object') {
+        const currentList = Array.isArray(rawAdsFile.ads) ? rawAdsFile.ads : [];
+        const houseIdx = currentList.findIndex((a) => a && a.house === true);
+        const nextAds = [...currentList];
+        if (houseIdx >= 0 && newAd.house !== true) nextAds.splice(houseIdx, 0, newAd);
+        else nextAds.push(newAd);
+        payload = { ...rawAdsFile, ads: nextAds };
+      } else {
+        const currentList = Array.isArray(rawAdsFile) ? rawAdsFile : allAds;
+        payload = [...currentList, newAd];
+      }
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'ads.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    };
 
     (function init() {
       if (localStorage.getItem('tc_report_theme') === 'dark') {
