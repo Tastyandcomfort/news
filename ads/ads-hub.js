@@ -1,4 +1,4 @@
-/* ads/ads-hub.js — Universal Media Ads (Landscape/Portrait/Square/Auto Images, Videos & YouTube) + Quick News Bridge */
+/* ads/ads-hub.js — Prime Home-Top + Blended Inline Ads Across All Tabs (Including Research & Corporate) */
 (function () {
   const DEFAULT_ROTATE_SEC = 20;
   let adsCache = [];
@@ -6,6 +6,7 @@
   const dismissedIds = new Set();
   let renderTimer = null;
   let tickTimer = null;
+  const observedDynamicRoots = new WeakSet();
 
   function esc(str) {
     return String(str ?? '')
@@ -83,11 +84,50 @@
     if (Array.isArray(ad.slots) && ad.slots.length > 0) {
       return ad.slots.map((s) => String(s).trim().toLowerCase()).filter(Boolean);
     }
-    return [String(ad.slot || 'sidebar').trim().toLowerCase()];
+    return [String(ad.slot || 'feed').trim().toLowerCase()];
   }
 
-  function pickAdForSlot(slot) {
-    const matching = adsCache.filter((ad) => isAdActiveNow(ad) && getSlotsForAd(ad).includes(slot));
+  function resolveAd(ad) {
+    const resolvedMediaUrl = safeMediaUrl(ad.media || ad.video || ad.image || '');
+    const resolvedMediaType = detectMediaType(ad, resolvedMediaUrl);
+    const youtubeId = resolvedMediaType === 'youtube' ? getYoutubeId(resolvedMediaUrl) : '';
+    const isYtShort = /youtube\.com\/shorts\//i.test(resolvedMediaUrl);
+    const rawAspect = String(ad.aspect || (isYtShort ? 'portrait' : 'auto')).toLowerCase();
+    const resolvedPosterUrl =
+      safeMediaUrl(ad.poster || '') ||
+      (youtubeId ? `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg` : '') ||
+      (resolvedMediaType === 'image' ? resolvedMediaUrl : '');
+
+    return {
+      ...ad,
+      aspect: rawAspect,
+      muteButton: ad.muteButton !== false,
+      resolvedMediaUrl,
+      resolvedMediaType,
+      resolvedPosterUrl,
+      youtubeId,
+      resolvedUrl: safeActionUrl(ad.url),
+      resolvedSecondaryUrl: safeActionUrl(ad.secondaryUrl)
+    };
+  }
+
+  function getActiveAdsForSlots(slotList) {
+    const wanted = new Set((Array.isArray(slotList) ? slotList : [slotList]).map((s) => String(s).toLowerCase()));
+    const seen = new Set();
+    return adsCache
+      .filter((ad) => {
+        if (!isAdActiveNow(ad)) return false;
+        if (!getSlotsForAd(ad).some((s) => wanted.has(s))) return false;
+        const key = String(ad.id || ad.title);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .map(resolveAd);
+  }
+
+  function pickAdForSlots(slotList) {
+    const matching = getActiveAdsForSlots(slotList);
     if (matching.length === 0) return null;
     if (matching.length === 1) return matching[0];
     const rotSec = Math.max(4, Number(matching[0].rotateSeconds || DEFAULT_ROTATE_SEC));
@@ -111,53 +151,38 @@
 
   window.tcDismissAd = function (adId, slot) {
     dismissedIds.add(String(adId));
+    if (slot === 'video') {
+      const tvBox = document.getElementById('text-view');
+      if (tvBox && tvBox.dataset.origHtml) {
+        tvBox.innerHTML = tvBox.dataset.origHtml;
+        tvBox.className = tvBox.dataset.origClass || 'p-6 rounded-xl text-center text-xs';
+        delete tvBox.dataset.tcAdKey;
+      }
+      return;
+    }
     document.getElementById(`tc-ad-slot-${slot}`)?.remove();
+    if (slot === 'wanted-home' && typeof window.renderWantedHomeStrip === 'function') {
+      window.renderWantedHomeStrip();
+    }
   };
 
-  /* Expose pre-resolved Quick News / Shorts ads for tc-addons.js */
+  /* Expose pre-resolved ads to index.html (#wanted-home-strip) and tc-addons.js (Quick News) */
+  window.tcGetAdsForSlot = function (slot) {
+    return getActiveAdsForSlots(Array.isArray(slot) ? slot : [slot]);
+  };
+
   window.tcGetQuickNewsAds = function () {
-    const wanted = new Set(['news', 'shorts']);
-    const seen = new Set();
-    return adsCache
-      .filter((ad) => {
-        if (!isAdActiveNow(ad)) return false;
-        const matches = getSlotsForAd(ad).some((s) => wanted.has(s));
-        if (!matches) return false;
-        const key = String(ad.id || ad.title);
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      })
-      .map((ad) => {
-        const resolvedMediaUrl = safeMediaUrl(ad.media || ad.video || ad.image || '');
-        const resolvedMediaType = detectMediaType(ad, resolvedMediaUrl);
-        const youtubeId = resolvedMediaType === 'youtube' ? getYoutubeId(resolvedMediaUrl) : '';
-        const isYtShort = /youtube\.com\/shorts\//i.test(resolvedMediaUrl);
-        const rawAspect = String(ad.aspect || (isYtShort ? 'portrait' : 'auto')).toLowerCase();
-        const resolvedPosterUrl =
-          safeMediaUrl(ad.poster || '') ||
-          (youtubeId ? `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg` : '') ||
-          (resolvedMediaType === 'image' ? resolvedMediaUrl : '');
-
-        return {
-          ...ad,
-          aspect: rawAspect,
-          muteButton: ad.muteButton !== false,
-          resolvedMediaUrl,
-          resolvedMediaType,
-          resolvedPosterUrl,
-          youtubeId,
-          resolvedUrl: safeActionUrl(ad.url),
-          resolvedSecondaryUrl: safeActionUrl(ad.secondaryUrl)
-        };
-      });
+    return getActiveAdsForSlots(['news', 'shorts']);
   };
 
-  function getNormalSlotFrameClass(aspect, isYoutube = false) {
-    if (aspect === 'portrait') {
+  function getNormalSlotFrameClass(aspect, isYoutube = false, compact = false) {
+    if (compact) {
       return isYoutube
-        ? 'w-full max-w-[260px] mx-auto aspect-[9/16] rounded-xl overflow-hidden mb-2.5 border bg-black'
-        : 'w-full max-w-[260px] mx-auto aspect-[9/16] rounded-xl overflow-hidden mb-2.5 border bg-black relative';
+        ? 'w-28 sm:w-36 aspect-video rounded-xl overflow-hidden border bg-black flex-shrink-0'
+        : 'w-28 sm:w-36 h-20 sm:h-24 rounded-xl overflow-hidden border bg-black relative flex-shrink-0';
+    }
+    if (aspect === 'portrait') {
+      return 'w-full max-w-[260px] mx-auto aspect-[9/16] rounded-xl overflow-hidden mb-2.5 border bg-black relative';
     }
     if (aspect === 'square') {
       return 'w-full max-w-[320px] mx-auto aspect-square rounded-xl overflow-hidden mb-2.5 border bg-black relative';
@@ -167,36 +192,32 @@
       : 'w-full rounded-xl overflow-hidden mb-2.5 border bg-black relative';
   }
 
-  function buildMediaHtml(ad) {
-    const rawMedia = ad.media || ad.video || ad.image || '';
-    const url = safeMediaUrl(rawMedia);
+  function buildMediaHtml(ad, compact = false) {
+    const url = ad.resolvedMediaUrl;
     if (!url) return '';
-
-    const type = detectMediaType(ad, url);
-    const isYtShort = /youtube\.com\/shorts\//i.test(url);
-    const aspect = String(ad.aspect || (isYtShort ? 'portrait' : 'auto')).toLowerCase();
+    const type = ad.resolvedMediaType;
+    const aspect = ad.aspect || 'auto';
 
     if (type === 'youtube') {
-      const ytId = getYoutubeId(url);
+      const ytId = ad.youtubeId;
       if (!ytId) return '';
-      const frameClass = getNormalSlotFrameClass(aspect, true);
       return `
-        <div class="${frameClass}" style="border-color: var(--border-color);">
+        <div class="${getNormalSlotFrameClass(aspect, true, compact)}" style="border-color: var(--border-color);">
           <iframe class="w-full h-full border-0" src="https://www.youtube.com/embed/${esc(ytId)}?rel=0&playsinline=1" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
         </div>
       `;
     }
 
     if (type === 'video') {
-      const poster = safeMediaUrl(ad.poster || '');
-      const showControls = ad.controls === true;
-      const showMute = !showControls && ad.muteButton !== false;
-      const frameClass = getNormalSlotFrameClass(aspect, false);
-      const vidClass = aspect === 'landscape'
-        ? 'w-full max-h-56 object-cover'
+      const poster = ad.resolvedPosterUrl;
+      const showControls = ad.controls === true && !compact;
+      const showMute = !showControls && ad.muteButton !== false && !compact;
+      const frameClass = getNormalSlotFrameClass(aspect, false, compact);
+      const vidClass = compact
+        ? 'w-full h-full object-cover'
         : (aspect === 'portrait' || aspect === 'square' ? 'w-full h-full object-cover' : 'w-full max-h-56 object-cover');
 
-      const autoDetectAttr = aspect === 'auto'
+      const autoDetectAttr = !compact && aspect === 'auto'
         ? `onloadedmetadata="if(this.videoHeight>this.videoWidth){this.className='w-full h-full object-cover pointer-events-none';this.parentElement.className='w-full max-w-[260px] mx-auto aspect-[9/16] rounded-xl overflow-hidden mb-2.5 border bg-black relative';}"`
         : '';
 
@@ -214,13 +235,15 @@
       `;
     }
 
-    const imgClass = aspect === 'portrait'
-      ? 'w-full max-w-[260px] mx-auto aspect-[9/16] object-cover rounded-xl mb-2.5 border block'
-      : (aspect === 'square'
-        ? 'w-full max-w-[320px] mx-auto aspect-square object-cover rounded-xl mb-2.5 border block'
-        : 'w-full max-h-56 object-cover rounded-xl mb-2.5 border block');
+    const imgClass = compact
+      ? 'w-28 sm:w-36 h-20 sm:h-24 object-cover rounded-xl border flex-shrink-0'
+      : (aspect === 'portrait'
+        ? 'w-full max-w-[260px] mx-auto aspect-[9/16] object-cover rounded-xl mb-2.5 border block'
+        : (aspect === 'square'
+          ? 'w-full max-w-[320px] mx-auto aspect-square object-cover rounded-xl mb-2.5 border block'
+          : 'w-full max-h-52 object-cover rounded-xl mb-2.5 border block'));
 
-    const imgAutoDetect = aspect === 'auto'
+    const imgAutoDetect = !compact && aspect === 'auto'
       ? `onload="if(this.naturalHeight>this.naturalWidth*1.15){this.className='w-full max-w-[260px] mx-auto max-h-80 object-contain rounded-xl mb-2.5 border block';}"`
       : '';
 
@@ -229,16 +252,53 @@
     `;
   }
 
-  function buildCardHtml(ad, slot) {
+  function buildCardHtml(ad, slot, compact = false) {
     const adId = String(ad.id || ad.title);
     const badge = ad.badge || 'Sponsored';
-    const actionUrl = safeActionUrl(ad.url);
-    const secondaryUrl = safeActionUrl(ad.secondaryUrl);
+    const actionUrl = ad.resolvedUrl;
+    const secondaryUrl = ad.resolvedSecondaryUrl;
     const hasLink = actionUrl !== '#';
     const hasSecondary = secondaryUrl !== '#';
     const isExt = /^https?:\/\//i.test(actionUrl);
     const isSecExt = /^https?:\/\//i.test(secondaryUrl);
-    const mediaHtml = buildMediaHtml(ad);
+    const mediaHtml = buildMediaHtml(ad, compact);
+
+    const ctasHtml = (hasLink || hasSecondary) ? `
+      <div class="flex items-center gap-2 flex-wrap">
+        ${hasLink ? `
+          <a href="${esc(actionUrl)}" ${isExt ? 'target="_blank" rel="noopener sponsored"' : ''} onclick="tcTrackAdClick('${esc(adId)}')" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold shadow-sm transition-all">
+            <span>${esc(ad.cta || 'Know More')}</span>
+            <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+          </a>
+        ` : ''}
+        ${hasSecondary ? `
+          <a href="${esc(secondaryUrl)}" ${isSecExt ? 'target="_blank" rel="noopener sponsored"' : ''} onclick="tcTrackAdClick('${esc(adId)}')" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border text-[11px] font-bold transition-all" style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);">
+            <span>${esc(ad.secondaryCta || 'More Info')}</span>
+            <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+          </a>
+        ` : ''}
+      </div>
+    ` : '';
+
+    if (compact) {
+      return `
+        <div class="flex items-start justify-between gap-3 text-left">
+          <div class="flex items-start gap-3 min-w-0 flex-grow">
+            ${mediaHtml}
+            <div class="min-w-0 flex-grow">
+              <div class="flex items-center gap-2 flex-wrap mb-1">
+                <span class="text-[9.5px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 border border-amber-500/30">${esc(badge)}</span>
+                <span class="text-[10px]" style="color: var(--text-sub);">${esc(ad.tag || 'T&C apply')}</span>
+              </div>
+              <h4 class="text-xs sm:text-sm font-extrabold truncate" style="color: var(--text-main);">${esc(ad.title)}</h4>
+              ${ad.text ? `<p class="text-[11px] line-clamp-2 mt-0.5 mb-2" style="color: var(--text-sub);">${esc(ad.text)}</p>` : ''}
+              ${ctasHtml}
+            </div>
+          </div>
+          ${ad.dismissible !== false ? `<button type="button" onclick="event.preventDefault(); tcDismissAd('${esc(adId)}', '${esc(slot)}')" class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] opacity-65 hover:opacity-100 flex-shrink-0" style="background-color: var(--bg-card); color: var(--text-sub);" title="Hide"><i class="fa-solid fa-xmark"></i></button>` : ''}
+        </div>
+      `;
+    }
 
     return `
       <div class="flex items-center justify-between gap-2 mb-2">
@@ -251,28 +311,13 @@
       ${mediaHtml}
       <h4 class="text-xs sm:text-sm font-extrabold mb-1" style="color: var(--text-main);">${esc(ad.title)}</h4>
       ${ad.text ? `<p class="text-[11.5px] leading-relaxed mb-2.5" style="color: var(--text-sub);">${esc(ad.text)}</p>` : ''}
-      ${(hasLink || hasSecondary) ? `
-        <div class="flex items-center gap-2 flex-wrap">
-          ${hasLink ? `
-            <a href="${esc(actionUrl)}" ${isExt ? 'target="_blank" rel="noopener sponsored"' : ''} onclick="tcTrackAdClick('${esc(adId)}')" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold shadow-sm transition-all">
-              <span>${esc(ad.cta || 'Know More')}</span>
-              <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
-            </a>
-          ` : ''}
-          ${hasSecondary ? `
-            <a href="${esc(secondaryUrl)}" ${isSecExt ? 'target="_blank" rel="noopener sponsored"' : ''} onclick="tcTrackAdClick('${esc(adId)}')" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl border text-[11px] font-bold transition-all" style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);">
-              <span>${esc(ad.secondaryCta || 'More Info')}</span>
-              <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
-            </a>
-          ` : ''}
-        </div>
-      ` : ''}
+      ${ctasHtml}
     `;
   }
 
-  function mountSlot(slot, mountFn) {
-    const ad = pickAdForSlot(slot);
-    const elId = `tc-ad-slot-${slot}`;
+  function mountSlot(slotOrList, slotKey, mountFn) {
+    const ad = pickAdForSlots(slotOrList);
+    const elId = `tc-ad-slot-${slotKey}`;
     const existing = document.getElementById(elId);
 
     if (!ad) {
@@ -280,21 +325,21 @@
       return;
     }
 
-    const adKey = `${ad.id || ad.title}::${ad.media || ad.image || ''}::${ad.aspect || 'auto'}`;
+    const adKey = `${ad.id || ad.title}::${ad.resolvedMediaUrl}::${ad.aspect}`;
     if (existing && existing.dataset.tcAdKey === adKey) return;
     if (existing) existing.remove();
 
     mountFn(ad, elId, adKey);
   }
 
-  function createStyledWrapper(elId, adKey, extraClass, useCardSurface = false) {
+  function createStyledWrapper(elId, adKey, extraClass, useCardSurface = false, accentBorder = false) {
     const el = document.createElement('div');
     el.id = elId;
     el.dataset.tcAdKey = adKey;
     el.className = extraClass;
     if (!useCardSurface) {
       el.style.backgroundColor = 'var(--bg-sub)';
-      el.style.borderColor = 'rgba(245, 158, 11, 0.38)';
+      el.style.borderColor = accentBorder ? 'rgba(245, 158, 11, 0.38)' : 'var(--border-color)';
     }
     return el;
   }
@@ -307,133 +352,182 @@
     ) || null;
   }
 
-  function findBulletinsCardInHome() {
-    const viewNews = document.getElementById('view-news');
-    if (!viewNews) return null;
-    const headings = Array.from(viewNews.querySelectorAll('h2, h3'));
-    const h = headings.find((el) => /bulletins/i.test(el.textContent || ''));
-    return h ? h.closest('.apple-card') : null;
+  function observeDynamicSectionOnce(el) {
+    if (!el || observedDynamicRoots.has(el) || typeof MutationObserver === 'undefined') return;
+    observedDynamicRoots.add(el);
+    const obs = new MutationObserver((mutations) => {
+      const isOwn = mutations.every((m) =>
+        Array.from(m.addedNodes).every((n) => n.nodeType === 1 && String(n.id || '').startsWith('tc-ad-slot-')) &&
+        Array.from(m.removedNodes).every((n) => n.nodeType === 1 && String(n.id || '').startsWith('tc-ad-slot-'))
+      );
+      if (!isOwn && adsCache.length > 0) scheduleRender();
+    });
+    obs.observe(el, { childList: true, subtree: true });
+  }
+
+  function mountBlendedDynamicTab(keyword, slotKey) {
+    const sec = findDynamicTabContainer(keyword);
+    if (!sec) return;
+    observeDynamicSectionOnce(sec);
+
+    mountSlot(slotKey, slotKey, (ad, elId, adKey) => {
+      const listTarget = sec.querySelector(
+        '[id*="list"], [id*="feed"], [id*="results"], [id*="container"], [id*="grid"], .space-y-3, .space-y-3\\.5, .space-y-4'
+      );
+      if (listTarget && listTarget.children.length > 0) {
+        const box = createStyledWrapper(elId, adKey, 'p-3.5 rounded-xl border', false);
+        box.innerHTML = buildCardHtml(ad, slotKey, false);
+        const anchor = listTarget.children[1] || listTarget.firstElementChild;
+        if (anchor) anchor.insertAdjacentElement('afterend', box);
+        else listTarget.appendChild(box);
+      } else {
+        const firstAppleCard = sec.querySelector('.apple-card');
+        if (firstAppleCard) {
+          const box = createStyledWrapper(elId, adKey, 'mt-3 p-3.5 rounded-xl border', false);
+          box.innerHTML = buildCardHtml(ad, slotKey, true);
+          firstAppleCard.appendChild(box);
+        } else {
+          const box = createStyledWrapper(elId, adKey, 'apple-card p-4 border', true);
+          box.innerHTML = buildCardHtml(ad, slotKey, true);
+          sec.appendChild(box);
+        }
+      }
+    });
   }
 
   function renderAllSlots() {
-    mountSlot('sidebar', (ad, elId, adKey) => {
-      const sidebar = document.querySelector('main .lg\\:col-span-4');
-      if (!sidebar) return;
-      const box = createStyledWrapper(elId, adKey, 'apple-card p-4', true);
-      box.innerHTML = buildCardHtml(ad, 'sidebar');
-      sidebar.appendChild(box);
-    });
-
-    mountSlot('home-top', (ad, elId, adKey) => {
+    // 1. HEADLINES PRIME SPOT — Extra card directly below World Highlights
+    mountSlot('home-top', 'home-top', (ad, elId, adKey) => {
       const viewNews = document.getElementById('view-news');
       if (!viewNews || !viewNews.firstElementChild) return;
-      const box = createStyledWrapper(elId, adKey, 'apple-card p-4 border border-amber-500/30', true);
-      box.innerHTML = buildCardHtml(ad, 'home-top');
+      const box = createStyledWrapper(elId, adKey, 'apple-card p-4 border border-amber-500/30', true, true);
+      box.innerHTML = buildCardHtml(ad, 'home-top', false);
       viewNews.firstElementChild.insertAdjacentElement('afterend', box);
     });
 
-    const feedAd = pickAdForSlot('feed') || pickAdForSlot('headlines');
+    // 2. HEADLINES FEED — Inline inside #news-feed-container
     const feedEl = document.getElementById('news-feed-container');
-    if (!feedAd || !feedEl || /Querying real-time RSS/i.test(feedEl.textContent || '')) {
+    const feedAd = pickAdForSlots(['feed', 'headlines']);
+    if (!feedAd || !feedEl || /Querying real-time RSS|Loading stories/i.test(feedEl.textContent || '')) {
       document.getElementById('tc-ad-slot-feed')?.remove();
     } else {
-      const adKey = `${feedAd.id || feedAd.title}::${feedAd.media || feedAd.image || ''}::${feedAd.aspect || 'auto'}`;
+      const adKey = `${feedAd.id || feedAd.title}::${feedAd.resolvedMediaUrl}::${feedAd.aspect}`;
       const ex = document.getElementById('tc-ad-slot-feed');
       if (!ex || ex.dataset.tcAdKey !== adKey) {
         ex?.remove();
-        const box = createStyledWrapper('tc-ad-slot-feed', adKey, 'p-3.5 rounded-2xl border', false);
-        box.innerHTML = buildCardHtml(feedAd, 'feed');
+        const box = createStyledWrapper('tc-ad-slot-feed', adKey, 'p-3.5 rounded-xl border', false);
+        box.innerHTML = buildCardHtml(feedAd, 'feed', false);
         const anchor = feedEl.children[3] || feedEl.lastElementChild;
         if (anchor) anchor.insertAdjacentElement('afterend', box);
         else feedEl.appendChild(box);
       }
     }
 
-    mountSlot('bulletins', (ad, elId, adKey) => {
-      const bulCard = findBulletinsCardInHome();
-      if (!bulCard) return;
-      const box = createStyledWrapper(elId, adKey, 'mt-3 p-3.5 rounded-2xl border', false);
-      box.innerHTML = buildCardHtml(ad, 'bulletins');
-      bulCard.appendChild(box);
-    });
+    // 3. BULLETINS ARCHIVE — Inline inside the All Bulletins list (#bulletin-modal-body)
+    const bulBody = document.getElementById('bulletin-modal-body');
+    const bulModal = document.getElementById('bulletin-modal');
+    const bulHeader = document.getElementById('bulletin-modal-header');
+    const isBulArchive = bulModal && !bulModal.classList.contains('hidden') && /ARCHIVE/i.test(bulHeader?.textContent || '');
+    if (!isBulArchive || !bulBody) {
+      document.getElementById('tc-ad-slot-bulletins')?.remove();
+    } else {
+      mountSlot('bulletins', 'bulletins', (ad, elId, adKey) => {
+        const box = createStyledWrapper(elId, adKey, 'p-3.5 rounded-2xl border', false);
+        box.innerHTML = buildCardHtml(ad, 'bulletins', true);
+        const anchor = bulBody.children[0] || bulBody.lastElementChild;
+        if (anchor) anchor.insertAdjacentElement('afterend', box);
+        else bulBody.appendChild(box);
+      });
+    }
 
-    mountSlot('wanted-home', (ad, elId, adKey) => {
-      const strip = document.getElementById('wanted-home-strip');
-      if (!strip || !strip.parentElement) return;
-      const box = createStyledWrapper(elId, adKey, 'mt-3 p-3.5 rounded-2xl border', false);
-      box.innerHTML = buildCardHtml(ad, 'wanted-home');
-      strip.insertAdjacentElement('afterend', box);
-    });
-
-    mountSlot('wanted', (ad, elId, adKey) => {
+    // 4. MOST WANTED TAB — Inline inside #wanted-directory-container (after 2nd dossier)
+    mountSlot('wanted', 'wanted', (ad, elId, adKey) => {
       const dir = document.getElementById('wanted-directory-container');
       if (!dir || /Fetching verified/i.test(dir.textContent || '')) return;
-      const box = createStyledWrapper(elId, adKey, 'p-3.5 rounded-2xl border mb-3', false);
-      box.innerHTML = buildCardHtml(ad, 'wanted');
-      dir.insertAdjacentElement('afterbegin', box);
+      const box = createStyledWrapper(elId, adKey, 'p-4 rounded-2xl border', false);
+      box.innerHTML = buildCardHtml(ad, 'wanted', false);
+      const anchor = dir.children[1] || dir.lastElementChild;
+      if (anchor) anchor.insertAdjacentElement('afterend', box);
+      else dir.appendChild(box);
     });
 
-    mountSlot('press', (ad, elId, adKey) => {
+    // 5. PRESS RELEASES TAB — Inline inside #press-feed-container (after 2nd item)
+    mountSlot('press', 'press', (ad, elId, adKey) => {
       const press = document.getElementById('press-feed-container');
-      if (!press || /Loading official/i.test(press.textContent || '')) return;
-      const box = createStyledWrapper(elId, adKey, 'p-3.5 rounded-2xl border', false);
-      box.innerHTML = buildCardHtml(ad, 'press');
-      const anchor = press.children[2] || press.lastElementChild;
+      if (!press || /Loading official|Fetching live/i.test(press.textContent || '')) return;
+      const box = createStyledWrapper(elId, adKey, 'p-3.5 rounded-xl border', false);
+      box.innerHTML = buildCardHtml(ad, 'press', false);
+      const anchor = press.children[1] || press.lastElementChild;
       if (anchor) anchor.insertAdjacentElement('afterend', box);
       else press.appendChild(box);
     });
 
-    mountSlot('jobs', (ad, elId, adKey) => {
+    // 6. FIND JOBS TAB — Inline inside #job-listings-container (after 1st job)
+    mountSlot('jobs', 'jobs', (ad, elId, adKey) => {
       const jobs = document.getElementById('job-listings-container');
       if (!jobs || /Loading live verified/i.test(jobs.textContent || '')) return;
-      const box = createStyledWrapper(elId, adKey, 'p-3.5 rounded-2xl border mb-3', false);
-      box.innerHTML = buildCardHtml(ad, 'jobs');
-      const anchor = jobs.children[1] || jobs.firstElementChild;
+      const box = createStyledWrapper(elId, adKey, 'p-4 rounded-2xl border', false);
+      box.innerHTML = buildCardHtml(ad, 'jobs', false);
+      const anchor = jobs.children[0] || jobs.lastElementChild;
       if (anchor) anchor.insertAdjacentElement('afterend', box);
       else jobs.appendChild(box);
     });
 
-    mountSlot('video', (ad, elId, adKey) => {
-      const tvCard = document.getElementById('tv-main-card');
-      if (!tvCard) return;
-      const box = createStyledWrapper(elId, adKey, 'mt-4 p-3.5 rounded-2xl border', false);
-      box.innerHTML = buildCardHtml(ad, 'video');
-      tvCard.appendChild(box);
-    });
+    // 7. TV & MEDIA TAB — Inside existing #text-view idle box (disappears when live channel plays)
+    const tvView = document.getElementById('view-video');
+    const tvBox = document.getElementById('text-view');
+    const tvAd = pickAdForSlots('video');
+    const tvTabVisible = tvView && !tvView.classList.contains('hidden');
+    const tvIdleVisible = tvBox && tvBox.style.display !== 'none';
+    if (tvBox) {
+      if (!tvBox.dataset.origHtml) {
+        tvBox.dataset.origHtml = tvBox.innerHTML;
+        tvBox.dataset.origClass = tvBox.className;
+      }
+      if (!tvAd || !tvTabVisible || !tvIdleVisible) {
+        tvBox.querySelectorAll('video').forEach((v) => { try { v.pause(); } catch {} });
+        if (!tvAd && tvBox.dataset.tcAdKey) {
+          tvBox.innerHTML = tvBox.dataset.origHtml;
+          tvBox.className = tvBox.dataset.origClass;
+          delete tvBox.dataset.tcAdKey;
+        }
+      } else {
+        const adKey = `${tvAd.id || tvAd.title}::${tvAd.resolvedMediaUrl}::${tvAd.aspect}`;
+        if (tvBox.dataset.tcAdKey !== adKey) {
+          tvBox.dataset.tcAdKey = adKey;
+          tvBox.className = 'p-3.5 rounded-xl text-left text-xs';
+          tvBox.innerHTML = buildCardHtml(tvAd, 'video', false);
+        } else {
+          tvBox.querySelectorAll('video').forEach((v) => { if (v.paused) v.play().catch(() => {}); });
+        }
+      }
+    }
 
-    mountSlot('radar', (ad, elId, adKey) => {
+    // 8. RADAR TAB — Compact inline bar inside #view-osint .apple-card
+    mountSlot('radar', 'radar', (ad, elId, adKey) => {
       const radarCard = document.querySelector('#view-osint .apple-card');
       if (!radarCard) return;
-      const box = createStyledWrapper(elId, adKey, 'mt-4 p-3.5 rounded-2xl border', false);
-      box.innerHTML = buildCardHtml(ad, 'radar');
+      const box = createStyledWrapper(elId, adKey, 'mt-3 p-3 rounded-xl border', false);
+      box.innerHTML = buildCardHtml(ad, 'radar', true);
       radarCard.appendChild(box);
     });
 
-    mountSlot('epaper', (ad, elId, adKey) => {
+    // 9. E-PAPER TAB — Newspaper-style inline ad inside .tc-epaper-paper
+    mountSlot('epaper', 'epaper', (ad, elId, adKey) => {
       const paper = document.querySelector('#view-epaper .tc-epaper-paper');
       if (!paper) return;
       const box = createStyledWrapper(elId, adKey, 'mb-4 p-3.5 rounded-xl border font-sans', false);
-      box.innerHTML = buildCardHtml(ad, 'epaper');
+      box.innerHTML = buildCardHtml(ad, 'epaper', true);
       const masthead = paper.querySelector('.tc-epaper-masthead');
       if (masthead) masthead.insertAdjacentElement('afterend', box);
       else paper.insertAdjacentElement('afterbegin', box);
     });
 
-    mountSlot('research', (ad, elId, adKey) => {
-      const resSec = findDynamicTabContainer('research');
-      if (!resSec) return;
-      const box = createStyledWrapper(elId, adKey, 'apple-card p-4 border border-amber-500/30', true);
-      box.innerHTML = buildCardHtml(ad, 'research');
-      resSec.appendChild(box);
-    });
+    // 10. RESEARCH TAB — Blended inline inside Research tab data/content
+    mountBlendedDynamicTab('research', 'research');
 
-    mountSlot('corporate', (ad, elId, adKey) => {
-      const corpSec = findDynamicTabContainer('corporate');
-      if (!corpSec) return;
-      const box = createStyledWrapper(elId, adKey, 'apple-card p-4 border border-amber-500/30', true);
-      box.innerHTML = buildCardHtml(ad, 'corporate');
-      corpSec.appendChild(box);
-    });
+    // 11. CORPORATE TAB — Blended inline inside Corporate tab data/content
+    mountBlendedDynamicTab('corporate', 'corporate');
   }
 
   function scheduleRender() {
@@ -443,12 +537,13 @@
 
   function startObservers() {
     if (typeof MutationObserver === 'undefined') return;
-    const targets = [
+    const childTargets = [
+      document.getElementById('view-news'),
       document.getElementById('news-feed-container'),
       document.getElementById('wanted-directory-container'),
       document.getElementById('press-feed-container'),
       document.getElementById('job-listings-container'),
-      document.getElementById('view-news'),
+      document.getElementById('bulletin-modal-body'),
       document.getElementById('view-epaper'),
       document.querySelector('main .lg\\:col-span-8')
     ].filter(Boolean);
@@ -461,7 +556,18 @@
       if (!isOwn && adsCache.length > 0) scheduleRender();
     });
 
-    targets.forEach((t) => obs.observe(t, { childList: true }));
+    childTargets.forEach((t) => obs.observe(t, { childList: true }));
+
+    const attrTargets = [
+      document.getElementById('view-video'),
+      document.getElementById('text-view'),
+      document.getElementById('bulletin-modal')
+    ].filter(Boolean);
+
+    const attrObs = new MutationObserver(() => {
+      if (adsCache.length > 0) scheduleRender();
+    });
+    attrTargets.forEach((t) => attrObs.observe(t, { attributes: true, attributeFilter: ['class', 'style'] }));
   }
 
   async function initAds() {
@@ -478,6 +584,7 @@
 
     renderAllSlots();
     startObservers();
+    if (typeof window.renderWantedHomeStrip === 'function') window.renderWantedHomeStrip();
     window.dispatchEvent(new CustomEvent('tc-ads-ready', { detail: { count: adsCache.length } }));
 
     const needsTimer = adsCache.some(
