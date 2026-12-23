@@ -1210,23 +1210,26 @@
         const hasPhone = Boolean(item.safePhone);
         const hasPromo = Boolean(item.promoCode);
         const isAdvertise = item.resolvedUrl === '#advertise';
-        const isSlow = document.body.classList.contains('net-slow') || document.body.classList.contains('net-offline');
 
         let mediaHtml = '';
         if (item.resolvedMediaType === 'video' && item.resolvedMediaUrl) {
           mediaHtml = `
-            <div class="relative w-full h-36 rounded-xl overflow-hidden bg-black border" style="border-color: var(--border-color);">
-              <video class="w-full h-full object-cover pointer-events-none" autoplay muted playsinline disablepictureinpicture controlslist="nodownload noplaybackrate" preload="${isSlow ? 'none' : 'metadata'}" ${item.resolvedPosterUrl ? `poster="${escapeHtml(item.resolvedPosterUrl)}"` : ''} src="${escapeHtml(item.resolvedMediaUrl)}"></video>
-              <div style="position:absolute;top:0;left:0;right:0;height:2.5px;background:rgba(255,255,255,0.2);">
+            <div class="relative w-full h-36 rounded-xl overflow-hidden bg-slate-900 border" style="border-color: var(--border-color);">
+              <video class="w-full h-full object-cover pointer-events-none" muted playsinline disablepictureinpicture controlslist="nodownload noplaybackrate" preload="auto" ${item.resolvedPosterUrl ? `poster="${escapeHtml(item.resolvedPosterUrl)}"` : ''} src="${escapeHtml(item.resolvedMediaUrl)}"></video>
+              ${item.resolvedPosterUrl ? `<img id="wanted-vid-poster" src="${escapeHtml(item.resolvedPosterUrl)}" alt="" class="absolute inset-0 w-full h-full object-cover pointer-events-none transition-opacity duration-300" style="z-index:2;opacity:1;">` : ''}
+              <span id="wanted-vid-loader" class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full bg-black/70 text-white text-[9px] font-bold inline-flex items-center gap-1 pointer-events-none" style="z-index:3;">
+                <i class="fa-solid fa-spinner fa-spin text-[8px] text-amber-400"></i> Loading...
+              </span>
+              <div style="position:absolute;top:0;left:0;right:0;height:2.5px;background:rgba(255,255,255,0.2);z-index:4;">
                 <div id="wanted-ad-prog" style="height:100%;width:0%;background:#f59e0b;transition:width 0.15s linear;"></div>
               </div>
-              ${item.muteButton !== false ? `<button type="button" onclick="event.stopPropagation(); const v=this.parentElement.querySelector('video'); v.muted=!v.muted; this.innerHTML=v.muted?'<i class=\\'fa-solid fa-volume-xmark\\'></i>':'<i class=\\'fa-solid fa-volume-high\\'></i>';" class="absolute bottom-1.5 right-1.5 w-6 h-6 rounded-full bg-black/65 text-white border border-white/25 flex items-center justify-center text-[10px]" title="Mute / Unmute"><i class="fa-solid fa-volume-xmark"></i></button>` : ''}
+              ${item.muteButton !== false ? `<button type="button" onclick="event.stopPropagation(); const v=this.parentElement.querySelector('video'); v.muted=!v.muted; this.innerHTML=v.muted?'<i class=\\'fa-solid fa-volume-xmark\\'></i>':'<i class=\\'fa-solid fa-volume-high\\'></i>';" class="absolute bottom-1.5 right-1.5 w-6 h-6 rounded-full bg-black/65 text-white border border-white/25 flex items-center justify-center text-[10px]" style="z-index:4;" title="Mute / Unmute"><i class="fa-solid fa-volume-xmark"></i></button>` : ''}
             </div>
           `;
         } else if (item.resolvedMediaType === 'youtube' && item.youtubeId) {
-          mediaHtml = `<div class="w-full h-36 rounded-xl overflow-hidden bg-black border" style="border-color: var(--border-color);"><iframe class="w-full h-full border-0" loading="lazy" src="https://www.youtube.com/embed/${escapeHtml(item.youtubeId)}?rel=0&playsinline=1" allowfullscreen></iframe></div>`;
+          mediaHtml = `<div class="w-full h-36 rounded-xl overflow-hidden bg-slate-900 border" style="border-color: var(--border-color);"><iframe class="w-full h-full border-0" loading="lazy" src="https://www.youtube.com/embed/${escapeHtml(item.youtubeId)}?rel=0&playsinline=1" allowfullscreen></iframe></div>`;
         } else if (item.resolvedMediaUrl) {
-          mediaHtml = `<img src="${escapeHtml(item.resolvedMediaUrl)}" loading="lazy" alt="${escapeHtml(item.title)}" class="w-full h-36 rounded-xl object-cover border" style="border-color: var(--border-color);">`;
+          mediaHtml = `<img src="${escapeHtml(item.resolvedMediaUrl)}" loading="eager" decoding="async" alt="${escapeHtml(item.title)}" class="w-full h-36 rounded-xl object-cover border" style="border-color: var(--border-color);">`;
         }
 
         container.innerHTML = `
@@ -1260,6 +1263,8 @@
 
         const vid = container.querySelector('video');
         const prog = container.querySelector('#wanted-ad-prog');
+        const wPoster = container.querySelector('#wanted-vid-poster');
+        const wLoader = container.querySelector('#wanted-vid-loader');
         if (vid) {
           const slideIdxAtBind = wantedStripIdx;
           const advanceAfterVideo = () => {
@@ -1268,18 +1273,34 @@
             drawWantedStripSlide('next');
             resetWantedStripTimer();
           };
+          const playWantedVid = () => {
+            if (window.tcPauseOtherAdVideos) window.tcPauseOtherAdVideos(vid);
+            vid.play().then(() => {
+              if (wPoster) wPoster.style.opacity = '0';
+              if (wLoader) wLoader.style.display = 'none';
+            }).catch(() => {});
+          };
           vid.addEventListener('timeupdate', () => {
             if (prog && vid.duration) {
               prog.style.width = `${Math.min(100, (vid.currentTime / vid.duration) * 100)}%`;
             }
           });
+          vid.addEventListener('canplaythrough', playWantedVid, { once: true });
+          vid.addEventListener('playing', () => {
+            if (wPoster) wPoster.style.opacity = '0';
+            if (wLoader) wLoader.style.display = 'none';
+          });
+          vid.addEventListener('waiting', () => { if (wLoader) wLoader.style.display = 'inline-flex'; });
           vid.addEventListener('ended', advanceAfterVideo);
-          vid.addEventListener('error', () => setTimeout(advanceAfterVideo, 4500));
-          vid.play().catch(() => {});
+          vid.addEventListener('error', () => {
+            if (wLoader) wLoader.style.display = 'none';
+            setTimeout(advanceAfterVideo, 4500);
+          });
+          setTimeout(() => { if (vid.paused && vid.readyState >= 2) playWantedVid(); }, 3000);
         }
         return;
       }
-      
+
       const photoHtml = item.photo
         ? `<img src="${escapeHtml(item.photo)}" alt="${escapeHtml(item.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" class="w-16 h-20 rounded-xl object-cover border flex-shrink-0" style="border-color: var(--border-color);"><div style="display:none; border-color: var(--border-color);" class="w-16 h-20 rounded-xl bg-red-500/10 text-red-500 border items-center justify-center flex-shrink-0"><i class="fa-solid fa-user-secret text-xl"></i></div>`
         : `<div class="w-16 h-20 rounded-xl bg-red-500/10 text-red-500 border flex items-center justify-center flex-shrink-0" style="border-color: var(--border-color);"><i class="fa-solid fa-user-secret text-xl"></i></div>`;
@@ -1311,7 +1332,7 @@
       `;
     }
 
-function resetWantedStripTimer() {
+    function resetWantedStripTimer() {
       clearTimeout(wantedStripTimer);
       if (wantedStripList.length <= 1) return;
       const cur = wantedStripList[wantedStripIdx];
@@ -1345,7 +1366,7 @@ function resetWantedStripTimer() {
         resetWantedStripTimer();
       }, delay);
     }
-    
+
     function stepWantedStrip(dir) {
       if (!wantedStripList.length) return;
       wantedStripIdx = (wantedStripIdx + dir + wantedStripList.length) % wantedStripList.length;
