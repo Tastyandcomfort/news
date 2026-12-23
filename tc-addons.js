@@ -2221,11 +2221,13 @@
       w2nNewsCount += newsItems.length;
       return newsItems;
     }
+    const cfg = typeof window.tcGetAdSettings === 'function' ? window.tcGetAdSettings() : {};
+    const everyN = Math.max(1, Number(cfg.quickNewsEveryCards || W2N_AD_EVERY_N));
     const out = [];
     for (const item of newsItems) {
       out.push(item);
       w2nNewsCount += 1;
-      if (w2nNewsCount % W2N_AD_EVERY_N === 0) {
+      if (w2nNewsCount % everyN === 0) {
         out.push(makeQuickAdCard(ads[w2nAdCursor % ads.length]));
         w2nAdCursor += 1;
       }
