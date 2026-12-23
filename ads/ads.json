@@ -1,7 +1,7 @@
 [
   {
     "id": "sample-img-ad",
-    "slots": ["press", "wanted-home","jobs", "radar", "feed"],
+    "slots": ["press", "wanted-home", "wanted", "jobs", "radar", "research", "corporate", "epaper", "feed"],
     "badge": "Sponsored",
     "tag": "T&C apply",
     "mediaType": "image",
@@ -20,7 +20,7 @@
   },
   {
     "id": "sample-video-ad",
-    "slots": ["home-top", "video"],
+    "slots": ["home-top", "research", "wanted-home", "wanted", "press", "radar", "epaper", "video"],
     "badge": "Sponsored",
     "tag": "T&C apply",
     "mediaType": "video",
