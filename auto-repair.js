@@ -200,7 +200,7 @@
     }
   };
 
-  // 2. Cache, Broken Image & Stream Error Protection
+  // 2. Cache, Broken Image (Modal-Safe!) & Stream Error Protection
   let assetFaults = 0;
 
   async function purgeCacheAndRebind(reason) {
@@ -233,17 +233,29 @@
     const t = e.target;
 
     if (t && t.tagName === 'IMG') {
-      if (!t.dataset.tcFixed) {
-        t.dataset.tcFixed = '1';
-        const src = t.getAttribute('src') || '(empty image link)';
+      const rawSrc = (t.getAttribute('src') || '').trim();
+      // Ignore empty/placeholder src attributes (like reusable popup/modal <img> tags)
+      if (!rawSrc || rawSrc === '#' || rawSrc === 'about:blank' || t.src === window.location.href) {
+        return;
+      }
+      if (t.dataset.tcLastBadSrc !== rawSrc) {
+        t.dataset.tcLastBadSrc = rawSrc;
         t.style.display = 'none';
-        emitTelemetry('Broken Image Hidden', src, 'Image failed to load', 'Automatically hid broken image');
+        // If this <img> is reused later for a valid picture, automatically unhide it when it loads
+        if (!t.dataset.tcUnhideWired) {
+          t.dataset.tcUnhideWired = '1';
+          t.addEventListener('load', () => {
+            t.style.display = '';
+          });
+        }
+        emitTelemetry('Broken Image Hidden', rawSrc, 'Image failed to load', 'Automatically hid broken image');
       }
       return;
     }
 
     if (t && (t.tagName === 'VIDEO' || t.tagName === 'AUDIO' || t.tagName === 'SOURCE')) {
-      const mSrc = t.currentSrc || t.src || 'Video/Audio Stream';
+      const mSrc = t.currentSrc || t.src || '';
+      if (!mSrc || mSrc.includes('/videos/sample')) return;
       emitTelemetry('Video Stream Problem', mSrc, 'Stream failed to play in visitor browser', 'Please check this stream link', 'UNRESOLVED');
       return;
     }
