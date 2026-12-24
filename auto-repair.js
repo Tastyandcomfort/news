@@ -1,9 +1,9 @@
-/* auto-repair.js — Single-File Self-Healing & Daily Report Tool for T&C News Hub */
+/* auto-repair.js — Complete Self-Healing & Daily Report Tool for T&C News Hub */
 (function () {
   'use strict';
 
   const CONFIG = {
-    // OPTIONAL: Paste a Telegram/Discord/Vercel webhook URL if you want daily reports auto-sent to you
+    // OPTIONAL: Paste a Discord/Webhook/Telegram endpoint URL if you want daily browser reports auto-sent
     dailyWebhookUrl: '',
     maxDaysToKeep: 14,
     maxCacheBytes: 250000, // 250 KB cap per cached JSON snapshot
@@ -15,7 +15,12 @@
   const LAST_SENT_KEY = 'tc_auto_repair_last_sent_day';
   const LAST_HEAL_KEY = 'tc_auto_repair_last_heal';
 
-  const todayStr = () => new Date().toISOString().slice(0, 10);
+  // IST (UTC+5:30) helpers so browser report dates match your GitHub Actions reports
+  const istDateStr = (ms = Date.now()) =>
+    new Date(ms + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+
+  const istTimeStr = (isoStr) =>
+    new Date(new Date(isoStr).getTime() + 5.5 * 3600 * 1000).toISOString().slice(11, 19);
 
   function loadStore() {
     try {
@@ -27,7 +32,6 @@
 
   function saveStore(store) {
     try {
-      // Keep only the most recent N days
       const days = Object.keys(store).sort();
       while (days.length > CONFIG.maxDaysToKeep) {
         delete store[days.shift()];
@@ -39,11 +43,11 @@
   }
 
   function logRepair(type, target, issue, resolution, status = 'RESOLVED') {
-    const day = todayStr();
+    const day = istDateStr();
     const store = loadStore();
     if (!store[day]) store[day] = [];
 
-    // Avoid spamming duplicate logs within 60 seconds
+    // Avoid duplicate logs for the exact same issue within 60 seconds
     const recent = store[day].slice(-5).find(
       (e) => e.target === target && e.issue === issue && Date.now() - new Date(e.time).getTime() < 60000
     );
@@ -60,16 +64,21 @@
     saveStore(store);
   }
 
+  function getSnapKey(url) {
+    return SNAP_PREFIX + btoa(unescape(encodeURIComponent(url))).slice(0, 60);
+  }
+
   function saveSnapshot(url, text) {
     try {
       if (!text || text.length > CONFIG.maxCacheBytes) return;
-      localStorage.setItem(SNAP_PREFIX + btoa(unescape(encodeURIComponent(url))).slice(0, 60), text);
+      if (text.trim().startsWith('<')) return; // Do not cache HTML error pages
+      localStorage.setItem(getSnapKey(url), text);
     } catch {}
   }
 
   function getSnapshot(url) {
     try {
-      return localStorage.getItem(SNAP_PREFIX + btoa(unescape(encodeURIComponent(url))).slice(0, 60));
+      return localStorage.getItem(getSnapKey(url));
     } catch {
       return null;
     }
@@ -81,6 +90,7 @@
       if (Array.isArray(parsed)) return parsed.length > 0;
       if (parsed && typeof parsed === 'object') {
         if (Array.isArray(parsed.items)) return parsed.items.length > 0;
+        if (Array.isArray(parsed.results)) return parsed.results.length > 0;
         return Object.keys(parsed).length > 0;
       }
       return Boolean(parsed);
@@ -94,7 +104,9 @@
   window.fetch = async function (input, init) {
     const url = typeof input === 'string' ? input : (input && input.url) || '';
     const method = (init && init.method ? init.method : 'GET').toUpperCase();
-    const isJsonTarget = url.includes('.json') || url.includes('/api/') || url.includes('news-lemon-two.vercel.app');
+    const isJsonTarget =
+      (url.includes('.json') || url.includes('/api/') || url.includes('news-lemon-two.vercel.app')) &&
+      !url.includes('repair-status.json');
 
     if (method !== 'GET' || !isJsonTarget) {
       return originalFetch(input, init);
@@ -107,7 +119,7 @@
         const clone = res.clone();
         const text = await clone.text();
 
-        // If JSON file came back empty or corrupted, restore last known-good snapshot
+        // If a .json feed came back empty or corrupted, restore last known-good snapshot
         if (url.includes('.json') && !isValidNonEmptyJson(text)) {
           const backup = getSnapshot(url);
           if (backup) {
@@ -123,10 +135,9 @@
         return res;
       }
 
-      // HTTP 4xx/5xx recovery
       throw new Error(`HTTP ${res.status}`);
     } catch (err) {
-      // Fallback 1: If Vercel proxy failed, retry once
+      // Fallback 1: Retry Vercel proxy once
       if (url.includes('news-lemon-two.vercel.app')) {
         try {
           const retryRes = await originalFetch(input, init);
@@ -171,7 +182,6 @@
       }
       logRepair('CACHE_HEAL', 'ServiceWorker/Caches', reason, 'Cleared stale caches & reset Service Worker');
 
-      // Respect live audio/video playback if your site's helper exists
       const playing = typeof window.isMediaCurrentlyPlaying === 'function' && window.isMediaCurrentlyPlaying();
       if (!playing) {
         if (typeof window.safeAppReload === 'function') window.safeAppReload();
@@ -225,19 +235,19 @@
     const resolved = entries.filter((e) => e.status === 'RESOLVED').length;
     const unresolved = entries.filter((e) => e.status === 'UNRESOLVED').length;
     const lines = [
-      `# T&C News Hub — Daily Auto-Repair Report (${day})`,
-      `- Total Issues Detected: ${entries.length}`,
+      `Date: ${day}`,
+      `- Total Browser Issues Detected: ${entries.length}`,
       `- Auto-Resolved: ${resolved}`,
       `- Needs Attention: ${unresolved}`,
       ''
     ];
     if (!entries.length) {
-      lines.push('✅ No conflicts or errors occurred on this day.');
+      lines.push('No browser conflicts or API errors occurred on this day.');
     } else {
-      lines.push('| Time (UTC) | Type | Target | Issue | Resolution | Status |');
+      lines.push('| Time (IST) | Type | Target | Issue | Resolution | Status |');
       lines.push('|---|---|---|---|---|---|');
       entries.forEach((e) => {
-        lines.push(`| ${e.time.slice(11, 19)} | ${e.type} | ${e.target} | ${e.issue} | ${e.resolution} | ${e.status} |`);
+        lines.push(`| ${istTimeStr(e.time)} | ${e.type} | ${e.target} | ${e.issue} | ${e.resolution} | ${e.status} |`);
       });
     }
     return lines.join('\n');
@@ -245,7 +255,7 @@
 
   async function maybeSendYesterdaysReport() {
     if (!CONFIG.dailyWebhookUrl) return;
-    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    const yesterday = istDateStr(Date.now() - 86400000);
     if (localStorage.getItem(LAST_SENT_KEY) === yesterday) return;
 
     const store = loadStore();
@@ -262,21 +272,41 @@
     } catch {}
   }
 
-  // 4. HIDDEN ADMIN REPORT VIEWER (?repair-report in URL)
-  function renderReportModal() {
+  // 4. HIDDEN ADMIN REPORT VIEWER (?repair-report or #repair-report)
+  async function renderReportModal() {
+    if (document.getElementById('tc-repair-modal')) return;
+
     const store = loadStore();
     const days = Object.keys(store).sort().reverse();
-    const selectedDay = days[0] || todayStr();
+    const selectedDay = days[0] || istDateStr();
+
+    let repoJson = null;
+    let repoStatusText = 'Loading repair-status.json...';
+    try {
+      const res = await originalFetch(`./repair-status.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (res.ok) {
+        repoJson = await res.json();
+        const epLines = Object.entries(repoJson.endpoints || {}).map(
+          ([k, v]) => `- ${k}: ${v.ok ? 'UP' : 'DOWN'} (${v.status}, ${v.latencyMs ?? '-'} ms)`
+        );
+        repoStatusText = [`Last GitHub Check: ${repoJson.lastRunIst || 'Unknown'}`, ...epLines].join('\n');
+      } else {
+        repoStatusText = 'No repair-status.json found yet (run Git & Repo Auto-Repair workflow once).';
+      }
+    } catch {
+      repoStatusText = 'Could not fetch repair-status.json.';
+    }
 
     const overlay = document.createElement('div');
-    overlay.style.cssText = 'position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif;';
+    overlay.id = 'tc-repair-modal';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif;';
     overlay.innerHTML = `
-      <div style="background:#0f172a;color:#f8fafc;max-width:850px;width:100%;max-height:85vh;border-radius:12px;border:1px solid #334155;display:flex;flex-direction:column;overflow:hidden;">
+      <div style="background:#0f172a;color:#f8fafc;max-width:880px;width:100%;max-height:88vh;border-radius:12px;border:1px solid #334155;display:flex;flex-direction:column;overflow:hidden;">
         <div style="padding:14px 18px;border-bottom:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-          <strong style="font-size:16px;">🛠️ Auto-Repair Daily Report</strong>
+          <strong style="font-size:16px;">T&amp;C Auto-Repair Daily Report</strong>
           <div style="display:flex;gap:8px;align-items:center;">
             <select id="tc-repair-day" style="background:#1e293b;color:#fff;border:1px solid #475569;padding:6px 10px;border-radius:6px;">
-              ${(days.length ? days : [todayStr()]).map((d) => `<option value="${d}" ${d === selectedDay ? 'selected' : ''}>${d} (${(store[d] || []).length})</option>`).join('')}
+              ${(days.length ? days : [istDateStr()]).map((d) => `<option value="${d}" ${d === selectedDay ? 'selected' : ''}>${d} (${(store[d] || []).length})</option>`).join('')}
             </select>
             <button id="tc-repair-dl" style="background:#2563eb;color:#fff;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;">Download .md</button>
             <button id="tc-repair-close" style="background:#334155;color:#fff;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;">Close</button>
@@ -289,9 +319,24 @@
 
     const selectEl = overlay.querySelector('#tc-repair-day');
     const bodyEl = overlay.querySelector('#tc-repair-body');
+
     const updateBody = () => {
       const d = selectEl.value;
-      bodyEl.textContent = buildMarkdownReport(d, store[d] || []);
+      let repoDaySection = repoStatusText;
+      if (repoJson && repoJson.history) {
+        const repoEvents = repoJson.history[d] || [];
+        repoDaySection += `\nRepo Repairs (${d}): ${repoEvents.length}`;
+        if (repoEvents.length) {
+          repoDaySection += '\n' + repoEvents.map(
+            (e) => `  - [${e.timeIst}] ${e.type} | ${e.target}: ${e.issue} -> ${e.resolution} (${e.result})`
+          ).join('\n');
+        }
+      }
+
+      bodyEl.textContent =
+        `=== SERVER / GITHUB REPO STATUS ===\n${repoDaySection}\n\n` +
+        `=== LIVE BROWSER REPAIRS ===\n` +
+        buildMarkdownReport(d, store[d] || []);
     };
     updateBody();
 
@@ -299,7 +344,7 @@
     overlay.querySelector('#tc-repair-close').onclick = () => overlay.remove();
     overlay.querySelector('#tc-repair-dl').onclick = () => {
       const d = selectEl.value;
-      const blob = new Blob([buildMarkdownReport(d, store[d] || [])], { type: 'text/markdown' });
+      const blob = new Blob([bodyEl.textContent], { type: 'text/markdown' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = `repair-report-${d}.md`;
@@ -307,14 +352,21 @@
     };
   }
 
-  window.addEventListener('DOMContentLoaded', () => {
+  function checkAndBootReport() {
     maybeSendYesterdaysReport();
-    if (window.location.search.includes('repair-report')) {
+    const fullUrl = window.location.search + window.location.hash;
+    if (fullUrl.includes('repair-report')) {
       renderReportModal();
     }
-  });
+  }
 
-  // Also expose manual console helper: window.TCAutoRepair.openReport()
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', checkAndBootReport);
+  } else {
+    checkAndBootReport();
+  }
+  window.addEventListener('hashchange', checkAndBootReport);
+
   window.TCAutoRepair = {
     openReport: renderReportModal,
     getReports: loadStore,
