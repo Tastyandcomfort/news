@@ -1,5 +1,5 @@
 {
-  "lastRunIst": "2026-12-24 15:10:42 IST",
+  "lastRunIst": "2026-12-24 15:22:08 IST",
   "endpoints": {
     "GitHub Pages": {
       "ok": true,
@@ -24,17 +24,17 @@
     "Main Website (GitHub Pages)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 298
+      "latencyMs": 274
     },
     "News Server (Vercel)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2084
+      "latencyMs": 3209
     },
     "Backup News Server (tc-news)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 1115
+      "latencyMs": 1866
     }
   },
   "history": {
@@ -307,60 +307,60 @@
       "message": "Queued for Browser Check"
     },
     {
-      "name": "MotoGP",
+      "name": "2022 Indonesian GP | MotoGP™ Full Race",
       "kind": "YT",
       "id": "fE_xxKiCHO0",
       "url": "https://www.youtube.com/watch?v=fE_xxKiCHO0",
-      "state": "UNVERIFIED",
-      "message": "Queued for Browser Check"
+      "state": "STATIC_LOCKED",
+      "message": "Uploaded / Static Video — Locked (Never Auto-Changed)"
     },
     {
-      "name": "Nikhil Musiq",
+      "name": "VOID IN MY HEART | MASHUP | NIKHIL MUSIQ | 4K",
       "kind": "YT",
       "id": "VdG_RC1POC8",
       "url": "https://www.youtube.com/watch?v=VdG_RC1POC8",
-      "state": "UNVERIFIED",
-      "message": "Queued for Browser Check"
+      "state": "STATIC_LOCKED",
+      "message": "Uploaded / Static Video — Locked (Never Auto-Changed)"
     },
     {
-      "name": "Spiritual Gurus",
+      "name": "Bhagavad Gita Telugu All Chapters #chaganti #ChagantiKoteswaraRao #SpiritualGurus",
       "kind": "YT",
       "id": "FFtPSPByBmk",
       "url": "https://www.youtube.com/watch?v=FFtPSPByBmk",
-      "state": "UNVERIFIED",
-      "message": "Queued for Browser Check"
+      "state": "STATIC_LOCKED",
+      "message": "Uploaded / Static Video — Locked (Never Auto-Changed)"
     },
     {
-      "name": "Kalimatullah TV",
+      "name": "Full Quran Recitation (1–30 Juz) English Translation Included | Full Holy Quran Recitation 2026",
       "kind": "YT",
       "id": "_1FpcN1U_KY",
       "url": "https://www.youtube.com/watch?v=_1FpcN1U_KY",
-      "state": "UNVERIFIED",
-      "message": "Queued for Browser Check"
+      "state": "STATIC_LOCKED",
+      "message": "Uploaded / Static Video — Locked (Never Auto-Changed)"
     },
     {
-      "name": "Black and White Bible",
+      "name": "The Complete Story of the Bible – From the Creation of the World to the Apocalypse",
       "kind": "YT",
       "id": "dmgsOBr2lAA",
       "url": "https://www.youtube.com/watch?v=dmgsOBr2lAA",
-      "state": "UNVERIFIED",
-      "message": "Queued for Browser Check"
+      "state": "STATIC_LOCKED",
+      "message": "Uploaded / Static Video — Locked (Never Auto-Changed)"
     },
     {
-      "name": "SSC Guru Talks",
+      "name": "Complete Polity in One Video! 🇮🇳 || SSC CGL, SSC CHSL, UPSC, State PCS, NDA, CDS Revision 2025",
       "kind": "YT",
       "id": "U71NrLiWWjI",
       "url": "https://www.youtube.com/watch?v=U71NrLiWWjI",
-      "state": "UNVERIFIED",
-      "message": "Queued for Browser Check"
+      "state": "STATIC_LOCKED",
+      "message": "Uploaded / Static Video — Locked (Never Auto-Changed)"
     },
     {
-      "name": "Safal Burger POV",
+      "name": "Pov: SOLO COOKING - Nonstop Lunch Orders early in the morning ( Burgers and Fries ) 🍔🍟",
       "kind": "YT",
       "id": "IzOOvR-XzAg",
       "url": "https://www.youtube.com/watch?v=IzOOvR-XzAg",
-      "state": "UNVERIFIED",
-      "message": "Queued for Browser Check"
+      "state": "STATIC_LOCKED",
+      "message": "Uploaded / Static Video — Locked (Never Auto-Changed)"
     }
   ],
   "channelCache": {
@@ -599,10 +599,10 @@
   },
   "metrics": {
     "2026-12-24": {
-      "checks": 3,
-      "okChecks": 3,
-      "totalLatencyMs": 4078,
-      "samples": 3
+      "checks": 4,
+      "okChecks": 4,
+      "totalLatencyMs": 5861,
+      "samples": 4
     }
   }
 }
