@@ -1,4 +1,5 @@
-/* T&C News Hub — Bulletins, Live Press Releases, Most Wanted, Apple Reader & Way2News 3D Quick News */
+
+/* T&C News Hub — Bulletins, State Selector, Live Press Releases, Most Wanted, Apple Reader & Way2News 3D Quick News */
 (function () {
   const GOV_API_BASE = 'https://news-lemon-two.vercel.app';
   const SHARE_LINK_BASE = 'https://tc-news.vercel.app';
@@ -8,7 +9,20 @@
   const AUTO_SYNC_MS = 12 * 60 * 60 * 1000;
   window.tcNewsRegistry = window.tcNewsRegistry || {};
 
-  // Shared cross-tab registry so Quick News avoids repeating Headlines & Press Releases
+  // Selected State for Headlines ("local" scope) — defaults to Telangana
+  const INDIAN_STATES_AND_UTS = [
+    'Telangana', 'Andhra Pradesh', 'Karnataka', 'Tamil Nadu', 'Kerala',
+    'Maharashtra', 'Delhi', 'Uttar Pradesh', 'West Bengal', 'Gujarat',
+    'Rajasthan', 'Bihar', 'Madhya Pradesh', 'Punjab', 'Haryana',
+    'Odisha', 'Assam', 'Jharkhand', 'Chhattisgarh', 'Uttarakhand',
+    'Himachal Pradesh', 'Goa', 'Jammu & Kashmir', 'Chandigarh',
+    'Puducherry', 'Tripura', 'Manipur', 'Meghalaya', 'Nagaland',
+    'Arunachal Pradesh', 'Mizoram', 'Sikkim', 'Ladakh',
+    'Andaman & Nicobar Islands', 'Lakshadweep', 'Dadra & Nagar Haveli and Daman & Diu'
+  ];
+  let currentSelectedState = localStorage.getItem('tc_selected_state') || 'Telangana';
+  if (!INDIAN_STATES_AND_UTS.includes(currentSelectedState)) currentSelectedState = 'Telangana';
+
   const headlinesSeenNorms = new Set();
   const headlinesSeenLinks = new Set();
 
@@ -17,7 +31,6 @@
   let currentBulletin = null;
   let isBulletinArchiveView = false;
 
-  // Press Releases Live State
   let pressInitialized = false;
   let lastPressSyncAt = 0;
   let pressAutoSyncTimer = null;
@@ -32,7 +45,6 @@
   let pibRegionsList = [];
   let pibMinistriesList = [];
 
-  // Most Wanted & Missing Live State
   let lastWantedSyncAt = 0;
   let wantedAutoSyncTimer = null;
   const liveWantedBuckets = { nia: [], ed: [], cbi: [], interpol: [], fbi: [] };
@@ -118,393 +130,322 @@
       .flash-ticker-viewport:hover .flash-ticker-track { animation-play-state: paused !important; }
     }
     .flash-ticker-track.ticker-paused { animation-play-state: paused !important; }
-
-    /* WAY2NEWS FULL-SCREEN READER & 3D SPLIT-PAGE FLIP ENGINE */
     body.tc-way2news-open { overflow: hidden !important; overscroll-behavior: none !important; }
     body.tc-way2news-open #installBtn { display: none !important; }
-
     #w2n-fullscreen-stage {
-      position: fixed;
-      inset: 0;
-      z-index: 95;
-      width: 100vw;
-      height: 100dvh;
-      background-color: #0b0d12;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      user-select: none;
-      -webkit-user-select: none;
-      touch-action: none;
+      position: fixed; inset: 0; z-index: 95; width: 100vw; height: 100dvh; background-color: #0b0d12;
+      display: none; align-items: center; justify-content: center; overflow: hidden;
+      user-select: none; -webkit-user-select: none; touch-action: none;
     }
     #w2n-fullscreen-stage.w2n-active { display: flex; }
-
     #w2n-ambient-bg {
-      position: absolute;
-      inset: -30px;
-      background-size: cover;
-      background-position: center;
-      filter: blur(42px) brightness(0.38) saturate(1.25);
-      transform: scale(1.1);
-      pointer-events: none;
-      transition: background-image 0.35s ease;
+      position: absolute; inset: -30px; background-size: cover; background-position: center;
+      filter: blur(42px) brightness(0.38) saturate(1.25); transform: scale(1.1);
+      pointer-events: none; transition: background-image 0.35s ease;
     }
-
     .w2n-deck-wrap {
-      position: relative;
-      z-index: 2;
-      width: 100%;
-      height: 100%;
-      perspective: 1500px;
-      -webkit-perspective: 1500px;
-      background-color: var(--bg-card);
-      overflow: hidden;
+      position: relative; z-index: 2; width: 100%; height: 100%;
+      perspective: 1500px; -webkit-perspective: 1500px;
+      background-color: var(--bg-card); overflow: hidden;
     }
-
     .w2n-card {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      background-color: var(--bg-card);
-      overflow: hidden;
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      display: flex; flex-direction: column; background-color: var(--bg-card); overflow: hidden;
     }
-
-    .w2n-media-box {
-      position: relative;
-      width: 100%;
-      height: 44%;
-      flex-shrink: 0;
-      overflow: hidden;
-      background-color: #0b0f19;
-    }
-    .w2n-media-box img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
+    .w2n-media-box { position: relative; width: 100%; height: 44%; flex-shrink: 0; overflow: hidden; background-color: #0b0f19; }
+    .w2n-media-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .w2n-media-gradient {
-      position: absolute;
-      inset: 0;
+      position: absolute; inset: 0;
       background: linear-gradient(to bottom, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.58) 100%);
       pointer-events: none;
     }
-
     .w2n-content-box {
-      position: relative;
-      flex: 1 1 auto;
-      height: 56%;
+      position: relative; flex: 1 1 auto; height: 56%;
       padding: 18px 18px calc(14px + env(safe-area-inset-bottom));
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      overflow: hidden;
-      background-color: var(--bg-card);
+      display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; background-color: var(--bg-card);
     }
-
-    .w2n-headline {
-      font-size: 19px;
-      line-height: 1.32;
-      font-weight: 800;
-      color: var(--text-main);
-      margin: 0 0 11px 0;
-    }
-    .w2n-summary {
-      font-size: 15px;
-      line-height: 1.62;
-      font-weight: 400;
-      color: var(--text-sub);
-      margin: 0;
-    }
-
+    .w2n-headline { font-size: 19px; line-height: 1.32; font-weight: 800; color: var(--text-main); margin: 0 0 11px 0; }
+    .w2n-summary { font-size: 15px; line-height: 1.62; font-weight: 400; color: var(--text-sub); margin: 0; }
     .w2n-meta-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border-color);
-      font-size: 11px;
-      color: var(--text-sub);
-      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding-top: 10px; border-top: 1px solid var(--border-color); font-size: 11px; color: var(--text-sub); flex-shrink: 0;
     }
-
-    /* Desktop Landscape Card Layout (>= 768px) */
     .w2n-desktop-nav { display: none; }
     @media (min-width: 768px) {
       .w2n-deck-wrap {
-        width: min(1180px, calc(100vw - 110px));
-        height: min(650px, 86dvh);
-        border-radius: 26px;
-        border: 1px solid rgba(255,255,255,0.16);
-        box-shadow: 0 32px 90px rgba(0,0,0,0.68);
+        width: min(1180px, calc(100vw - 110px)); height: min(650px, 86dvh);
+        border-radius: 26px; border: 1px solid rgba(255,255,255,0.16); box-shadow: 0 32px 90px rgba(0,0,0,0.68);
       }
-      .w2n-card {
-        flex-direction: row;
-      }
-      .w2n-media-box {
-        width: 47%;
-        height: 100%;
-      }
-      .w2n-content-box {
-        width: 53%;
-        height: 100%;
-        padding: 32px 36px 22px;
-      }
-      .w2n-headline {
-        font-size: clamp(21px, 2.1vw, 26px);
-        line-height: 1.28;
-        margin-bottom: 16px;
-      }
-      .w2n-summary {
-        font-size: clamp(15.5px, 1.35vw, 18px);
-        line-height: 1.66;
-      }
-      .w2n-meta-footer {
-        font-size: 12.5px;
-        padding-top: 14px;
-      }
-      .w2n-desktop-nav {
-        position: relative;
-        z-index: 3;
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
-        margin-left: 18px;
-      }
+      .w2n-card { flex-direction: row; }
+      .w2n-media-box { width: 47%; height: 100%; }
+      .w2n-content-box { width: 53%; height: 100%; padding: 32px 36px 22px; }
+      .w2n-headline { font-size: clamp(21px, 2.1vw, 26px); line-height: 1.28; margin-bottom: 16px; }
+      .w2n-summary { font-size: clamp(15.5px, 1.35vw, 18px); line-height: 1.66; }
+      .w2n-meta-footer { font-size: 12.5px; padding-top: 14px; }
+      .w2n-desktop-nav { position: relative; z-index: 3; display: flex; flex-direction: column; gap: 14px; margin-left: 18px; }
       .w2n-desktop-arrow {
-        width: 48px;
-        height: 48px;
-        border-radius: 9999px;
-        background: rgba(255,255,255,0.14);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        border: 1px solid rgba(255,255,255,0.24);
-        color: #ffffff;
-        font-size: 15px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        transition: all 0.2s ease;
+        width: 48px; height: 48px; border-radius: 9999px; background: rgba(255,255,255,0.14);
+        backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.24);
+        color: #ffffff; font-size: 15px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s ease;
       }
       .w2n-desktop-arrow:hover { background: #0071e3; border-color: #0071e3; transform: scale(1.06); }
     }
-    
-    /* 3D Split-Half Flip Layers */
-    #w2n-flip-stage {
-      position: absolute;
-      inset: 0;
-      z-index: 15;
-      pointer-events: none;
-      perspective: 1500px;
-      -webkit-perspective: 1500px;
-      transform: translateZ(0);
-    }
-    .w2n-half-slot {
-      position: absolute;
-      left: 0;
-      width: 100%;
-      height: 50%;
-      overflow: hidden;
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
-    }
+    #w2n-flip-stage { position: absolute; inset: 0; z-index: 15; pointer-events: none; perspective: 1500px; -webkit-perspective: 1500px; transform: translateZ(0); }
+    .w2n-half-slot { position: absolute; left: 0; width: 100%; height: 50%; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
     .w2n-half-top { top: 0; }
     .w2n-half-bottom { top: 50%; }
-    .w2n-half-inner {
-      position: relative;
-      width: 100%;
-      height: 200%;
-    }
+    .w2n-half-inner { position: relative; width: 100%; height: 200%; }
     .w2n-half-bottom .w2n-half-inner { transform: translateY(-50%); }
-    .w2n-flip-leaf {
-      position: absolute;
-      left: 0;
-      width: 100%;
-      height: 50%;
-      transform-style: preserve-3d;
-      -webkit-transform-style: preserve-3d;
-      will-change: transform;
-      z-index: 20;
-    }
-    .w2n-leaf-face {
-      position: absolute;
-      inset: 0;
-      overflow: hidden;
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
-      background-color: var(--bg-card);
-    }
+    .w2n-flip-leaf { position: absolute; left: 0; width: 100%; height: 50%; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; will-change: transform; z-index: 20; }
+    .w2n-leaf-face { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; background-color: var(--bg-card); }
     .w2n-leaf-back { transform: rotateX(180deg); }
-    .w2n-shade {
-      position: absolute;
-      inset: 0;
-      background: #000000;
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    /* 1-Tap Floating HUD (Shows on 1 Tap, Auto-Hides after 5s of no menu interaction) */
+    .w2n-shade { position: absolute; inset: 0; background: #000000; opacity: 0; pointer-events: none; }
     .w2n-hud-top {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      z-index: 40;
+      position: absolute; top: 0; left: 0; right: 0; z-index: 40;
       padding: calc(12px + env(safe-area-inset-top)) 14px 18px;
       background: linear-gradient(to bottom, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.38) 65%, rgba(0,0,0,0) 100%);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
       transition: opacity 0.25s ease, transform 0.25s ease;
     }
     .w2n-hud-bottom {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      z-index: 40;
+      position: absolute; left: 0; right: 0; bottom: 0; z-index: 40;
       padding: 18px 14px calc(14px + env(safe-area-inset-bottom));
       background: linear-gradient(to top, rgba(0,0,0,0.86) 0%, rgba(0,0,0,0.48) 70%, rgba(0,0,0,0) 100%);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
       transition: opacity 0.25s ease, transform 0.25s ease;
     }
-    @media (min-width: 768px) {
-      .w2n-hud-top { padding: 14px 18px 18px; }
-      .w2n-hud-bottom { padding: 18px 18px 14px; }
-    }
-    .w2n-hud-hidden .w2n-hud-top {
-      opacity: 0;
-      transform: translateY(-16px);
-      pointer-events: none;
-    }
-    .w2n-hud-hidden .w2n-hud-bottom {
-      opacity: 0;
-      transform: translateY(16px);
-      pointer-events: none;
-    }
-
-    /* Category Filter Dropdown strictly Top-Right inside HUD */
+    @media (min-width: 768px) { .w2n-hud-top { padding: 14px 18px 18px; } .w2n-hud-bottom { padding: 18px 18px 14px; } }
+    .w2n-hud-hidden .w2n-hud-top { opacity: 0; transform: translateY(-16px); pointer-events: none; }
+    .w2n-hud-hidden .w2n-hud-bottom { opacity: 0; transform: translateY(16px); pointer-events: none; }
     #w2n-cat-popover {
-      position: absolute;
-      top: calc(56px + env(safe-area-inset-top));
-      right: 14px;
-      z-index: 50;
-      width: 220px;
-      max-height: 70dvh;
-      overflow-y: auto;
-      background: rgba(18, 18, 22, 0.94);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(255,255,255,0.16);
-      border-radius: 16px;
-      padding: 6px;
-      box-shadow: 0 18px 45px rgba(0,0,0,0.55);
-      display: none;
+      position: absolute; top: calc(56px + env(safe-area-inset-top)); right: 14px; z-index: 50; width: 220px;
+      max-height: 70dvh; overflow-y: auto; background: rgba(18, 18, 22, 0.94); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.16); border-radius: 16px; padding: 6px; box-shadow: 0 18px 45px rgba(0,0,0,0.55); display: none;
     }
-    @media (min-width: 768px) {
-      #w2n-cat-popover { top: 58px; right: 18px; }
-    }
+    @media (min-width: 768px) { #w2n-cat-popover { top: 58px; right: 18px; } }
     #w2n-cat-popover.open { display: block; }
     .w2n-cat-item {
-      width: 100%;
-      text-align: left;
-      padding: 8px 11px;
-      border-radius: 11px;
-      font-size: 12px;
-      font-weight: 600;
-      color: #f5f5f7;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      transition: background 0.15s ease;
+      width: 100%; text-align: left; padding: 8px 11px; border-radius: 11px; font-size: 12px; font-weight: 600; color: #f5f5f7;
+      display: flex; align-items: center; justify-content: space-between; transition: background 0.15s ease;
     }
     .w2n-cat-item:hover { background: rgba(255,255,255,0.1); }
     .w2n-cat-item.active { background: #0071e3; color: #ffffff; font-weight: 700; }
-
     .w2n-hud-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 7px 12px;
-      border-radius: 9999px;
-      background: rgba(20, 20, 24, 0.78);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(255,255,255,0.22);
-      color: #ffffff;
-      font-size: 11.5px;
-      font-weight: 700;
-      cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 9999px;
+      background: rgba(20, 20, 24, 0.78); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,0.22); color: #ffffff; font-size: 11.5px; font-weight: 700; cursor: pointer;
     }
-
-    /* Quick News In-Deck Ad Card: Full-Card Shorts / Reels + 3D Flip */
-    .w2n-ad-shorts-card {
-      position: absolute;
-      inset: 0;
-      perspective: 1400px;
-      -webkit-perspective: 1400px;
-      background: #07090f;
-    }
+    .w2n-ad-shorts-card { position: absolute; inset: 0; perspective: 1400px; -webkit-perspective: 1400px; background: #07090f; }
     .w2n-ad-flip-inner {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      transform-style: preserve-3d;
-      -webkit-transform-style: preserve-3d;
+      position: relative; width: 100%; height: 100%; transform-style: preserve-3d; -webkit-transform-style: preserve-3d;
       transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .w2n-ad-flip-inner.is-flipped { transform: rotateY(180deg); }
-    .w2n-ad-face {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
-      overflow: hidden;
-    }
+    .w2n-ad-face { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
     .w2n-ad-face-front { background: #000; }
     .w2n-ad-face-back {
-      transform: rotateY(180deg);
-      background: var(--bg-card);
-      padding: 20px 18px calc(16px + env(safe-area-inset-bottom));
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      overflow-y: auto;
+      transform: rotateY(180deg); background: var(--bg-card); padding: 20px 18px calc(16px + env(safe-area-inset-bottom));
+      display: flex; flex-direction: column; justify-content: space-between; overflow-y: auto;
     }
     .w2n-ad-flip-inner.is-flipped .w2n-ad-face-front { pointer-events: none; }
     .w2n-ad-flip-inner:not(.is-flipped) .w2n-ad-face-back { pointer-events: none; }
     .w2n-ad-shorts-overlay {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      z-index: 6;
-      padding: 64px 16px calc(16px + env(safe-area-inset-bottom));
+      position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding: 64px 16px calc(16px + env(safe-area-inset-bottom));
       background: linear-gradient(to top, rgba(0,0,0,0.94) 0%, rgba(0,0,0,0.66) 55%, rgba(0,0,0,0) 100%);
     }
-    @media (min-width: 768px) {
-      .w2n-ad-shorts-overlay { padding: 68px 28px 22px; }
-      .w2n-ad-face-back { padding: 28px 34px 24px; }
-    }
+    @media (min-width: 768px) { .w2n-ad-shorts-overlay { padding: 68px 28px 22px; } .w2n-ad-face-back { padding: 28px 34px 24px; } }
   `;
   document.head.appendChild(addonStyle);
+
+  /* =========================================================================
+     STATE SELECTOR FOR HEADLINES (All 28 States + 8 UTs, Default: Telangana)
+     ========================================================================= */
+  async function updateSelectedStateTitles() {
+    const lang = typeof currentLanguage !== 'undefined' ? currentLanguage : 'en';
+    const stateLabelEl = document.getElementById('tc-state-btn-label');
+    const titleEl = document.getElementById('active-scope-title');
+    const translatedState = await smartTranslate(currentSelectedState, lang);
+
+    if (stateLabelEl) stateLabelEl.textContent = translatedState;
+    if (titleEl && (typeof currentScope === 'undefined' || currentScope === 'local')) {
+      const headingRaw = `${currentSelectedState} State Live Headlines`;
+      titleEl.textContent = lang === 'en' ? headingRaw : await smartTranslate(headingRaw, lang);
+    }
+  }
+
+  function renderStatePickerList() {
+    const listEl = document.getElementById('tc-state-list');
+    if (!listEl) return;
+    const q = (document.getElementById('tc-state-search')?.value || '').trim().toLowerCase();
+    const filtered = INDIAN_STATES_AND_UTS.filter((s) => !q || s.toLowerCase().includes(q));
+    listEl.innerHTML = filtered.length
+      ? filtered.map((st) => {
+          const active = st === currentSelectedState;
+          return `
+            <button type="button" onclick="window.selectNewsState('${escapeHtml(st)}')" class="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center justify-between ${active ? 'bg-blue-600 text-white font-bold' : 'hover:bg-blue-600/15'}" style="${active ? '' : 'color: var(--text-main);'}">
+              <span>${escapeHtml(st)}</span>
+              ${active ? '<i class="fa-solid fa-check text-[10px]"></i>' : ''}
+            </button>
+          `;
+        }).join('')
+      : `<div class="p-3 text-center text-[11px]" style="color: var(--text-sub);">No matching state found</div>`;
+  }
+
+  function positionStatePopover() {
+    const btn = document.getElementById('scope-btn-local');
+    const pop = document.getElementById('tc-state-popover');
+    if (!btn || !pop) return;
+    const r = btn.getBoundingClientRect();
+    const w = Math.min(250, window.innerWidth - 20);
+    const left = Math.max(10, Math.min(r.left, window.innerWidth - w - 10));
+    const top = Math.min(r.bottom + 8, window.innerHeight - 330);
+    pop.style.width = `${w}px`;
+    pop.style.left = `${left}px`;
+    pop.style.top = `${top}px`;
+  }
+
+  window.toggleStatePicker = function (e) {
+    if (e) e.stopPropagation();
+    const pop = document.getElementById('tc-state-popover');
+    if (!pop) return;
+    const willOpen = pop.classList.contains('hidden');
+    if (willOpen) {
+      positionStatePopover();
+      renderStatePickerList();
+      pop.classList.remove('hidden');
+      const s = document.getElementById('tc-state-search');
+      if (s) { s.value = ''; renderStatePickerList(); setTimeout(() => s.focus(), 40); }
+    } else {
+      pop.classList.add('hidden');
+    }
+  };
+
+  window.selectNewsState = function (stateName) {
+    if (!INDIAN_STATES_AND_UTS.includes(stateName)) return;
+    currentSelectedState = stateName;
+    localStorage.setItem('tc_selected_state', stateName);
+    document.getElementById('tc-state-popover')?.classList.add('hidden');
+    updateSelectedStateTitles();
+
+    if (typeof window.setNewsScope === 'function') {
+      window.setNewsScope('local');
+    } else {
+      window.fetchPortalNews();
+    }
+    if (typeof window.refreshLiveFlashTicker === 'function') {
+      window.refreshLiveFlashTicker();
+    }
+  };
+
+  window.detectStateViaGps = function (btnEl) {
+    if (!navigator.geolocation) return;
+    const oldHtml = btnEl.innerHTML;
+    btnEl.disabled = true;
+    btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i>Detecting...';
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          localStorage.setItem('tc_gps_lat', pos.coords.latitude.toFixed(4));
+          localStorage.setItem('tc_gps_lon', pos.coords.longitude.toFixed(4));
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${pos.coords.latitude}&lon=${pos.coords.longitude}`);
+          const data = await res.json();
+          const detected = String(data?.address?.state || '').trim();
+          const match = INDIAN_STATES_AND_UTS.find(
+            (st) => st.toLowerCase() === detected.toLowerCase() ||
+              st.toLowerCase().replace(/&/g, 'and') === detected.toLowerCase().replace(/&/g, 'and')
+          );
+          if (match) {
+            window.selectNewsState(match);
+          } else {
+            btnEl.innerHTML = 'Outside India';
+            setTimeout(() => { btnEl.innerHTML = oldHtml; }, 1800);
+          }
+        } catch {
+          btnEl.innerHTML = 'Retry GPS';
+          setTimeout(() => { btnEl.innerHTML = oldHtml; }, 1800);
+        } finally {
+          btnEl.disabled = false;
+        }
+      },
+      () => {
+        btnEl.disabled = false;
+        btnEl.innerHTML = 'GPS Denied';
+        setTimeout(() => { btnEl.innerHTML = oldHtml; }, 1800);
+      },
+      { enableHighAccuracy: false, timeout: 6000 }
+    );
+  };
+
+  function setupStateSelectorControl() {
+    const localBtn = document.getElementById('scope-btn-local');
+    if (!localBtn || localBtn.dataset.tcStateInit === '1') return;
+    localBtn.dataset.tcStateInit = '1';
+    localBtn.removeAttribute('onclick');
+
+    localBtn.innerHTML = `
+      <i class="fa-solid fa-location-dot mr-1.5"></i>
+      <span id="tc-state-btn-label">${escapeHtml(currentSelectedState)}</span>
+      <i id="tc-state-caret" class="fa-solid fa-chevron-down text-[9px] ml-1.5 opacity-80"></i>
+    `;
+
+    localBtn.addEventListener('click', (e) => {
+      const caretClicked = Boolean(e.target.closest('#tc-state-caret'));
+      if (caretClicked || (typeof currentScope !== 'undefined' && currentScope === 'local')) {
+        window.toggleStatePicker(e);
+      } else if (typeof window.setNewsScope === 'function') {
+        window.setNewsScope('local');
+      }
+    });
+
+    if (!document.getElementById('tc-state-popover')) {
+      document.body.insertAdjacentHTML('beforeend', `
+        <div id="tc-state-popover" class="hidden fixed z-[99992] apple-card p-2 shadow-2xl border flex flex-col gap-2" style="background-color: var(--bg-card); border-color: var(--border-color);">
+          <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl flex-1 border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+              <i class="fa-solid fa-magnifying-glass text-[10px]" style="color: var(--text-sub);"></i>
+              <input id="tc-state-search" type="text" placeholder="Search state or UT..." oninput="window._renderStatePickerList()" class="bg-transparent text-xs focus:outline-none w-full" style="color: var(--text-main);">
+            </div>
+            <button type="button" onclick="window.detectStateViaGps(this)" class="px-2.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[10.5px] font-bold whitespace-nowrap" title="Detect State via GPS">GPS</button>
+          </div>
+          <div id="tc-state-list" class="max-h-60 overflow-y-auto space-y-0.5 pr-0.5"></div>
+        </div>
+      `);
+      window._renderStatePickerList = renderStatePickerList;
+    }
+
+    document.addEventListener('click', (e) => {
+      const pop = document.getElementById('tc-state-popover');
+      const btn = document.getElementById('scope-btn-local');
+      if (pop && !pop.classList.contains('hidden')) {
+        if (!pop.contains(e.target) && (!btn || !btn.contains(e.target))) {
+          pop.classList.add('hidden');
+        }
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      const pop = document.getElementById('tc-state-popover');
+      if (pop && !pop.classList.contains('hidden')) positionStatePopover();
+    });
+
+    const origSetScope = window.setNewsScope;
+    if (typeof origSetScope === 'function') {
+      window.setNewsScope = function (scope) {
+        const res = origSetScope.apply(this, arguments);
+        if (scope === 'local') updateSelectedStateTitles();
+        return res;
+      };
+    }
+
+    updateSelectedStateTitles();
+  }
 
   function injectAddonUI() {
     document.querySelectorAll('a[href*="nia.mha.gov.in/wanted.htm"]').forEach((a) => {
       a.href = 'https://nia.mha.gov.in/most-wanted';
     });
+
+    setupStateSelectorControl();
 
     if (!document.getElementById('news-reader-modal')) {
       document.body.insertAdjacentHTML('beforeend', `
@@ -654,7 +595,6 @@
     return `./${folderName}/${encodeURIComponent(val)}`;
   }
 
-  // 2. Bulletins Engine
   window.fetchBulletins = async function () {
     try {
       const res = await fetch(`./bulletins.json?t=${Date.now()}`, { cache: 'no-store' });
@@ -796,7 +736,6 @@
     } catch { prompt('Copy Bulletin link:', url); }
   };
 
-  // 3. Apple In-App News & Official Document Reader + Short Share Links with Rich OG Preview
   function encodeStoryPayload(obj) {
     const bytes = new TextEncoder().encode(JSON.stringify(obj));
     let bin = '';
@@ -849,7 +788,6 @@
       }
     } catch {}
 
-    // Safe fallback if Firestore rules aren't updated yet
     const token = encodeStoryPayload({
       t: String(story.title || '').slice(0, 180),
       d: String(story.summary || '').slice(0, 260),
@@ -918,7 +856,7 @@
     else if (link.includes('livemint')) sourceName = 'LiveMint';
     else if (link.includes('deccanherald')) sourceName = 'Deccan Herald';
     else if (link.includes('tv9')) sourceName = 'TV9 Telugu';
-    else if (link.includes('news.google')) sourceName = 'Google News';
+    else if (link.includes('news.google') && !explicitSource) sourceName = 'Google News';
 
     const formattedTime = pubDateStr ? formatPrettyDate(pubDateStr) : 'Live Feed';
     const ts = pubDateStr ? (Date.parse(pubDateStr) || 0) : 0;
@@ -1102,7 +1040,6 @@
     if (story) shareStoryObject(story, btnEl);
   };
 
-  // 4. LIVE PRESS RELEASES HUB ENGINE
   async function loadCustomPressReleases() {
     try {
       const res = await fetch(`./press-releases.json?t=${Date.now()}`, { cache: 'no-store' });
@@ -1476,11 +1413,10 @@
     container.innerHTML = cards.join('');
   };
 
-  // 5. Flash Scroller, Headlines & World Highlights
   window.refreshLiveFlashTicker = async function () {
     const lang = typeof currentLanguage !== 'undefined' ? currentLanguage : 'en';
     const scopes = [
-      { key: 'local', label: 'TELANGANA', badgeClass: 'bg-blue-500/15 text-blue-500 border-blue-500/30' },
+      { key: 'local', state: currentSelectedState, label: currentSelectedState.toUpperCase(), badgeClass: 'bg-blue-500/15 text-blue-500 border-blue-500/30' },
       { key: 'national', label: 'INDIA', badgeClass: 'bg-amber-500/15 text-amber-500 border-amber-500/30' },
       { key: 'world', label: 'WORLD', badgeClass: 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30' }
     ];
@@ -1489,7 +1425,8 @@
     await Promise.allSettled([
       ...scopes.map(async (s) => {
         try {
-          const res = await fetch(`${GOV_API_BASE}/api/news?scope=${s.key}&_ts=${Date.now()}`, { cache: 'no-store' });
+          const stateQ = s.state ? `&state=${encodeURIComponent(s.state)}` : '';
+          const res = await fetch(`${GOV_API_BASE}/api/news?scope=${s.key}${stateQ}&_ts=${Date.now()}`, { cache: 'no-store' });
           if (!res.ok) return;
           const xml = new DOMParser().parseFromString(await res.text(), 'text/xml');
           const items = Array.from(xml.querySelectorAll('item')).slice(0, 4);
@@ -1573,12 +1510,14 @@
     const refreshIcon = document.getElementById('refresh-icon');
     const lang = typeof currentLanguage !== 'undefined' ? currentLanguage : 'en';
 
+    if (scope === 'local') updateSelectedStateTitles();
     if (refreshIcon) refreshIcon.classList.add('fa-spin');
     badge.textContent = "Updating...";
     feedContainer.innerHTML = '<div class="text-center py-8 text-xs" style="color: var(--text-sub);"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Loading stories...</div>';
 
     try {
-      const res = await fetch(`${GOV_API_BASE}/api/news?scope=${scope}&date=${selectedDateStr}&_ts=${Date.now()}`, { cache: 'no-store' });
+      const stateParam = scope === 'local' ? `&state=${encodeURIComponent(currentSelectedState)}` : '';
+      const res = await fetch(`${GOV_API_BASE}/api/news?scope=${scope}${stateParam}&date=${selectedDateStr}&_ts=${Date.now()}`, { cache: 'no-store' });
       if (!res.ok) throw new Error("API error");
       const xml = new DOMParser().parseFromString(await res.text(), "text/xml");
       let items = Array.from(xml.querySelectorAll("item"));
@@ -1591,19 +1530,20 @@
       if (filteredItems.length < 10 && selectedDateStr === REAL_TODAY_DATE && items.length > 0) filteredItems = items.slice(0, 24);
 
       if (filteredItems.length === 0) {
-        const scopeLabel = scope === 'local' ? 'Telangana State' : (scope === 'national' ? 'India' : 'World');
+        const scopeLabel = scope === 'local' ? currentSelectedState : (scope === 'national' ? 'India' : 'World');
         const googleArchiveUrl = `https://www.google.com/search?q=${encodeURIComponent(scopeLabel + ' news ' + selectedDateStr)}&tbm=nws`;
-        feedContainer.innerHTML = `<div class="p-6 rounded-xl text-center flex flex-col items-center gap-3" style="background-color: var(--bg-sub); border: 1px solid var(--border-color);"><i class="fa-solid fa-calendar-xmark text-2xl text-amber-500"></i><div><h4 class="text-xs font-bold" style="color: var(--text-main);">No Stories Found for ${selectedDateStr}</h4><p class="text-[11px] mt-1" style="color: var(--text-sub);">No direct RSS records matched this exact date. Check the official news archive source below:</p></div><a href="${googleArchiveUrl}" target="_blank" rel="noopener" class="px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-xl shadow-md hover:bg-blue-500 transition-all flex items-center gap-1.5"><i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> Open News Source Archive (${selectedDateStr})</a></div>`;
+        feedContainer.innerHTML = `<div class="p-6 rounded-xl text-center flex flex-col items-center gap-3" style="background-color: var(--bg-sub); border: 1px solid var(--border-color);"><i class="fa-solid fa-calendar-xmark text-2xl text-amber-500"></i><div><h4 class="text-xs font-bold" style="color: var(--text-main);">No Stories Found for ${escapeHtml(scopeLabel)} on ${selectedDateStr}</h4><p class="text-[11px] mt-1" style="color: var(--text-sub);">No direct RSS records matched this exact date. Check the official news archive source below:</p></div><a href="${googleArchiveUrl}" target="_blank" rel="noopener" class="px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-xl shadow-md hover:bg-blue-500 transition-all flex items-center gap-1.5"><i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> Open News Source Archive (${selectedDateStr})</a></div>`;
         badge.textContent = "No Records for Date";
         return;
       }
 
+      const scopeBadgeName = scope === 'local' ? currentSelectedState : scope;
       const cards = await Promise.all(filteredItems.map(async (item) => {
-        const meta = extractRssMeta(item, scope);
+        const meta = extractRssMeta(item, scopeBadgeName);
         recordExternalStorySeen(meta.rawTitle, meta.link);
         const title = await smartTranslate(meta.rawTitle, lang);
         const storyId = registerNewsStory({
-          scope, source: meta.sourceName, title,
+          scope: scopeBadgeName, source: meta.sourceName, title,
           summary: meta.cleanDesc, time: meta.formattedTime, link: meta.link, image: meta.image
         });
         const thumbHtml = meta.image
@@ -1617,7 +1557,7 @@
               <div class="min-w-0 flex-grow">
                 <h4 class="text-xs md:text-sm font-semibold line-clamp-2 hover:text-blue-500 transition-colors" style="color: var(--text-main);">${escapeHtml(title)}</h4>
                 <div class="flex items-center gap-2.5 flex-wrap mt-2 text-[10px]" style="color: var(--text-sub);">
-                  <span class="bg-blue-500/10 text-blue-500 px-2 py-0.5 rounded font-bold uppercase">${scope} • ${lang.toUpperCase()}</span>
+                  <span class="bg-blue-500/10 text-blue-500 px-2 py-0.5 rounded font-bold uppercase">${escapeHtml(scopeBadgeName)} • ${lang.toUpperCase()}</span>
                   <span><i class="fa-regular fa-clock mr-1"></i>${meta.formattedTime}</span>
                 </div>
               </div>
@@ -1668,7 +1608,6 @@
     }
   };
 
-  // 6. LIVE MOST WANTED & MISSING PERSONS
   function rebuildWantedDataset() {
     const combined = [
       ...liveWantedBuckets.nia,
@@ -1698,9 +1637,7 @@
     if (syncLabel && syncClock) {
       syncLabel.textContent = `Live Synced ${syncClock} (Auto 12h) • Active: ${activeSources.join(', ') || 'Checking...'}`;
     }
-    if (stripPill && syncClock) {
-      stripPill.textContent = `Live ${syncClock}`;
-    }
+    if (stripPill && syncClock) stripPill.textContent = `Live ${syncClock}`;
     if (countBadge && typeof wantedDataset !== 'undefined') {
       countBadge.innerHTML = `<i class="fa-solid fa-shield-halved text-[10px]"></i> ${wantedDataset.length} Live Records`;
     }
@@ -1970,7 +1907,6 @@
     if (window.tcPendingReload) { window.tcPendingReload = false; window.location.reload(); }
   };
 
-  // 7. LIVE TRAFFIC TRACKER
   function getIstDayKey(offsetDays = 0) {
     const d = new Date(Date.now() + 5.5 * 3600 * 1000 + offsetDays * 86400000);
     return d.toISOString().slice(0, 10);
@@ -2125,7 +2061,8 @@
       const tabLabels = { news: 'Headlines', shorts: 'News', press: 'Press Releases', wanted: 'Most Wanted', video: 'TV & Media', osint: 'Radar', jobs: 'Find Jobs' };
       wrapFn('switchMainTab', (tab) => logActivity(`Opened ${tabLabels[tab] || tab}`, tabLabels[tab] || tab));
       wrapFn('selectShortsCategory', (cat) => logActivity(`Quick News: ${cat}`, 'News'));
-      wrapFn('setNewsScope', (scope) => logActivity(`Headlines Scope: ${scope}`, 'Headlines'));
+      wrapFn('setNewsScope', (scope) => logActivity(`Headlines Scope: ${scope === 'local' ? currentSelectedState : scope}`, 'Headlines'));
+      wrapFn('selectNewsState', (st) => logActivity(`Selected State: ${st}`, 'Headlines'));
       wrapFn('selectPressCategory', (cat) => logActivity(`Press Category: ${cat}`, 'Press Releases'));
       wrapFn('setWantedFilter', (ag) => logActivity(`Wanted Filter: ${ag}`, 'Most Wanted'));
       wrapFn('setMode', (mode) => logActivity(`TV Channel: ${mode}`, 'TV & Media'));
@@ -2154,9 +2091,6 @@
     } catch {}
   }
 
-  // =========================================================================================
-  // 8. WAY2NEWS 99% QUICK NEWS (Landscape Desktop / Vertical Mobile + 5s Auto-Hide + Short Links + In-Deck Shorts Ads)
-  // =========================================================================================
   const QUICK_CATEGORIES = [
     { id: 'all', label: 'All (Latest)' },
     { id: 'business', label: 'Business & Economy' },
@@ -2246,36 +2180,20 @@
     if (words.length <= 60) return clean;
     const slice = words.slice(0, 60);
     for (let i = slice.length - 1; i >= 45; i--) {
-      if (/[.!?]["'”’)]?$/.test(slice[i])) {
-        return slice.slice(0, i + 1).join(' ');
-      }
+      if (/[.!?]["'”’)]?$/.test(slice[i])) return slice.slice(0, i + 1).join(' ');
     }
     return slice.join(' ').replace(/[,;:\-–—]+$/, '') + '...';
   }
 
   function getCategoryTheme(catText, titleText = '') {
     const s = `${catText || ''} ${titleText || ''}`.toLowerCase();
-    if (/business|economy|market|rupee|sensex|nifty|bank|gst/.test(s)) {
-      return { label: 'Business & Economy', grad: 'linear-gradient(135deg, #b45309, #451a03)', icon: 'fa-chart-line' };
-    }
-    if (/tech|ai|gadget|software|cyber|apple|google|startup/.test(s)) {
-      return { label: 'Tech & AI', grad: 'linear-gradient(135deg, #1d4ed8, #0f172a)', icon: 'fa-microchip' };
-    }
-    if (/sport|cricket|ipl|football|tennis|olympic|match/.test(s)) {
-      return { label: 'Sports', grad: 'linear-gradient(135deg, #15803d, #052e16)', icon: 'fa-trophy' };
-    }
-    if (/entertain|film|cinema|movie|actor|music|bollywood|tollywood/.test(s)) {
-      return { label: 'Entertainment', grad: 'linear-gradient(135deg, #9d174d, #500724)', icon: 'fa-film' };
-    }
-    if (/science|health|medical|space|nasa|isro|climate|doctor/.test(s)) {
-      return { label: 'Science & Health', grad: 'linear-gradient(135deg, #0e7490, #083344)', icon: 'fa-flask' };
-    }
-    if (/telangana|hyderabad|warangal|karimnagar|khammam/.test(s)) {
-      return { label: 'Telangana', grad: 'linear-gradient(135deg, #0284c7, #0c4a6e)', icon: 'fa-location-dot' };
-    }
-    if (/world|global|us|europe|china|ukraine|gaza|un/.test(s)) {
-      return { label: 'World', grad: 'linear-gradient(135deg, #047857, #022c22)', icon: 'fa-earth-americas' };
-    }
+    if (/business|economy|market|rupee|sensex|nifty|bank|gst/.test(s)) return { label: 'Business & Economy', grad: 'linear-gradient(135deg, #b45309, #451a03)', icon: 'fa-chart-line' };
+    if (/tech|ai|gadget|software|cyber|apple|google|startup/.test(s)) return { label: 'Tech & AI', grad: 'linear-gradient(135deg, #1d4ed8, #0f172a)', icon: 'fa-microchip' };
+    if (/sport|cricket|ipl|football|tennis|olympic|match/.test(s)) return { label: 'Sports', grad: 'linear-gradient(135deg, #15803d, #052e16)', icon: 'fa-trophy' };
+    if (/entertain|film|cinema|movie|actor|music|bollywood|tollywood/.test(s)) return { label: 'Entertainment', grad: 'linear-gradient(135deg, #9d174d, #500724)', icon: 'fa-film' };
+    if (/science|health|medical|space|nasa|isro|climate|doctor/.test(s)) return { label: 'Science & Health', grad: 'linear-gradient(135deg, #0e7490, #083344)', icon: 'fa-flask' };
+    if (/telangana|hyderabad|warangal|karimnagar|khammam/.test(s)) return { label: 'Telangana', grad: 'linear-gradient(135deg, #0284c7, #0c4a6e)', icon: 'fa-location-dot' };
+    if (/world|global|us|europe|china|ukraine|gaza|un/.test(s)) return { label: 'World', grad: 'linear-gradient(135deg, #047857, #022c22)', icon: 'fa-earth-americas' };
     return { label: catText || 'India', grad: 'linear-gradient(135deg, #c2410c, #431407)', icon: 'fa-newspaper' };
   }
 
@@ -2304,12 +2222,8 @@
   function updateAmbientBackdrop(card) {
     const bg = document.getElementById('w2n-ambient-bg');
     if (!bg) return;
-    if (card?.image) {
-      bg.style.backgroundImage = `url("${card.image.replace(/"/g, '%22')}")`;
-    } else {
-      const theme = getCategoryTheme(card?.category, card?.title);
-      bg.style.backgroundImage = theme.grad;
-    }
+    if (card?.image) bg.style.backgroundImage = `url("${card.image.replace(/"/g, '%22')}")`;
+    else bg.style.backgroundImage = getCategoryTheme(card?.category, card?.title).grad;
   }
 
   function buildCardHtml(card, idx, total, isFlipPreview = false) {
@@ -2334,31 +2248,12 @@
       let adMediaHtml = '';
       if (card.mediaType === 'video' && card.mediaUrl && !isFlipPreview) {
         adMediaHtml = `
-          <video
-            class="w2n-ad-video w-full h-full object-cover pointer-events-none"
-            muted
-            loop
-            playsinline
-            disablepictureinpicture
-            controlslist="nodownload noplaybackrate"
-            preload="${isSlow ? 'none' : 'metadata'}"
-            ${card.posterUrl ? `poster="${escapeHtml(card.posterUrl)}"` : ''}
-            ${aspect === 'auto' ? `onloadedmetadata="if(this.videoHeight>this.videoWidth){this.parentElement.className='w2n-ad-box relative h-full w-auto max-w-full aspect-[9/16] mx-auto shadow-2xl overflow-hidden bg-black';const ab=this.parentElement.previousElementSibling;if(ab)ab.style.display='block';}"` : ''}
-            src="${escapeHtml(card.mediaUrl)}">
-          </video>
-          <div style="position:absolute;top:0;left:0;right:0;height:3px;background:rgba(255,255,255,0.22);z-index:8;">
-            <div class="w2n-ad-prog" style="height:100%;width:0%;background:#f59e0b;transition:width 0.15s linear;"></div>
-          </div>
-          <button type="button" class="w2n-ad-play-overlay ${isSlow ? 'flex' : 'hidden'}" style="position:absolute;inset:0;z-index:9;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);color:#fff;">
-            <span style="padding:10px 18px;border-radius:9999px;background:rgba(0,0,0,0.8);border:1px solid rgba(255,255,255,0.3);font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:8px;">
-              <i class="fa-solid fa-play"></i> Play Short Video
-            </span>
-          </button>
+          <video class="w2n-ad-video w-full h-full object-cover pointer-events-none" muted loop playsinline disablepictureinpicture controlslist="nodownload noplaybackrate" preload="${isSlow ? 'none' : 'metadata'}" ${card.posterUrl ? `poster="${escapeHtml(card.posterUrl)}"` : ''} ${aspect === 'auto' ? `onloadedmetadata="if(this.videoHeight>this.videoWidth){this.parentElement.className='w2n-ad-box relative h-full w-auto max-w-full aspect-[9/16] mx-auto shadow-2xl overflow-hidden bg-black';const ab=this.parentElement.previousElementSibling;if(ab)ab.style.display='block';}"` : ''} src="${escapeHtml(card.mediaUrl)}"></video>
+          <div style="position:absolute;top:0;left:0;right:0;height:3px;background:rgba(255,255,255,0.22);z-index:8;"><div class="w2n-ad-prog" style="height:100%;width:0%;background:#f59e0b;transition:width 0.15s linear;"></div></div>
+          <button type="button" class="w2n-ad-play-overlay ${isSlow ? 'flex' : 'hidden'}" style="position:absolute;inset:0;z-index:9;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);color:#fff;"><span style="padding:10px 18px;border-radius:9999px;background:rgba(0,0,0,0.8);border:1px solid rgba(255,255,255,0.3);font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:8px;"><i class="fa-solid fa-play"></i> Play Short Video</span></button>
         `;
       } else if (card.mediaType === 'youtube' && card.youtubeId && !isFlipPreview) {
-        adMediaHtml = `
-          <iframe class="w-full h-full border-0" src="https://www.youtube.com/embed/${escapeHtml(card.youtubeId)}?rel=0&playsinline=1" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-        `;
+        adMediaHtml = `<iframe class="w-full h-full border-0" src="https://www.youtube.com/embed/${escapeHtml(card.youtubeId)}?rel=0&playsinline=1" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
       } else if (card.posterUrl || (card.mediaType === 'image' && card.mediaUrl)) {
         const imgSrc = card.posterUrl || card.mediaUrl;
         adMediaHtml = `
@@ -2366,12 +2261,7 @@
           ${card.mediaType === 'video' ? `<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;"><span style="width:52px;height:52px;border-radius:9999px;background:rgba(0,0,0,0.65);color:#fff;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.3);"><i class="fa-solid fa-play"></i></span></span>` : ''}
         `;
       } else {
-        adMediaHtml = `
-          <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center" style="background:linear-gradient(135deg,#b45309,#1e1b4b);">
-            <i class="fa-solid fa-bullhorn text-white text-4xl mb-3"></i>
-            <span class="text-white text-xs font-extrabold uppercase tracking-wider">${escapeHtml(card.category)}</span>
-          </div>
-        `;
+        adMediaHtml = `<div class="w-full h-full flex flex-col items-center justify-center p-6 text-center" style="background:linear-gradient(135deg,#b45309,#1e1b4b);"><i class="fa-solid fa-bullhorn text-white text-4xl mb-3"></i><span class="text-white text-xs font-extrabold uppercase tracking-wider">${escapeHtml(card.category)}</span></div>`;
       }
 
       const ambientBg = card.posterUrl
@@ -2393,14 +2283,9 @@
       return `
         <div class="w2n-card w2n-ad-shorts-card">
           <div class="w2n-ad-flip-inner">
-            <!-- FRONT: Full-Card Shorts / Reels Video + Bottom-Right Thumb Controls -->
             <div class="w2n-ad-face w2n-ad-face-front">
               ${ambientBg}
-              <div class="${videoBoxClass}">
-                ${adMediaHtml}
-              </div>
-
-              <!-- Top Bar (Sponsored Badge + Play/Mute only) -->
+              <div class="${videoBoxClass}">${adMediaHtml}</div>
               <div style="position:absolute;top:14px;left:14px;right:14px;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:8px;">
                 <div style="display:flex;align-items:center;gap:6px;">
                   <span style="padding:4px 10px;border-radius:9999px;background:rgba(245,158,11,0.95);color:#111827;font-size:10px;font-weight:900;letter-spacing:0.4px;text-transform:uppercase;">${escapeHtml(card.category)}</span>
@@ -2408,84 +2293,42 @@
                 </div>
                 <div style="display:flex;align-items:center;gap:6px;">
                   ${card.mediaType === 'video' && !isFlipPreview && card.muteButton !== false ? `
-                    <button type="button" class="w2n-ad-play-btn" style="width:34px;height:34px;border-radius:9999px;background:rgba(0,0,0,0.65);backdrop-filter:blur(8px);color:#fff;border:1px solid rgba(255,255,255,0.22);display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer;" title="Play / Pause">
-                      <i class="fa-solid fa-pause"></i>
-                    </button>
-                    <button type="button" class="w2n-ad-mute-btn" style="width:34px;height:34px;border-radius:9999px;background:rgba(0,0,0,0.65);backdrop-filter:blur(8px);color:#fff;border:1px solid rgba(255,255,255,0.22);display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer;" title="Mute / Unmute">
-                      <i class="fa-solid fa-volume-xmark"></i>
-                    </button>
+                    <button type="button" class="w2n-ad-play-btn" style="width:34px;height:34px;border-radius:9999px;background:rgba(0,0,0,0.65);backdrop-filter:blur(8px);color:#fff;border:1px solid rgba(255,255,255,0.22);display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer;" title="Play / Pause"><i class="fa-solid fa-pause"></i></button>
+                    <button type="button" class="w2n-ad-mute-btn" style="width:34px;height:34px;border-radius:9999px;background:rgba(0,0,0,0.65);backdrop-filter:blur(8px);color:#fff;border:1px solid rgba(255,255,255,0.22);display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer;" title="Mute / Unmute"><i class="fa-solid fa-volume-xmark"></i></button>
                   ` : ''}
                 </div>
               </div>
-
-              <!-- Bottom Shorts-Style Overlay: Details, Call Now & Enquire anchored on Bottom-Right -->
               <div class="w2n-ad-shorts-overlay">
                 <h2 style="font-size:20px;line-height:1.25;font-weight:800;color:#ffffff;margin:0 0 6px 0;text-shadow:0 2px 10px rgba(0,0,0,0.6);">${escapeHtml(card.title)}</h2>
                 <p style="font-size:13.5px;line-height:1.45;color:rgba(255,255,255,0.88);margin:0 0 12px 0;max-width:680px;text-shadow:0 1px 6px rgba(0,0,0,0.6);">${escapeHtml(card.summary)}</p>
                 ${promoFrontHtml}
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap-reverse;">
-                  <span style="font-size:11.5px;font-weight:700;color:rgba(255,255,255,0.78);">
-                    Swipe up for next • <b style="color:#fff;">${idx + 1} / ${total}${w2nHasMore ? '+' : ''}</b>
-                  </span>
+                  <span style="font-size:11.5px;font-weight:700;color:rgba(255,255,255,0.78);">Swipe up for next • <b style="color:#fff;">${idx + 1} / ${total}${w2nHasMore ? '+' : ''}</b></span>
                   <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto;flex-wrap:wrap;">
-                    <button type="button" class="w2n-ad-flip-btn" style="padding:10px 14px;border-radius:12px;background:rgba(255,255,255,0.16);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.32);color:#ffffff;font-size:12.5px;font-weight:800;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
-                      <span>Details</span> <i class="fa-solid fa-rotate" style="font-size:11px;"></i>
-                    </button>
-                    ${hasPhone ? `
-                      <a href="${escapeHtml(card.phone)}" onclick="window.tcTrackAdClick && tcTrackAdClick('${escapeHtml(card.adId)}')" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 15px;border-radius:12px;background:#16a34a;color:#ffffff;font-size:12.5px;font-weight:800;text-decoration:none;box-shadow:0 6px 18px rgba(22,163,74,0.4);">
-                        <i class="fa-solid fa-phone" style="font-size:10.5px;"></i>
-                        <span>Call Now</span>
-                      </a>
-                    ` : ''}
-                    ${hasPrimary ? `
-                      <a href="${escapeHtml(card.url)}" ${isAdvertise ? '' : 'target="_blank" rel="noopener sponsored"'} onclick="${primaryOnclick}" style="display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 18px;border-radius:12px;background:#0071e3;color:#ffffff;font-size:12.5px;font-weight:800;text-decoration:none;box-shadow:0 6px 20px rgba(0,113,227,0.45);">
-                        <span>${escapeHtml(card.cta)}</span>
-                        <i class="fa-solid ${isAdvertise ? 'fa-bullhorn' : 'fa-arrow-up-right-from-square'}" style="font-size:10.5px;"></i>
-                      </a>
-                    ` : ''}
+                    <button type="button" class="w2n-ad-flip-btn" style="padding:10px 14px;border-radius:12px;background:rgba(255,255,255,0.16);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.32);color:#ffffff;font-size:12.5px;font-weight:800;display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><span>Details</span> <i class="fa-solid fa-rotate" style="font-size:11px;"></i></button>
+                    ${hasPhone ? `<a href="${escapeHtml(card.phone)}" onclick="window.tcTrackAdClick && tcTrackAdClick('${escapeHtml(card.adId)}')" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 15px;border-radius:12px;background:#16a34a;color:#ffffff;font-size:12.5px;font-weight:800;text-decoration:none;box-shadow:0 6px 18px rgba(22,163,74,0.4);"><i class="fa-solid fa-phone" style="font-size:10.5px;"></i><span>Call Now</span></a>` : ''}
+                    ${hasPrimary ? `<a href="${escapeHtml(card.url)}" ${isAdvertise ? '' : 'target="_blank" rel="noopener sponsored"'} onclick="${primaryOnclick}" style="display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 18px;border-radius:12px;background:#0071e3;color:#ffffff;font-size:12.5px;font-weight:800;text-decoration:none;box-shadow:0 6px 20px rgba(0,113,227,0.45);"><span>${escapeHtml(card.cta)}</span><i class="fa-solid ${isAdvertise ? 'fa-bullhorn' : 'fa-arrow-up-right-from-square'}" style="font-size:10.5px;"></i></a>` : ''}
                   </div>
                 </div>
               </div>
             </div>
-
-            <!-- BACK: 3D Flipped Offer Details + Visit Website, Call Now & Enquire on Bottom-Right -->
             <div class="w2n-ad-face w2n-ad-face-back">
               <div>
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:18px;">
                   <span style="padding:4px 10px;border-radius:9999px;background:rgba(245,158,11,0.16);color:#d97706;font-size:10.5px;font-weight:800;border:1px solid rgba(245,158,11,0.35);">${escapeHtml(card.category)} • OFFER DETAILS</span>
-                  <button type="button" class="w2n-ad-unflip-btn" style="padding:7px 13px;border-radius:9999px;background:var(--bg-sub);border:1px solid var(--border-color);color:var(--text-main);font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
-                    <i class="fa-solid fa-rotate-left" style="font-size:10px;"></i> <span>Back to Ad</span>
-                  </button>
+                  <button type="button" class="w2n-ad-unflip-btn" style="padding:7px 13px;border-radius:9999px;background:var(--bg-sub);border:1px solid var(--border-color);color:var(--text-main);font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><i class="fa-solid fa-rotate-left" style="font-size:10px;"></i> <span>Back to Ad</span></button>
                 </div>
                 <h2 class="w2n-headline" style="margin-bottom:12px;">${escapeHtml(card.title)}</h2>
-                <div style="padding:14px 16px;border-radius:16px;background:var(--bg-sub);border:1px solid var(--border-color);max-width:720px;">
-                  <p class="w2n-summary">${escapeHtml(card.backText || card.summary)}</p>
-                </div>
+                <div style="padding:14px 16px;border-radius:16px;background:var(--bg-sub);border:1px solid var(--border-color);max-width:720px;"><p class="w2n-summary">${escapeHtml(card.backText || card.summary)}</p></div>
                 ${promoBackHtml}
                 <p style="margin-top:12px;font-size:12px;color:var(--text-sub);"><i class="fa-solid fa-circle-info" style="color:#f59e0b;margin-right:6px;"></i>${escapeHtml(card.tag)}</p>
               </div>
-
               <div class="w2n-meta-footer" style="padding-top:14px;flex-wrap:wrap-reverse;gap:10px;align-items:center;">
                 <span>Sponsored • <b style="color:var(--text-main);">${idx + 1} / ${total}${w2nHasMore ? '+' : ''}</b></span>
                 <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto;flex-wrap:wrap;">
-                  ${hasSecondary ? `
-                    <a href="${escapeHtml(card.secondaryUrl)}" target="_blank" rel="noopener sponsored" onclick="window.tcTrackAdClick && tcTrackAdClick('${escapeHtml(card.adId)}')" style="display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 16px;border-radius:12px;background:var(--bg-sub);color:var(--text-main);border:1px solid var(--border-color);font-size:12.5px;font-weight:800;text-decoration:none;">
-                      <span>${escapeHtml(card.secondaryCta || 'Visit Website')}</span>
-                      <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10.5px;"></i>
-                    </a>
-                  ` : ''}
-                  ${hasPhone ? `
-                    <a href="${escapeHtml(card.phone)}" onclick="window.tcTrackAdClick && tcTrackAdClick('${escapeHtml(card.adId)}')" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 15px;border-radius:12px;background:#16a34a;color:#ffffff;font-size:12.5px;font-weight:800;text-decoration:none;">
-                      <i class="fa-solid fa-phone" style="font-size:10.5px;"></i>
-                      <span>Call Now</span>
-                    </a>
-                  ` : ''}
-                  ${hasPrimary ? `
-                    <a href="${escapeHtml(card.url)}" ${isAdvertise ? '' : 'target="_blank" rel="noopener sponsored"'} onclick="${primaryOnclick}" style="display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 18px;border-radius:12px;background:#0071e3;color:#ffffff;font-size:12.5px;font-weight:800;text-decoration:none;box-shadow:0 6px 18px rgba(0,113,227,0.35);">
-                      <span>${escapeHtml(card.cta)}</span>
-                      <i class="fa-solid ${isAdvertise ? 'fa-bullhorn' : 'fa-arrow-up-right-from-square'}" style="font-size:10.5px;"></i>
-                    </a>
-                  ` : ''}
+                  ${hasSecondary ? `<a href="${escapeHtml(card.secondaryUrl)}" target="_blank" rel="noopener sponsored" onclick="window.tcTrackAdClick && tcTrackAdClick('${escapeHtml(card.adId)}')" style="display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 16px;border-radius:12px;background:var(--bg-sub);color:var(--text-main);border:1px solid var(--border-color);font-size:12.5px;font-weight:800;text-decoration:none;"><span>${escapeHtml(card.secondaryCta || 'Visit Website')}</span><i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10.5px;"></i></a>` : ''}
+                  ${hasPhone ? `<a href="${escapeHtml(card.phone)}" onclick="window.tcTrackAdClick && tcTrackAdClick('${escapeHtml(card.adId)}')" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 15px;border-radius:12px;background:#16a34a;color:#ffffff;font-size:12.5px;font-weight:800;text-decoration:none;"><i class="fa-solid fa-phone" style="font-size:10.5px;"></i><span>Call Now</span></a>` : ''}
+                  ${hasPrimary ? `<a href="${escapeHtml(card.url)}" ${isAdvertise ? '' : 'target="_blank" rel="noopener sponsored"'} onclick="${primaryOnclick}" style="display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 18px;border-radius:12px;background:#0071e3;color:#ffffff;font-size:12.5px;font-weight:800;text-decoration:none;box-shadow:0 6px 18px rgba(0,113,227,0.35);"><span>${escapeHtml(card.cta)}</span><i class="fa-solid ${isAdvertise ? 'fa-bullhorn' : 'fa-arrow-up-right-from-square'}" style="font-size:10.5px;"></i></a>` : ''}
                 </div>
               </div>
             </div>
@@ -2497,9 +2340,7 @@
     const theme = getCategoryTheme(card.category, card.title);
     const fallbackArt = `
       <div class="w-full h-full flex flex-col items-center justify-center p-5 text-center relative" style="background:${theme.grad};">
-        <div class="w-14 h-14 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center text-white text-2xl mb-2.5 shadow-lg">
-          <i class="fa-solid ${theme.icon}"></i>
-        </div>
+        <div class="w-14 h-14 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center text-white text-2xl mb-2.5 shadow-lg"><i class="fa-solid ${theme.icon}"></i></div>
         <span class="px-3 py-1 rounded-full bg-black/30 border border-white/20 text-white text-[10px] font-black tracking-widest uppercase">${escapeHtml(theme.label)}</span>
         <span class="text-white/80 text-xs font-bold mt-2">${escapeHtml(card.source)}</span>
       </div>
@@ -2547,26 +2388,17 @@
         <div class="w2n-deck-wrap" id="w2n-deck-wrap">
           <div id="w2n-base-card-slot" style="position:absolute;inset:0;z-index:5;"></div>
           <div id="w2n-flip-stage" style="display:none;"></div>
-
-          <!-- Top Floating HUD (Opens on 1 Tap, Auto-Hides after 5s of no menu interaction; NOT hidden on tap) -->
           <div class="w2n-hud-top" id="w2n-hud-top">
             <div style="display:flex;align-items:center;gap:8px;">
-              <button type="button" id="w2n-exit-btn" class="w2n-hud-pill" title="Back to T&amp;C News Hub">
-                <i class="fa-solid fa-arrow-left"></i> <span>Home</span>
-              </button>
-              <button type="button" id="w2n-refresh-btn" class="w2n-hud-pill" title="Fetch Latest">
-                <i id="w2n-refresh-icon" class="fa-solid fa-arrows-rotate" style="color:#60a5fa;"></i>
-              </button>
+              <button type="button" id="w2n-exit-btn" class="w2n-hud-pill" title="Back to T&amp;C News Hub"><i class="fa-solid fa-arrow-left"></i> <span>Home</span></button>
+              <button type="button" id="w2n-refresh-btn" class="w2n-hud-pill" title="Fetch Latest"><i id="w2n-refresh-icon" class="fa-solid fa-arrows-rotate" style="color:#60a5fa;"></i></button>
             </div>
-            <!-- Category Filter strictly Top-Right on Card -->
             <button type="button" id="w2n-cat-btn" class="w2n-hud-pill" style="background:rgba(0,113,227,0.92);border-color:rgba(255,255,255,0.35);">
               <i class="fa-solid fa-layer-group" style="font-size:10px;"></i>
               <span id="w2n-cat-btn-label">All</span>
               <i class="fa-solid fa-chevron-down" style="font-size:9px;"></i>
             </button>
           </div>
-
-          <!-- Top-Right Category Popover -->
           <div id="w2n-cat-popover">
             ${QUICK_CATEGORIES.map(c => `
               <button type="button" class="w2n-cat-item ${c.id === 'all' ? 'active' : ''}" data-cat="${c.id}">
@@ -2575,26 +2407,16 @@
               </button>
             `).join('')}
           </div>
-
-          <!-- Bottom Floating HUD -->
           <div class="w2n-hud-bottom" id="w2n-hud-bottom">
             <div style="display:flex;align-items:center;gap:8px;">
-              <button type="button" id="w2n-wa-btn" class="w2n-hud-pill" style="background:#16a34a;border-color:rgba(255,255,255,0.25);">
-                <i class="fa-brands fa-whatsapp"></i> <span>WhatsApp</span>
-              </button>
-              <button type="button" id="w2n-share-btn" class="w2n-hud-pill">
-                <i class="fa-solid fa-share-nodes" style="color:#60a5fa;"></i> <span>Share</span>
-              </button>
+              <button type="button" id="w2n-wa-btn" class="w2n-hud-pill" style="background:#16a34a;border-color:rgba(255,255,255,0.25);"><i class="fa-brands fa-whatsapp"></i> <span>WhatsApp</span></button>
+              <button type="button" id="w2n-share-btn" class="w2n-hud-pill"><i class="fa-solid fa-share-nodes" style="color:#60a5fa;"></i> <span>Share</span></button>
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
-              <button type="button" id="w2n-read-btn" class="w2n-hud-pill" style="background:#0071e3;border-color:rgba(255,255,255,0.3);">
-                <i class="fa-solid fa-book-open"></i> <span>Read Full</span>
-              </button>
+              <button type="button" id="w2n-read-btn" class="w2n-hud-pill" style="background:#0071e3;border-color:rgba(255,255,255,0.3);"><i class="fa-solid fa-book-open"></i> <span>Read Full</span></button>
             </div>
           </div>
         </div>
-
-        <!-- Desktop side flip arrows -->
         <div class="w2n-desktop-nav">
           <button type="button" id="w2n-prev-arrow" class="w2n-desktop-arrow" title="Previous Story (Up)"><i class="fa-solid fa-chevron-up"></i></button>
           <button type="button" id="w2n-next-arrow" class="w2n-desktop-arrow" title="Next Story (Down)"><i class="fa-solid fa-chevron-down"></i></button>
@@ -2607,11 +2429,7 @@
 
   function resetHudAutoHideTimer() {
     if (w2nHudTimer) clearTimeout(w2nHudTimer);
-    if (w2nHudVisible) {
-      w2nHudTimer = setTimeout(() => {
-        hideHud();
-      }, 5000); // Strict 5s auto-hide if no menu interaction
-    }
+    if (w2nHudVisible) w2nHudTimer = setTimeout(() => hideHud(), 5000);
   }
 
   function showHud() {
@@ -2648,22 +2466,11 @@
     const muteBtn = slot.querySelector('.w2n-ad-mute-btn');
     const isSlow = () => document.body.classList.contains('net-slow') || document.body.classList.contains('net-offline');
 
-    flipBtn?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      flipInner?.classList.add('is-flipped');
-    });
-    unflipBtn?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      flipInner?.classList.remove('is-flipped');
-    });
+    flipBtn?.addEventListener('click', (e) => { e.stopPropagation(); flipInner?.classList.add('is-flipped'); });
+    unflipBtn?.addEventListener('click', (e) => { e.stopPropagation(); flipInner?.classList.remove('is-flipped'); });
 
     if (!vid) return;
-
-    const syncPlayIcon = () => {
-      if (playBtn) {
-        playBtn.innerHTML = vid.paused ? '<i class="fa-solid fa-play"></i>' : '<i class="fa-solid fa-pause"></i>';
-      }
-    };
+    const syncPlayIcon = () => { if (playBtn) playBtn.innerHTML = vid.paused ? '<i class="fa-solid fa-play"></i>' : '<i class="fa-solid fa-pause"></i>'; };
 
     vid.addEventListener('error', () => {
       if (vid.poster) {
@@ -2673,50 +2480,26 @@
         vid.replaceWith(img);
       }
     });
-
-    vid.addEventListener('timeupdate', () => {
-      if (prog && vid.duration) {
-        prog.style.width = `${Math.min(100, (vid.currentTime / vid.duration) * 100)}%`;
-      }
-    });
+    vid.addEventListener('timeupdate', () => { if (prog && vid.duration) prog.style.width = `${Math.min(100, (vid.currentTime / vid.duration) * 100)}%`; });
     vid.addEventListener('play', syncPlayIcon);
     vid.addEventListener('pause', syncPlayIcon);
 
     playOverlay?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      playOverlay.classList.add('hidden');
-      playOverlay.classList.remove('flex');
-      vid.play().catch(() => {});
+      e.stopPropagation(); playOverlay.classList.add('hidden'); playOverlay.classList.remove('flex'); vid.play().catch(() => {});
     });
-
     playBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (vid.paused) {
-        playOverlay?.classList.add('hidden');
-        playOverlay?.classList.remove('flex');
-        vid.play().catch(() => {});
-      } else {
-        vid.pause();
-      }
+      if (vid.paused) { playOverlay?.classList.add('hidden'); playOverlay?.classList.remove('flex'); vid.play().catch(() => {}); }
+      else vid.pause();
     });
-
     muteBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
       vid.muted = !vid.muted;
-      muteBtn.innerHTML = vid.muted
-        ? '<i class="fa-solid fa-volume-xmark"></i>'
-        : '<i class="fa-solid fa-volume-high"></i>';
+      muteBtn.innerHTML = vid.muted ? '<i class="fa-solid fa-volume-xmark"></i>' : '<i class="fa-solid fa-volume-high"></i>';
     });
 
-    if (!isSlow()) {
-      vid.play().catch(() => {
-        playOverlay?.classList.remove('hidden');
-        playOverlay?.classList.add('flex');
-        syncPlayIcon();
-      });
-    } else {
-      syncPlayIcon();
-    }
+    if (!isSlow()) vid.play().catch(() => { playOverlay?.classList.remove('hidden'); playOverlay?.classList.add('flex'); syncPlayIcon(); });
+    else syncPlayIcon();
   }
 
   function renderCurrentRestingCard() {
@@ -2725,7 +2508,7 @@
     pauseAnyActiveQuickVideo();
 
     if (w2nLoadingInitial && w2nDeck.length === 0) {
-      slot.innerHTML = `<div class="w2n-card" style="align-items:center;justify-content:center;padding:32px;text-align:center;"><i class="fa-solid fa-spinner fa-spin" style="font-size:24px;color:#0071e3;margin-bottom:12px;"></i><p style="font-size:13px;font-weight:700;color:var(--text-main);">Loading T&C News flip-cards</p><p style="font-size:11px;color:var(--text-sub);margin-top:4px;"> please wait...</p></div>`;
+      slot.innerHTML = `<div class="w2n-card" style="align-items:center;justify-content:center;padding:32px;text-align:center;"><i class="fa-solid fa-spinner fa-spin" style="font-size:24px;color:#0071e3;margin-bottom:12px;"></i><p style="font-size:13px;font-weight:700;color:var(--text-main);">Loading T&C News flip-cards</p><p style="font-size:11px;color:var(--text-sub);margin-top:4px;">please wait...</p></div>`;
       return;
     }
     if (w2nDeck.length === 0) {
@@ -2738,9 +2521,7 @@
     updateAmbientBackdrop(card);
     if (card.isAd) {
       wireActiveAdControls(slot);
-      if (w2nOpen && typeof window.tcTrackAdImpression === 'function') {
-        window.tcTrackAdImpression(card.adId);
-      }
+      if (w2nOpen && typeof window.tcTrackAdImpression === 'function') window.tcTrackAdImpression(card.adId);
     } else {
       markQuickStorySeen(card);
     }
@@ -2748,10 +2529,7 @@
     const readLbl = document.querySelector('#w2n-read-btn span');
     if (readLbl) readLbl.textContent = card.isAd ? 'Open Offer' : 'Read Full';
 
-    // Silent background auto-load 3 cards before end
-    if (w2nIndex >= w2nDeck.length - 4 && w2nHasMore && !w2nLoadingMore) {
-      loadMoreQuickNewsBatch();
-    }
+    if (w2nIndex >= w2nDeck.length - 4 && w2nHasMore && !w2nLoadingMore) loadMoreQuickNewsBatch();
   }
 
   function mount3DFlipStage(dir, currentCard, targetCard) {
@@ -2789,8 +2567,7 @@
     const p = Math.max(0, Math.min(1, progress));
     const leaf = document.getElementById('w2n-leaf');
     if (!leaf) return;
-    const angle = dir > 0 ? p * 180 : -p * 180;
-    leaf.style.transform = `rotateX(${angle.toFixed(2)}deg)`;
+    leaf.style.transform = `rotateX(${(dir > 0 ? p * 180 : -p * 180).toFixed(2)}deg)`;
 
     const sFront = document.getElementById('w2n-shade-front');
     const sBack = document.getElementById('w2n-shade-back');
@@ -2815,14 +2592,10 @@
       const t = Math.min(1, (now - startTime) / duration);
       const eased = 1 - Math.pow(1 - t, 3);
       applyFlipProgress(dir, fromProgress + (toProgress - fromProgress) * eased);
-
       if (t < 1) {
         requestAnimationFrame(frame);
       } else {
-        if (commitMove) {
-          w2nIndex += dir;
-          renderCurrentRestingCard();
-        }
+        if (commitMove) { w2nIndex += dir; renderCurrentRestingCard(); }
         stage.style.display = 'none';
         stage.innerHTML = '';
         w2nFlipping = false;
@@ -2835,7 +2608,6 @@
     if (w2nFlipping || w2nDeck.length === 0) return;
     if (dir > 0 && w2nIndex >= w2nDeck.length - 1) return;
     if (dir < 0 && w2nIndex <= 0) return;
-
     const cur = w2nDeck[w2nIndex];
     const tgt = w2nDeck[w2nIndex + dir];
     if (!mount3DFlipStage(dir, cur, tgt)) return;
@@ -2851,12 +2623,8 @@
     document.body.classList.remove('tc-way2news-open');
     const stage = document.getElementById('w2n-fullscreen-stage');
     if (stage) stage.classList.remove('w2n-active');
-    if (window.location.search.includes('qn=')) {
-      window.history.replaceState({}, '', window.location.pathname);
-    }
-    if (typeof window.switchMainTab === 'function') {
-      window.switchMainTab('news');
-    }
+    if (window.location.search.includes('qn=')) window.history.replaceState({}, '', window.location.pathname);
+    if (typeof window.switchMainTab === 'function') window.switchMainTab('news');
   }
 
   function bindWay2NewsEvents() {
@@ -2873,37 +2641,17 @@
 
     const guardHudButtonClick = () => (Date.now() - w2nHudOpenedAt) < 280;
 
-    exitBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (guardHudButtonClick()) return;
-      exitWay2NewsFullscreen();
-    });
-
-    refreshBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (guardHudButtonClick()) return;
-      resetHudAutoHideTimer();
-      window.fetchShortsFeed(true);
-    });
-
-    catBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (guardHudButtonClick()) return;
-      catPopover.classList.toggle('open');
-      resetHudAutoHideTimer();
-    });
-
+    exitBtn.addEventListener('click', (e) => { e.stopPropagation(); if (!guardHudButtonClick()) exitWay2NewsFullscreen(); });
+    refreshBtn.addEventListener('click', (e) => { e.stopPropagation(); if (!guardHudButtonClick()) { resetHudAutoHideTimer(); window.fetchShortsFeed(true); } });
+    catBtn.addEventListener('click', (e) => { e.stopPropagation(); if (!guardHudButtonClick()) { catPopover.classList.toggle('open'); resetHudAutoHideTimer(); } });
     catPopover.addEventListener('click', (e) => {
       e.stopPropagation();
       const btn = e.target.closest('.w2n-cat-item');
       if (!btn) return;
-      const cat = btn.dataset.cat;
-      window.selectShortsCategory(cat);
+      window.selectShortsCategory(btn.dataset.cat);
       catPopover.classList.remove('open');
       resetHudAutoHideTimer();
     });
-
-    // Reset 5s auto-hide if user scrolls inside category popover
     catPopover.addEventListener('scroll', () => resetHudAutoHideTimer(), { passive: true });
     catPopover.addEventListener('touchstart', () => resetHudAutoHideTimer(), { passive: true });
 
@@ -2914,11 +2662,8 @@
       const c = w2nDeck[w2nIndex];
       if (!c) return;
       if (c.isAd) {
-        const adUrl = c.url && c.url !== '#' && c.url !== '#advertise'
-          ? c.url
-          : 'https://tastyandcomfort.github.io/news/';
-        const msg = `*${c.title}*\n\n${c.summary}\n\n${adUrl}`;
-        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+        const adUrl = c.url && c.url !== '#' && c.url !== '#advertise' ? c.url : 'https://tastyandcomfort.github.io/news/';
+        window.open(`https://wa.me/?text=${encodeURIComponent(`*${c.title}*\n\n${c.summary}\n\n${adUrl}`)}`, '_blank', 'noopener');
         return;
       }
       const oldHtml = waBtn.innerHTML;
@@ -2926,8 +2671,7 @@
       const shortUrl = await createShortShareLink(c);
       waBtn.innerHTML = oldHtml;
       resetHudAutoHideTimer();
-      const msg = `*${c.title}*\n\n${c.summary}\n\n${shortUrl}`;
-      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+      window.open(`https://wa.me/?text=${encodeURIComponent(`*${c.title}*\n\n${c.summary}\n\n${shortUrl}`)}`, '_blank', 'noopener');
     });
 
     shareBtn.addEventListener('click', async (e) => {
@@ -2935,10 +2679,7 @@
       if (guardHudButtonClick()) return;
       resetHudAutoHideTimer();
       const c = w2nDeck[w2nIndex];
-      if (c) {
-        await shareStoryObject(c, shareBtn);
-        resetHudAutoHideTimer();
-      }
+      if (c) { await shareStoryObject(c, shareBtn); resetHudAutoHideTimer(); }
     });
 
     readBtn.addEventListener('click', (e) => {
@@ -2963,107 +2704,55 @@
     if (prevArrow) prevArrow.addEventListener('click', (e) => { e.stopPropagation(); triggerProgrammaticFlip(-1); });
     if (nextArrow) nextArrow.addEventListener('click', (e) => { e.stopPropagation(); triggerProgrammaticFlip(1); });
 
-    // Touch & Pointer Dragging (with 700ms synthetic-mouse block so mobile 1-tap works cleanly)
-    let dragActive = false;
-    let startX = 0, startY = 0, startTime = 0;
-    let dragDir = 0;
-    let currentProgress = 0;
-    let stageMounted = false;
-    let lastTouchTime = 0;
-
+    let dragActive = false, startX = 0, startY = 0, startTime = 0, dragDir = 0, currentProgress = 0, stageMounted = false, lastTouchTime = 0;
     const isInteractiveTarget = (el) => Boolean(el && el.closest('#w2n-hud-top, #w2n-hud-bottom, #w2n-cat-popover, button, a'));
 
     const onStart = (x, y, target) => {
       if (w2nFlipping || isInteractiveTarget(target)) return;
-      dragActive = true;
-      startX = x;
-      startY = y;
-      startTime = performance.now();
-      dragDir = 0;
-      currentProgress = 0;
-      stageMounted = false;
+      dragActive = true; startX = x; startY = y; startTime = performance.now();
+      dragDir = 0; currentProgress = 0; stageMounted = false;
     };
-
     const onMove = (x, y) => {
       if (!dragActive || w2nFlipping) return;
-      const dy = y - startY;
-      const dx = x - startX;
+      const dy = y - startY, dx = x - startX;
       if (Math.abs(dy) < 8 && !stageMounted) return;
       if (!stageMounted && Math.abs(dx) > Math.abs(dy) * 1.4) { dragActive = false; return; }
-
       const newDir = dy < 0 ? 1 : -1;
       if (newDir > 0 && w2nIndex >= w2nDeck.length - 1) return;
       if (newDir < 0 && w2nIndex <= 0) return;
-
       if (!stageMounted || newDir !== dragDir) {
         dragDir = newDir;
         stageMounted = Boolean(mount3DFlipStage(dragDir, w2nDeck[w2nIndex], w2nDeck[w2nIndex + dragDir]));
       }
       if (!stageMounted) return;
-
       const span = Math.max(220, deckWrap.clientHeight * 0.48);
       currentProgress = Math.max(0, Math.min(0.98, Math.abs(dy) / span));
       applyFlipProgress(dragDir, currentProgress);
     };
-
     const onEnd = (x, y) => {
       if (!dragActive) return;
       dragActive = false;
-      const dist = Math.hypot(x - startX, y - startY);
-      const elapsed = performance.now() - startTime;
-
+      const dist = Math.hypot(x - startX, y - startY), elapsed = performance.now() - startTime;
       if (!stageMounted) {
-        // 1-Tap anywhere on card: show menu (NEVER hide on tap; only auto-hide after 5s)
         if (dist < 12 && elapsed < 400) {
-          const pop = document.getElementById('w2n-cat-popover');
-          if (pop && pop.classList.contains('open')) {
-            pop.classList.remove('open');
-          }
+          document.getElementById('w2n-cat-popover')?.classList.remove('open');
           showHud();
         }
         return;
       }
-
       const velocity = Math.abs(y - startY) / Math.max(1, elapsed);
       const shouldCommit = currentProgress >= 0.22 || (velocity > 0.45 && currentProgress > 0.06);
       animateFlipTo(dragDir, currentProgress, shouldCommit ? 1 : 0, shouldCommit);
     };
 
-    deckWrap.addEventListener('touchstart', (e) => {
-      lastTouchTime = Date.now();
-      if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
-    }, { passive: true });
-    deckWrap.addEventListener('touchmove', (e) => {
-      lastTouchTime = Date.now();
-      if (dragActive && e.touches.length === 1) {
-        if (Math.abs(e.touches[0].clientY - startY) > 8) e.preventDefault();
-        onMove(e.touches[0].clientX, e.touches[0].clientY);
-      }
-    }, { passive: false });
-    deckWrap.addEventListener('touchend', (e) => {
-      lastTouchTime = Date.now();
-      const t = e.changedTouches[0];
-      if (t) onEnd(t.clientX, t.clientY);
-    }, { passive: true });
-    deckWrap.addEventListener('touchcancel', () => {
-      lastTouchTime = Date.now();
-      if (stageMounted) animateFlipTo(dragDir, currentProgress, 0, false);
-      dragActive = false;
-    });
+    deckWrap.addEventListener('touchstart', (e) => { lastTouchTime = Date.now(); if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY, e.target); }, { passive: true });
+    deckWrap.addEventListener('touchmove', (e) => { lastTouchTime = Date.now(); if (dragActive && e.touches.length === 1) { if (Math.abs(e.touches[0].clientY - startY) > 8) e.preventDefault(); onMove(e.touches[0].clientX, e.touches[0].clientY); } }, { passive: false });
+    deckWrap.addEventListener('touchend', (e) => { lastTouchTime = Date.now(); const t = e.changedTouches[0]; if (t) onEnd(t.clientX, t.clientY); }, { passive: true });
+    deckWrap.addEventListener('touchcancel', () => { lastTouchTime = Date.now(); if (stageMounted) animateFlipTo(dragDir, currentProgress, 0, false); dragActive = false; });
 
-    // Desktop Mouse Drag (suppressed for 700ms after touch to prevent mobile ghost-click double firing)
-    deckWrap.addEventListener('mousedown', (e) => {
-      if (Date.now() - lastTouchTime < 700) return;
-      if (e.button === 0) onStart(e.clientX, e.clientY, e.target);
-    });
-    window.addEventListener('mousemove', (e) => {
-      if (Date.now() - lastTouchTime < 700) return;
-      if (dragActive && w2nOpen) onMove(e.clientX, e.clientY);
-    });
-    window.addEventListener('mouseup', (e) => {
-      if (Date.now() - lastTouchTime < 700) return;
-      if (dragActive && w2nOpen) onEnd(e.clientX, e.clientY);
-    });
+    deckWrap.addEventListener('mousedown', (e) => { if (Date.now() - lastTouchTime < 700) return; if (e.button === 0) onStart(e.clientX, e.clientY, e.target); });
+    window.addEventListener('mousemove', (e) => { if (Date.now() - lastTouchTime < 700) return; if (dragActive && w2nOpen) onMove(e.clientX, e.clientY); });
+    window.addEventListener('mouseup', (e) => { if (Date.now() - lastTouchTime < 700) return; if (dragActive && w2nOpen) onEnd(e.clientX, e.clientY); });
 
     deckWrap.addEventListener('wheel', (e) => {
       if (!w2nOpen || Math.abs(e.deltaY) < 12) return;
@@ -3081,9 +2770,7 @@
       else if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); triggerProgrammaticFlip(-1); }
     });
 
-    window.addEventListener('popstate', () => {
-      if (w2nOpen) exitWay2NewsFullscreen();
-    });
+    window.addEventListener('popstate', () => { if (w2nOpen) exitWay2NewsFullscreen(); });
   }
 
   async function fetchQuickPageData(category, page) {
@@ -3163,9 +2850,7 @@
     const slot = document.getElementById('w2n-base-card-slot');
     if (!slot || w2nDeck.length === 0) return;
     const footerCount = slot.querySelector('.w2n-meta-footer span:last-child, .w2n-ad-shorts-overlay span b, .w2n-ad-face-back .w2n-meta-footer span b');
-    if (footerCount) {
-      footerCount.textContent = `${w2nIndex + 1} / ${w2nDeck.length}${w2nHasMore ? '+' : ''}`;
-    }
+    if (footerCount) footerCount.textContent = `${w2nIndex + 1} / ${w2nDeck.length}${w2nHasMore ? '+' : ''}`;
   }
 
   async function loadMoreQuickNewsBatch() {
@@ -3249,11 +2934,8 @@
 
     const needsSync = !w2nInitialized || !w2nLastSyncAt || (Date.now() - w2nLastSyncAt >= AUTO_SYNC_MS) || w2nDeck.length === 0;
     w2nInitialized = true;
-    if (needsSync) {
-      await window.fetchShortsFeed(true);
-    } else {
-      renderCurrentRestingCard();
-    }
+    if (needsSync) await window.fetchShortsFeed(true);
+    else renderCurrentRestingCard();
   };
 
   async function openSharedQuickNewsById(shortId) {
@@ -3262,7 +2944,7 @@
     document.body.classList.add('tc-way2news-open');
     const stage = document.getElementById('w2n-fullscreen-stage');
     if (stage) stage.classList.add('w2n-active');
-    showHud(); // Open menu by default when arriving from shared link (auto-hides in 5s)
+    showHud();
 
     w2nDeck = [];
     w2nIndex = 0;
@@ -3329,10 +3011,10 @@
     if (w2nOpen && !w2nFlipping) updateRestingFooterCounter();
   });
 
-  // Language & Global Refresh Hooks
   const origChangeLanguage = window.changeLanguage;
   window.changeLanguage = function (langCode) {
     if (typeof origChangeLanguage === 'function') origChangeLanguage(langCode);
+    updateSelectedStateTitles();
     window.fetchPinnedWorldNews();
     window.refreshLiveFlashTicker();
     fetchLiveWantedExtras();
@@ -3342,11 +3024,8 @@
     } else {
       lastPressSyncAt = 0;
     }
-    if (w2nOpen) {
-      window.fetchShortsFeed(true);
-    } else {
-      w2nLastSyncAt = 0;
-    }
+    if (w2nOpen) window.fetchShortsFeed(true);
+    else w2nLastSyncAt = 0;
   };
 
   const origManualRefresh = window.manualHubRefresh;
@@ -3360,30 +3039,20 @@
 
   async function handleDeepLinkUrl(rawUrl) {
     let urlParams;
-    try {
-      urlParams = new URL(rawUrl, window.location.origin).searchParams;
-    } catch {
-      return;
-    }
+    try { urlParams = new URL(rawUrl, window.location.origin).searchParams; }
+    catch { return; }
 
     const sharedQuickId = urlParams.get('qn');
-    if (sharedQuickId) {
-      openSharedQuickNewsById(sharedQuickId);
-      return;
-    }
+    if (sharedQuickId) { openSharedQuickNewsById(sharedQuickId); return; }
 
     const sharedStoryParam = urlParams.get('story');
     if (sharedStoryParam) {
       const decoded = decodeStoryPayload(sharedStoryParam);
       if (decoded && decoded.t) {
         window.openNewsReader({
-          scope: decoded.c || 'NEWS',
-          source: decoded.s || 'T&C News Hub',
-          title: decoded.t,
-          summary: decoded.d || '',
-          time: decoded.p || 'T&C News Hub',
-          link: decoded.u || 'https://tastyandcomfort.github.io/news/',
-          image: decoded.i || ''
+          scope: decoded.c || 'NEWS', source: decoded.s || 'T&C News Hub', title: decoded.t,
+          summary: decoded.d || '', time: decoded.p || 'T&C News Hub',
+          link: decoded.u || 'https://tastyandcomfort.github.io/news/', image: decoded.i || ''
         });
       }
       return;
@@ -3412,9 +3081,7 @@
     if (targetTab && typeof window.switchMainTab === 'function') {
       window.switchMainTab(targetTab);
       const radarMode = urlParams.get('radar');
-      if (targetTab === 'osint' && radarMode && typeof window.switchRadarMap === 'function') {
-        window.switchRadarMap(radarMode);
-      }
+      if (targetTab === 'osint' && radarMode && typeof window.switchRadarMap === 'function') window.switchRadarMap(radarMode);
       const pressCat = urlParams.get('cat');
       if (targetTab === 'press' && pressCat && typeof window.selectPressCategory === 'function') {
         setTimeout(() => window.selectPressCategory(pressCat), 150);
@@ -3437,10 +3104,7 @@
       </div>
       <button type="button" onclick="event.stopPropagation(); this.parentElement.remove();" class="text-xs px-1" style="color: var(--text-sub);"><i class="fa-solid fa-xmark"></i></button>
     `;
-    toast.addEventListener('click', () => {
-      toast.remove();
-      if (targetUrl) handleDeepLinkUrl(targetUrl);
-    });
+    toast.addEventListener('click', () => { toast.remove(); if (targetUrl) handleDeepLinkUrl(targetUrl); });
     document.body.appendChild(toast);
     setTimeout(() => { if (toast && toast.parentElement) toast.remove(); }, 10000);
   }
@@ -3466,12 +3130,8 @@
       if (document.visibilityState === 'visible') {
         ensureFlashPlaying();
         const pressView = document.getElementById('view-press');
-        if (pressInitialized && pressView && !pressView.classList.contains('hidden') && Date.now() - lastPressSyncAt >= AUTO_SYNC_MS) {
-          window.manualPressSync();
-        }
-        if (lastWantedSyncAt && Date.now() - lastWantedSyncAt >= AUTO_SYNC_MS) {
-          fetchLiveWantedExtras();
-        }
+        if (pressInitialized && pressView && !pressView.classList.contains('hidden') && Date.now() - lastPressSyncAt >= AUTO_SYNC_MS) window.manualPressSync();
+        if (lastWantedSyncAt && Date.now() - lastWantedSyncAt >= AUTO_SYNC_MS) fetchLiveWantedExtras();
       }
     });
     window.addEventListener('pageshow', ensureFlashPlaying);
@@ -3479,9 +3139,7 @@
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.addEventListener('message', (event) => {
-        if (event.data?.type === 'TC_OPEN_URL' && event.data.url) {
-          handleDeepLinkUrl(event.data.url);
-        }
+        if (event.data?.type === 'TC_OPEN_URL' && event.data.url) handleDeepLinkUrl(event.data.url);
       });
     }
 
