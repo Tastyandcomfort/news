@@ -1308,6 +1308,11 @@
     let shBrowserStore = {};
     let shMergedRows = [];
 
+    let shRepoJson = null;
+    let shBrowserStore = {};
+    let shFleetEvents = [];
+    let shMergedRows = [];
+
     async function refreshSelfHealTelemetry() {
       try {
         shBrowserStore = JSON.parse(localStorage.getItem('tc_auto_repair_reports_v1') || '{}');
@@ -1320,13 +1325,35 @@
         if (res.ok) shRepoJson = await res.json();
       } catch {}
 
+      try {
+        const fsRes = await fetch(`${FS_BASE}/self_heal_events?pageSize=40&key=${FS_KEY}`, { cache: 'no-store' });
+        if (fsRes.ok) {
+          const raw = await fsRes.json();
+          shFleetEvents = (raw.documents || []).map(d => {
+            const f = d.fields || {};
+            return {
+              dayKey: f.dayKey?.stringValue || istDayKey(0),
+              tsMs: Number(f.tsMs?.integerValue || 0),
+              timeIso: f.timeIso?.stringValue || new Date().toISOString(),
+              type: f.type?.stringValue || 'FLEET_OP',
+              target: f.target?.stringValue || 'UNK',
+              issue: f.issue?.stringValue || '',
+              resolution: f.resolution?.stringValue || '',
+              status: f.status?.stringValue || 'MONITORED'
+            };
+          }).sort((a, b) => b.tsMs - a.tsMs);
+        }
+      } catch {}
+
       const sel = document.getElementById('sh-day-sel');
       if (sel) {
         const prev = sel.value;
+        const fleetDays = shFleetEvents.map(e => e.dayKey);
         const days = Array.from(new Set([
           istDayKey(0),
           ...Object.keys(shBrowserStore || {}),
-          ...Object.keys((shRepoJson && shRepoJson.history) || {})
+          ...Object.keys((shRepoJson && shRepoJson.history) || {}),
+          ...fleetDays
         ])).sort().reverse();
         sel.innerHTML = days.map(d => `<option value="${escHtml(d)}">${escHtml(d)}</option>`).join('');
         if (prev && days.includes(prev)) sel.value = prev;
@@ -1344,6 +1371,7 @@
       const day = sel.value || istDayKey(0);
       const rEvents = (shRepoJson && shRepoJson.history && shRepoJson.history[day]) || [];
       const bEvents = shBrowserStore[day] || [];
+      const fEvents = shFleetEvents.filter(e => e.dayKey === day);
 
       shMergedRows = [
         ...rEvents.map(e => ({
@@ -1354,6 +1382,15 @@
           issue: e.issue || '',
           action: e.resolution || '',
           status: e.result || 'MONITORING'
+        })),
+        ...fEvents.map(e => ({
+          time: new Date(new Date(e.timeIso).getTime() + 5.5 * 3600 * 1000).toISOString().slice(11, 19),
+          layer: 'FLEET_SH',
+          op: e.type,
+          target: e.target,
+          issue: e.issue,
+          action: e.resolution,
+          status: e.status
         })),
         ...bEvents.map(e => ({
           time: new Date(new Date(e.time).getTime() + 5.5 * 3600 * 1000).toISOString().slice(11, 19),
@@ -1369,9 +1406,12 @@
       const ack = shMergedRows.filter(x => x.status === 'RESOLVED').length;
       const unres = shMergedRows.filter(x => x.status === 'UNRESOLVED' || x.status === 'FAILED').length;
       const mon = shMergedRows.length - ack - unres;
+      const streams = (shRepoJson && shRepoJson.streams) || [];
+      const liveSt = streams.filter(s => s.state === 'LIVE').length;
+      const nonLiveSt = streams.filter(s => s.state === 'NON_LIVE_VOD').length;
       const lastChk = (shRepoJson && shRepoJson.lastRunIst) ? shRepoJson.lastRunIst : 'PENDING';
 
-      pillEl.textContent = `ACK:${ack} | UNRES:${unres} | MON:${mon} • ${lastChk}`;
+      pillEl.textContent = `ACK:${ack} | UNRES:${unres} | MON:${mon} | STR:${liveSt}L/${nonLiveSt}VOD • ${lastChk}`;
 
       if (shMergedRows.length === 0) {
         listEl.innerHTML = `<div style="padding:14px 10px;font-size:12px;color:var(--green);font-weight:700;">NOMINAL_STATE • 0_FAULTS_LOGGED [${escHtml(day)}]</div>`;
@@ -1419,21 +1459,31 @@
       let vector = 'RECONCILED_NOMINAL — No operator override required.';
       if (isFail) {
         vector = row.layer === 'GH_SYNC'
-          ? 'Inspect .github/workflows/git-auto-repair.yml execution trace or target script syntax in GitHub Actions.'
-          : 'Upstream endpoint unreachable with zero LS_SNAP cache. Verify CORS/TLS or add fallback payload in auto-repair.js.';
+          ? 'Inspect .github/workflows/git-auto-repair.yml execution trace or target script/stream.'
+          : 'Upstream endpoint unreachable with zero LS_SNAP cache. Check CORS/TLS or add fallback payload in auto-repair.js.';
       } else if (!isAck) {
-        vector = 'Telemetry under passive threshold watch (MONITORING). Verify endpoint route if persistent.';
+        vector = 'Telemetry under passive watch (MONITORING). Stream may be playing recorded VOD instead of Live.';
       }
       document.getElementById('ins-repair').innerHTML = `<strong>REMEDIATION_VECTOR:</strong> ${escHtml(vector)}`;
 
       const epEntries = Object.entries((shRepoJson && shRepoJson.endpoints) || {});
-      document.getElementById('ins-samples').innerHTML = epEntries.length
-        ? epEntries.map(([name, info]) => `
-            <div class="sample-card">
-              <div class="sample-title">${escHtml(name)} — ${info.ok ? 'HTTP_200_UP' : `DEGRADED_${escHtml(info.status)}`}</div>
-              <div class="sample-meta">RTT: ${escHtml(info.latencyMs ?? '-')} ms</div>
-            </div>
-          `).join('')
+      const streamEntries = (shRepoJson && shRepoJson.streams) || [];
+      const cards = [
+        ...epEntries.map(([name, info]) => `
+          <div class="sample-card">
+            <div class="sample-title">${escHtml(name)} — ${info.ok ? 'HTTP_200_UP' : `DEGRADED_${escHtml(info.status)}`}</div>
+            <div class="sample-meta">RTT: ${escHtml(info.latencyMs ?? '-')} ms</div>
+          </div>
+        `),
+        ...streamEntries.map(s => `
+          <div class="sample-card">
+            <div class="sample-title">[${escHtml(s.kind)}] ${escHtml(truncate(s.url, 60))}</div>
+            <div class="sample-meta">STATE: ${escHtml(s.state)} (${escHtml(s.code)})</div>
+          </div>
+        `)
+      ];
+      document.getElementById('ins-samples').innerHTML = cards.length
+        ? cards.join('')
         : `<div class="sample-card" style="color:var(--dim);font-size:12px;">NO_UPSTREAM_TELEMETRY_MATRIX</div>`;
 
       const openLink = document.getElementById('ins-open-url');
@@ -1455,7 +1505,7 @@
 
       document.getElementById('inspector-modal').classList.remove('hidden');
     }
-
+    
     function exportSelfHealLog() {
       const sel = document.getElementById('sh-day-sel');
       const d = (sel && sel.value) || istDayKey(0);
