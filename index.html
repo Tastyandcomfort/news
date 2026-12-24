@@ -21,7 +21,8 @@
   <link rel="manifest" href="/news/manifest.json">
   <link rel="apple-touch-icon" href="/news/icon-v2-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" media="print" onload="this.media='all'">
+  
   <!-- Service Worker Registration & Video-Safe Auto-Updater -->
   <script>
     window.tcPendingReload = false;
@@ -107,7 +108,7 @@
   <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <!-- Leaflet Map CSS -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" media="print" onload="this.media='all'">
 
   <script>
     tailwind.config = {
@@ -117,7 +118,7 @@
   </script>
 
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+    
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
     body { font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; transition: background-color 0.3s ease, color 0.3s ease; -webkit-font-smoothing: antialiased; }
@@ -137,7 +138,7 @@
     }
 
     body { background-color: var(--bg-main); color: var(--text-main); }
-    .apple-card { background-color: var(--bg-card); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--border-color); border-radius: 18px; box-shadow: var(--card-shadow); }
+    .apple-card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 18px; box-shadow: var(--card-shadow); contain: layout style; }
     .apple-header { background-color: var(--header-bg); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-bottom: 1px solid var(--border-color); position: relative; z-index: 60; }
 
     #active-video-container { isolation: isolate; contain: layout style; background: #000000; border-radius: 16px; overflow: hidden; margin: 0; width: 100%; aspect-ratio: 16 / 9; transform: translate3d(0, 0, 0); }
