@@ -228,6 +228,44 @@ const TC_SPOTLIGHT_MESSAGES = [
       .tc-glass-capsule:hover {
         box-shadow: 0 6px 18px rgba(37, 99, 235, 0.16) !important;
       }
+      .tc-combined-pill {
+        display: inline-flex;
+        align-items: center;
+        height: 36px;
+        padding: 0 4px;
+        box-sizing: border-box;
+        border-radius: 9999px;
+        background: var(--bg-card, rgba(255, 255, 255, 0.8));
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border: 1px solid var(--border-color, rgba(148, 163, 184, 0.35));
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+        max-width: 100%;
+        overflow: hidden;
+      }
+      .tc-combined-pill .tc-glass-capsule,
+      .tc-combined-pill #apple-solar-pill {
+        background: transparent !important;
+        background-image: none !important;
+        border: none !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        height: 34px !important;
+        padding: 0 10px !important;
+        border-radius: 9999px !important;
+      }
+      .tc-combined-pill .tc-glass-capsule:hover,
+      .tc-combined-pill #apple-solar-pill:hover {
+        background: rgba(148, 163, 184, 0.14) !important;
+        box-shadow: none !important;
+      }
+      .tc-combined-div {
+        width: 1px;
+        height: 14px;
+        background: var(--border-color, rgba(148, 163, 184, 0.4));
+        flex-shrink: 0;
+      }
       @keyframes tcAnimSlideX {
         0%   { opacity: 0; transform: translateX(10px); }
         100% { opacity: 1; transform: translateX(0); }
@@ -408,6 +446,7 @@ const TC_SPOTLIGHT_MESSAGES = [
   }
 
   /* ---------- Top Header Capsule (T&C Update / Jobs / Bulletins) ---------- */
+  /* ---------- Combined Top Capsule: [ T&C Update | Sunrise/Weather/Moon ] ---------- */
   function setupTopHubCapsule() {
     const solarPill = document.getElementById('apple-solar-pill');
     let updateEl = findPillElement(/T&C Update/i, /NEWS HUB|SOS|Headlines|06:40/i);
@@ -417,37 +456,39 @@ const TC_SPOTLIGHT_MESSAGES = [
       updateEl.classList.remove('hidden', 'ml-2');
       updateEl.style.display = 'inline-flex';
       updateEl.innerHTML = `<i class="fa-solid fa-bullhorn text-blue-500 text-[11px]"></i><span>T&amp;C Update</span>`;
-      if (solarPill && updateEl.nextElementSibling !== solarPill) {
-        solarPill.insertAdjacentElement('beforebegin', updateEl);
-      }
-    } else if (solarPill && !document.getElementById('tc-hub-capsule')) {
-      solarPill.insertAdjacentHTML('beforebegin', `
-        <button type="button" id="tc-hub-capsule" class="tc-glass-capsule">
-          <i class="fa-solid fa-bullhorn text-blue-500 text-[11px]"></i>
-          <span>T&amp;C Update</span>
-        </button>
-      `);
-      updateEl = document.getElementById('tc-hub-capsule');
     } else if (!document.getElementById('tc-hub-capsule')) {
-      const brandPill = findPillElement(/NEWS HUB/i, /SOS|Headlines|06:40|USD\/INR/i);
-      if (brandPill) {
-        brandPill.insertAdjacentHTML('afterend', `
-          <button type="button" id="tc-hub-capsule" class="tc-glass-capsule ml-2">
-            <i class="fa-solid fa-bullhorn text-blue-500 text-[11px]"></i>
-            <span>T&amp;C Update</span>
-          </button>
-        `);
-        updateEl = document.getElementById('tc-hub-capsule');
-      }
+      updateEl = document.createElement('button');
+      updateEl.type = 'button';
+      updateEl.id = 'tc-hub-capsule';
+      updateEl.className = 'tc-glass-capsule';
+      updateEl.innerHTML = `<i class="fa-solid fa-bullhorn text-blue-500 text-[11px]"></i><span>T&amp;C Update</span>`;
+    } else {
+      updateEl = document.getElementById('tc-hub-capsule');
     }
     if (!updateEl) return;
 
-    if (solarPill) {
-      const solarH = Math.round(solarPill.getBoundingClientRect().height);
-      if (solarH >= 28 && solarH <= 48) {
-        updateEl.style.setProperty('height', `${solarH}px`, 'important');
+    // Wrap T&C Update + Sunrise/Solar into ONE unified glass capsule
+    if (solarPill && !document.getElementById('tc-combined-hub-solar')) {
+      const combined = document.createElement('div');
+      combined.id = 'tc-combined-hub-solar';
+      combined.className = 'tc-combined-pill';
+      solarPill.insertAdjacentElement('beforebegin', combined);
+
+      const div = document.createElement('span');
+      div.className = 'tc-combined-div';
+      div.setAttribute('aria-hidden', 'true');
+
+      combined.appendChild(updateEl);
+      combined.appendChild(div);
+      combined.appendChild(solarPill);
+    } else if (!solarPill) {
+      const brandPill = findPillElement(/NEWS HUB/i, /SOS|Headlines|06:40|USD\/INR/i);
+      if (brandPill && !updateEl.parentElement) {
+        updateEl.classList.add('ml-2');
+        brandPill.insertAdjacentElement('afterend', updateEl);
       }
     }
+
     if (updateEl.dataset.tcTickKey) return;
 
     updateEl.dataset.tcTickKey = 'update';
@@ -501,7 +542,7 @@ const TC_SPOTLIGHT_MESSAGES = [
       }
     }, 5800);
   }
-
+  
   /* ---------- Spotlight Dynamic Slides ---------- */
   function getTimeGreetingSlide() {
     const h = new Date().getHours();
