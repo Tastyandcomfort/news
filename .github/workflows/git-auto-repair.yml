@@ -168,9 +168,10 @@ jobs:
           // 3. Probe live website & Vercel proxy
           async function checkEndpoints() {
             const targets = [
-              { name: 'GitHub Pages', url: 'https://tastyandcomfort.github.io/news/index.html' },
-              { name: 'Vercel Proxy', url: 'https://news-lemon-two.vercel.app' }
-            ];
+  { name: 'GitHub Pages', url: 'https://tastyandcomfort.github.io/news/index.html' },
+  { name: 'Vercel News API', url: 'https://news-lemon-two.vercel.app/api/news?scope=quick&category=all&page=1' },
+  { name: 'Vercel Gov API', url: 'https://news-lemon-two.vercel.app/api/gov?source=pib' }
+];
             for (const t of targets) {
               const start = Date.now();
               try {
