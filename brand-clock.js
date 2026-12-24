@@ -1,6 +1,12 @@
-/* brand-clock.js — Straight-View Rolled-Newspaper Brand Capsule + Channel Rotation + Refresh + Animated Time & Date Capsule */
+/* brand-clock.js — Straight-On Rolled-Newspaper Brand + Longer NEWS HUB Hold + Mobile-Stacked Animated Time & Date */
 (function () {
-  const CHANNELS = ['NEWS HUB', 'CAFE', 'FARMER', 'SPACE HUB', 'LIFE LINE'];
+  const CHANNELS = [
+    { name: 'NEWS HUB',  holdMs: 8500 },
+    { name: 'CAFE',      holdMs: 2800 },
+    { name: 'FARMER',    holdMs: 2800 },
+    { name: 'SPACE HUB', holdMs: 2800 },
+    { name: 'LIFE LINE', holdMs: 2800 }
+  ];
 
   // Verified 2026–2027 Telangana & India Public/Bank Holidays
   const INDIA_HOLIDAYS = [
@@ -49,81 +55,74 @@
     const style = document.createElement('style');
     style.id = 'tc-brand-clock-styles';
     style.textContent = `
-      /* Straight-on Rolled Newspaper Two-Tone Capsule (no sideways spiral) */
+      /* Straight-on Rolled Newspaper Two-Tone Cylinder (Flat Ends, Matte Paper Shading & Page-Edge Grooves) */
       .tc-roll-pill {
         position: relative;
         display: inline-flex;
         align-items: stretch;
         height: 36px;
-        border-radius: 9999px;
+        border-radius: 7px;
         overflow: hidden;
         cursor: pointer;
         user-select: none;
-        border: 1px solid rgba(0, 113, 227, 0.32);
+        border: 1px solid rgba(15, 23, 42, 0.18);
         box-shadow:
-          0 5px 14px rgba(15, 23, 42, 0.14),
-          inset 0 1px 1px rgba(255, 255, 255, 0.65),
-          inset 0 -3px 5px rgba(0, 0, 0, 0.15);
+          0 4px 12px rgba(15, 23, 42, 0.14),
+          inset 0 2px 3px rgba(0, 0, 0, 0.08),
+          inset 0 -3px 5px rgba(0, 0, 0, 0.16);
         transition: transform 0.14s ease, box-shadow 0.2s ease;
         flex-shrink: 0;
       }
+      .dark .tc-roll-pill {
+        border-color: rgba(255, 255, 255, 0.22);
+      }
       .tc-roll-pill:hover {
         box-shadow:
-          0 6px 18px rgba(0, 113, 227, 0.25),
-          inset 0 1px 1px rgba(255, 255, 255, 0.7),
-          inset 0 -3px 5px rgba(0, 0, 0, 0.16);
+          0 6px 16px rgba(0, 113, 227, 0.22),
+          inset 0 2px 3px rgba(0, 0, 0, 0.08),
+          inset 0 -3px 5px rgba(0, 0, 0, 0.18);
       }
       .tc-roll-pill:active {
         transform: scale(0.96);
       }
-      /* Cylindrical straight-on highlight sheen across top of rolled capsule */
-      .tc-roll-pill::before {
-        content: '';
-        position: absolute;
-        left: 6px;
-        right: 6px;
-        top: 2px;
-        height: 9px;
-        border-radius: 9999px;
-        background: linear-gradient(180deg, rgba(255,255,255,0.45), rgba(255,255,255,0));
-        pointer-events: none;
-        z-index: 4;
-      }
 
-      /* Blue Left Half with diagonal "/" right edge */
+      /* Blue Cover Half with Diagonal "/" Fold */
       .tc-roll-left {
         position: relative;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        padding: 0 17px 0 14px;
-        background: linear-gradient(180deg, #4da3ff 0%, #0071e3 36%, #005bb5 78%, #003e80 100%);
+        padding: 0 18px 0 13px;
+        background: linear-gradient(180deg, #1d4ed8 0%, #2563eb 24%, #0071e3 50%, #005bb5 82%, #003b7a 100%);
         color: #ffffff;
-        font-size: 12px;
+        font-size: 13.5px;
         font-weight: 900;
-        letter-spacing: 0.55px;
-        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
-        clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+        letter-spacing: 0.6px;
+        line-height: 1;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        clip-path: polygon(0 0, 100% 0, calc(100% - 11px) 100%, 0 100%);
+        border-left: 3px double rgba(255, 255, 255, 0.35);
         z-index: 2;
       }
 
-      /* White / Paper Right Half (Dark Mode adapts cleanly) */
+      /* Newsprint Paper Right Half + Layered Sheet Edges on Right End */
       .tc-roll-right {
         position: relative;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        margin-left: -10px;
-        padding: 0 14px 0 17px;
-        min-width: 102px;
-        background: linear-gradient(180deg, #f8fafc 0%, #ffffff 38%, #e2e8f0 84%, #cbd5e1 100%);
+        margin-left: -11px;
+        padding: 0 18px 0 18px;
+        min-width: 112px;
+        background: linear-gradient(180deg, #e7e5dc 0%, #fffefb 28%, #f8f7f2 62%, #e2dfd5 88%, #cbc7bb 100%);
         color: #0f172a;
-        font-size: 11.5px;
+        font-size: 12.5px;
         font-weight: 800;
         letter-spacing: 0.45px;
+        line-height: 1;
         z-index: 1;
       }
-      /* Subtle horizontal paper lines inside the white rolled surface */
+      /* Subtle newsprint rows across the paper roll */
       .tc-roll-right::before {
         content: '';
         position: absolute;
@@ -132,13 +131,31 @@
           180deg,
           transparent 0px,
           transparent 5px,
-          rgba(15, 23, 42, 0.03) 5px,
-          rgba(15, 23, 42, 0.03) 6px
+          rgba(15, 23, 42, 0.04) 5px,
+          rgba(15, 23, 42, 0.04) 6px
         );
         pointer-events: none;
       }
+      /* Stacked paper-sheet edges on the right side of the rolled newspaper */
+      .tc-roll-right::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        right: 0;
+        width: 9px;
+        background: repeating-linear-gradient(
+          90deg,
+          rgba(15, 23, 42, 0.14) 0px,
+          rgba(15, 23, 42, 0.14) 1px,
+          rgba(255, 255, 255, 0.65) 1px,
+          rgba(255, 255, 255, 0.65) 3px
+        );
+        border-left: 1px solid rgba(15, 23, 42, 0.12);
+        pointer-events: none;
+      }
       .dark .tc-roll-right {
-        background: linear-gradient(180deg, #3f3f46 0%, #27272a 40%, #18181b 84%, #09090b 100%);
+        background: linear-gradient(180deg, #27272a 0%, #3f3f46 28%, #2e2e33 65%, #18181b 100%);
         color: #f8fafc;
       }
       .dark .tc-roll-right::before {
@@ -149,6 +166,16 @@
           rgba(255, 255, 255, 0.04) 5px,
           rgba(255, 255, 255, 0.04) 6px
         );
+      }
+      .dark .tc-roll-right::after {
+        background: repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.2) 0px,
+          rgba(255, 255, 255, 0.2) 1px,
+          rgba(24, 24, 27, 0.65) 1px,
+          rgba(24, 24, 27, 0.65) 3px
+        );
+        border-left-color: rgba(255, 255, 255, 0.14);
       }
 
       @keyframes tcBrandChannelIn {
@@ -164,13 +191,13 @@
         animation: tcBrandChannelIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
       }
 
-      /* Animated Time + Date Capsule */
+      /* Animated Time + Date Capsule (Larger, Aligned Text) */
       .tc-clock-pill {
         display: inline-flex;
         align-items: center;
         gap: 7px;
         height: 36px;
-        padding: 0 13px;
+        padding: 0 14px;
         box-sizing: border-box;
         border-radius: 9999px;
         background: var(--bg-card, rgba(255, 255, 255, 0.8));
@@ -178,8 +205,9 @@
         -webkit-backdrop-filter: blur(18px);
         border: 1px solid var(--border-color, rgba(148, 163, 184, 0.35));
         box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
-        font-size: 11.5px;
+        font-size: 12.5px;
         font-weight: 700;
+        line-height: 1;
         color: var(--text-main, #0f172a);
         cursor: pointer;
         white-space: nowrap;
@@ -194,30 +222,36 @@
       }
       .tc-clock-sep {
         width: 1px;
-        height: 12px;
+        height: 13px;
         background: var(--border-color, rgba(148, 163, 184, 0.4));
       }
-      @keyframes tcSecFlip {
-        0%   { opacity: 0.35; transform: translateY(-3px); }
-        100% { opacity: 1; transform: translateY(0); }
+      @keyframes tcSecPulseTick {
+        0%   { opacity: 0.35; }
+        100% { opacity: 1; }
+      }
+      .tc-clock-time {
+        display: inline-flex;
+        align-items: baseline;
+        font-variant-numeric: tabular-nums;
+        font-weight: 800;
+        line-height: 1;
       }
       .tc-clock-sec {
         display: inline-block;
-        min-width: 16px;
+        min-width: 17px;
         text-align: center;
+        vertical-align: baseline;
         font-variant-numeric: tabular-nums;
         color: #0071e3;
-        font-weight: 800;
-        animation: tcSecFlip 0.28s ease-out both;
+        font-weight: 900;
+        animation: tcSecPulseTick 0.35s ease-out both;
       }
       .dark .tc-clock-sec { color: #60a5fa; }
-      .tc-clock-time {
-        font-variant-numeric: tabular-nums;
+      .tc-clock-ap {
+        font-size: 11px;
         font-weight: 800;
-      }
-      .tc-clock-weekday { display: none; }
-      @media (min-width: 480px) {
-        .tc-clock-weekday { display: inline; }
+        margin-left: 3px;
+        opacity: 0.85;
       }
     `;
     document.head.appendChild(style);
@@ -242,20 +276,7 @@
     const mm = String(mins).padStart(2, '0');
     const ss = String(secs).padStart(2, '0');
 
-    return {
-      iso,
-      weekday: days[dayIdx],
-      dayIdx,
-      dateNum,
-      month: months[monIdx],
-      year: yr,
-      h24,
-      mins,
-      h12,
-      mm,
-      ss,
-      ampm
-    };
+    return { iso, weekday: days[dayIdx], dayIdx, dateNum, month: months[monIdx], year: yr, h24, mins, h12, mm, ss, ampm };
   }
 
   function getIndiaScheduleStatus(p) {
@@ -283,7 +304,7 @@
     if (marketHoliday) {
       nseReason = `Closed (${holidayToday.name})`;
     } else if (isWeekday) {
-      if (totalMins >= 555 && totalMins < 930) { // 09:15 AM – 03:30 PM
+      if (totalMins >= 555 && totalMins < 930) {
         nseOpen = true;
         nseReason = 'Open (9:15 AM – 3:30 PM)';
       } else if (totalMins < 555) {
@@ -305,7 +326,7 @@
     if (!dateEl || !hmEl || !secEl || !apEl) return;
 
     const p = getIstParts();
-    dateEl.innerHTML = `<span class="tc-clock-weekday">${p.weekday}, </span>${String(p.dateNum).padStart(2, '0')} ${p.month}`;
+    dateEl.textContent = `${p.weekday}, ${String(p.dateNum).padStart(2, '0')} ${p.month}`;
     hmEl.textContent = `${p.h12}:${p.mm}:`;
     apEl.textContent = p.ampm;
 
@@ -400,24 +421,41 @@
     document.getElementById('tc-clock-modal')?.classList.add('hidden');
   };
 
-  /* ---------- Mount Brand Rolled-Newspaper Capsule + Time/Date Capsule ---------- */
+  /* ---------- Weighted Channel Rotation (NEWS HUB stays longer) ---------- */
+  function scheduleNextChannelStep() {
+    clearTimeout(channelTimer);
+    const hold = CHANNELS[channelIdx]?.holdMs || 3000;
+    channelTimer = setTimeout(() => {
+      if (!document.hidden) {
+        const el = document.getElementById('tc-roll-channel');
+        if (el) {
+          channelIdx = (channelIdx + 1) % CHANNELS.length;
+          el.textContent = CHANNELS[channelIdx].name;
+          el.classList.remove('anim');
+          void el.offsetWidth;
+          el.classList.add('anim');
+        }
+      }
+      scheduleNextChannelStep();
+    }, hold);
+  }
+
+  /* ---------- Mount Brand Rolled-Newspaper + Mobile-Stacked Time/Date ---------- */
   function setupBrandAndClock() {
     const beacon = document.querySelector('.beacon-ring-wrap');
     const brandWrapper = beacon ? beacon.parentElement : null;
     if (!brandWrapper || document.getElementById('tc-brand-roll')) return;
 
-    // Keep beacon-ring-wrap untouched! Replace only the old brand box next to it
     const oldBrandBox = beacon.nextElementSibling;
     if (oldBrandBox) {
       oldBrandBox.outerHTML = `
         <div id="tc-brand-roll" class="tc-roll-pill" title="Click to refresh &amp; go to Headlines">
           <span class="tc-roll-left">T&amp;C</span>
-          <span class="tc-roll-right"><span id="tc-roll-channel" class="tc-roll-channel">${esc(CHANNELS[0])}</span></span>
+          <span class="tc-roll-right"><span id="tc-roll-channel" class="tc-roll-channel">${esc(CHANNELS[0].name)}</span></span>
         </div>
       `;
     }
 
-    // Remove inline onclick from parent wrapper so clicking beacon doesn't clash and brand pill controls refresh cleanly
     if (brandWrapper.hasAttribute('onclick')) brandWrapper.removeAttribute('onclick');
     const rollPill = document.getElementById('tc-brand-roll');
     if (rollPill) {
@@ -432,29 +470,19 @@
       });
     }
 
-    // Rotate channel names smoothly (NEWS HUB -> CAFE -> FARMER -> SPACE HUB -> LIFE LINE)
-    clearInterval(channelTimer);
-    channelTimer = setInterval(() => {
-      if (document.hidden) return;
-      const el = document.getElementById('tc-roll-channel');
-      if (!el) return;
-      channelIdx = (channelIdx + 1) % CHANNELS.length;
-      el.textContent = CHANNELS[channelIdx];
-      el.classList.remove('anim');
-      void el.offsetWidth;
-      el.classList.add('anim');
-    }, 3600);
+    scheduleNextChannelStep();
 
-    // Add Time + Date Capsule right next to the rolled-newspaper brand pill
     const leftCluster = brandWrapper.parentElement;
     if (leftCluster && !document.getElementById('tc-clock-capsule')) {
-      leftCluster.classList.add('flex-wrap', 'justify-center', 'sm:justify-start');
+      // Stack cleanly into 2 centered rows on mobile (<640px), side-by-side on desktop (sm:flex-row)
+      leftCluster.classList.remove('flex-wrap');
+      leftCluster.classList.add('flex-col', 'sm:flex-row', 'items-center', 'gap-2', 'sm:gap-3');
       brandWrapper.insertAdjacentHTML('afterend', `
         <button type="button" id="tc-clock-capsule" onclick="openClockModal()" class="tc-clock-pill" title="Live IST Time, Bank Status &amp; Holidays">
-          <i class="fa-regular fa-calendar text-blue-500 text-[11px]"></i>
+          <i class="fa-regular fa-calendar text-blue-500 text-[12px]"></i>
           <span id="tc-clock-date"></span>
           <span class="tc-clock-sep"></span>
-          <span class="tc-clock-time"><span id="tc-clock-hm"></span><span id="tc-clock-sec" class="tc-clock-sec">00</span> <span id="tc-clock-ap" class="text-[10px] opacity-80">AM</span></span>
+          <span class="tc-clock-time"><span id="tc-clock-hm"></span><span id="tc-clock-sec" class="tc-clock-sec">00</span><span id="tc-clock-ap" class="tc-clock-ap">AM</span></span>
         </button>
       `);
     }
