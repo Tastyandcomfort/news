@@ -255,6 +255,12 @@
     }
     .wanted-slide-next { animation: tcWantedSlideNext 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
     .wanted-slide-prev { animation: tcWantedSlidePrev 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    #pinned-world-news.tc-world-slider-ready { display: block !important; position: relative; overflow: hidden; }
+    .tc-world-card-hidden { display: none !important; }
+    @keyframes tcWorldSlideNext { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes tcWorldSlidePrev { from { opacity: 0; transform: translateX(-22px); } to { opacity: 1; transform: translateX(0); } }
+    .tc-world-slide-next { animation: tcWorldSlideNext 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .tc-world-slide-prev { animation: tcWorldSlidePrev 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
     
   </style>
 </head>
@@ -513,11 +519,14 @@
         <!-- TAB 1: HEADLINES -->
         <section id="view-news" class="flex flex-col gap-6">
           <div class="apple-card p-4">
-            <div class="flex items-center justify-between border-b pb-3 mb-3" style="border-color: var(--border-color);">
+            <div class="flex items-center justify-between gap-2 border-b pb-3 mb-3" style="border-color: var(--border-color);">
               <h2 class="text-xs font-bold uppercase tracking-wider text-amber-500 flex items-center gap-2"><i class="fa-solid fa-earth-americas"></i> <span data-i18n="worldHighlights">World Highlights</span></h2>
-              <span class="text-[10px] bg-amber-500/10 text-amber-500 border border-amber-500/30 px-2 py-0.5 rounded-full font-semibold" data-i18n="latest">Latest</span>
+              <div class="flex items-center gap-2 flex-shrink-0">
+                <div id="world-slider-controls" class="hidden items-center gap-1.5"></div>
+                <span class="text-[10px] bg-amber-500/10 text-amber-500 border border-amber-500/30 px-2 py-0.5 rounded-full font-semibold" data-i18n="latest">Latest</span>
+              </div>
             </div>
-            <div id="pinned-world-news" class="grid grid-cols-1 md:grid-cols-3 gap-3"><div class="text-xs italic" style="color: var(--text-sub);" data-i18n="connectingRss">Connecting to live RSS feed...</div></div>
+            <div id="pinned-world-news" class="relative overflow-hidden"><div class="text-xs italic" style="color: var(--text-sub);" data-i18n="connectingRss">Connecting to live RSS feed...</div></div>
           </div>
           
           
@@ -892,6 +901,7 @@
       setTimeout(() => { const pill = document.getElementById('dynamic-island-wrapper'); if (pill) pill.classList.remove('hidden'); }, 1500);
 
       fetchSolarSchedule();
+      initWorldHighlightsSlider();
       fetchPinnedWorldNews();
       fetchPortalNews();
       fetchWantedAlerts();
@@ -1480,6 +1490,133 @@
     function onDateFilterChange() { const p = document.getElementById('news-date-picker'); if (p.value > REAL_TODAY_DATE) { alert("🗓️ Future Date Warning: Cannot select future dates."); p.value = REAL_TODAY_DATE; } fetchPortalNews(); }
 
     async function fetchPortalNews() {}
+    let worldSlideIdx = 0, worldSlideTimer = null, worldSlidePaused = false, worldObsMuted = false;
+
+    function getWorldHighlightCards() {
+      const box = document.getElementById('pinned-world-news');
+      if (!box) return [];
+      return Array.from(box.children).filter(el => !/connecting to live rss|syncing/i.test(el.textContent || ''));
+    }
+
+    function drawWorldHighlightSlide(dir = 'next') {
+      const box = document.getElementById('pinned-world-news');
+      const ctrl = document.getElementById('world-slider-controls');
+      const cards = getWorldHighlightCards();
+      if (!box || cards.length === 0) return;
+
+      if (cards.length === 1) {
+        cards[0].classList.remove('tc-world-card-hidden');
+        if (ctrl) ctrl.classList.add('hidden');
+        return;
+      }
+
+      if (worldSlideIdx >= cards.length) worldSlideIdx = 0;
+      box.classList.add('tc-world-slider-ready');
+      const animCls = dir === 'prev' ? 'tc-world-slide-prev' : 'tc-world-slide-next';
+
+      worldObsMuted = true;
+      cards.forEach((c, i) => {
+        c.classList.remove('tc-world-slide-next', 'tc-world-slide-prev');
+        if (i === worldSlideIdx) {
+          c.classList.remove('tc-world-card-hidden');
+          void c.offsetWidth;
+          c.classList.add(animCls);
+        } else {
+          c.classList.add('tc-world-card-hidden');
+        }
+      });
+      worldObsMuted = false;
+
+      if (ctrl) {
+        ctrl.classList.remove('hidden');
+        ctrl.classList.add('flex');
+        const dots = cards.map((_, i) => `
+          <button type="button" onclick="goWorldHighlight(${i})" aria-label="Highlight ${i + 1}" class="h-1.5 rounded-full transition-all ${i === worldSlideIdx ? 'w-3.5 bg-amber-500' : 'w-1.5 bg-slate-400/40 hover:bg-slate-400/70'}"></button>
+        `).join('');
+        ctrl.innerHTML = `
+          <button type="button" onclick="stepWorldHighlight(-1)" class="w-5 h-5 rounded-full border flex items-center justify-center text-[9px] hover:border-amber-500/60" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);" title="Previous"><i class="fa-solid fa-chevron-left"></i></button>
+          <div class="flex items-center gap-1">${dots}</div>
+          <button type="button" onclick="stepWorldHighlight(1)" class="w-5 h-5 rounded-full border flex items-center justify-center text-[9px] hover:border-amber-500/60" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);" title="Next"><i class="fa-solid fa-chevron-right"></i></button>
+        `;
+      }
+    }
+
+    function resetWorldSlideTimer() {
+      clearInterval(worldSlideTimer);
+      if (getWorldHighlightCards().length <= 1) return;
+      worldSlideTimer = setInterval(() => {
+        if (worldSlidePaused || document.hidden) return;
+        const cards = getWorldHighlightCards();
+        if (cards.length <= 1) return;
+        worldSlideIdx = (worldSlideIdx + 1) % cards.length;
+        drawWorldHighlightSlide('next');
+      }, 4500);
+    }
+
+    function stepWorldHighlight(dir) {
+      const cards = getWorldHighlightCards();
+      if (cards.length <= 1) return;
+      worldSlideIdx = (worldSlideIdx + dir + cards.length) % cards.length;
+      drawWorldHighlightSlide(dir < 0 ? 'prev' : 'next');
+      resetWorldSlideTimer();
+    }
+
+    function goWorldHighlight(idx) {
+      const cards = getWorldHighlightCards();
+      if (cards.length <= 1) return;
+      const dir = idx < worldSlideIdx ? 'prev' : 'next';
+      worldSlideIdx = idx % cards.length;
+      drawWorldHighlightSlide(dir);
+      resetWorldSlideTimer();
+    }
+
+    function initWorldHighlightsSlider() {
+      const box = document.getElementById('pinned-world-news');
+      const ctrl = document.getElementById('world-slider-controls');
+      if (!box || box.dataset.worldSliderBound) return;
+      box.dataset.worldSliderBound = '1';
+
+      [box, ctrl].forEach(el => {
+        if (!el) return;
+        el.addEventListener('mouseenter', () => { worldSlidePaused = true; });
+        el.addEventListener('mouseleave', () => { worldSlidePaused = false; });
+      });
+
+      // Touch swipe between the 3 highlight cards without triggering whole-page tab swipe
+      let touchStartX = 0, touchStartY = 0;
+      box.addEventListener('touchstart', (e) => {
+        worldSlidePaused = true;
+        if (e.touches && e.touches[0]) {
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+      box.addEventListener('touchend', (e) => {
+        worldSlidePaused = false;
+        if (!e.changedTouches || !e.changedTouches[0]) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          e.stopPropagation();
+          stepWorldHighlight(dx < 0 ? 1 : -1);
+        }
+      }, { passive: true });
+
+      const obs = new MutationObserver(() => {
+        if (worldObsMuted) return;
+        if (getWorldHighlightCards().length >= 2) {
+          worldSlideIdx = 0;
+          drawWorldHighlightSlide('next');
+          resetWorldSlideTimer();
+        }
+      });
+      obs.observe(box, { childList: true });
+
+      if (getWorldHighlightCards().length >= 2) {
+        drawWorldHighlightSlide('next');
+        resetWorldSlideTimer();
+      }
+    }
     async function fetchPinnedWorldNews() {}
 
     async function fetchRealTimeForex() {
