@@ -1,5 +1,5 @@
 {
-  "lastRunIst": "2026-12-24 14:13:07 IST",
+  "lastRunIst": "2026-12-24 14:15:36 IST",
   "endpoints": {
     "GitHub Pages": {
       "ok": true,
@@ -24,17 +24,17 @@
     "Main Website (GitHub Pages)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 267
+      "latencyMs": 291
     },
     "News Server (Vercel)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2705
+      "latencyMs": 2936
     },
     "Backup News Server (tc-news)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 1219
+      "latencyMs": 2130
     }
   },
   "history": {
@@ -96,7 +96,7 @@
         "result": "FAILED"
       },
       {
-        "timeIst": "14:13:13",
+        "timeIst": "14:15:42",
         "type": "Live TV Stream",
         "target": "Sky News",
         "issue": "Stream Offline or Removed",
@@ -104,7 +104,7 @@
         "result": "FAILED"
       },
       {
-        "timeIst": "14:13:13",
+        "timeIst": "14:15:42",
         "type": "Live TV Stream",
         "target": "National Geographic",
         "issue": "Stream Offline or Removed",
@@ -112,7 +112,7 @@
         "result": "FAILED"
       },
       {
-        "timeIst": "14:13:13",
+        "timeIst": "14:15:42",
         "type": "Live TV Stream",
         "target": "BIG JET TV",
         "issue": "Stream Offline or Removed",
@@ -120,7 +120,7 @@
         "result": "FAILED"
       },
       {
-        "timeIst": "14:13:13",
+        "timeIst": "14:15:42",
         "type": "Live TV Stream",
         "target": "Flightradar24",
         "issue": "Stream Offline or Removed",
