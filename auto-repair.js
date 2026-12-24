@@ -1,4 +1,4 @@
-/* auto-repair.js — Silent Multi-Mirror Failover, Stream Guard & Fleet Telemetry */
+/* auto-repair.js — Silent Plain-English Self-Healing & Multi-Server Failover */
 (function () {
   'use strict';
 
@@ -23,11 +23,7 @@
   ];
 
   const FALLBACK_PAYLOADS = {
-    'api.open-notify.org/astros.json': JSON.stringify({
-      message: 'success',
-      number: 7,
-      people: []
-    })
+    'api.open-notify.org/astros.json': JSON.stringify({ message: 'success', number: 7, people: [] })
   };
 
   const istDay = (ms = Date.now()) =>
@@ -50,13 +46,13 @@
 
   function pushFleetTelemetry(day, entry) {
     try {
-      const shouldSync =
+      const important =
         entry.status === 'UNRESOLVED' ||
-        entry.type === 'SW_CACHE_PURGE' ||
-        entry.type === 'API_FALLBACK_SYNC' ||
-        entry.type === 'JSON_SNAP_RESTORE' ||
-        entry.type === 'STREAM_FAULT';
-      if (!shouldSync) return;
+        entry.type === 'Old Cache Cleared' ||
+        entry.type === 'Backup Server / Saved Copy' ||
+        entry.type === 'Corrupted Data Restored' ||
+        entry.type === 'Video Stream Problem';
+      if (!important) return;
 
       const sent = Number(sessionStorage.getItem(CFG.fsSentKey) || 0);
       if (sent >= CFG.maxFsPerSession) return;
@@ -92,14 +88,7 @@
     );
     if (dup) return;
 
-    const entry = {
-      time: new Date().toISOString(),
-      type,
-      target,
-      issue,
-      resolution,
-      status
-    };
+    const entry = { time: new Date().toISOString(), type, target, issue, resolution, status };
     store[day].push(entry);
     writeStore(store);
     pushFleetTelemetry(day, entry);
@@ -141,7 +130,7 @@
     return rule ? url.replace(rule.from, rule.to) : null;
   }
 
-  // 1. FETCH TRANSPORT GUARD + MULTI-VERCEL MIRROR FAILOVER
+  // 1. Automatic API & Backup Server Failover
   window.fetch = async function (input, init) {
     const url = typeof input === 'string' ? input : (input && input.url) || '';
     const method = (init && init.method ? init.method : 'GET').toUpperCase();
@@ -161,7 +150,7 @@
         if (url.includes('.json') && !validJsonPayload(text)) {
           const snap = getSnap(url);
           if (snap) {
-            emitTelemetry('JSON_SNAP_RESTORE', url, 'ERR_EMPTY_OR_MALFORMED_JSON', 'HYDRATED_FROM_LS_SNAP');
+            emitTelemetry('Corrupted Data Restored', url, 'Data file came back empty or broken', 'Loaded last working backup copy');
             return new Response(snap, { status: 200, headers: { 'Content-Type': 'application/json' } });
           }
         } else {
@@ -169,9 +158,8 @@
         }
         return res;
       }
-      throw new Error(`HTTP_${res.status}`);
+      throw new Error(`HTTP ${res.status}`);
     } catch (err) {
-      // Mirror Failover (e.g., news-lemon-two <-> tc-news, news-39tq <-> news-lemon-two)
       const mirror = getMirrorUrl(url);
       if (mirror) {
         try {
@@ -179,18 +167,17 @@
           if (mRes.ok) {
             const mTxt = await mRes.clone().text();
             putSnap(url, mTxt);
-            emitTelemetry('API_FALLBACK_SYNC', url, `PRIMARY_${err.message}`, `MIRROR_FAILOVER_${new URL(mirror).hostname}`);
+            emitTelemetry('Backup Server / Saved Copy', url, `Main server failed (${err.message})`, `Switched automatically to backup server (${new URL(mirror).hostname})`);
             return mRes;
           }
         } catch {}
       }
 
-      // Same-origin retry for Vercel cold-start hiccups
       if (url.includes('vercel.app')) {
         try {
           const retry = await rawFetch(input, init);
           if (retry.ok) {
-            emitTelemetry('API_FALLBACK_SYNC', url, `TX_FAIL_${err.message}`, 'RETRY_HANDSHAKE_OK');
+            emitTelemetry('Backup Server / Saved Copy', url, `Temporary connection issue (${err.message})`, 'Retry worked automatically');
             return retry;
           }
         } catch {}
@@ -198,22 +185,22 @@
 
       const snap = getSnap(url);
       if (snap) {
-        emitTelemetry('API_FALLBACK_SYNC', url, `TX_FAIL_${err.message}`, 'SERVED_LS_SNAP');
+        emitTelemetry('Backup Server / Saved Copy', url, `Could not reach server (${err.message})`, 'Loaded saved backup copy');
         return new Response(snap, { status: 200, headers: { 'Content-Type': 'application/json' } });
       }
 
       const fbKey = Object.keys(FALLBACK_PAYLOADS).find((k) => url.includes(k));
       if (fbKey) {
-        emitTelemetry('API_FALLBACK_SYNC', url, `UPSTREAM_DOWN_${err.message}`, 'SYNTH_FALLBACK_INJECTED');
+        emitTelemetry('Backup Server / Saved Copy', url, `Outside API offline (${err.message})`, 'Used safe fallback data so page stays working');
         return new Response(FALLBACK_PAYLOADS[fbKey], { status: 200, headers: { 'Content-Type': 'application/json' } });
       }
 
-      emitTelemetry('API_FALLBACK_SYNC', url, `TX_ABORT_${err.message}`, 'NO_CACHE_VECTOR_FOUND', 'UNRESOLVED');
+      emitTelemetry('Backup Server / Saved Copy', url, `Failed to load (${err.message})`, 'No backup copy saved yet — please check this API', 'UNRESOLVED');
       throw err;
     }
   };
 
-  // 2. SW / CACHE, STREAM FAULT & DOM INTEGRITY SHIELD
+  // 2. Cache, Broken Image & Stream Error Protection
   let assetFaults = 0;
 
   async function purgeCacheAndRebind(reason) {
@@ -230,7 +217,7 @@
         const regs = await navigator.serviceWorker.getRegistrations();
         await Promise.all(regs.map((r) => r.unregister()));
       }
-      emitTelemetry('SW_CACHE_PURGE', 'SW_RUNTIME_CACHE', reason, 'PURGED_CACHES_UNREG_SW');
+      emitTelemetry('Old Cache Cleared', 'Website Cache', reason, 'Cleared old cache and refreshed app');
 
       const playing = typeof window.isMediaCurrentlyPlaying === 'function' && window.isMediaCurrentlyPlaying();
       if (!playing) {
@@ -238,7 +225,7 @@
         else window.location.reload();
       }
     } catch (e) {
-      emitTelemetry('SW_CACHE_PURGE', 'SW_RUNTIME_CACHE', reason, `PURGE_ERR_${e.message}`, 'UNRESOLVED');
+      emitTelemetry('Old Cache Cleared', 'Website Cache', reason, `Could not clear cache: ${e.message}`, 'UNRESOLVED');
     }
   }
 
@@ -248,36 +235,36 @@
     if (t && t.tagName === 'IMG') {
       if (!t.dataset.tcFixed) {
         t.dataset.tcFixed = '1';
-        const src = t.getAttribute('src') || 'NULL_ATTR_SRC';
+        const src = t.getAttribute('src') || '(empty image link)';
         t.style.display = 'none';
-        emitTelemetry('DOM_IMG_QUARANTINE', src, 'IMG_DECODE_OR_404', 'NODE_HIDDEN_ZERO_LAYOUT_SHIFT');
+        emitTelemetry('Broken Image Hidden', src, 'Image failed to load', 'Automatically hid broken image');
       }
       return;
     }
 
     if (t && (t.tagName === 'VIDEO' || t.tagName === 'AUDIO' || t.tagName === 'SOURCE')) {
-      const mSrc = t.currentSrc || t.src || 'MEDIA_STREAM';
-      emitTelemetry('STREAM_FAULT', mSrc, 'MEDIA_DECODE_OR_STREAM_OFFLINE', 'TRAPPED_PLAYBACK_FAULT', 'UNRESOLVED');
+      const mSrc = t.currentSrc || t.src || 'Video/Audio Stream';
+      emitTelemetry('Video Stream Problem', mSrc, 'Stream failed to play in visitor browser', 'Please check this stream link', 'UNRESOLVED');
       return;
     }
 
     if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) {
-      const asset = t.src || t.href || 'UNK_ASSET';
+      const asset = t.src || t.href || 'Page File';
       assetFaults += 1;
-      emitTelemetry('SW_CACHE_PURGE', asset, 'ASSET_FETCH_FAULT', 'QUEUED_FOR_CACHE_RESET');
-      if (assetFaults >= 2) purgeCacheAndRebind(`MULTI_ASSET_FAULT:${asset}`);
+      emitTelemetry('Old Cache Cleared', asset, 'Page file failed to load', 'Scheduled automatic cache refresh');
+      if (assetFaults >= 2) purgeCacheAndRebind(`Multiple files failed (${asset})`);
       return;
     }
 
     if (e.message) {
-      emitTelemetry('EXC_ISOLATION', e.filename || 'INLINE_VM', e.message.slice(0, 120), 'TRAPPED_AT_WINDOW_ERR', 'MONITORED');
+      emitTelemetry('Script Error Caught', e.filename || 'Page Script', e.message.slice(0, 120), 'Error trapped safely without crashing page', 'MONITORED');
     }
   }, true);
 
   window.addEventListener('unhandledrejection', (e) => {
     const msg = e.reason && (e.reason.message || String(e.reason));
     if (msg) {
-      emitTelemetry('EXC_ISOLATION', 'ASYNC_PROMISE', msg.slice(0, 120), 'TRAPPED_UNHANDLED_REJ', 'MONITORED');
+      emitTelemetry('Script Error Caught', 'Background Task', msg.slice(0, 120), 'Caught background error safely', 'MONITORED');
     }
   });
 })();
