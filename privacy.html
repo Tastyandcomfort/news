@@ -6,11 +6,11 @@
   <title>Privacy Policy &amp; Editorial Notice — T&amp;C News Hub</title>
   <style>
     :root {
-      --bg: #f5f5f7; --card: #ffffff; --text: #1d1d1f; --sub: #6e6e73; --border: rgba(0,0,0,0.1); --accent: #0071e3;
+      --bg: #f5f5f7; --card: #ffffff; --text: #1d1d1f; --sub: #6e6e73; --border: rgba(0,0,0,0.1); --accent: #0071e3; --callout-bg: rgba(0,113,227,0.06);
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #000000; --card: #1c1c1e; --text: #f5f5f7; --sub: #a1a1a6; --border: rgba(255,255,255,0.12); --accent: #0a84ff;
+        --bg: #000000; --card: #1c1c1e; --text: #f5f5f7; --sub: #a1a1a6; --border: rgba(255,255,255,0.12); --accent: #0a84ff; --callout-bg: rgba(10,132,255,0.12);
       }
     }
     * { box-sizing: border-box; }
@@ -31,23 +31,43 @@
     ul { padding-left: 20px; margin: 8px 0; }
     a { color: var(--accent); text-decoration: none; font-weight: 600; }
     a:hover { text-decoration: underline; }
-    .back-btn {
-      display: inline-block; margin-bottom: 16px; padding: 7px 14px;
-      border-radius: 999px; background: var(--accent); color: #fff; font-size: 0.82rem; text-decoration: none;
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+    .back-btn, .pdf-btn {
+      display: inline-block; padding: 7px 14px; border-radius: 999px;
+      font-size: 0.82rem; font-weight: 600; text-decoration: none; cursor: pointer;
+    }
+    .back-btn { background: var(--accent); color: #fff; border: none; }
+    .pdf-btn { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+    .commitment {
+      margin-top: 12px; padding: 10px 14px;
+      border-left: 3px solid var(--accent); background: var(--callout-bg);
+      border-radius: 0 8px 8px 0; font-weight: 600;
+    }
+    @media print {
+      .actions, .back-btn, .pdf-btn { display: none !important; }
+      body { background: #fff !important; color: #000 !important; padding: 0; }
+      .wrap { max-width: 100%; border: none; box-shadow: none; padding: 0; background: #fff !important; color: #000 !important; }
+      h2, a { color: #000 !important; }
+      .commitment { background: #f3f4f6 !important; border-left-color: #000 !important; color: #000 !important; }
+      a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.82em; font-weight: 400; }
     }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <a class="back-btn" href="./">&larr; Back to T&amp;C News Hub</a>
-    <h1>T&C Privacy Policy &amp; Editorial Disclaimer</h1>
+    <div class="actions">
+      <a class="back-btn" href="./">&larr; Back to T&amp;C News Hub</a>
+      <button class="pdf-btn" type="button" onclick="window.print()">Download PDF</button>
+    </div>
+
+    <h1>T&amp;C Privacy Policy &amp; Editorial Disclaimer</h1>
     <div class="meta">
       <strong>Application:</strong> T&amp;C News Hub<br>
       <strong>Developer / Operator:</strong> Murali Manohar Nidadavolu<br>
-      <strong>Last Updated:</strong> December 24, 2026 | <strong>Whats New-In:</strong> 3. Advertising, Sponsorship & Zero-Lead-Capture Policy
+      <strong>Last Updated:</strong> December 24, 2026 | <strong>What's New:</strong> Section 3 — Advertising, Sponsorship &amp; Zero-Lead-Capture Policy
     </div>
 
-    <p>T&amp;C News Hub respects your privacy. This Privacy Policy explains what limited information is collected when you use our Progressive Web App (PWA), Windows Store app, or Android app, how it is used, and how you can manage or delete it.</p>
+    <p>T&amp;C News Hub respects your privacy. This Privacy Policy explains what limited information is collected when you use our Progressive Web App (PWA), Windows Store app, or Android app, or view direct sponsored placements, how it is used, and how you can manage or delete it.</p>
 
     <h2>1. Information We Collect</h2>
     <ul>
@@ -66,42 +86,41 @@
       <li><strong>Public Data &amp; Telemetry APIs:</strong> Open-Meteo (sunrise/sunset), Open Exchange Rates (currency rates), USGS (earthquakes), ESPN (live sports scores), WhereTheISS &amp; Open-Notify (ISS tracking), YouTube embeds (live news/media channels), and OpenStreetMap/Windy (radar maps).</li>
     </ul>
 
-    <h2>3. Advertising, Sponsorship &amp; Zero-Lead-Capture Policy</h3>
-<p>
-  T&amp;C News Hub accepts direct sponsored placements (such as image banners, short videos, and YouTube embeds)
-  labeled with a clear <strong>Sponsored</strong> badge. Our advertising model is strictly privacy-first:
-</p>
-<ul>
-  <li>
-    <strong>No Lead Generation or Forms:</strong> We do not run lead-capture forms, enquiry pop-ups, call-back
-    collectors, or shadow profiles on behalf of advertisers.
-  </li>
-  <li>
-    <strong>No Advertiser Access to User Data:</strong> Advertisers never receive your name, phone number, WhatsApp
-    number, email, IP address, device ID (<code>tc_device_id</code>), GPS coordinates, or browsing history from us.
-  </li>
-  <li>
-    <strong>User-Initiated Paths Only:</strong> Any interaction with an advertiser happens solely when you choose to
-    tap an ad-provided destination (such as a WhatsApp link, phone dialer, or external website). Once you leave
-    T&amp;C News Hub, that third party’s own privacy policy and terms apply.
-  </li>
-  <li>
-    <strong>No Cross-Site Ad Trackers / Ad Networks:</strong> We do not embed third-party behavioral ad pixels,
-    remarketing tags, or cross-site data brokers inside sponsored slots. At most, aggregate, non-personal
-    placement counts (such as slot impressions or overall click totals, where enabled) may be used for billing
-    and basic reporting.
-  </li>
-  <li>
-    <strong>Editorial Independence &amp; Compliance:</strong> Paid placements do not influence news reporting,
-    rankings, or official bulletins. Advertisers remain responsible for their own claims, licenses, and landing
-    pages, and we may remove non-compliant ads.
-  </li>
-  <p style="margin-top: 12px; padding: 10px 14px; border-left: 3px solid #1B365D; background: rgba(27, 54, 93, 0.06); font-weight: 600;">
-  Our Commitment: Advertising helps keep T&amp;C News Hub free and running—but we are willing to lose ad revenue, never reader trust.
-</p>
-</ul>
+    <h2>3. Advertising, Sponsorship &amp; Zero-Lead-Capture Policy</h2>
+    <p>
+      T&amp;C News Hub accepts direct sponsored placements (such as image banners, short videos, and YouTube embeds)
+      labeled with a clear <strong>Sponsored</strong> badge. Our advertising model is strictly privacy-first:
+    </p>
+    <ul>
+      <li>
+        <strong>No Lead Generation or Forms:</strong> We do not run lead-capture forms, enquiry pop-ups, call-back
+        collectors, or shadow profiles on behalf of advertisers.
+      </li>
+      <li>
+        <strong>No Advertiser Access to User Data:</strong> Advertisers never receive your name, phone number, WhatsApp
+        number, email, IP address, device ID (<code>tc_device_id</code>), GPS coordinates, or browsing history from us.
+      </li>
+      <li>
+        <strong>User-Initiated Paths Only:</strong> Any interaction with an advertiser happens solely when you choose to
+        tap an ad-provided destination (such as a WhatsApp link, phone dialer, or external website). Once you leave
+        T&amp;C News Hub, that third party’s own privacy policy and terms apply.
+      </li>
+      <li>
+        <strong>No Cross-Site Ad Trackers / Ad Networks:</strong> We do not embed third-party behavioral ad pixels,
+        remarketing tags, or cross-site data brokers inside sponsored slots. At most, aggregate, non-personal
+        placement counts (such as slot impressions or overall click totals, where enabled) may be used for billing
+        and basic reporting.
+      </li>
+      <li>
+        <strong>Editorial Independence &amp; Compliance:</strong> Paid placements do not influence news reporting,
+        rankings, or official bulletins. Advertisers remain responsible for their own claims, licenses, and landing
+        pages, and we may remove non-compliant ads.
+      </li>
+    </ul>
+    <p class="commitment">
+      Our Commitment: Advertising helps keep T&amp;C News Hub free and running—but we are willing to lose ad revenue, never reader trust.
+    </p>
 
-    
     <h2>4. News Attribution &amp; Government Non-Affiliation Disclaimer</h2>
     <p>T&amp;C News Hub is an <strong>independent news and public-information portal</strong> operated by Murali Manohar. It is <strong>not</strong> an official government entity and is <strong>not affiliated with or endorsed by</strong> any government body, police department, or law-enforcement agency.</p>
     <ul>
@@ -120,9 +139,9 @@
     <p>T&amp;C News Hub is a general news and information app and is not directed at children under 13. We do not knowingly collect personal information from children.</p>
 
     <h2>7. Contact Us</h2>
-    <p>For privacy inquiries, data deletion requests, copyright/source questions, or support:<br>
+    <p>For privacy inquiries, data deletion requests, copyright/source questions, takedown notices, or support:<br>
     <strong>Email:</strong> <a href="mailto:muralimanohar.in@gmail.com">muralimanohar.in@gmail.com</a><br>
-    <strong>Website:</strong> <a href="https://tastyandcomfort.github.io/news/">https://tastyandcomfort.github.io/news/</a></p>
+    <strong>Website:</strong> <a href="https://tastyandcomfort.github.io/news/" target="_blank" rel="noopener noreferrer">https://tastyandcomfort.github.io/news/</a></p>
   </div>
 </body>
 </html>
