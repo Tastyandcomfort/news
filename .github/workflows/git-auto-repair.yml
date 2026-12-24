@@ -191,56 +191,66 @@ jobs:
           function extractTvChannels(blob) {
             const found = new Map();
             const addChannel = (rawKey, name, kind, url) => {
+              if (!rawKey || !url || rawKey.includes('${') || url.includes('${')) return;
               const cleanName = (name || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-              if (!rawKey || found.has(rawKey)) return;
+              if (found.has(rawKey)) {
+                const prev = found.get(rawKey);
+                if (prev.name.startsWith('YouTube ') || prev.name.startsWith('Channel ') || prev.name.includes('.')) {
+                  if (cleanName) prev.name = cleanName;
+                }
+                return;
+              }
               found.set(rawKey, { name: cleanName || rawKey, kind, url });
             };
 
-            // Format A: JS objects like { name: '10TV', ... url/id/channelId: '...' }
-            const objs = blob.match(/\{[^{}]{10,500}\}/g) || [];
+            // Format A: JS objects (up to 900 chars)
+            const objs = blob.match(/\{[^{}]{8,900}\}/g) || [];
             for (const o of objs) {
-              const nameMatch = o.match(/(?:name|title|channelName|label)\s*:\s*['"`]([^'"`]{2,45})['"`]/i);
-              const chName = nameMatch ? nameMatch[1] : '';
+              const nm = o.match(/(?:name|title|channelName|chName|label)\s*:\s*['"`]([^'"`]{2,45})['"`]/i);
+              const chName = nm ? nm[1] : '';
               const m3u8 = o.match(/https?:\/\/[^\s'"`<>]+\.m3u8[^\s'"`<>]*/i);
               if (m3u8) { addChannel(m3u8[0], chName, 'HLS', m3u8[0]); continue; }
 
               const ytCh = o.match(/live_stream\?channel=(UC[a-zA-Z0-9_-]{22})/) || o.match(/(?:channelId|ytChannel)\s*:\s*['"`](UC[a-zA-Z0-9_-]{22})['"`]/i);
               if (ytCh) { addChannel(`YT_CH:${ytCh[1]}`, chName, 'YT_CHANNEL', `https://www.youtube.com/channel/${ytCh[1]}/live`); continue; }
 
-              const ytVid = o.match(/youtube\.com\/(?:embed|watch\?v=)([a-zA-Z0-9_-]{11})/) || o.match(/(?:videoId|ytId|yt|id)\s*:\s*['"`]([a-zA-Z0-9_-]{11})['"`]/i);
+              const ytVid = o.match(/(?:youtube(?:-nocookie)?\.com\/(?:embed\/|watch\?v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/) || o.match(/(?:videoId|ytId|yt|id)\s*:\s*['"`]([a-zA-Z0-9_-]{11})['"`]/i);
               if (ytVid && chName) { addChannel(`YT_VID:${ytVid[1]}`, chName, 'YT_VIDEO', `https://www.youtube.com/watch?v=${ytVid[1]}`); }
             }
 
-            // Format B: HTML channel cards or onclick handlers near channel names
-            const cardMatches = blob.match(/<[^>]*channel-card[^>]*>[\s\S]{0,600}?<\/div>/gi) || [];
-            for (const card of cardMatches) {
-              const m3u8 = card.match(/https?:\/\/[^\s'"`<>]+\.m3u8[^\s'"`<>]*/i);
-              const ytCh = card.match(/(UC[a-zA-Z0-9_-]{22})/);
-              const ytVid = card.match(/youtube\.com\/(?:embed|watch\?v=)([a-zA-Z0-9_-]{11})/) || card.match(/['"]([a-zA-Z0-9_-]{11})['"]/);
-              const textOnly = card.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-              const label = textOnly.split(' ').slice(0, 4).join(' ');
+            // Format B: HTML .channel-card blocks (reads 900 chars forward across inner divs)
+            for (const m of blob.matchAll(/class=["'][^"']*channel-card[^"']*["']/gi)) {
+              const chunk = blob.slice(Math.max(0, m.index - 120), m.index + 900);
+              const m3u8 = chunk.match(/https?:\/\/[^\s'"`<>]+\.m3u8[^\s'"`<>]*/i);
+              const ytCh = chunk.match(/(UC[a-zA-Z0-9_-]{22})/);
+              const ytVid = chunk.match(/(?:youtube(?:-nocookie)?\.com\/(?:embed\/|watch\?v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/) || chunk.match(/['"]([a-zA-Z0-9_-]{11})['"]/);
+              const labelMatch = chunk.match(/<(?:span|div|p|h[1-6]|strong|b)[^>]*>([^<]{2,35})<\/(?:span|div|p|h[1-6]|strong|b)>/i);
+              const altMatch = chunk.match(/(?:alt|title|data-name)=["']([^"']{2,35})["']/i);
+              const label = (altMatch && altMatch[1]) || (labelMatch && labelMatch[1]) || '';
               if (m3u8) addChannel(m3u8[0], label, 'HLS', m3u8[0]);
               else if (ytCh) addChannel(`YT_CH:${ytCh[1]}`, label, 'YT_CHANNEL', `https://www.youtube.com/channel/${ytCh[1]}/live`);
               else if (ytVid) addChannel(`YT_VID:${ytVid[1]}`, label, 'YT_VIDEO', `https://www.youtube.com/watch?v=${ytVid[1]}`);
             }
 
-            // Format C: Any remaining standalone YouTube/m3u8 URLs with nearby label fallback
+            // Format C: Remaining standalone YouTube / m3u8 URLs
             for (const m of blob.matchAll(/https?:\/\/[^\s'"`<>]+\.m3u8[^\s'"`<>]*/gi)) {
               const idx = m.index || 0;
-              const near = blob.slice(Math.max(0, idx - 140), idx);
-              const nm = near.match(/(?:name|title|label)\s*[:=]\s*['"`]([^'"`]{2,40})['"`]/i);
-              addChannel(m[0], nm ? nm[1] : new URL(m[0]).hostname, 'HLS', m[0]);
+              const near = blob.slice(Math.max(0, idx - 180), idx + 180);
+              const nm = near.match(/(?:name|title|label|alt)\s*[:=]\s*['"`]([^'"`]{2,40})['"`]/i);
+              let host = m[0];
+              try { host = new URL(m[0]).hostname; } catch {}
+              addChannel(m[0], nm ? nm[1] : host, 'HLS', m[0]);
             }
-            for (const m of blob.matchAll(/youtube\.com\/embed\/live_stream\?channel=(UC[a-zA-Z0-9_-]{22})/g)) {
+            for (const m of blob.matchAll(/youtube(?:-nocookie)?\.com\/embed\/live_stream\?channel=(UC[a-zA-Z0-9_-]{22})/g)) {
               const idx = m.index || 0;
-              const near = blob.slice(Math.max(0, idx - 160), idx + 160);
-              const nm = near.match(/(?:name|title|label)\s*[:=]\s*['"`]([^'"`]{2,40})['"`]/i);
+              const near = blob.slice(Math.max(0, idx - 200), idx + 200);
+              const nm = near.match(/(?:name|title|label|alt)\s*[:=]\s*['"`]([^'"`]{2,40})['"`]/i);
               addChannel(`YT_CH:${m[1]}`, nm ? nm[1] : `Channel ${m[1].slice(0, 8)}`, 'YT_CHANNEL', `https://www.youtube.com/channel/${m[1]}/live`);
             }
-            for (const m of blob.matchAll(/youtube\.com\/(?:embed|watch\?v=)([a-zA-Z0-9_-]{11})/g)) {
+            for (const m of blob.matchAll(/(?:youtube(?:-nocookie)?\.com\/(?:embed\/|watch\?v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/g)) {
               const idx = m.index || 0;
-              const near = blob.slice(Math.max(0, idx - 160), idx + 160);
-              const nm = near.match(/(?:name|title|label)\s*[:=]\s*['"`]([^'"`]{2,40})['"`]/i);
+              const near = blob.slice(Math.max(0, idx - 200), idx + 200);
+              const nm = near.match(/(?:name|title|label|alt)\s*[:=]\s*['"`]([^'"`]{2,40})['"`]/i);
               addChannel(`YT_VID:${m[1]}`, nm ? nm[1] : `YouTube Video (${m[1]})`, 'YT_VIDEO', `https://www.youtube.com/watch?v=${m[1]}`);
             }
 
@@ -264,7 +274,6 @@ jobs:
               }
             }
 
-            // YouTube Live Video or Channel /live
             try {
               const r = await fetch(ch.url, {
                 headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
@@ -308,13 +317,12 @@ jobs:
               }
             }
 
-            // Dead link sweep in jobs / press releases / ads
             const linkUrls = new Set();
             for (const jf of ['manual-jobs.json', 'press-releases.json', 'ads/ads.json']) {
               if (!fs.existsSync(jf)) continue;
               try {
                 const d = JSON.parse(fs.readFileSync(jf, 'utf8'));
-                const arr = Array.isArray(d) ? d : (d.items || d.jobs || []);
+                const arr = Array.isArray(d) ? d : (d.ads || d.items || d.jobs || []);
                 for (const item of arr.slice(0, 6)) {
                   const u = item && (item.url || item.link || item.applyUrl);
                   if (u && /^https?:\/\//i.test(u)) linkUrls.add(`${jf}::${u}`);
@@ -332,7 +340,6 @@ jobs:
               } catch {}
             }
 
-            // Check Live TV channels in batches of 5
             const codeBlob = ['index.html', 'tc-addons.js']
               .filter(f => fs.existsSync(f))
               .map(f => fs.readFileSync(f, 'utf8'))
