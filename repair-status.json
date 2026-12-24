@@ -1,5 +1,5 @@
 {
-  "lastRunIst": "2026-12-24 15:44:06 IST",
+  "lastRunIst": "2026-12-24 15:55:12 IST",
   "endpoints": {
     "GitHub Pages": {
       "ok": true,
@@ -24,17 +24,17 @@
     "Main Website (GitHub Pages)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 261
+      "latencyMs": 273
     },
     "News Server (Vercel)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2136
+      "latencyMs": 2658
     },
     "Backup News Server (tc-news)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 1179
+      "latencyMs": 1882
     }
   },
   "history": {
@@ -219,7 +219,7 @@
       "message": "Queued for Browser Check"
     },
     {
-      "name": "Video (umLWFz4izTM)",
+      "name": "Sky News",
       "kind": "YT",
       "id": "umLWFz4izTM",
       "url": "https://www.youtube.com/watch?v=umLWFz4izTM",
@@ -275,7 +275,7 @@
       "message": "Queued for Browser Check"
     },
     {
-      "name": "Video (uDBYuEV4zjI)",
+      "name": "BIG JET TV",
       "kind": "YT",
       "id": "uDBYuEV4zjI",
       "url": "https://www.youtube.com/watch?v=uDBYuEV4zjI",
@@ -599,10 +599,10 @@
   },
   "metrics": {
     "2026-12-24": {
-      "checks": 7,
-      "okChecks": 7,
-      "totalLatencyMs": 7269,
-      "samples": 7
+      "checks": 8,
+      "okChecks": 8,
+      "totalLatencyMs": 8873,
+      "samples": 8
     }
   }
 }
