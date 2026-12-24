@@ -1,4 +1,4 @@
-/* reels-hub.js — Butter-Smooth Minimal Reels Player (All-YouTube Shorts + Manual MP4s + Reels Ads) */
+/* reels-hub.js — Instant 60fps GPU Swipe Reels Player (Zero Scroll-Lag + Clean Minimal UI) */
 (function () {
   const REELS_API = 'https://news-lemon-two.vercel.app/api/reels';
   const BASE_URL = 'https://tastyandcomfort.github.io/news/';
@@ -20,10 +20,10 @@
   let reelsOpen = false;
   let currentCat = 'all';
   let reelsDeck = [];
-  let activeSlideIdx = 0;
+  let activeIdx = 0;
   let isMuted = true;
-  let slideObserver = null;
-  let mountDebounceTimer = null;
+  let loadSeq = 0;
+  let mountTimer = null;
 
   function esc(str) {
     return String(str ?? '')
@@ -69,7 +69,7 @@
   }
 
   /* =========================================================================
-     STYLES & FULLSCREEN STAGE DOM
+     STYLES & STAGE DOM
      ========================================================================= */
   function injectReelsStyles() {
     if (document.getElementById('tc-reels-styles')) return;
@@ -90,6 +90,9 @@
         align-items: center;
         justify-content: center;
         overflow: hidden;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: none;
       }
       #tc-reels-stage.reels-active { display: flex; }
 
@@ -101,7 +104,6 @@
         filter: blur(44px) brightness(0.32) saturate(1.25);
         transform: scale(1.1);
         pointer-events: none;
-        transition: background-image 0.3s ease;
       }
 
       .tc-reels-shell {
@@ -111,6 +113,7 @@
         height: 100%;
         background: #000;
         overflow: hidden;
+        touch-action: none;
       }
 
       @media (min-width: 768px) {
@@ -123,28 +126,21 @@
         }
       }
 
-      .tc-reels-scroller {
-        width: 100%;
-        height: 100%;
-        overflow-y: auto;
-        scroll-snap-type: y mandatory;
-        -webkit-overflow-scrolling: touch;
-        overscroll-behavior-y: contain;
-        scrollbar-width: none;
-      }
-      .tc-reels-scroller::-webkit-scrollbar { display: none; }
-
-      .tc-reel-slide {
+      #tc-reels-viewport {
         position: relative;
         width: 100%;
         height: 100%;
-        scroll-snap-align: start;
-        scroll-snap-stop: always;
+        overflow: hidden;
+      }
+
+      .tc-reel-slot {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
         background: #000;
         overflow: hidden;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        will-change: transform;
       }
 
       .tc-reel-media-layer {
@@ -152,16 +148,14 @@
         inset: 0;
         width: 100%;
         height: 100%;
-        background: #000;
+        background: #05070c;
       }
 
-      /* Transparent Touch Shield prevents YouTube iframe from blocking finger swipes */
       .tc-reel-touch-shield {
         position: absolute;
         inset: 0;
         z-index: 12;
         background: transparent;
-        touch-action: pan-y;
         cursor: pointer;
         display: flex;
         align-items: center;
@@ -169,10 +163,10 @@
       }
 
       .tc-reel-play-pulse {
-        width: 58px;
-        height: 58px;
+        width: 56px;
+        height: 56px;
         border-radius: 9999px;
-        background: rgba(0, 0, 0, 0.62);
+        background: rgba(0, 0, 0, 0.65);
         color: #fff;
         display: flex;
         align-items: center;
@@ -180,13 +174,10 @@
         font-size: 20px;
         opacity: 0;
         transform: scale(0.8);
-        transition: opacity 0.2s ease, transform 0.2s ease;
+        transition: opacity 0.18s ease, transform 0.18s ease;
         pointer-events: none;
       }
-      .tc-reel-play-pulse.show {
-        opacity: 1;
-        transform: scale(1);
-      }
+      .tc-reel-play-pulse.show { opacity: 1; transform: scale(1); }
 
       .tc-reel-top-hud {
         position: absolute;
@@ -195,7 +186,7 @@
         right: 0;
         z-index: 25;
         padding: calc(10px + env(safe-area-inset-top)) 12px 14px;
-        background: linear-gradient(to bottom, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.35) 65%, transparent 100%);
+        background: linear-gradient(to bottom, rgba(0,0,0,0.84) 0%, rgba(0,0,0,0.38) 65%, transparent 100%);
         display: flex;
         flex-direction: column;
         gap: 8px;
@@ -208,6 +199,7 @@
         align-items: center;
         gap: 6px;
         overflow-x: auto;
+        touch-action: pan-x;
         scrollbar-width: none;
       }
       .tc-reel-cats::-webkit-scrollbar { display: none; }
@@ -220,10 +212,9 @@
         white-space: nowrap;
         flex-shrink: 0;
         background: rgba(255, 255, 255, 0.14);
-        color: rgba(255, 255, 255, 0.9);
+        color: rgba(255, 255, 255, 0.92);
         border: 1px solid rgba(255, 255, 255, 0.18);
         cursor: pointer;
-        transition: all 0.15s ease;
       }
       .tc-reel-cat-pill.active {
         background: #0071e3;
@@ -231,7 +222,6 @@
         color: #ffffff;
       }
 
-      /* Clean minimal right controls (Only Mute & Share) */
       .tc-reel-right-rail {
         position: absolute;
         right: 12px;
@@ -257,9 +247,7 @@
         justify-content: center;
         font-size: 14px;
         cursor: pointer;
-        transition: transform 0.15s ease;
       }
-      .tc-reel-rail-btn:active { transform: scale(0.9); }
 
       .tc-reel-bottom-meta {
         position: absolute;
@@ -315,9 +303,7 @@
               <button type="button" id="tc-reels-exit" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:9999px;background:rgba(18,18,22,0.78);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.22);color:#fff;font-size:12px;font-weight:700;cursor:pointer;">
                 <i class="fa-solid fa-arrow-left"></i> <span>Back</span>
               </button>
-              <span style="font-size:12px;font-weight:900;letter-spacing:0.5px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,0.6);">
-                T&amp;C REELS
-              </span>
+              <span style="font-size:12px;font-weight:900;letter-spacing:0.5px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,0.6);">T&amp;C REELS</span>
               <button type="button" id="tc-reels-refresh" style="width:32px;height:32px;border-radius:9999px;background:rgba(18,18,22,0.78);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.22);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer;" title="Refresh Reels">
                 <i id="tc-reels-refresh-icon" class="fa-solid fa-arrows-rotate"></i>
               </button>
@@ -328,7 +314,7 @@
               `).join('')}
             </div>
           </div>
-          <div class="tc-reels-scroller" id="tc-reels-scroller"></div>
+          <div id="tc-reels-viewport"></div>
         </div>
         <div class="tc-reels-desktop-arrows">
           <button type="button" id="tc-reels-prev" class="tc-reel-desktop-arrow" title="Previous Reel"><i class="fa-solid fa-chevron-up"></i></button>
@@ -339,8 +325,8 @@
 
     document.getElementById('tc-reels-exit').addEventListener('click', exitReels);
     document.getElementById('tc-reels-refresh').addEventListener('click', () => loadAndRenderReels(true));
-    document.getElementById('tc-reels-prev').addEventListener('click', () => scrollToSlide(activeSlideIdx - 1));
-    document.getElementById('tc-reels-next').addEventListener('click', () => scrollToSlide(activeSlideIdx + 1));
+    document.getElementById('tc-reels-prev').addEventListener('click', () => stepReel(-1));
+    document.getElementById('tc-reels-next').addEventListener('click', () => stepReel(1));
 
     document.getElementById('tc-reels-cats').addEventListener('click', (e) => {
       const btn = e.target.closest('.tc-reel-cat-pill');
@@ -352,11 +338,13 @@
       loadAndRenderReels(true);
     });
 
+    bindGpuSwipeHandlers();
+
     document.addEventListener('keydown', (e) => {
       if (!reelsOpen) return;
       if (e.key === 'Escape') exitReels();
-      else if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); scrollToSlide(activeSlideIdx + 1); }
-      else if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); scrollToSlide(activeSlideIdx - 1); }
+      else if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); stepReel(1); }
+      else if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); stepReel(-1); }
     });
 
     window.addEventListener('popstate', () => {
@@ -365,7 +353,7 @@
   }
 
   /* =========================================================================
-     DATA SOURCES: MANUAL reels.json + LIVE /api/reels + NASA FALLBACK + ADS
+     DATA SOURCES
      ========================================================================= */
   async function loadManualReels() {
     try {
@@ -460,21 +448,6 @@
     return [];
   }
 
-  function isAdCurrentlyActive(ad) {
-    if (!ad || ad.active !== true || !ad.title) return false;
-    const nowIst = new Date(Date.now() + 5.5 * 3600 * 1000);
-    const todayIst = nowIst.toISOString().slice(0, 10);
-    const hrIst = nowIst.getUTCHours();
-    if (ad.startsAt && String(ad.startsAt) > todayIst) return false;
-    if (ad.expiresAt && String(ad.expiresAt) < todayIst) return false;
-    if (typeof ad.startHour === 'number' && hrIst < ad.startHour) return false;
-    if (typeof ad.endHour === 'number' && hrIst > ad.endHour) return false;
-    const slots = Array.isArray(ad.slots)
-      ? ad.slots.map((s) => String(s).toLowerCase())
-      : [String(ad.slot || '').toLowerCase()];
-    return slots.includes('reels');
-  }
-
   async function loadReelsAds() {
     if (typeof window.tcGetAdsForSlot === 'function') {
       return window.tcGetAdsForSlot('reels').map((ad, i) => ({
@@ -491,47 +464,19 @@
         link: ad.resolvedUrl || '#'
       }));
     }
-    try {
-      const res = await fetch(`./ads/ads.json?t=${Date.now()}`, { cache: 'no-store' });
-      if (!res.ok) return [];
-      const raw = await res.json();
-      const arr = Array.isArray(raw) ? raw : (Array.isArray(raw?.ads) ? raw.ads : []);
-      return arr.filter(isAdCurrentlyActive).map((ad, i) => {
-        const mediaRaw = ad.media || ad.video || ad.image || '';
-        const ytId = getYoutubeId(mediaRaw);
-        const resolvedMedia = ytId ? '' : safeMediaPath(mediaRaw, 'ads/ads-media');
-        const isImg = !ytId && /\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(resolvedMedia);
-        return {
-          id: String(ad.id || `reel-ad-${i}`),
-          isAd: true,
-          type: ytId ? 'youtube' : (isImg ? 'image' : 'mp4'),
-          youtubeId: ytId,
-          mp4Url: isImg ? '' : resolvedMedia,
-          poster: safeMediaPath(ad.poster || (isImg ? resolvedMedia : ''), 'ads/ads-media'),
-          title: ad.title,
-          summary: ad.text || '',
-          channel: ad.badge || 'Sponsored',
-          cta: ad.cta || 'Know More',
-          link: safeUrl(ad.url)
-        };
-      });
-    } catch {
-      return [];
-    }
+    return [];
   }
 
   function trackReelAdClick(adId) {
-    if (typeof window.tcTrackAdClick === 'function') {
-      window.tcTrackAdClick(adId);
-    }
+    if (typeof window.tcTrackAdClick === 'function') window.tcTrackAdClick(adId);
   }
 
   /* =========================================================================
-     MINIMAL CLEAN SLIDES & DEBOUNCED 1-ACTIVE-PLAYER MOUNTING
+     60FPS GPU 3-SLIDE TRANSLATE3D ENGINE (INSTANT SWIPE + DEBOUNCED PLAYER)
      ========================================================================= */
-  function buildSlideShellHtml(item, idx) {
+  function buildSlideInnerHtml(item, idx) {
     const thumbHtml = item.poster
-      ? `<img src="${esc(item.poster)}" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.92;">`
+      ? `<img src="${esc(item.poster)}" alt="" loading="eager" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;">`
       : `<div style="position:absolute;inset:0;background:linear-gradient(135deg,#0f172a,#1e3a8a);display:flex;align-items:center;justify-content:center;"><i class="fa-solid fa-play text-white/40 text-4xl"></i></div>`;
 
     const badge = item.isAd
@@ -544,41 +489,37 @@
       : '';
 
     return `
-      <div class="tc-reel-slide" data-slide-idx="${idx}" data-reel-id="${esc(item.id)}">
-        <div class="tc-reel-media-layer" data-media-slot="${idx}">
-          ${thumbHtml}
-        </div>
-
-        <!-- Transparent Shield: Lets fingers swipe cleanly over YouTube iframes + 1-tap Pause/Play -->
-        <div class="tc-reel-touch-shield" onclick="window._tcToggleReelPlay(${idx}, this)">
-          <div class="tc-reel-play-pulse"><i class="fa-solid fa-play"></i></div>
-        </div>
-
-        <!-- Minimal Right Controls: Mute & Share only -->
-        <div class="tc-reel-right-rail">
-          <button type="button" class="tc-reel-rail-btn tc-reel-mute-btn" onclick="event.stopPropagation(); window._tcToggleReelMute()" title="Mute / Unmute">
-            <i class="fa-solid ${isMuted ? 'fa-volume-xmark' : 'fa-volume-high'}"></i>
-          </button>
-          <button type="button" class="tc-reel-rail-btn" onclick="event.stopPropagation(); window._tcShareReel(${idx}, this)" title="Share">
-            <i class="fa-solid fa-share-nodes"></i>
-          </button>
-        </div>
-
-        <div class="tc-reel-bottom-meta">
-          ${badge}
-          <h3 style="color:#fff;font-size:14.5px;line-height:1.35;font-weight:700;margin:0;text-shadow:0 2px 10px rgba(0,0,0,0.85);">${esc(item.title)}</h3>
-          ${item.summary ? `<p style="color:rgba(255,255,255,0.85);font-size:12px;line-height:1.4;margin:4px 0 0;text-shadow:0 1px 6px rgba(0,0,0,0.85);">${esc(item.summary)}</p>` : ''}
-          ${ctaHtml}
-        </div>
+      <div class="tc-reel-media-layer">${thumbHtml}</div>
+      <div class="tc-reel-touch-shield" data-idx="${idx}">
+        <div class="tc-reel-play-pulse"><i class="fa-solid fa-play"></i></div>
+      </div>
+      <div class="tc-reel-right-rail">
+        <button type="button" class="tc-reel-rail-btn tc-reel-mute-btn" onclick="event.stopPropagation(); window._tcToggleReelMute()" title="Mute / Unmute">
+          <i class="fa-solid ${isMuted ? 'fa-volume-xmark' : 'fa-volume-high'}"></i>
+        </button>
+        <button type="button" class="tc-reel-rail-btn" onclick="event.stopPropagation(); window._tcShareReel(${idx}, this)" title="Share">
+          <i class="fa-solid fa-share-nodes"></i>
+        </button>
+      </div>
+      <div class="tc-reel-bottom-meta">
+        ${badge}
+        <h3 style="color:#fff;font-size:14.5px;line-height:1.35;font-weight:700;margin:0;text-shadow:0 2px 10px rgba(0,0,0,0.85);">${esc(item.title)}</h3>
+        ${item.summary ? `<p style="color:rgba(255,255,255,0.85);font-size:12px;line-height:1.4;margin:4px 0 0;text-shadow:0 1px 6px rgba(0,0,0,0.85);">${esc(item.summary)}</p>` : ''}
+        ${ctaHtml}
       </div>
     `;
   }
 
-  function mountMediaOnSlide(slideEl, item) {
-    const mediaLayer = slideEl.querySelector('.tc-reel-media-layer');
+  function mountActivePlayer() {
+    if (!reelsOpen || !reelsDeck.length) return;
+    const curSlot = document.getElementById('tc-slot-cur');
+    const item = reelsDeck[activeIdx];
+    if (!curSlot || !item) return;
+
+    const mediaLayer = curSlot.querySelector('.tc-reel-media-layer');
     if (!mediaLayer || mediaLayer.dataset.mounted === '1') return;
     mediaLayer.dataset.mounted = '1';
-    slideEl.dataset.paused = '0';
+    curSlot.dataset.paused = '0';
 
     if (item.isAd && typeof window.tcTrackAdImpression === 'function') {
       window.tcTrackAdImpression(item.id);
@@ -596,93 +537,221 @@
 
     if (item.type === 'mp4' && item.mp4Url) {
       mediaLayer.innerHTML = `
+        ${item.poster ? `<img src="${esc(item.poster)}" alt="" class="tc-reel-vid-poster" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;transition:opacity 0.25s ease;">` : ''}
         <video class="tc-reel-mp4 w-full h-full object-cover" ${isMuted ? 'muted' : ''} loop playsinline disablepictureinpicture preload="auto" ${item.poster ? `poster="${esc(item.poster)}"` : ''} src="${esc(item.mp4Url)}"></video>
       `;
       const vid = mediaLayer.querySelector('video');
+      const poster = mediaLayer.querySelector('.tc-reel-vid-poster');
       if (vid) {
         vid.muted = isMuted;
+        vid.addEventListener('playing', () => { if (poster) poster.style.opacity = '0'; });
         vid.play().catch(() => {});
       }
       return;
     }
+  }
 
-    if (item.poster) {
-      mediaLayer.innerHTML = `<img src="${esc(item.poster)}" alt="" class="w-full h-full object-cover">`;
+  function renderThreeSlotStage() {
+    const vp = document.getElementById('tc-reels-viewport');
+    if (!vp) return;
+    if (mountTimer) clearTimeout(mountTimer);
+
+    if (!reelsDeck.length) {
+      vp.innerHTML = `
+        <div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;padding:24px;text-align:center;gap:10px;">
+          <i class="fa-solid fa-film text-3xl text-amber-500"></i>
+          <div style="font-size:14px;font-weight:800;">No Reels Found Right Now</div>
+          <p style="font-size:12px;opacity:0.75;max-width:280px;">Tap Refresh or try another category.</p>
+        </div>
+      `;
+      return;
     }
-  }
 
-  function unmountMediaOnSlide(slideEl, item) {
-    const mediaLayer = slideEl.querySelector('.tc-reel-media-layer');
-    if (!mediaLayer || mediaLayer.dataset.mounted !== '1') return;
-    mediaLayer.dataset.mounted = '0';
+    const prevItem = activeIdx > 0 ? reelsDeck[activeIdx - 1] : null;
+    const curItem = reelsDeck[activeIdx];
+    const nextItem = activeIdx < reelsDeck.length - 1 ? reelsDeck[activeIdx + 1] : null;
 
-    const vid = mediaLayer.querySelector('video');
-    if (vid) { try { vid.pause(); } catch {} }
+    vp.innerHTML = `
+      ${prevItem ? `<div id="tc-slot-prev" class="tc-reel-slot" style="transform:translate3d(0,-100%,0);">${buildSlideInnerHtml(prevItem, activeIdx - 1)}</div>` : ''}
+      <div id="tc-slot-cur" class="tc-reel-slot" style="transform:translate3d(0,0,0);">${buildSlideInnerHtml(curItem, activeIdx)}</div>
+      ${nextItem ? `<div id="tc-slot-next" class="tc-reel-slot" style="transform:translate3d(0,100%,0);">${buildSlideInnerHtml(nextItem, activeIdx + 1)}</div>` : ''}
+    `;
 
-    mediaLayer.innerHTML = item.poster
-      ? `<img src="${esc(item.poster)}" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.92;">`
-      : `<div style="position:absolute;inset:0;background:linear-gradient(135deg,#0f172a,#1e3a8a);"></div>`;
-  }
-
-  function syncAmbientAndMuteIcons(idx) {
-    const item = reelsDeck[idx];
     const amb = document.getElementById('tc-reels-ambient');
-    if (amb && item?.poster) {
-      amb.style.backgroundImage = `url("${item.poster.replace(/"/g, '%22')}")`;
+    if (amb && curItem?.poster) {
+      amb.style.backgroundImage = `url("${curItem.poster.replace(/"/g, '%22')}")`;
     }
-    document.querySelectorAll('.tc-reel-mute-btn').forEach((btn) => {
-      btn.innerHTML = `<i class="fa-solid ${isMuted ? 'fa-volume-xmark' : 'fa-volume-high'}"></i>`;
+
+    /* Preload next thumbnail for instant snap */
+    if (nextItem?.poster) { const im = new Image(); im.src = nextItem.poster; }
+
+    /* Debounce mounting the active iframe/video so fast swipes stay 60fps */
+    mountTimer = setTimeout(mountActivePlayer, 180);
+  }
+
+  let isAnimatingSwipe = false;
+
+  function stepReel(dir) {
+    if (isAnimatingSwipe || !reelsDeck.length) return;
+    const targetIdx = activeIdx + dir;
+    if (targetIdx < 0 || targetIdx >= reelsDeck.length) return;
+    animateToOffset(dir, 0);
+  }
+
+  function animateToOffset(dir, startDy) {
+    const vp = document.getElementById('tc-reels-viewport');
+    const curSlot = document.getElementById('tc-slot-cur');
+    const targetSlot = document.getElementById(dir > 0 ? 'tc-slot-next' : 'tc-slot-prev');
+    if (!vp || !curSlot || !targetSlot) return;
+
+    isAnimatingSwipe = true;
+    const h = vp.clientHeight || window.innerHeight;
+    const ease = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)';
+
+    curSlot.style.transition = ease;
+    targetSlot.style.transition = ease;
+
+    if (dir === 0) {
+      curSlot.style.transform = 'translate3d(0,0,0)';
+      const pSlot = document.getElementById('tc-slot-prev');
+      const nSlot = document.getElementById('tc-slot-next');
+      if (pSlot) { pSlot.style.transition = ease; pSlot.style.transform = 'translate3d(0,-100%,0)'; }
+      if (nSlot) { nSlot.style.transition = ease; nSlot.style.transform = 'translate3d(0,100%,0)'; }
+      setTimeout(() => { isAnimatingSwipe = false; }, 230);
+      return;
+    }
+
+    curSlot.style.transform = `translate3d(0, ${dir > 0 ? -h : h}px, 0)`;
+    targetSlot.style.transform = 'translate3d(0, 0, 0)';
+
+    setTimeout(() => {
+      activeIdx += dir;
+      isAnimatingSwipe = false;
+      renderThreeSlotStage();
+    }, 230);
+  }
+
+  function bindGpuSwipeHandlers() {
+    const vp = document.getElementById('tc-reels-viewport');
+    if (!vp) return;
+
+    let dragging = false;
+    let startX = 0, startY = 0, startTime = 0, lastY = 0;
+    let wheelLock = false;
+    let lastTouchTime = 0;
+
+    const isBtn = (el) => Boolean(el && el.closest('button, a, .tc-reel-top-hud, .tc-reel-right-rail'));
+
+    const onStart = (x, y, target) => {
+      if (isAnimatingSwipe || !reelsDeck.length || isBtn(target)) return;
+      dragging = true;
+      startX = x;
+      startY = y;
+      lastY = y;
+      startTime = performance.now();
+      ['tc-slot-prev', 'tc-slot-cur', 'tc-slot-next'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.style.transition = 'none';
+      });
+    };
+
+    const onMove = (x, y) => {
+      if (!dragging || isAnimatingSwipe) return;
+      let dy = y - startY;
+      lastY = y;
+      if (dy > 0 && activeIdx === 0) dy *= 0.25;
+      if (dy < 0 && activeIdx >= reelsDeck.length - 1) dy *= 0.25;
+
+      const h = vp.clientHeight || window.innerHeight;
+      const curSlot = document.getElementById('tc-slot-cur');
+      const prevSlot = document.getElementById('tc-slot-prev');
+      const nextSlot = document.getElementById('tc-slot-next');
+      if (curSlot) curSlot.style.transform = `translate3d(0, ${dy}px, 0)`;
+      if (prevSlot) prevSlot.style.transform = `translate3d(0, ${-h + dy}px, 0)`;
+      if (nextSlot) nextSlot.style.transform = `translate3d(0, ${h + dy}px, 0)`;
+    };
+
+    const onEnd = (x, y, target) => {
+      if (!dragging) return;
+      dragging = false;
+      const dy = y - startY;
+      const dx = x - startX;
+      const elapsed = performance.now() - startTime;
+      const h = vp.clientHeight || window.innerHeight;
+
+      if (Math.abs(dy) < 10 && Math.abs(dx) < 10 && elapsed < 350) {
+        animateToOffset(0, 0);
+        const shield = target?.closest?.('.tc-reel-touch-shield');
+        if (shield) window._tcToggleReelPlay(activeIdx, shield);
+        return;
+      }
+
+      const velocity = Math.abs(dy) / Math.max(1, elapsed);
+      const shouldStep = Math.abs(dy) > h * 0.16 || (velocity > 0.35 && Math.abs(dy) > 24);
+      if (shouldStep && dy < 0 && activeIdx < reelsDeck.length - 1) {
+        animateToOffset(1, dy);
+      } else if (shouldStep && dy > 0 && activeIdx > 0) {
+        animateToOffset(-1, dy);
+      } else {
+        animateToOffset(0, dy);
+      }
+    };
+
+    vp.addEventListener('touchstart', (e) => {
+      lastTouchTime = Date.now();
+      if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+    }, { passive: true });
+    vp.addEventListener('touchmove', (e) => {
+      lastTouchTime = Date.now();
+      if (dragging && e.touches.length === 1) {
+        e.preventDefault();
+        onMove(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+    vp.addEventListener('touchend', (e) => {
+      lastTouchTime = Date.now();
+      const t = e.changedTouches[0];
+      if (t) onEnd(t.clientX, t.clientY, e.target);
+    }, { passive: true });
+    vp.addEventListener('touchcancel', () => {
+      if (dragging) { dragging = false; animateToOffset(0, 0); }
     });
-  }
 
-  function attachSlideObserver() {
-    if (slideObserver) { slideObserver.disconnect(); slideObserver = null; }
-    const scroller = document.getElementById('tc-reels-scroller');
-    if (!scroller) return;
+    vp.addEventListener('mousedown', (e) => {
+      if (Date.now() - lastTouchTime < 700 || e.button !== 0) return;
+      onStart(e.clientX, e.clientY, e.target);
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (Date.now() - lastTouchTime < 700) return;
+      if (dragging && reelsOpen) onMove(e.clientX, e.clientY);
+    });
+    window.addEventListener('mouseup', (e) => {
+      if (Date.now() - lastTouchTime < 700) return;
+      if (dragging && reelsOpen) onEnd(e.clientX, e.clientY, e.target);
+    });
 
-    slideObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          const slide = entry.target;
-          const idx = Number(slide.dataset.slideIdx);
-          const item = reelsDeck[idx];
-          if (!item) return;
-
-          if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
-            activeSlideIdx = idx;
-            syncAmbientAndMuteIcons(idx);
-            if (mountDebounceTimer) clearTimeout(mountDebounceTimer);
-            mountDebounceTimer = setTimeout(() => {
-              if (reelsOpen && activeSlideIdx === idx) {
-                mountMediaOnSlide(slide, item);
-              }
-            }, 120);
-          } else if (entry.intersectionRatio < 0.25) {
-            unmountMediaOnSlide(slide, item);
-          }
-        });
-      },
-      { root: scroller, threshold: [0.15, 0.7] }
-    );
-
-    scroller.querySelectorAll('.tc-reel-slide').forEach((s) => slideObserver.observe(s));
-  }
-
-  function scrollToSlide(targetIdx) {
-    const scroller = document.getElementById('tc-reels-scroller');
-    if (!scroller || targetIdx < 0 || targetIdx >= reelsDeck.length) return;
-    const target = scroller.querySelector(`.tc-reel-slide[data-slide-idx="${targetIdx}"]`);
-    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    vp.addEventListener('wheel', (e) => {
+      if (!reelsOpen || Math.abs(e.deltaY) < 12) return;
+      e.preventDefault();
+      if (wheelLock || isAnimatingSwipe) return;
+      wheelLock = true;
+      stepReel(e.deltaY > 0 ? 1 : -1);
+      setTimeout(() => { wheelLock = false; }, 320);
+    }, { passive: false });
   }
 
   async function loadAndRenderReels(forceReload = false) {
-    const scroller = document.getElementById('tc-reels-scroller');
+    const seq = ++loadSeq;
+    const vp = document.getElementById('tc-reels-viewport');
     const icon = document.getElementById('tc-reels-refresh-icon');
-    if (!scroller) return;
+    if (!vp) return;
 
+    if (mountTimer) clearTimeout(mountTimer);
     if (icon) icon.classList.add('fa-spin');
     if (forceReload || reelsDeck.length === 0) {
-      scroller.innerHTML = `<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;gap:10px;"><i class="fa-solid fa-spinner fa-spin text-2xl text-blue-500"></i><span style="font-size:12px;opacity:0.8;">Loading Reels...</span></div>`;
+      reelsDeck = [];
+      activeIdx = 0;
+      vp.innerHTML = `<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;gap:10px;"><i class="fa-solid fa-spinner fa-spin text-2xl text-blue-500"></i><span style="font-size:12px;opacity:0.8;">Loading Reels...</span></div>`;
     }
 
     const [manual, ytList, reelAds] = await Promise.all([
@@ -690,6 +759,8 @@
       loadYoutubeReels(currentCat),
       loadReelsAds()
     ]);
+
+    if (seq !== loadSeq) return;
 
     const manualFiltered = currentCat === 'all' || currentCat === 'manual'
       ? manual
@@ -707,51 +778,31 @@
     });
 
     reelsDeck = finalDeck;
-    activeSlideIdx = 0;
-
+    activeIdx = 0;
     if (icon) icon.classList.remove('fa-spin');
-
-    if (reelsDeck.length === 0) {
-      scroller.innerHTML = `
-        <div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;padding:24px;text-align:center;gap:10px;">
-          <i class="fa-solid fa-film text-3xl text-amber-500"></i>
-          <div style="font-size:14px;font-weight:800;">No Reels Found Right Now</div>
-          <p style="font-size:12px;opacity:0.75;max-width:280px;">Tap Refresh or switch categories above.</p>
-        </div>
-      `;
-      return;
-    }
-
-    scroller.innerHTML = reelsDeck.map((item, idx) => buildSlideShellHtml(item, idx)).join('');
-    attachSlideObserver();
-
-    const firstSlide = scroller.querySelector('.tc-reel-slide[data-slide-idx="0"]');
-    if (firstSlide) {
-      mountMediaOnSlide(firstSlide, reelsDeck[0]);
-      syncAmbientAndMuteIcons(0);
-    }
+    renderThreeSlotStage();
   }
 
   /* =========================================================================
-     GLOBAL CONTROLS & NAVIGATION INTEGRATION
+     GLOBAL CONTROLS & NAVIGATION
      ========================================================================= */
   window._tcReelAdClick = trackReelAdClick;
 
   window._tcToggleReelPlay = function (idx, shieldEl) {
-    const slide = shieldEl?.closest('.tc-reel-slide');
-    if (!slide) return;
-    const pulse = shieldEl.querySelector('.tc-reel-play-pulse');
-    const isPaused = slide.dataset.paused === '1';
+    const slot = document.getElementById('tc-slot-cur');
+    if (!slot) return;
+    const pulse = shieldEl?.querySelector('.tc-reel-play-pulse');
+    const isPaused = slot.dataset.paused === '1';
     const nextPaused = !isPaused;
-    slide.dataset.paused = nextPaused ? '1' : '0';
+    slot.dataset.paused = nextPaused ? '1' : '0';
 
-    const vid = slide.querySelector('video');
+    const vid = slot.querySelector('video');
     if (vid) {
       if (nextPaused) vid.pause();
       else vid.play().catch(() => {});
     }
 
-    const yt = slide.querySelector('.tc-reel-yt-frame');
+    const yt = slot.querySelector('.tc-reel-yt-frame');
     if (yt && yt.contentWindow) {
       yt.contentWindow.postMessage(
         JSON.stringify({ event: 'command', func: nextPaused ? 'pauseVideo' : 'playVideo', args: [] }),
@@ -762,21 +813,23 @@
     if (pulse) {
       pulse.innerHTML = `<i class="fa-solid ${nextPaused ? 'fa-pause' : 'fa-play'}"></i>`;
       pulse.classList.add('show');
-      setTimeout(() => pulse.classList.remove('show'), 450);
+      setTimeout(() => pulse.classList.remove('show'), 420);
     }
   };
 
   window._tcToggleReelMute = function () {
     isMuted = !isMuted;
-    syncAmbientAndMuteIcons(activeSlideIdx);
+    document.querySelectorAll('.tc-reel-mute-btn').forEach((btn) => {
+      btn.innerHTML = `<i class="fa-solid ${isMuted ? 'fa-volume-xmark' : 'fa-volume-high'}"></i>`;
+    });
 
-    const activeSlide = document.querySelector(`.tc-reel-slide[data-slide-idx="${activeSlideIdx}"]`);
-    if (!activeSlide) return;
+    const slot = document.getElementById('tc-slot-cur');
+    if (!slot) return;
 
-    const vid = activeSlide.querySelector('video');
+    const vid = slot.querySelector('video');
     if (vid) vid.muted = isMuted;
 
-    const yt = activeSlide.querySelector('.tc-reel-yt-frame');
+    const yt = slot.querySelector('.tc-reel-yt-frame');
     if (yt && yt.contentWindow) {
       const cmd = isMuted ? 'mute' : 'unMute';
       yt.contentWindow.postMessage(JSON.stringify({ event: 'command', func: cmd, args: [] }), '*');
@@ -802,14 +855,6 @@
     } catch {}
   };
 
-  function pauseAllReels() {
-    if (mountDebounceTimer) clearTimeout(mountDebounceTimer);
-    document.querySelectorAll('#tc-reels-scroller .tc-reel-slide').forEach((s) => {
-      const idx = Number(s.dataset.slideIdx);
-      if (reelsDeck[idx]) unmountMediaOnSlide(s, reelsDeck[idx]);
-    });
-  }
-
   window.openReelsHub = function () {
     injectReelsStyles();
     ensureStageDom();
@@ -821,18 +866,16 @@
       try { window.history.pushState({ tcReels: true }, ''); } catch {}
     }
 
-    if (reelsDeck.length === 0) {
-      loadAndRenderReels(true);
-    } else {
-      const s = document.querySelector(`.tc-reel-slide[data-slide-idx="${activeSlideIdx}"]`);
-      if (s && reelsDeck[activeSlideIdx]) mountMediaOnSlide(s, reelsDeck[activeSlideIdx]);
-    }
+    if (reelsDeck.length === 0) loadAndRenderReels(true);
+    else renderThreeSlotStage();
   };
 
   function exitReels() {
     if (!reelsOpen) return;
     reelsOpen = false;
-    pauseAllReels();
+    if (mountTimer) clearTimeout(mountTimer);
+    const vp = document.getElementById('tc-reels-viewport');
+    if (vp) vp.innerHTML = '';
     document.body.classList.remove('tc-reels-open');
     document.getElementById('tc-reels-stage')?.classList.remove('reels-active');
     if (window.location.search.includes('reel=')) {
@@ -882,6 +925,7 @@
             publishedAt: new Date().toISOString(),
             link: `https://www.youtube.com/shorts/${sharedReel}`
           });
+          renderThreeSlotStage();
         }
       }, 350);
     }
