@@ -1,7 +1,7 @@
 /* brand-clock.js — Straight-On Rolled-Newspaper Brand with Glowing "/" RGB Status Seam + Animated Time & Date */
 (function () {
   const CHANNELS = [
-    { name: 'NEWS HUB',  holdMs: 8500 },
+    { name: 'NEWS HUB',  holdMs: 10000 },
     { name: 'CAFE',      holdMs: 2800 },
     { name: 'FARMER',    holdMs: 2800 },
     { name: 'SPACE HUB', holdMs: 2800 },
@@ -503,17 +503,17 @@
     brandWrapper.classList.remove('gap-3');
     const rollPill = document.getElementById('tc-brand-roll');
     if (rollPill) {
+      rollPill.title = 'Click for full page refresh';
       rollPill.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (typeof window.switchMainTab === 'function') window.switchMainTab('news');
-        const now = Date.now();
-        if (now - lastBrandRefresh > 3000) {
-          lastBrandRefresh = now;
-          if (typeof window.manualHubRefresh === 'function') window.manualHubRefresh();
+        if (window.location.search || window.location.hash) {
+          window.location.href = window.location.pathname;
+        } else {
+          window.location.reload();
         }
       });
     }
-
+    
     scheduleNextChannelStep();
 
     const leftCluster = brandWrapper.parentElement;
