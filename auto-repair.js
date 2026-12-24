@@ -1,4 +1,4 @@
-/* auto-repair.js — Silent Plain-English Self-Healing & Multi-Server Failover */
+/* auto-repair.js — Smoothness-Tuned Self-Healing, Failover & Lazy Media Guard */
 (function () {
   'use strict';
 
@@ -26,6 +26,14 @@
     'api.open-notify.org/astros.json': JSON.stringify({ message: 'success', number: 7, people: [] })
   };
 
+  const runIdle = (fn) => {
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(fn, { timeout: 2000 });
+    } else {
+      setTimeout(fn, 80);
+    }
+  };
+
   const istDay = (ms = Date.now()) =>
     new Date(ms + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 
@@ -35,11 +43,13 @@
   }
 
   function writeStore(store) {
-    try {
-      const days = Object.keys(store).sort();
-      while (days.length > CFG.maxDays) delete store[days.shift()];
-      localStorage.setItem(CFG.storeKey, JSON.stringify(store));
-    } catch {}
+    runIdle(() => {
+      try {
+        const days = Object.keys(store).sort();
+        while (days.length > CFG.maxDays) delete store[days.shift()];
+        localStorage.setItem(CFG.storeKey, JSON.stringify(store));
+      } catch {}
+    });
   }
 
   const rawFetch = window.fetch.bind(window);
@@ -58,23 +68,25 @@
       if (sent >= CFG.maxFsPerSession) return;
       sessionStorage.setItem(CFG.fsSentKey, String(sent + 1));
 
-      rawFetch(`${CFG.fsBase}/self_heal_events?key=${CFG.fsKey}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fields: {
-            dayKey: { stringValue: day },
-            timeIso: { stringValue: entry.time },
-            tsMs: { integerValue: String(Date.now()) },
-            type: { stringValue: entry.type },
-            target: { stringValue: String(entry.target).slice(0, 220) },
-            issue: { stringValue: String(entry.issue).slice(0, 220) },
-            resolution: { stringValue: String(entry.resolution).slice(0, 220) },
-            status: { stringValue: entry.status },
-            ua: { stringValue: (navigator.userAgent || '').slice(0, 90) }
-          }
-        })
-      }).catch(() => {});
+      runIdle(() => {
+        rawFetch(`${CFG.fsBase}/self_heal_events?key=${CFG.fsKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            fields: {
+              dayKey: { stringValue: day },
+              timeIso: { stringValue: entry.time },
+              tsMs: { integerValue: String(Date.now()) },
+              type: { stringValue: entry.type },
+              target: { stringValue: String(entry.target).slice(0, 220) },
+              issue: { stringValue: String(entry.issue).slice(0, 220) },
+              resolution: { stringValue: String(entry.resolution).slice(0, 220) },
+              status: { stringValue: entry.status },
+              ua: { stringValue: (navigator.userAgent || '').slice(0, 90) }
+            }
+          })
+        }).catch(() => {});
+      });
     } catch {}
   }
 
@@ -99,10 +111,10 @@
   }
 
   function putSnap(url, text) {
-    try {
-      if (!text || text.length > CFG.maxSnapBytes || text.trim().startsWith('<')) return;
-      localStorage.setItem(snapKey(url), text);
-    } catch {}
+    if (!text || text.length > CFG.maxSnapBytes || text.trim().startsWith('<')) return;
+    runIdle(() => {
+      try { localStorage.setItem(snapKey(url), text); } catch {}
+    });
   }
 
   function getSnap(url) {
@@ -130,12 +142,12 @@
     return rule ? url.replace(rule.from, rule.to) : null;
   }
 
-  // 1. Automatic API & Backup Server Failover
+  // 1. Non-Blocking Fetch Guard + Multi-Mirror Failover + Fast-Timeout on Slow 3rd-Party APIs
   window.fetch = async function (input, init) {
     const url = typeof input === 'string' ? input : (input && input.url) || '';
     const method = (init && init.method ? init.method : 'GET').toUpperCase();
     const guarded =
-      (url.includes('.json') || url.includes('/api/') || url.includes('vercel.app')) &&
+      (url.includes('.json') || url.includes('/api/') || url.includes('vercel.app') || url.includes('open-notify.org')) &&
       !url.includes('repair-status.json') &&
       !url.includes('firestore.googleapis.com');
 
@@ -143,30 +155,35 @@
       return rawFetch(input, init);
     }
 
+    // Prevent flaky open-notify.org from hanging browser connections for 12+ seconds
+    let reqInit = init;
+    if (url.includes('open-notify.org') && (!init || !init.signal) && typeof AbortSignal !== 'undefined' && AbortSignal.timeout) {
+      reqInit = Object.assign({}, init || {}, { signal: AbortSignal.timeout(4500) });
+    }
+
     try {
-      const res = await rawFetch(input, init);
+      const res = await rawFetch(input, reqInit);
       if (res.ok) {
-        const text = await res.clone().text();
-        if (url.includes('.json') && !validJsonPayload(text)) {
-          const snap = getSnap(url);
-          if (snap) {
-            emitTelemetry('Corrupted Data Restored', url, 'Data file came back empty or broken', 'Loaded last working backup copy');
-            return new Response(snap, { status: 200, headers: { 'Content-Type': 'application/json' } });
-          }
-        } else {
-          putSnap(url, text);
-        }
+        const clone = res.clone();
+        runIdle(() => {
+          clone.text().then((text) => {
+            if (url.includes('.json') && validJsonPayload(text)) {
+              putSnap(url, text);
+            } else if (!url.includes('.json')) {
+              putSnap(url, text);
+            }
+          }).catch(() => {});
+        });
         return res;
       }
-      throw new Error(`HTTP ${res.status}`);
+      throw new Error(`HTTP_${res.status}`);
     } catch (err) {
       const mirror = getMirrorUrl(url);
       if (mirror) {
         try {
           const mRes = await rawFetch(mirror, init);
           if (mRes.ok) {
-            const mTxt = await mRes.clone().text();
-            putSnap(url, mTxt);
+            mRes.clone().text().then((t) => putSnap(url, t)).catch(() => {});
             emitTelemetry('Backup Server / Saved Copy', url, `Main server failed (${err.message})`, `Switched automatically to backup server (${new URL(mirror).hostname})`);
             return mRes;
           }
@@ -200,7 +217,36 @@
     }
   };
 
-  // 2. Cache, Broken Image (Modal-Safe!) & Stream Error Protection
+  // 2. Auto-apply lazy image decoding for smooth 60fps scrolling
+  function wireSmoothImages() {
+    const applyLazy = (root) => {
+      const imgs = root.querySelectorAll ? root.querySelectorAll('img:not([loading])') : [];
+      imgs.forEach((img) => {
+        img.setAttribute('loading', 'lazy');
+        img.setAttribute('decoding', 'async');
+      });
+    };
+    applyLazy(document);
+    if (typeof MutationObserver === 'function' && document.body) {
+      const obs = new MutationObserver((muts) => {
+        muts.forEach((m) => m.addedNodes.forEach((n) => {
+          if (n.nodeType === 1) {
+            if (n.tagName === 'IMG') {
+              if (!n.hasAttribute('loading')) n.setAttribute('loading', 'lazy');
+              if (!n.hasAttribute('decoding')) n.setAttribute('decoding', 'async');
+            } else {
+              applyLazy(n);
+            }
+          }
+        }));
+      });
+      obs.observe(document.body, { childList: true, subtree: true });
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireSmoothImages);
+  else wireSmoothImages();
+
+  // 3. Cache, Broken Image (Modal-Safe) & Stream Error Protection
   let assetFaults = 0;
 
   async function purgeCacheAndRebind(reason) {
@@ -234,19 +280,13 @@
 
     if (t && t.tagName === 'IMG') {
       const rawSrc = (t.getAttribute('src') || '').trim();
-      // Ignore empty/placeholder src attributes (like reusable popup/modal <img> tags)
-      if (!rawSrc || rawSrc === '#' || rawSrc === 'about:blank' || t.src === window.location.href) {
-        return;
-      }
+      if (!rawSrc || rawSrc === '#' || rawSrc === 'about:blank' || t.src === window.location.href) return;
       if (t.dataset.tcLastBadSrc !== rawSrc) {
         t.dataset.tcLastBadSrc = rawSrc;
         t.style.display = 'none';
-        // If this <img> is reused later for a valid picture, automatically unhide it when it loads
         if (!t.dataset.tcUnhideWired) {
           t.dataset.tcUnhideWired = '1';
-          t.addEventListener('load', () => {
-            t.style.display = '';
-          });
+          t.addEventListener('load', () => { t.style.display = ''; });
         }
         emitTelemetry('Broken Image Hidden', rawSrc, 'Image failed to load', 'Automatically hid broken image');
       }
