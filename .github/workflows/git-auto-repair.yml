@@ -295,7 +295,6 @@ jobs:
             return Array.from(found.values()).slice(0, 45);
           }
 
-          // Fast 4s InnerTube query (2 clients max)
           async function queryInnerTube(videoId) {
             const attempts = [
               {
@@ -336,15 +335,19 @@ jobs:
             }
           }
 
-          // Fast /live + /streams lookup (max ~10s per broken channel)
-          async function findNewLiveVideoIdForChannel(channelUrl) {
+          // Checks /live & /streams with consent cookie + 3500-char backward lookback for exact videoId
+          async function findNewLiveVideoIdForChannel(channelUrl, label) {
             if (!channelUrl) return null;
             const base = channelUrl.replace(/\/+$/, '');
-            const uaHeaders = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' };
+            const ytHeaders = {
+              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+              'Accept-Language': 'en-US,en;q=0.9',
+              'Cookie': 'SOCS=CAESEwgDEgk0ODE3Nzk3MjQaAmVuIAEaBgiA_LyaBg'
+            };
 
             const [liveRes, streamsRes] = await Promise.allSettled([
-              fetch(`${base}/live`, { headers: uaHeaders, signal: AbortSignal.timeout(5000) }),
-              fetch(`${base}/streams`, { headers: uaHeaders, signal: AbortSignal.timeout(5000) })
+              fetch(`${base}/live`, { headers: ytHeaders, signal: AbortSignal.timeout(5000) }),
+              fetch(`${base}/streams`, { headers: ytHeaders, signal: AbortSignal.timeout(5000) })
             ]);
 
             const candidates = new Set();
@@ -354,19 +357,29 @@ jobs:
               if (canon) candidates.add(canon[1]);
               const vd = html.match(/"videoDetails"\s*:\s*\{[^}]*"videoId"\s*:\s*"([a-zA-Z0-9_-]{11})"/);
               if (vd) candidates.add(vd[1]);
+              const cw = html.match(/"currentVideoEndpoint"\s*:\s*\{[^}]*"videoId"\s*:\s*"([a-zA-Z0-9_-]{11})"/);
+              if (cw) candidates.add(cw[1]);
             }
+
             if (streamsRes.status === 'fulfilled' && streamsRes.value.ok) {
               const html = await streamsRes.value.text();
               for (const m of html.matchAll(/"style"\s*:\s*"LIVE"/g)) {
-                const win = html.slice(Math.max(0, m.index - 700), m.index + 700);
-                const vid = win.match(/"videoId"\s*:\s*"([a-zA-Z0-9_-]{11})"/);
-                if (vid) candidates.add(vid[1]);
+                const before = html.slice(Math.max(0, m.index - 3500), m.index);
+                const vids = [...before.matchAll(/"videoId"\s*:\s*"([a-zA-Z0-9_-]{11})"/g)];
+                if (vids.length > 0) candidates.add(vids[vids.length - 1][1]);
               }
             }
 
-            for (const candId of Array.from(candidates).slice(0, 2)) {
-              const it = await queryInnerTube(candId);
-              if (it?.videoDetails?.isLive === true && it?.playabilityStatus?.status === 'OK') return candId;
+            console.log(`[ReplaceScan] ${label} (${base}) -> candidates: [${Array.from(candidates).join(', ')}]`);
+
+            for (const candId of Array.from(candidates).slice(0, 3)) {
+              const [oe, it] = await Promise.all([
+                fetchOembed(`https://www.youtube.com/watch?v=${candId}`),
+                queryInnerTube(candId)
+              ]);
+              if (it?.videoDetails?.isLive === true && it?.playabilityStatus?.status === 'OK' && oe.ok) {
+                return candId;
+              }
             }
             return null;
           }
@@ -439,13 +452,12 @@ jobs:
               }
             }
 
-            // Auto-replace ONLY if actually DEAD/Ended OR in KNOWN_CHANNEL_URLS (avoids wasting minutes on UNVERIFIED bot-walls)
             if (state === 'DEAD' || state === 'NON_LIVE_VOD' || KNOWN_CHANNEL_URLS[ch.key]) {
               if (state !== 'LIVE') {
                 const cached = status.channelCache[ch.key] || status.channelCache[ch.id] || status.channelCache[realName];
                 const chUrl = KNOWN_CHANNEL_URLS[ch.key] || KNOWN_CHANNEL_URLS[ch.id] || KNOWN_CHANNEL_URLS[realName] || (cached && cached.authorUrl);
                 if (chUrl) {
-                  const newId = await findNewLiveVideoIdForChannel(chUrl);
+                  const newId = await findNewLiveVideoIdForChannel(chUrl, realName);
                   if (newId && newId !== ch.id && replaceVideoIdSafely(ch.id, newId)) {
                     status.channelCache[newId] = { authorUrl: chUrl, authorName: realName };
                     if (ch.key) status.channelCache[ch.key] = status.channelCache[newId];
@@ -658,7 +670,7 @@ jobs:
                   '',
                   '| Channel | Status |',
                   '|---|---|',
-                  ...streams.filter(s => s.state !== 'STATIC_LOCKED').map((s) => `| **${s.name}** | ${s.state === 'LIVE' ? '🟢 Live OK' : (s.state === 'UNVERIFIED' ? `🟡 ${s.message}` : `🔴 ${s.message}`)} |`)
+                  ...streams.filter(s => s.state !== 'STATIC_LOCKED').map((s) => `| **${s.name}** | ${s.state === 'LIVE' ? 'Live' : (s.state === 'UNVERIFIED' ? `🟡 ${s.message}` : `🔴 ${s.message}`)} |`)
                 ]
               : ['No Live TV stream links detected.'];
 
