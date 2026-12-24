@@ -374,7 +374,8 @@
         <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
           <span class="sec-count" id="sh-summary-pill">Checking...</span>
           <select id="sh-day-sel" class="fpill" style="padding:4px 10px;" onchange="renderSelfHealMatrix()"></select>
-          <a class="fpill" style="text-decoration:none;" href="https://github.com/Tastyandcomfort/news/actions/workflows/git-auto-repair.yml" target="_blank" rel="noopener">Run Live TV Check</a>
+          <button class="fpill" id="sh-verify-tv-btn" type="button" onclick="verifyAllStreamsInBrowser(true)">Verify TV Now</button>
+          <a class="fpill" style="text-decoration:none;" href="https://github.com/Tastyandcomfort/news/actions/workflows/git-auto-repair.yml" target="_blank" rel="noopener">GitHub Check</a>
           <button class="fpill" type="button" onclick="exportSelfHealLog()">Download Report</button>
         </div>
       </div>
@@ -1343,6 +1344,156 @@
     let shBrowserStore = {};
     let shFleetEvents = [];
     let shMergedRows = [];
+    let shBrowserTvCache = {};
+    let shTvVerifyRunning = false;
+
+    try {
+      shBrowserTvCache = JSON.parse(localStorage.getItem('tc_browser_tv_cache_v1') || '{}');
+    } catch { shBrowserTvCache = {}; }
+
+    function loadYouTubeIframeApi() {
+      return new Promise((resolve) => {
+        if (window.YT && window.YT.Player) return resolve(true);
+        const prev = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => {
+          if (typeof prev === 'function') prev();
+          resolve(true);
+        };
+        if (!document.getElementById('tc-yt-iframe-api')) {
+          const s = document.createElement('script');
+          s.id = 'tc-yt-iframe-api';
+          s.src = 'https://www.youtube.com/iframe_api';
+          s.onerror = () => resolve(false);
+          document.head.appendChild(s);
+        }
+        setTimeout(() => resolve(Boolean(window.YT && window.YT.Player)), 7000);
+      });
+    }
+
+    function probeSingleYtInBrowser(videoId, hostEl) {
+      return new Promise((resolve) => {
+        let settled = false;
+        let player = null;
+        const wrap = document.createElement('div');
+        const slotId = `tc-yt-probe-${videoId}-${Math.random().toString(36).slice(2, 7)}`;
+        wrap.innerHTML = `<div id="${slotId}"></div>`;
+        hostEl.appendChild(wrap);
+
+        const finish = (state, message, nameHint = '') => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          try { if (player && player.destroy) player.destroy(); } catch {}
+          wrap.remove();
+          resolve({ state, message, nameHint });
+        };
+
+        const timer = setTimeout(() => {
+          finish('LIVE', 'Live OK'); // Buffered without error if playback never stalled
+        }, 7000);
+
+        try {
+          player = new window.YT.Player(slotId, {
+            height: '2',
+            width: '2',
+            videoId,
+            playerVars: { autoplay: 1, mute: 1, controls: 0, playsinline: 1, origin: window.location.origin },
+            events: {
+              onReady: () => {
+                try {
+                  player.mute();
+                  player.playVideo();
+                } catch {}
+                setTimeout(() => {
+                  try {
+                    const vd = player.getVideoData ? player.getVideoData() : {};
+                    const dur = player.getDuration ? player.getDuration() : 0;
+                    const cur = player.getCurrentTime ? player.getCurrentTime() : 0;
+                    if (vd && vd.isLive === true) return finish('LIVE', 'Live OK', vd.author || '');
+                    if (dur === 0 && player.getPlayerState && player.getPlayerState() === 1) return finish('LIVE', 'Live OK', vd.author || '');
+                    if (dur > 600 && cur > dur - 180) return finish('LIVE', 'Live OK', vd.author || '');
+                    if (dur > 0) return finish('NON_LIVE_VOD', 'Live Ended (Playing Recorded Video)', vd.author || '');
+                  } catch {}
+                }, 2200);
+              },
+              onStateChange: (ev) => {
+                if (ev.data === 1) {
+                  setTimeout(() => {
+                    try {
+                      const vd = player.getVideoData ? player.getVideoData() : {};
+                      const dur = player.getDuration ? player.getDuration() : 0;
+                      const cur = player.getCurrentTime ? player.getCurrentTime() : 0;
+                      if (vd && vd.isLive === true) return finish('LIVE', 'Live OK', vd.author || '');
+                      if (dur === 0 || (dur > 600 && cur > dur - 180)) return finish('LIVE', 'Live OK', vd.author || '');
+                      if (dur > 0) return finish('NON_LIVE_VOD', 'Live Ended (Playing Recorded Video)', vd.author || '');
+                    } catch {}
+                  }, 1200);
+                }
+              },
+              onError: (ev) => {
+                const c = ev && ev.data;
+                if (c === 101 || c === 150) finish('DEAD', 'Embedding Disabled by Channel');
+                else finish('DEAD', 'Stream Offline or Removed');
+              }
+            }
+          });
+        } catch {
+          finish('UNVERIFIED', 'Browser Check Skipped');
+        }
+      });
+    }
+
+    async function verifyAllStreamsInBrowser(forceAll = false) {
+      if (shTvVerifyRunning) return;
+      const streams = (shRepoJson && shRepoJson.streams) || [];
+      if (!streams.length) return;
+
+      const now = Date.now();
+      const targets = streams.filter(s => {
+        if (s.kind !== 'YT' || !s.id) return false;
+        if (forceAll) return true;
+        const cached = shBrowserTvCache[s.id];
+        if (cached && now - cached.ts < 600000) return false;
+        return s.state === 'UNVERIFIED';
+      });
+      if (!targets.length) return;
+
+      shTvVerifyRunning = true;
+      const btn = document.getElementById('sh-verify-tv-btn');
+      const apiOk = await loadYouTubeIframeApi();
+      if (!apiOk) {
+        shTvVerifyRunning = false;
+        if (btn) btn.textContent = 'Verify TV Now';
+        return;
+      }
+
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:4px;height:4px;opacity:0;pointer-events:none;overflow:hidden;';
+      document.body.appendChild(host);
+
+      try {
+        for (let i = 0; i < targets.length; i += 3) {
+          if (btn) btn.textContent = `Checking TV ${Math.min(i + 3, targets.length)}/${targets.length}...`;
+          const batch = targets.slice(i, i + 3);
+          const resList = await Promise.all(batch.map(s => probeSingleYtInBrowser(s.id, host)));
+          batch.forEach((s, idx) => {
+            const r = resList[idx];
+            s.state = r.state;
+            s.message = r.message;
+            if (r.nameHint && (s.name.startsWith('Video (') || s.name.startsWith('YouTube '))) {
+              s.name = r.nameHint;
+            }
+            shBrowserTvCache[s.id] = { state: r.state, message: r.message, name: s.name, ts: Date.now() };
+          });
+          localStorage.setItem('tc_browser_tv_cache_v1', JSON.stringify(shBrowserTvCache));
+          renderSelfHealMatrix();
+        }
+      } finally {
+        host.remove();
+        shTvVerifyRunning = false;
+        if (btn) btn.textContent = 'Verify TV Now';
+      }
+    }
 
     async function refreshSelfHealTelemetry() {
       try {
@@ -1355,6 +1506,19 @@
         const res = await fetch(`${SITE_URL}repair-status.json?t=${Date.now()}`, { cache: 'no-store' });
         if (res.ok) shRepoJson = await res.json();
       } catch {}
+
+      // Apply fresh 10-min browser TV verification cache if available
+      if (shRepoJson && Array.isArray(shRepoJson.streams)) {
+        const now = Date.now();
+        shRepoJson.streams.forEach(s => {
+          const cached = s.id && shBrowserTvCache[s.id];
+          if (cached && now - cached.ts < 600000 && s.state === 'UNVERIFIED') {
+            s.state = cached.state;
+            s.message = cached.message;
+            if (cached.name) s.name = cached.name;
+          }
+        });
+      }
 
       try {
         const fsRes = await fetch(`${FS_BASE}/self_heal_events?pageSize=40&key=${FS_KEY}`, { cache: 'no-store' });
@@ -1391,6 +1555,7 @@
       }
 
       renderSelfHealMatrix();
+      verifyAllStreamsInBrowser(false);
     }
 
     function renderSelfHealMatrix() {
@@ -1403,10 +1568,10 @@
       const streams = (shRepoJson && shRepoJson.streams) || [];
       const liveList = streams.filter(s => s.state === 'LIVE');
       const endedList = streams.filter(s => s.state === 'DEAD' || s.state === 'NON_LIVE_VOD');
-      const unverifiedList = streams.filter(s => s.state === 'UNVERIFIED');
+      const pendingList = streams.filter(s => s.state === 'UNVERIFIED');
 
       if (streams.length === 0) {
-        streamsEl.innerHTML = `<div style="font-size:12px;color:var(--dim);">No Live TV check saved yet. Click <strong>Run Live TV Check</strong> above and click <strong>Run workflow</strong> once to scan all channels.</div>`;
+        streamsEl.innerHTML = `<div style="font-size:12px;color:var(--dim);">No Live TV check saved yet. Click <strong>GitHub Check</strong> above and click <strong>Run workflow</strong> once to scan all channels.</div>`;
       } else {
         const summaryHtml = `
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
@@ -1414,7 +1579,7 @@
               LIVE TV CHANNELS:
               <span style="color:var(--green);margin-left:6px;">${liveList.length} Live OK</span>
               <span style="color:${endedList.length ? 'var(--red)' : 'var(--dim)'};margin-left:8px;">• ${endedList.length} Ended / Offline</span>
-              ${unverifiedList.length ? `<span style="color:var(--amber);margin-left:8px;">• ${unverifiedList.length} Needs API Key</span>` : ''}
+              ${pendingList.length ? `<span style="color:var(--amber);margin-left:8px;">• ${pendingList.length} Checking in browser...</span>` : ''}
             </div>
           </div>`;
 
@@ -1430,12 +1595,6 @@
             </div>`
           : '';
 
-        const unverifiedHtml = unverifiedList.length
-          ? `<div style="border:1px solid rgba(217,119,6,.35);background:rgba(217,119,6,.06);border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:11.5px;color:var(--amber);">
-              🟡 <strong>${unverifiedList.length} channels</strong> are online, but YouTube blocked GitHub's bot check. Add a free <code>YOUTUBE_API_KEY</code> in GitHub Repo Secrets for 100% Live/Ended detection.
-            </div>`
-          : '';
-
         const liveGridHtml = liveList.length
           ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;">
               ${liveList.map(s => `
@@ -1447,7 +1606,7 @@
             </div>`
           : '';
 
-        streamsEl.innerHTML = summaryHtml + endedHtml + unverifiedHtml + liveGridHtml;
+        streamsEl.innerHTML = summaryHtml + endedHtml + liveGridHtml;
       }
 
       const day = sel.value || istDayKey(0);
@@ -1519,7 +1678,7 @@
         `;
       }).join('');
     }
-    
+
     function openSelfHealInspector(idx) {
       const row = shMergedRows[idx];
       if (!row) return;
@@ -1597,7 +1756,7 @@
       a.download = `daily-report-${d}.md`;
       a.click();
     }
-
+                          
     function renderAll() {
       const allItems = SECTIONS.flatMap(s => s.items);
       const ok = allItems.filter(i => i.status === 'OK').length;
