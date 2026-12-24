@@ -1,10 +1,10 @@
 {
-  "lastRunIst": "2026-12-24 13:10:41 IST",
+  "lastRunIst": "2026-12-24 13:12:03 IST",
   "endpoints": {
     "GitHub Pages": {
       "ok": true,
       "status": 200,
-      "latencyMs": 220
+      "latencyMs": 241
     },
     "Vercel Proxy": {
       "ok": false,
@@ -14,12 +14,12 @@
     "Vercel News API": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2154
+      "latencyMs": 2060
     },
     "Vercel Share Mirror": {
       "ok": true,
       "status": 200,
-      "latencyMs": 1042
+      "latencyMs": 1011
     }
   },
   "history": {
