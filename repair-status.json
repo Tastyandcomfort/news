@@ -1,15 +1,15 @@
 {
-  "lastRunIst": "2026-12-24 12:05:33 IST",
+  "lastRunIst": "2026-12-24 12:14:31 IST",
   "endpoints": {
     "GitHub Pages": {
       "ok": true,
       "status": 200,
-      "latencyMs": 212
+      "latencyMs": 259
     },
     "Vercel Proxy": {
       "ok": false,
       "status": 404,
-      "latencyMs": 191
+      "latencyMs": 147
     }
   },
   "history": {
@@ -24,6 +24,14 @@
       },
       {
         "timeIst": "12:05:34",
+        "type": "ENDPOINT_CHECK",
+        "target": "Vercel Proxy",
+        "issue": "Returned HTTP 404",
+        "resolution": "Logged degradation in repair-status.json",
+        "result": "MONITORING"
+      },
+      {
+        "timeIst": "12:14:31",
         "type": "ENDPOINT_CHECK",
         "target": "Vercel Proxy",
         "issue": "Returned HTTP 404",
