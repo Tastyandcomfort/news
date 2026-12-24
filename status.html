@@ -1453,7 +1453,7 @@
 
       const now = Date.now();
       const targets = streams.filter(s => {
-        if (s.kind !== 'YT' || !s.id) return false;
+     if (s.kind !== 'YT' || !s.id || s.state === 'STATIC_LOCKED') return false;
         if (forceAll) return true;
         const cached = shBrowserTvCache[s.id];
         if (cached && now - cached.ts < 600000) return false;
@@ -1600,6 +1600,7 @@
       const liveList = streams.filter(s => s.state === 'LIVE');
       const endedList = streams.filter(s => s.state === 'DEAD' || s.state === 'NON_LIVE_VOD');
       const pendingList = streams.filter(s => s.state === 'UNVERIFIED');
+      const staticList = streams.filter(s => s.state === 'STATIC_LOCKED');
 
       if (streams.length === 0) {
         streamsEl.innerHTML = `<div style="font-size:12px;color:var(--dim);">No Live TV check saved yet. Click <strong>GitHub Check</strong> above and click <strong>Run workflow</strong> once to scan all channels.</div>`;
@@ -1636,7 +1637,10 @@
               `).join('')}
             </div>`
           : '';
-
+        const staticHtml = staticList.length
+       ? `<div style="margin-top:8px;font-size:11.5px;color:var(--dim);">🔒 <strong>${staticList.length} Locked Static Videos</strong> (Never auto-changed): ${staticList.map(s => escHtml(s.name)).join(', ')}</div>`
+       : '';
+        
         streamsEl.innerHTML = summaryHtml + endedHtml + liveGridHtml;
       }
 
