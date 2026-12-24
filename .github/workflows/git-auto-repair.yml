@@ -43,14 +43,23 @@ jobs:
           const TODAY = nowIst.toISOString().slice(0, 10);
           const IST_HOUR = Number(nowIst.toISOString().slice(11, 13));
 
-          // Channels/videos matching these words are LOCKED (never auto-replaced, never flagged as Live Ended)
+          // 1. Static / Uploaded keywords & optional exact Video IDs to lock forever
           const STATIC_LOCK_RE = /\b(uploaded|hindu|muslim|musilm|christian|christin|constitution|constution)\b/i;
+          const STATIC_LOCK_IDS = new Set([
+            // Add any 11-char static Video ID here if its title doesn't contain the keywords above
+          ]);
 
-          // Verified official channel URLs for channels whose old video IDs already expired
+          // 2. Map Video IDs or Channel Names -> Official YouTube Channel URL
           const KNOWN_CHANNEL_URLS = {
             'Sky News': 'https://www.youtube.com/@SkyNews',
+            'umLWFz4izTM': 'https://www.youtube.com/@SkyNews',
             'BIG JET TV': 'https://www.youtube.com/@BigJetTV',
+            'uDBYuEV4zjI': 'https://www.youtube.com/@BigJetTV',
             'Flightradar24': 'https://www.youtube.com/@Flightradar24DotCom'
+          };
+          const KNOWN_LABELS = {
+            'umLWFz4izTM': 'Sky News',
+            'uDBYuEV4zjI': 'BIG JET TV'
           };
 
           const STATUS_FILE = 'repair-status.json';
@@ -183,7 +192,7 @@ jobs:
             }
           }
 
-          // 4. Auto-Pause Expired Ads (never deletes, never modifies T&C house ads) & Mark Expired Jobs
+          // 4. Auto-Pause Expired Ads & Mark Expired Jobs
           function isDateExpired(expStr) {
             if (!expStr) return false;
             const s = String(expStr).trim();
@@ -261,7 +270,7 @@ jobs:
             }
           }
 
-          // 6. Extract channels WITH surrounding context (so Uploaded/Hindu/Muslim/Christian/Constitution are locked safely)
+          // 6. Extract channels WITH surrounding context
           function extractTvChannels(blob) {
             const found = new Map();
             const addChannel = (rawKey, name, kind, url, id = '', nearText = '') => {
@@ -369,42 +378,65 @@ jobs:
             }
           }
 
+          // Checks 3 sources in order: /live -> /streams tab ("style":"LIVE") -> channel RSS
           async function findNewLiveVideoIdForChannel(channelUrl) {
             if (!channelUrl) return null;
-            const liveUrl = channelUrl.replace(/\/+$/, '') + '/live';
+            const base = channelUrl.replace(/\/+$/, '');
+            const uaHeaders = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' };
             let ucChannelId = null;
+
+            // A) Check /live page
             try {
-              const r = await fetch(liveUrl, {
-                headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
-                signal: AbortSignal.timeout(8000)
-              });
+              const r = await fetch(`${base}/live`, { headers: uaHeaders, signal: AbortSignal.timeout(8000) });
               if (r.ok) {
                 const html = await r.text();
                 const ucMatch = html.match(/"channelId"\s*:\s*"(UC[a-zA-Z0-9_-]{22})"/) || html.match(/channel\/(UC[a-zA-Z0-9_-]{22})/);
                 if (ucMatch) ucChannelId = ucMatch[1];
 
+                const candidates = new Set();
                 const canon = html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([a-zA-Z0-9_-]{11})"/);
-                if (canon) {
-                  const candId = canon[1];
-                  const pIdx = html.indexOf('ytInitialPlayerResponse');
-                  const slice = pIdx >= 0 ? html.slice(pIdx, pIdx + 12000) : '';
-                  if (/"isLive"\s*:\s*true|"isLiveNow"\s*:\s*true/.test(slice)) return candId;
+                if (canon) candidates.add(canon[1]);
+                for (const m of html.matchAll(/"videoDetails"\s*:\s*\{[^}]*"videoId"\s*:\s*"([a-zA-Z0-9_-]{11})"/g)) candidates.add(m[1]);
+                for (const m of html.matchAll(/"watchEndpoint"\s*:\s*\{\s*"videoId"\s*:\s*"([a-zA-Z0-9_-]{11})"/g)) candidates.add(m[1]);
+
+                for (const candId of Array.from(candidates).slice(0, 3)) {
                   const it = await queryInnerTube(candId);
-                  if (it?.videoDetails?.isLive === true) return candId;
+                  if (it?.videoDetails?.isLive === true && it?.playabilityStatus?.status === 'OK') return candId;
                 }
               }
             } catch {}
 
-            // Fallback: check bot-proof YouTube RSS feed of that exact UC... channel for the latest live stream
+            // B) Check /streams tab (YouTube's Live tab marks active live streams with "style":"LIVE")
+            try {
+              const r = await fetch(`${base}/streams`, { headers: uaHeaders, signal: AbortSignal.timeout(8000) });
+              if (r.ok) {
+                const html = await r.text();
+                const ucMatch = html.match(/"channelId"\s*:\s*"(UC[a-zA-Z0-9_-]{22})"/);
+                if (ucMatch) ucChannelId = ucMatch[1];
+
+                const liveCandidates = new Set();
+                for (const m of html.matchAll(/"style"\s*:\s*"LIVE"/g)) {
+                  const win = html.slice(Math.max(0, m.index - 800), m.index + 800);
+                  const vid = win.match(/"videoId"\s*:\s*"([a-zA-Z0-9_-]{11})"/);
+                  if (vid) liveCandidates.add(vid[1]);
+                }
+                for (const candId of Array.from(liveCandidates).slice(0, 4)) {
+                  const it = await queryInnerTube(candId);
+                  if (it?.videoDetails?.isLive === true && it?.playabilityStatus?.status === 'OK') return candId;
+                }
+              }
+            } catch {}
+
+            // C) Check RSS feed as last resort
             if (ucChannelId) {
               try {
                 const rss = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${ucChannelId}`, { signal: AbortSignal.timeout(7000) });
                 if (rss.ok) {
                   const xml = await rss.text();
-                  const ids = [...xml.matchAll(/<yt:videoId>([a-zA-Z0-9_-]{11})<\/yt:videoId>/g)].map(m => m[1]).slice(0, 4);
+                  const ids = [...xml.matchAll(/<yt:videoId>([a-zA-Z0-9_-]{11})<\/yt:videoId>/g)].map(m => m[1]).slice(0, 5);
                   for (const candId of ids) {
                     const it = await queryInnerTube(candId);
-                    if (it?.videoDetails?.isLive === true) return candId;
+                    if (it?.videoDetails?.isLive === true && it?.playabilityStatus?.status === 'OK') return candId;
                   }
                 }
               } catch {}
@@ -430,14 +462,13 @@ jobs:
           }
 
           async function checkSingleStream(ch) {
-            // Check if this video belongs to your locked static categories (Uploaded, Hindu, Muslim, Christian, Constitution)
             const [oe, it] = ch.kind === 'YT_VIDEO'
               ? await Promise.all([fetchOembed(ch.url), queryInnerTube(ch.id)])
               : [null, null];
 
-            const realName = ch.localName || oe?.data?.author_name || it?.videoDetails?.author || (ch.kind === 'HLS' ? ch.url : `Video (${ch.id})`);
+            const realName = ch.localName || KNOWN_LABELS[ch.id] || oe?.data?.author_name || it?.videoDetails?.author || (ch.kind === 'HLS' ? ch.url : `Video (${ch.id})`);
             const lockText = `${ch.localName || ''} ${ch.nearText || ''} ${oe?.data?.title || ''} ${realName}`;
-            if (STATIC_LOCK_RE.test(lockText)) {
+            if (STATIC_LOCK_IDS.has(ch.id) || STATIC_LOCK_RE.test(lockText)) {
               return {
                 name: ch.localName || oe?.data?.title || realName,
                 kind: ch.kind === 'HLS' ? 'HLS' : 'YT',
@@ -498,15 +529,14 @@ jobs:
               }
             }
 
-            // Auto-replace if DEAD, NON_LIVE_VOD, or UNVERIFIED and the same channel now has a newer Live ID
             if (state !== 'LIVE') {
               const cached = status.channelCache[ch.id] || status.channelCache[realName];
-              const chUrl = KNOWN_CHANNEL_URLS[realName] || (cached && cached.authorUrl);
+              const chUrl = KNOWN_CHANNEL_URLS[ch.id] || KNOWN_CHANNEL_URLS[realName] || (cached && cached.authorUrl);
               if (chUrl) {
                 const newId = await findNewLiveVideoIdForChannel(chUrl);
                 if (newId && newId !== ch.id && replaceVideoIdSafely(ch.id, newId)) {
                   status.channelCache[newId] = { authorUrl: chUrl, authorName: realName };
-                  logEvent('Live Link Auto-Replaced', realName, `Old stream (${ch.id}) ended/offline`, `Updated automatically to new live ID (${newId}) — hardcoded name kept`, 'RESOLVED');
+                  logEvent('Live Link Auto-Replaced', realName, `Old stream (${ch.id}) ended/offline`, `Replaced with new live ID (${newId}) — hardcoded name kept`, 'RESOLVED');
                   return { name: realName, kind: 'YT', id: newId, url: `https://www.youtube.com/watch?v=${newId}`, state: 'LIVE', message: 'Live OK (Auto-Updated)' };
                 } else if (newId && newId === ch.id) {
                   return { name: realName, kind: 'YT', id: ch.id, url: ch.url, state: 'LIVE', message: 'Live OK' };
