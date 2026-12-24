@@ -6,24 +6,22 @@
   const ENABLE_AUTO_GREETING = true; // Set false to turn off Good Morning/Afternoon/Evening/Night
 
   const WA_NUMBER = '919553904524';
-const WA_MESSAGE = "Hi T&C NEWS HUB, I want to post an ad on your site.";
+  const WA_MESSAGE = "Hi T&C NEWS HUB, I want to post an ad on your site.";
 
-const TC_SPOTLIGHT_MESSAGES = [
-  {
-    active: true,
-    badge: 'Advertise',
-    icon: 'fa-solid fa-rectangle-ad',
-    tone: 'rgb', // 'rgb', 'gold', 'blue', 'emerald', 'red'
-    shine: true, // Silver light-pass shimmer on this text
-    text: 'Post Your Ad or Business Notice » Tap to contact us «',
-    actionUrl: 'https://wa.me' + '/' + WA_NUMBER + '?text=' + encodeURIComponent(WA_MESSAGE),
-    startHour: null,
-    endHour: null,
-    expiresAt: ''
-  }
-];
-
-
+  const TC_SPOTLIGHT_MESSAGES = [
+    {
+      active: true,
+      badge: 'Advertise',
+      icon: 'fa-solid fa-rectangle-ad',
+      tone: 'rgb', // 'rgb', 'gold', 'blue', 'emerald', 'red'
+      shine: true, // Silver light-pass shimmer on this text
+      text: 'Post Your Ad or Business Notice » Tap to contact us «',
+      actionUrl: 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(WA_MESSAGE),
+      startHour: null,
+      endHour: null,
+      expiresAt: ''
+    }
+  ];
 
   /* =========================================================================
      2. T&C UPDATE POPUP ANNOUNCEMENTS (Only 'title' & 'text' are required)
@@ -52,6 +50,18 @@ const TC_SPOTLIGHT_MESSAGES = [
     }
   ];
 
+  /* =========================================================================
+     3. T&C UPDATE PILL & POPUP ADVERTISE INVITE (Uses your WA_NUMBER above)
+     ========================================================================= */
+  const TC_AD_PROMO = {
+    enabled: true, // Set false to hide from T&C Update pill & popup
+    pillLabel: 'Post Your Ad', // Short rotating label inside T&C Update capsule
+    title: 'Post Your Ad or Business Notice',
+    subtitle: 'Tap to contact us » Reach readers across Headlines, E-Paper, Jobs & Sidebar «',
+    whatsappUrl: 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(WA_MESSAGE),
+    email: 'muralimanohar.in@gmail.com'
+  };
+
   let quakesCache = null;
   let fxCache = null;
   let hubCache = null;
@@ -60,6 +70,7 @@ const TC_SPOTLIGHT_MESSAGES = [
   let activeSkySource = 'flights';
   let activeQuakeFilter = 'all';
   let selectedAnnouncementIdx = null;
+  let showingAdPromoInfo = false;
 
   let fxAmount = 100;
   let fxFrom = 'USD';
@@ -332,10 +343,6 @@ const TC_SPOTLIGHT_MESSAGES = [
       .tc-badge-glow-gold    { box-shadow: 0 0 10px rgba(245, 158, 11, 0.30); }
       .tc-badge-glow-rgb     { animation: tcRgbPill 5s ease-in-out infinite; }
 
-
-
-
-
       .tc-spot-text-wrap {
         flex: 1 1 auto;
         min-width: 0;
@@ -357,7 +364,6 @@ const TC_SPOTLIGHT_MESSAGES = [
       #tc-spotlight-bar:hover .tc-spot-text.tc-is-marquee {
         animation-play-state: paused;
       }
-      /* Metallic Silver Light-Pass Shimmer (never resets background-clip!) */
       .tc-spot-text.tc-silver-shine {
         font-weight: 800;
         background-color: transparent !important;
@@ -445,7 +451,6 @@ const TC_SPOTLIGHT_MESSAGES = [
     return curr;
   }
 
-  /* ---------- Top Header Capsule (T&C Update / Jobs / Bulletins) ---------- */
   /* ---------- Combined Top Capsule: [ T&C Update | Sunrise/Weather/Moon ] ---------- */
   function setupTopHubCapsule() {
     const solarPill = document.getElementById('apple-solar-pill');
@@ -467,7 +472,6 @@ const TC_SPOTLIGHT_MESSAGES = [
     }
     if (!updateEl) return;
 
-    // Wrap T&C Update + Sunrise/Solar into ONE unified glass capsule
     if (solarPill && !document.getElementById('tc-combined-hub-solar')) {
       const combined = document.createElement('div');
       combined.id = 'tc-combined-hub-solar';
@@ -519,13 +523,18 @@ const TC_SPOTLIGHT_MESSAGES = [
     clearInterval(hubCapsuleTimer);
     hubCapsuleTimer = setInterval(() => {
       const modalOpen = !document.getElementById('tc-ticker-modal')?.classList.contains('hidden');
-      if (modalOpen || document.hidden || hubCapsuleReg.isPaused() || !hubCache) return;
+      if (modalOpen || document.hidden || hubCapsuleReg.isPaused()) return;
 
-      const frames = [
-        { type: 'native' },
-        { type: 'alt', html: `<i class="fa-solid fa-briefcase text-emerald-600 text-[11px]"></i><span>${hubCache.activeJobs.length} Jobs Active</span>` },
-        { type: 'alt', html: `<i class="fa-solid fa-newspaper text-amber-500 text-[11px]"></i><span>${hubCache.bulletins.length} Bulletins</span>` }
-      ];
+      const frames = [{ type: 'native' }];
+      if (hubCache) {
+        frames.push({ type: 'alt', html: `<i class="fa-solid fa-briefcase text-emerald-600 text-[11px]"></i><span>${hubCache.activeJobs.length} Jobs Active</span>` });
+        frames.push({ type: 'alt', html: `<i class="fa-solid fa-newspaper text-amber-500 text-[11px]"></i><span>${hubCache.bulletins.length} Bulletins</span>` });
+      }
+      if (TC_AD_PROMO.enabled && TC_AD_PROMO.pillLabel) {
+        frames.push({ type: 'alt', html: `<i class="fa-solid fa-rectangle-ad text-indigo-500 text-[11px]"></i><span>${esc(TC_AD_PROMO.pillLabel)}</span>` });
+      }
+      if (frames.length <= 1) return;
+
       hubCapsuleReg.idx = (hubCapsuleReg.idx + 1) % frames.length;
       const f = frames[hubCapsuleReg.idx];
       if (f.type === 'native') {
@@ -542,7 +551,7 @@ const TC_SPOTLIGHT_MESSAGES = [
       }
     }, 5800);
   }
-  
+
   /* ---------- Spotlight Dynamic Slides ---------- */
   function getTimeGreetingSlide() {
     const h = new Date().getHours();
@@ -646,7 +655,7 @@ const TC_SPOTLIGHT_MESSAGES = [
     return nativeText || 'Syncing live cricket scores...';
   }
 
-  /* ---------- Unified Spotlight Ticker Row (End-to-End, No Right Buttons) ---------- */
+  /* ---------- Unified Spotlight Ticker Row ---------- */
   function setupUnifiedSpotlightRow() {
     if (document.getElementById('tc-spotlight-bar')) return;
 
@@ -700,7 +709,6 @@ const TC_SPOTLIGHT_MESSAGES = [
       rowObs.observe(row, { childList: true, characterData: true, subtree: true });
     }
 
-    // Make outer strip + row run truly end-to-end with clean 4px vertical padding (matching FLASH bar)
     const outerWrap = row.parentElement;
     const hasSafeOuter = outerWrap && outerWrap !== document.body && !/FLASH|Headlines|WORLD HIGHLIGHTS/i.test(outerWrap.textContent || '');
     if (hasSafeOuter) {
@@ -823,7 +831,7 @@ const TC_SPOTLIGHT_MESSAGES = [
         text
       };
     }
-    
+
     if (topic === 'cricket') {
       return {
         kind: 'cricket',
@@ -985,7 +993,6 @@ const TC_SPOTLIGHT_MESSAGES = [
       }
     } catch {}
 
-    // Fallback if offline
     try {
       const isoStart = new Date(Date.now() - 24 * 3600 * 1000).toISOString().slice(0, 19);
       const [uRes, eRes] = await Promise.allSettled([
@@ -1027,7 +1034,7 @@ const TC_SPOTLIGHT_MESSAGES = [
       if (activeModalKind === 'quakes') renderTickerModalBody();
     } catch {}
   }
-  
+
   async function fetchFxRates() {
     try {
       const res = await fetch('https://open.er-api.com/v6/latest/USD');
@@ -1147,7 +1154,7 @@ const TC_SPOTLIGHT_MESSAGES = [
       `;
       return;
     }
-    
+
     if (activeModalKind === 'fx') {
       iconEl.className = 'w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center text-sm font-bold border border-emerald-500/25';
       iconEl.innerHTML = '<i class="fa-solid fa-coins"></i>';
@@ -1203,6 +1210,50 @@ const TC_SPOTLIGHT_MESSAGES = [
     }
 
     if (activeModalKind === 'hub') {
+      if (showingAdPromoInfo) {
+        iconEl.className = 'w-8 h-8 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center text-sm font-bold border border-indigo-500/25';
+        iconEl.innerHTML = '<i class="fa-solid fa-rectangle-ad"></i>';
+        titleEl.textContent = 'Advertise on T&C News Hub';
+        subEl.textContent = 'Direct Business Notices, Coaching, Jobs & E-Paper Sponsors';
+
+        const mailSub = encodeURIComponent('Advertise on T&C News Hub');
+        const mailBody = encodeURIComponent('Hi T&C NEWS HUB,\n\nI want to post an ad on your site.\n\nBusiness Name:\nPlacement (Sidebar / Headlines / E-Paper / Bulletins / Jobs):\nDuration:\n');
+
+        body.innerHTML = `
+          <div class="space-y-3 text-xs">
+            <button type="button" onclick="backToHubOverview()" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-blue-500 hover:underline">
+              <i class="fa-solid fa-arrow-left text-[10px]"></i> Back to All Updates
+            </button>
+
+            <div class="px-3 py-2 rounded-xl border border-indigo-500/35 bg-indigo-500/10 text-indigo-500 font-extrabold text-xs">
+              <i class="fa-solid fa-rectangle-ad mr-1.5"></i> ${esc(TC_AD_PROMO.title)}
+            </div>
+
+            <p class="leading-relaxed" style="color: var(--text-main);">
+              Reach Telangana &amp; India readers across our clean Apple-style cards with real-time click count proof.
+            </p>
+
+            <div class="p-3 rounded-2xl border space-y-1.5 text-[11px]" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+              <div class="font-extrabold mb-1" style="color: var(--text-main);">Available Ad Spaces:</div>
+              <div>• <b>Spotlight Banner &amp; Sidebar Partner Card</b></div>
+              <div>• <b>Headlines, Bulletins &amp; Most Wanted</b> (Image or Video)</div>
+              <div>• <b>T&amp;C News E-Paper Sponsor</b> (Web + PDF)</div>
+              <div>• <b>Quick News &amp; Find Jobs</b> Featured Placements</div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2">
+              <a href="${esc(TC_AD_PROMO.whatsappUrl)}" target="_blank" rel="noopener" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
+                <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp to Post Ad
+              </a>
+              <a href="mailto:${esc(TC_AD_PROMO.email)}?subject=${mailSub}&body=${mailBody}" class="flex-1 py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
+                <i class="fa-solid fa-envelope"></i> Email Us
+              </a>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
       const activeAnn = getActiveAnnouncements();
 
       if (selectedAnnouncementIdx !== null) {
@@ -1252,7 +1303,7 @@ const TC_SPOTLIGHT_MESSAGES = [
       iconEl.className = 'w-8 h-8 rounded-xl bg-blue-500/15 text-blue-500 flex items-center justify-center text-sm font-bold border border-blue-500/25';
       iconEl.innerHTML = '<i class="fa-solid fa-bullhorn"></i>';
       titleEl.textContent = 'Today on T&C News Hub';
-      subEl.textContent = 'T&C Updates • Bulletins • Posted Jobs';
+      subEl.textContent = 'T&C Updates • Bulletins • Posted Jobs • Advertise';
 
       if (!hubCache) {
         body.innerHTML = `<div class="p-6 text-center text-xs" style="color: var(--text-sub);"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Loading hub digest...</div>`;
@@ -1331,6 +1382,22 @@ const TC_SPOTLIGHT_MESSAGES = [
               `).join('') || `<div class="text-[11px]" style="color: var(--text-sub);">No active manual jobs.</div>`}
             </div>
           </div>
+
+          ${TC_AD_PROMO.enabled ? `
+            <div class="p-3 rounded-2xl border border-indigo-500/35 bg-indigo-500/5">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-[10.5px] font-extrabold text-indigo-500 uppercase flex items-center gap-1.5"><i class="fa-solid fa-rectangle-ad"></i> Advertise</span>
+                <a href="${esc(TC_AD_PROMO.whatsappUrl)}" target="_blank" rel="noopener" class="text-[10.5px] font-bold text-emerald-600 hover:underline flex items-center gap-1"><i class="fa-brands fa-whatsapp"></i> WhatsApp ↗</a>
+              </div>
+              <button type="button" onclick="openHubAdvertiseInvite()" class="w-full text-left p-2 rounded-xl border hover:border-indigo-500/50 flex items-center justify-between gap-2 transition-colors" style="background-color: var(--bg-card); border-color: var(--border-color);">
+                <div class="min-w-0">
+                  <div class="font-extrabold truncate" style="color: var(--text-main);">${esc(TC_AD_PROMO.title)}</div>
+                  <div class="text-[10.5px] mt-0.5 line-clamp-1" style="color: var(--text-sub);">${esc(TC_AD_PROMO.subtitle)}</div>
+                </div>
+                <i class="fa-solid fa-chevron-right text-[10px] text-indigo-500 flex-shrink-0"></i>
+              </button>
+            </div>
+          ` : ''}
         </div>
       `;
       return;
@@ -1379,8 +1446,18 @@ const TC_SPOTLIGHT_MESSAGES = [
     }
   }
 
-  window.openHubAnnouncement = function (idx) { selectedAnnouncementIdx = idx; renderTickerModalBody(); };
-  window.backToHubOverview = function () { selectedAnnouncementIdx = null; renderTickerModalBody(); };
+  window.openHubAdvertiseInvite = function () {
+    if (typeof window.openAdvertiseModal === 'function') {
+      window.closeTickerModal();
+      window.openAdvertiseModal();
+      return;
+    }
+    showingAdPromoInfo = true;
+    renderTickerModalBody();
+  };
+
+  window.openHubAnnouncement = function (idx) { showingAdPromoInfo = false; selectedAnnouncementIdx = idx; renderTickerModalBody(); };
+  window.backToHubOverview = function () { showingAdPromoInfo = false; selectedAnnouncementIdx = null; renderTickerModalBody(); };
 
   window.onAnnouncementButtonClick = function (btnEl) {
     if (btnEl) {
@@ -1529,6 +1606,7 @@ const TC_SPOTLIGHT_MESSAGES = [
   window.openTickerModal = function (kind) {
     activeModalKind = kind;
     selectedAnnouncementIdx = null;
+    showingAdPromoInfo = false;
     renderTickerModalBody();
     document.getElementById('tc-ticker-modal')?.classList.remove('hidden');
     if (kind === 'quakes' && (!quakesCache || !quakesLoadedFromApi)) fetchQuakes();
@@ -1540,6 +1618,7 @@ const TC_SPOTLIGHT_MESSAGES = [
   window.closeTickerModal = function () {
     activeModalKind = '';
     selectedAnnouncementIdx = null;
+    showingAdPromoInfo = false;
     document.getElementById('tc-ticker-modal')?.classList.add('hidden');
   };
 
