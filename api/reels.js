@@ -1,18 +1,40 @@
-// api/reels.js — All-Topic YouTube Shorts Aggregator (Zero API Key: InnerTube Shorts + Channel Fallback)
+// api/reels.js — All-Topic YouTube Shorts Aggregator (Zero API Key: InnerTube + UUSH/UUPS Shorts Feeds)
 const CATEGORY_QUERIES = {
-  all: ['trending shorts india #shorts', 'viral shorts today #shorts', 'india news shorts #shorts'],
-  trending: ['trending shorts india #shorts', 'viral reels youtube shorts india'],
-  entertainment: ['bollywood tollywood movie shorts #shorts', 'music dance comedy shorts india #shorts'],
-  tech: ['tech ai gadgets shorts #shorts', 'smartphone tips tricks shorts #shorts'],
-  sports: ['cricket ipl match shorts #shorts', 'sports highlights shorts #shorts'],
-  comedy: ['comedy funny shorts india #shorts', 'standup comedy shorts #shorts'],
-  telangana: ['hyderabad telangana news shorts #shorts', 'telugu trending shorts #shorts'],
-  india: ['india news update shorts #shorts', 'indian current affairs shorts #shorts'],
-  world: ['world news shorts #shorts', 'global breaking news shorts #shorts'],
-  space: ['nasa space isro rocket shorts #shorts', 'universe cosmos science shorts #shorts']
+  all: ['trending shorts india #shorts', 'viral shorts #shorts'],
+  trending: ['trending shorts india #shorts', 'viral youtube shorts india'],
+  entertainment: ['bollywood tollywood movie shorts #shorts', 'music dance shorts india #shorts'],
+  tech: ['tech gadgets ai shorts #shorts', 'smartphone tricks shorts #shorts'],
+  sports: ['cricket ipl highlights shorts #shorts', 'sports moments shorts #shorts'],
+  comedy: ['indian comedy funny shorts #shorts', 'standup comedy shorts india #shorts'],
+  telangana: ['hyderabad telangana trending shorts #shorts', 'telugu shorts #shorts'],
+  india: ['india news shorts #shorts', 'indian facts shorts #shorts'],
+  world: ['world news shorts #shorts', 'global amazing shorts #shorts'],
+  space: ['nasa space isro shorts #shorts', 'cosmos science shorts #shorts']
 };
 
-const FALLBACK_CHANNELS = {
+const CATEGORY_CHANNELS = {
+  trending: [
+    { uc: 'UC-lHJZR3Gqxm24_Vd_AJ5Yw', name: 'PewDiePie', cat: 'trending' },
+    { uc: 'UCq-Fj5jknLsUf-MWSy4_brA', name: 'T-Series', cat: 'trending' },
+    { uc: 'UCj22tfcQrWG7EMEKS0qLeEg', name: 'CarryMinati', cat: 'trending' }
+  ],
+  comedy: [
+    { uc: 'UCqwUrj10mAEsqezcItqvwEw', name: 'BB Ki Vines', cat: 'comedy' },
+    { uc: 'UC7eHZXheF8nVOfwB2PEslMw', name: 'Ashish Chanchlani', cat: 'comedy' },
+    { uc: 'UCj22tfcQrWG7EMEKS0qLeEg', name: 'CarryMinati', cat: 'comedy' }
+  ],
+  entertainment: [
+    { uc: 'UCq-Fj5jknLsUf-MWSy4_brA', name: 'T-Series', cat: 'entertainment' },
+    { uc: 'UC-9-kyTW8ZkZNDHQJ6FgpwQ', name: 'YouTube Music', cat: 'entertainment' }
+  ],
+  tech: [
+    { uc: 'UCOhHO2ICt0ti9KAh-QHvttQ', name: 'Technical Guruji', cat: 'tech' },
+    { uc: 'UCBJycsmduvYEL83R_U4JriQ', name: 'MKBHD', cat: 'tech' },
+    { uc: 'UCXuqSBlHAE6Xw-yeJA0Tunw', name: 'Linus Tech Tips', cat: 'tech' }
+  ],
+  sports: [
+    { uc: 'UCt2JXOLxU74y8yV_l5jL77g', name: 'ICC', cat: 'sports' }
+  ],
   telangana: [
     { uc: 'UCDCMjD1XIAsCZsYHNMGVcog', name: 'V6 News Telugu', cat: 'telangana' },
     { uc: 'UCPX6iR4A4W9E5w5x-0L_JZg', name: 'TV9 Telugu', cat: 'telangana' }
@@ -29,17 +51,8 @@ const FALLBACK_CHANNELS = {
   ],
   space: [
     { uc: 'UCLA_DiR1FfKNvjuUpBHmylQ', name: 'NASA', cat: 'space' },
+    { uc: 'UCsXVk37bltHxD1rDPwtNM8Q', name: 'Kurzgesagt', cat: 'space' },
     { uc: 'UCAuUUnT6oDeKwE6v1NGQxug', name: 'TED', cat: 'space' }
-  ],
-  tech: [
-    { uc: 'UCBJycsmduvYEL83R_U4JriQ', name: 'MKBHD', cat: 'tech' },
-    { uc: 'UCXuqSBlHAE6Xw-yeJA0Tunw', name: 'Linus Tech Tips', cat: 'tech' }
-  ],
-  entertainment: [
-    { uc: 'UCq-Fj5jknLsUf-MWSy4_brA', name: 'T-Series', cat: 'entertainment' }
-  ],
-  sports: [
-    { uc: 'UCt2JXOLxU74y8yV_l5jL77g', name: 'ICC', cat: 'sports' }
   ]
 };
 
@@ -62,7 +75,6 @@ function extractShortsFromInnerTube(node, cat, out = []) {
     return out;
   }
 
-  // 1. Modern YouTube Shorts Shelf Card (shortsLockupViewModel)
   if (node.shortsLockupViewModel) {
     const vm = node.shortsLockupViewModel;
     const vid =
@@ -85,7 +97,6 @@ function extractShortsFromInnerTube(node, cat, out = []) {
     }
   }
 
-  // 2. Classic Reel Item Renderer
   if (node.reelItemRenderer?.videoId) {
     const r = node.reelItemRenderer;
     const vid = r.videoId;
@@ -104,7 +115,6 @@ function extractShortsFromInnerTube(node, cat, out = []) {
     }
   }
 
-  // 3. Video Renderer that is a Short (/shorts/ URL or <= 75s)
   if (node.videoRenderer?.videoId) {
     const v = node.videoRenderer;
     const vid = v.videoId;
@@ -140,6 +150,9 @@ async function searchYoutubeShortsInnerTube(query, cat) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'Origin': 'https://www.youtube.com',
+        'Referer': 'https://www.youtube.com/',
+        'Cookie': 'CONSENT=YES+cb.20210328-17-p0.en+FX+999; SOCS=CAI',
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
       },
       body: JSON.stringify({
@@ -153,7 +166,7 @@ async function searchYoutubeShortsInnerTube(query, cat) {
         },
         query
       }),
-      signal: AbortSignal.timeout(4500)
+      signal: AbortSignal.timeout(4000)
     });
     if (!res.ok) return [];
     const data = await res.json();
@@ -163,16 +176,12 @@ async function searchYoutubeShortsInnerTube(query, cat) {
   }
 }
 
-async function fetchChannelRssFallback(ch) {
-  const uush = ch.uc.replace(/^UC/, 'UUSH');
-  const urls = [
-    `https://www.youtube.com/feeds/videos.xml?playlist_id=${uush}`,
-    `https://www.youtube.com/feeds/videos.xml?channel_id=${ch.uc}`
-  ];
-
-  for (const u of urls) {
+/* Shorts-only RSS feeds (UUSH = latest Shorts, UUPS = popular Shorts) — NEVER pulls long 16:9 videos */
+async function fetchShortsOnlyRss(ch) {
+  const suffixes = [ch.uc.replace(/^UC/, 'UUSH'), ch.uc.replace(/^UC/, 'UUPS')];
+  for (const pid of suffixes) {
     try {
-      const res = await fetch(u, {
+      const res = await fetch(`https://www.youtube.com/feeds/videos.xml?playlist_id=${pid}`, {
         headers: { 'User-Agent': 'Mozilla/5.0' },
         signal: AbortSignal.timeout(3800)
       });
@@ -181,7 +190,7 @@ async function fetchChannelRssFallback(ch) {
       const entries = xml.match(/<entry>[\s\S]*?<\/entry>/gi) || [];
       if (entries.length === 0) continue;
 
-      return entries.slice(0, 6).map((ent) => {
+      return entries.slice(0, 8).map((ent) => {
         const youtubeId = (ent.match(/<yt:videoId>([^<]+)<\/yt:videoId>/i)?.[1] || '').trim();
         const title = decodeXml(ent.match(/<title>([\s\S]*?)<\/title>/i)?.[1] || '');
         const publishedAt = (ent.match(/<published>([^<]+)<\/published>/i)?.[1] || '').trim();
@@ -209,26 +218,26 @@ export default async function handler(req, res) {
 
   const cat = String(req.query.category || 'all').toLowerCase();
   const queries = CATEGORY_QUERIES[cat] || CATEGORY_QUERIES.all;
+  const chPool = cat === 'all'
+    ? Object.values(CATEGORY_CHANNELS).flat()
+    : (CATEGORY_CHANNELS[cat] || CATEGORY_CHANNELS.trending);
 
-  // Run InnerTube search across YouTube first
-  const searchBatches = await Promise.all(queries.map((q) => searchYoutubeShortsInnerTube(q, cat)));
-  let items = searchBatches.flat();
+  const [searchBatches, rssBatches] = await Promise.all([
+    Promise.all(queries.map((q) => searchYoutubeShortsInnerTube(q, cat))),
+    Promise.all(chPool.slice(0, 8).map(fetchShortsOnlyRss))
+  ]);
 
-  // If InnerTube returned too few, also blend in Channel RSS feeds
-  if (items.length < 8) {
-    const chPool = cat === 'all'
-      ? Object.values(FALLBACK_CHANNELS).flat()
-      : (FALLBACK_CHANNELS[cat] || FALLBACK_CHANNELS.india);
-    const rssBatches = await Promise.all(chPool.slice(0, 6).map(fetchChannelRssFallback));
-    items = [...items, ...rssBatches.flat()];
-  }
-
+  let items = [...searchBatches.flat(), ...rssBatches.flat()];
   const seen = new Set();
   const deduped = items.filter((it) => {
     if (!it?.youtubeId || seen.has(it.youtubeId)) return false;
     seen.add(it.youtubeId);
     return true;
-  }).slice(0, 36);
+  });
 
-  return res.status(200).json({ ok: true, category: cat, count: deduped.length, items: deduped });
+  if (cat === 'all') {
+    deduped.sort((a, b) => Date.parse(b.publishedAt || 0) - Date.parse(a.publishedAt || 0));
+  }
+
+  return res.status(200).json({ ok: true, category: cat, count: Math.min(36, deduped.length), items: deduped.slice(0, 36) });
 }
