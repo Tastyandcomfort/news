@@ -43,23 +43,15 @@ jobs:
           const TODAY = nowIst.toISOString().slice(0, 10);
           const IST_HOUR = Number(nowIst.toISOString().slice(11, 13));
 
-          // 1. Static / Uploaded keywords & optional exact Video IDs to lock forever
+          // Exact channel keys from your channels object that are static/uploaded (NEVER replaced or flagged)
+          const STATIC_LOCK_KEYS = new Set(['sports', 'music', 'hindu', 'muslim', 'christian', 'law', 't&c']);
           const STATIC_LOCK_RE = /\b(uploaded|hindu|muslim|musilm|christian|christin|constitution|constution)\b/i;
-          const STATIC_LOCK_IDS = new Set([
-            // Add any 11-char static Video ID here if its title doesn't contain the keywords above
-          ]);
 
-          // 2. Map Video IDs or Channel Names -> Official YouTube Channel URL
+          // Verified official YouTube channels for channels that currently 401/404 or need direct mapping
           const KNOWN_CHANNEL_URLS = {
-            'Sky News': 'https://www.youtube.com/@SkyNews',
-            'umLWFz4izTM': 'https://www.youtube.com/@SkyNews',
-            'BIG JET TV': 'https://www.youtube.com/@BigJetTV',
-            'uDBYuEV4zjI': 'https://www.youtube.com/@BigJetTV',
-            'Flightradar24': 'https://www.youtube.com/@Flightradar24DotCom'
-          };
-          const KNOWN_LABELS = {
-            'umLWFz4izTM': 'Sky News',
-            'uDBYuEV4zjI': 'BIG JET TV'
+            'abn': 'https://www.youtube.com/@abntelugutv',
+            'skynews': 'https://www.youtube.com/@SkyNews',
+            'heathrowairside': 'https://www.youtube.com/@BigJetTV'
           };
 
           const STATUS_FILE = 'repair-status.json';
@@ -270,64 +262,54 @@ jobs:
             }
           }
 
-          // 6. Extract channels WITH surrounding context
+          // 6. Extract channels WITH exact key & hardcoded label from 'key': ['url', 'Label']
           function extractTvChannels(blob) {
             const found = new Map();
-            const addChannel = (rawKey, name, kind, url, id = '', nearText = '') => {
+            const addChannel = (rawKey, name, kind, url, id = '', key = '', nearText = '') => {
               if (!rawKey || !url || rawKey.includes('${') || url.includes('${')) return;
               const cleanName = (name || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
               if (found.has(rawKey)) {
                 const prev = found.get(rawKey);
                 if (!prev.localName && cleanName) prev.localName = cleanName;
+                if (!prev.key && key) prev.key = key;
                 if (nearText) prev.nearText = `${prev.nearText} ${nearText}`.slice(0, 500);
                 return;
               }
-              found.set(rawKey, { localName: cleanName, name: cleanName || rawKey, kind, url, id, nearText });
+              found.set(rawKey, { key, localName: cleanName, name: cleanName || rawKey, kind, url, id, nearText });
             };
 
-            const objs = blob.match(/\{[^{}]{8,900}\}/g) || [];
-            for (const o of objs) {
-              const nm = o.match(/(?:name|title|channelName|chName|label)\s*:\s*['"`]([^'"`]{2,45})['"`]/i);
-              const chName = nm ? nm[1] : '';
-              const m3u8 = o.match(/https?:\/\/[^\s'"`<>]+\.m3u8[^\s'"`<>]*/i);
-              if (m3u8) { addChannel(m3u8[0], chName, 'HLS', m3u8[0], '', o); continue; }
-
-              const ytCh = o.match(/live_stream\?channel=(UC[a-zA-Z0-9_-]{22})/) || o.match(/(?:channelId|ytChannel)\s*:\s*['"`](UC[a-zA-Z0-9_-]{22})['"`]/i);
-              if (ytCh) { addChannel(`YT_CH:${ytCh[1]}`, chName, 'YT_CHANNEL', `https://www.youtube.com/channel/${ytCh[1]}/live`, ytCh[1], o); continue; }
-
-              const ytVid = o.match(/(?:youtube(?:-nocookie)?\.com\/(?:embed\/|watch\?v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/) || o.match(/(?:videoId|ytId|yt|id)\s*:\s*['"`]([a-zA-Z0-9_-]{11})['"`]/i);
-              if (ytVid && chName) { addChannel(`YT_VID:${ytVid[1]}`, chName, 'YT_VIDEO', `https://www.youtube.com/watch?v=${ytVid[1]}`, ytVid[1], o); }
+            // Primary format in your index.html: 'v6': ['https://www.youtube.com/embed/ID?...', 'V6 Live News']
+            for (const m of blob.matchAll(/['"]([a-z0-9&-]+)['"]\s*:\s*\[\s*['"](https?:\/\/[^'"]+)['"]\s*,\s*['"]([^'"]+)['"]\s*\]/gi)) {
+              const chKey = m[1].toLowerCase();
+              const chUrl = m[2];
+              const chLabel = m[3];
+              if (/\.m3u8/i.test(chUrl)) {
+                addChannel(chUrl, chLabel, 'HLS', chUrl, '', chKey, chKey);
+                continue;
+              }
+              const ytCh = chUrl.match(/live_stream\?channel=(UC[a-zA-Z0-9_-]{22})/);
+              if (ytCh) {
+                addChannel(`YT_CH:${ytCh[1]}`, chLabel, 'YT_CHANNEL', `https://www.youtube.com/channel/${ytCh[1]}/live`, ytCh[1], chKey, chKey);
+                continue;
+              }
+              const ytVid = chUrl.match(/(?:youtube(?:-nocookie)?\.com\/(?:embed\/|watch\?v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+              if (ytVid) {
+                addChannel(`YT_VID:${ytVid[1]}`, chLabel, 'YT_VIDEO', `https://www.youtube.com/watch?v=${ytVid[1]}`, ytVid[1], chKey, chKey);
+              }
             }
 
-            for (const m of blob.matchAll(/class=["'][^"']*channel-card[^"']*["']/gi)) {
-              const chunk = blob.slice(Math.max(0, m.index - 120), m.index + 900);
-              const m3u8 = chunk.match(/https?:\/\/[^\s'"`<>]+\.m3u8[^\s'"`<>]*/i);
-              const ytCh = chunk.match(/(UC[a-zA-Z0-9_-]{22})/);
-              const ytVid = chunk.match(/(?:youtube(?:-nocookie)?\.com\/(?:embed\/|watch\?v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/) || chunk.match(/['"]([a-zA-Z0-9_-]{11})['"]/);
-              const labelMatch = chunk.match(/<(?:span|div|p|h[1-6]|strong|b)[^>]*>([^<]{2,35})<\/(?:span|div|p|h[1-6]|strong|b)>/i);
-              const altMatch = chunk.match(/(?:alt|title|data-name)=["']([^"']{2,35})["']/i);
-              const label = (altMatch && altMatch[1]) || (labelMatch && labelMatch[1]) || '';
-              if (m3u8) addChannel(m3u8[0], label, 'HLS', m3u8[0], '', chunk);
-              else if (ytCh) addChannel(`YT_CH:${ytCh[1]}`, label, 'YT_CHANNEL', `https://www.youtube.com/channel/${ytCh[1]}/live`, ytCh[1], chunk);
-              else if (ytVid) addChannel(`YT_VID:${ytVid[1]}`, label, 'YT_VIDEO', `https://www.youtube.com/watch?v=${ytVid[1]}`, ytVid[1], chunk);
-            }
-
+            // Fallback for any standalone streams elsewhere in index.html or tc-addons.js
             for (const m of blob.matchAll(/https?:\/\/[^\s'"`<>]+\.m3u8[^\s'"`<>]*/gi)) {
               const idx = m.index || 0;
               const near = blob.slice(Math.max(0, idx - 220), idx + 220);
               let host = m[0];
               try { host = new URL(m[0]).hostname; } catch {}
-              addChannel(m[0], host, 'HLS', m[0], '', near);
-            }
-            for (const m of blob.matchAll(/youtube(?:-nocookie)?\.com\/embed\/live_stream\?channel=(UC[a-zA-Z0-9_-]{22})/g)) {
-              const idx = m.index || 0;
-              const near = blob.slice(Math.max(0, idx - 220), idx + 220);
-              addChannel(`YT_CH:${m[1]}`, '', 'YT_CHANNEL', `https://www.youtube.com/channel/${m[1]}/live`, m[1], near);
+              addChannel(m[0], host, 'HLS', m[0], '', '', near);
             }
             for (const m of blob.matchAll(/(?:youtube(?:-nocookie)?\.com\/(?:embed\/|watch\?v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/g)) {
               const idx = m.index || 0;
-              const near = blob.slice(Math.max(0, idx - 240), idx + 240);
-              addChannel(`YT_VID:${m[1]}`, '', 'YT_VIDEO', `https://www.youtube.com/watch?v=${m[1]}`, m[1], near);
+              const near = blob.slice(Math.max(0, idx - 200), idx + 200);
+              addChannel(`YT_VID:${m[1]}`, '', 'YT_VIDEO', `https://www.youtube.com/watch?v=${m[1]}`, m[1], '', near);
             }
 
             return Array.from(found.values()).slice(0, 45);
@@ -378,7 +360,6 @@ jobs:
             }
           }
 
-          // Checks 3 sources in order: /live -> /streams tab ("style":"LIVE") -> channel RSS
           async function findNewLiveVideoIdForChannel(channelUrl) {
             if (!channelUrl) return null;
             const base = channelUrl.replace(/\/+$/, '');
@@ -406,7 +387,7 @@ jobs:
               }
             } catch {}
 
-            // B) Check /streams tab (YouTube's Live tab marks active live streams with "style":"LIVE")
+            // B) Check /streams tab ("style":"LIVE")
             try {
               const r = await fetch(`${base}/streams`, { headers: uaHeaders, signal: AbortSignal.timeout(8000) });
               if (r.ok) {
@@ -427,7 +408,7 @@ jobs:
               }
             } catch {}
 
-            // C) Check RSS feed as last resort
+            // C) RSS fallback
             if (ucChannelId) {
               try {
                 const rss = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${ucChannelId}`, { signal: AbortSignal.timeout(7000) });
@@ -462,15 +443,10 @@ jobs:
           }
 
           async function checkSingleStream(ch) {
-            const [oe, it] = ch.kind === 'YT_VIDEO'
-              ? await Promise.all([fetchOembed(ch.url), queryInnerTube(ch.id)])
-              : [null, null];
-
-            const realName = ch.localName || KNOWN_LABELS[ch.id] || oe?.data?.author_name || it?.videoDetails?.author || (ch.kind === 'HLS' ? ch.url : `Video (${ch.id})`);
-            const lockText = `${ch.localName || ''} ${ch.nearText || ''} ${oe?.data?.title || ''} ${realName}`;
-            if (STATIC_LOCK_IDS.has(ch.id) || STATIC_LOCK_RE.test(lockText)) {
+            // Immediately lock your 7 static/uploaded videos by exact key (no replacement, no Live Ended error)
+            if (STATIC_LOCK_KEYS.has(ch.key) || STATIC_LOCK_RE.test(`${ch.localName} ${ch.nearText}`)) {
               return {
-                name: ch.localName || oe?.data?.title || realName,
+                name: ch.localName || ch.key || `Video (${ch.id})`,
                 kind: ch.kind === 'HLS' ? 'HLS' : 'YT',
                 id: ch.id || '',
                 url: ch.url,
@@ -483,32 +459,21 @@ jobs:
               try {
                 const r = await fetch(ch.url, { signal: AbortSignal.timeout(8000) });
                 const body = r.ok ? await r.text() : '';
-                if (!r.ok || !body.includes('#EXTM3U')) return { name: realName, kind: 'HLS', id: '', url: ch.url, state: 'DEAD', message: `Offline / Broken (HTTP ${r.status})` };
-                if (body.includes('#EXT-X-ENDLIST')) return { name: realName, kind: 'HLS', id: '', url: ch.url, state: 'NON_LIVE_VOD', message: 'Live Ended (Playing Recorded Video)' };
-                return { name: realName, kind: 'HLS', id: '', url: ch.url, state: 'LIVE', message: 'Live OK' };
+                if (!r.ok || !body.includes('#EXTM3U')) return { name: ch.localName || ch.url, kind: 'HLS', id: '', url: ch.url, state: 'DEAD', message: `Offline / Broken (HTTP ${r.status})` };
+                if (body.includes('#EXT-X-ENDLIST')) return { name: ch.localName || ch.url, kind: 'HLS', id: '', url: ch.url, state: 'NON_LIVE_VOD', message: 'Live Ended (Playing Recorded Video)' };
+                return { name: ch.localName || ch.url, kind: 'HLS', id: '', url: ch.url, state: 'LIVE', message: 'Live OK' };
               } catch {
-                return { name: realName, kind: 'HLS', id: '', url: ch.url, state: 'DEAD', message: 'Not Responding (Timeout)' };
+                return { name: ch.localName || ch.url, kind: 'HLS', id: '', url: ch.url, state: 'DEAD', message: 'Not Responding (Timeout)' };
               }
             }
 
-            if (ch.kind === 'YT_CHANNEL') {
-              try {
-                const r = await fetch(ch.url, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' }, signal: AbortSignal.timeout(8000) });
-                const html = r.ok ? await r.text() : '';
-                const titleMatch = html.match(/<meta property="og:title" content="([^"]+)"/i);
-                const chName = ch.localName || (titleMatch ? titleMatch[1] : `Channel ${ch.id.slice(0, 8)}`);
-                const isLive = html.includes('isLiveBroadcast') || /"isLive"\s*:\s*true/.test(html);
-                if (isLive) return { name: chName, kind: 'YT_CHANNEL', id: ch.id, url: ch.url, state: 'LIVE', message: 'Live OK' };
-                if (r.ok) return { name: chName, kind: 'YT_CHANNEL', id: ch.id, url: ch.url, state: 'NON_LIVE_VOD', message: 'Not Live Right Now' };
-                return { name: chName, kind: 'YT_CHANNEL', id: ch.id, url: ch.url, state: 'DEAD', message: 'Channel Stream Unavailable' };
-              } catch {
-                return { name: ch.localName || ch.id, kind: 'YT_CHANNEL', id: ch.id, url: ch.url, state: 'UNVERIFIED', message: 'Queued for Browser Check' };
-              }
-            }
+            const [oe, it] = await Promise.all([fetchOembed(ch.url), queryInnerTube(ch.id)]);
+            const realName = ch.localName || oe?.data?.author_name || it?.videoDetails?.author || `Video (${ch.id})`;
 
             if (oe?.ok && oe.data?.author_url) {
-              status.channelCache[ch.id] = { authorUrl: oe.data.author_url, authorName: oe.data.author_name || realName };
-              if (realName) status.channelCache[realName] = status.channelCache[ch.id];
+              status.channelCache[ch.id] = { authorUrl: oe.data.author_url, authorName: realName };
+              if (ch.key) status.channelCache[ch.key] = status.channelCache[ch.id];
+              status.channelCache[realName] = status.channelCache[ch.id];
             }
 
             let state = 'UNVERIFIED';
@@ -530,12 +495,13 @@ jobs:
             }
 
             if (state !== 'LIVE') {
-              const cached = status.channelCache[ch.id] || status.channelCache[realName];
-              const chUrl = KNOWN_CHANNEL_URLS[ch.id] || KNOWN_CHANNEL_URLS[realName] || (cached && cached.authorUrl);
+              const cached = status.channelCache[ch.key] || status.channelCache[ch.id] || status.channelCache[realName];
+              const chUrl = KNOWN_CHANNEL_URLS[ch.key] || KNOWN_CHANNEL_URLS[ch.id] || KNOWN_CHANNEL_URLS[realName] || (cached && cached.authorUrl);
               if (chUrl) {
                 const newId = await findNewLiveVideoIdForChannel(chUrl);
                 if (newId && newId !== ch.id && replaceVideoIdSafely(ch.id, newId)) {
                   status.channelCache[newId] = { authorUrl: chUrl, authorName: realName };
+                  if (ch.key) status.channelCache[ch.key] = status.channelCache[newId];
                   logEvent('Live Link Auto-Replaced', realName, `Old stream (${ch.id}) ended/offline`, `Replaced with new live ID (${newId}) — hardcoded name kept`, 'RESOLVED');
                   return { name: realName, kind: 'YT', id: newId, url: `https://www.youtube.com/watch?v=${newId}`, state: 'LIVE', message: 'Live OK (Auto-Updated)' };
                 } else if (newId && newId === ch.id) {
