@@ -1,5 +1,5 @@
 {
-  "lastRunIst": "2026-12-24 14:26:48 IST",
+  "lastRunIst": "2026-12-24 15:00:04 IST",
   "endpoints": {
     "GitHub Pages": {
       "ok": true,
@@ -24,17 +24,17 @@
     "Main Website (GitHub Pages)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 209
+      "latencyMs": 264
     },
     "News Server (Vercel)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2285
+      "latencyMs": 2173
     },
     "Backup News Server (tc-news)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 1024
+      "latencyMs": 1094
     }
   },
   "history": {
@@ -362,5 +362,247 @@
       "state": "UNVERIFIED",
       "message": "Queued for Browser Check"
     }
-  ]
+  ],
+  "channelCache": {
+    "28IZl9iM-EE": {
+      "authorUrl": "https://www.youtube.com/@V6NewsTelugu",
+      "authorName": "V6 News Telugu"
+    },
+    "V6 News Telugu": {
+      "authorUrl": "https://www.youtube.com/@V6NewsTelugu",
+      "authorName": "V6 News Telugu"
+    },
+    "L0RktSIM980": {
+      "authorUrl": "https://www.youtube.com/@ntvtelugu",
+      "authorName": "NTV Telugu"
+    },
+    "NTV Telugu": {
+      "authorUrl": "https://www.youtube.com/@ntvtelugu",
+      "authorName": "NTV Telugu"
+    },
+    "Dad7k52NoTw": {
+      "authorUrl": "https://www.youtube.com/@10TVNewsTelugu",
+      "authorName": "10TV News Telugu"
+    },
+    "10TV News Telugu": {
+      "authorUrl": "https://www.youtube.com/@10TVNewsTelugu",
+      "authorName": "10TV News Telugu"
+    },
+    "II_m28Bm-iM": {
+      "authorUrl": "https://www.youtube.com/@TV9TeluguLive",
+      "authorName": "TV9 Telugu Live"
+    },
+    "TV9 Telugu Live": {
+      "authorUrl": "https://www.youtube.com/@TV9TeluguLive",
+      "authorName": "TV9 Telugu Live"
+    },
+    "mKwJIB4Pg80": {
+      "authorUrl": "https://www.youtube.com/@mahaanews",
+      "authorName": "Mahaa News"
+    },
+    "Mahaa News": {
+      "authorUrl": "https://www.youtube.com/@mahaanews",
+      "authorName": "Mahaa News"
+    },
+    "uKl5XCnTEzs": {
+      "authorUrl": "https://www.youtube.com/@abntelugutv",
+      "authorName": "ABN Telugu "
+    },
+    "ABN Telugu ": {
+      "authorUrl": "https://www.youtube.com/@abntelugutv",
+      "authorName": "ABN Telugu "
+    },
+    "QB5BNdBFujE": {
+      "authorUrl": "https://www.youtube.com/@markets",
+      "authorName": "Bloomberg Television"
+    },
+    "Bloomberg Television": {
+      "authorUrl": "https://www.youtube.com/@markets",
+      "authorName": "Bloomberg Television"
+    },
+    "sYZtOFzM78M": {
+      "authorUrl": "https://www.youtube.com/@indiatoday",
+      "authorName": "India Today"
+    },
+    "India Today": {
+      "authorUrl": "https://www.youtube.com/@indiatoday",
+      "authorName": "India Today"
+    },
+    "KQhNZQ_Uag8": {
+      "authorUrl": "https://www.youtube.com/@ABCNews",
+      "authorName": "ABC News"
+    },
+    "ABC News": {
+      "authorUrl": "https://www.youtube.com/@ABCNews",
+      "authorName": "ABC News"
+    },
+    "tBcPXpg3Tbg": {
+      "authorUrl": "https://www.youtube.com/@NDTV",
+      "authorName": "NDTV"
+    },
+    "NDTV": {
+      "authorUrl": "https://www.youtube.com/@NDTV",
+      "authorName": "NDTV"
+    },
+    "gCNeDWCI0vo": {
+      "authorUrl": "https://www.youtube.com/@aljazeeraenglish",
+      "authorName": "Al Jazeera English"
+    },
+    "Al Jazeera English": {
+      "authorUrl": "https://www.youtube.com/@aljazeeraenglish",
+      "authorName": "Al Jazeera English"
+    },
+    "X-7LAkvfA5s": {
+      "authorUrl": "https://www.youtube.com/@WION",
+      "authorName": "WION"
+    },
+    "WION": {
+      "authorUrl": "https://www.youtube.com/@WION",
+      "authorName": "WION"
+    },
+    "1_Ih0JYmkjI": {
+      "authorUrl": "https://www.youtube.com/@CNBC-TV18",
+      "authorName": "CNBC-TV18"
+    },
+    "CNBC-TV18": {
+      "authorUrl": "https://www.youtube.com/@CNBC-TV18",
+      "authorName": "CNBC-TV18"
+    },
+    "GotlA1KKWoo": {
+      "authorUrl": "https://www.youtube.com/@CNN",
+      "authorName": "CNN"
+    },
+    "CNN": {
+      "authorUrl": "https://www.youtube.com/@CNN",
+      "authorName": "CNN"
+    },
+    "C96oohpWBGw": {
+      "authorUrl": "https://www.youtube.com/@livenowfox",
+      "authorName": "LiveNOW from FOX"
+    },
+    "LiveNOW from FOX": {
+      "authorUrl": "https://www.youtube.com/@livenowfox",
+      "authorName": "LiveNOW from FOX"
+    },
+    "HvZt-nh9sGg": {
+      "authorUrl": "https://www.youtube.com/@France24_en",
+      "authorName": "FRANCE 24 English"
+    },
+    "FRANCE 24 English": {
+      "authorUrl": "https://www.youtube.com/@France24_en",
+      "authorName": "FRANCE 24 English"
+    },
+    "6ftAy0nBdAQ": {
+      "authorUrl": "https://www.youtube.com/@BBCTimestamp",
+      "authorName": "BBC Timestamp"
+    },
+    "BBC Timestamp": {
+      "authorUrl": "https://www.youtube.com/@BBCTimestamp",
+      "authorName": "BBC Timestamp"
+    },
+    "V7_orOtu-oo": {
+      "authorUrl": "https://www.youtube.com/@Flightradar24DotCom",
+      "authorName": "Flightradar24"
+    },
+    "Flightradar24": {
+      "authorUrl": "https://www.youtube.com/@Flightradar24DotCom",
+      "authorName": "Flightradar24"
+    },
+    "n4I0d44oBEs": {
+      "authorUrl": "https://www.youtube.com/@AirlineVideosLivePlus",
+      "authorName": "AirlineVideosLive+"
+    },
+    "AirlineVideosLive+": {
+      "authorUrl": "https://www.youtube.com/@AirlineVideosLivePlus",
+      "authorName": "AirlineVideosLive+"
+    },
+    "mhJRzQsLZGg": {
+      "authorUrl": "https://www.youtube.com/@NASASpaceflight",
+      "authorName": "NASASpaceflight"
+    },
+    "NASASpaceflight": {
+      "authorUrl": "https://www.youtube.com/@NASASpaceflight",
+      "authorName": "NASASpaceflight"
+    },
+    "OKQEMp2555A": {
+      "authorUrl": "https://www.youtube.com/@afartv",
+      "authorName": "afarTV"
+    },
+    "afarTV": {
+      "authorUrl": "https://www.youtube.com/@afartv",
+      "authorName": "afarTV"
+    },
+    "FFtPSPByBmk": {
+      "authorUrl": "https://www.youtube.com/@SpiritualGurus",
+      "authorName": "Spiritual Gurus"
+    },
+    "Spiritual Gurus": {
+      "authorUrl": "https://www.youtube.com/@SpiritualGurus",
+      "authorName": "Spiritual Gurus"
+    },
+    "_1FpcN1U_KY": {
+      "authorUrl": "https://www.youtube.com/@KalimatullahOfficialTV",
+      "authorName": "Kalimatullah TV"
+    },
+    "Kalimatullah TV": {
+      "authorUrl": "https://www.youtube.com/@KalimatullahOfficialTV",
+      "authorName": "Kalimatullah TV"
+    },
+    "VdG_RC1POC8": {
+      "authorUrl": "https://www.youtube.com/@nikhilmusiq",
+      "authorName": "Nikhil Musiq"
+    },
+    "Nikhil Musiq": {
+      "authorUrl": "https://www.youtube.com/@nikhilmusiq",
+      "authorName": "Nikhil Musiq"
+    },
+    "fE_xxKiCHO0": {
+      "authorUrl": "https://www.youtube.com/@motogp",
+      "authorName": "MotoGP"
+    },
+    "MotoGP": {
+      "authorUrl": "https://www.youtube.com/@motogp",
+      "authorName": "MotoGP"
+    },
+    "MiQe9ob9aDc": {
+      "authorUrl": "https://www.youtube.com/@NatGeoAnimals",
+      "authorName": "Nat Geo Animals"
+    },
+    "Nat Geo Animals": {
+      "authorUrl": "https://www.youtube.com/@NatGeoAnimals",
+      "authorName": "Nat Geo Animals"
+    },
+    "dmgsOBr2lAA": {
+      "authorUrl": "https://www.youtube.com/@BlackandWhiteBible",
+      "authorName": "Black and White Bible"
+    },
+    "Black and White Bible": {
+      "authorUrl": "https://www.youtube.com/@BlackandWhiteBible",
+      "authorName": "Black and White Bible"
+    },
+    "IzOOvR-XzAg": {
+      "authorUrl": "https://www.youtube.com/@SafalburgerPOV",
+      "authorName": "Safal Burger POV"
+    },
+    "Safal Burger POV": {
+      "authorUrl": "https://www.youtube.com/@SafalburgerPOV",
+      "authorName": "Safal Burger POV"
+    },
+    "U71NrLiWWjI": {
+      "authorUrl": "https://www.youtube.com/@sscgurutalks",
+      "authorName": "SSC Guru Talks"
+    },
+    "SSC Guru Talks": {
+      "authorUrl": "https://www.youtube.com/@sscgurutalks",
+      "authorName": "SSC Guru Talks"
+    }
+  },
+  "metrics": {
+    "2026-12-24": {
+      "checks": 1,
+      "okChecks": 1,
+      "totalLatencyMs": 1177,
+      "samples": 1
+    }
+  }
 }
