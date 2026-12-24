@@ -1,5 +1,5 @@
 {
-  "lastRunIst": "2026-12-24 17:21:46 IST",
+  "lastRunIst": "2026-12-24 17:34:01 IST",
   "endpoints": {
     "GitHub Pages": {
       "ok": true,
@@ -24,17 +24,17 @@
     "Main Website (GitHub Pages)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 180
+      "latencyMs": 298
     },
     "News Server (Vercel)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 3035
+      "latencyMs": 2098
     },
     "Backup News Server (tc-news)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2336
+      "latencyMs": 1266
     }
   },
   "history": {
@@ -94,6 +94,14 @@
         "issue": "RUN_#7_FAILED",
         "resolution": "RERUN_ERR_This workflow run cannot be retried",
         "result": "FAILED"
+      },
+      {
+        "timeIst": "17:34:02",
+        "type": "Page Repair",
+        "target": "index.html",
+        "issue": "Broken or incomplete HTML page",
+        "resolution": "Restored working page (0349172)",
+        "result": "RESOLVED"
       }
     ]
   },
@@ -775,10 +783,10 @@
   },
   "metrics": {
     "2026-12-24": {
-      "checks": 16,
-      "okChecks": 16,
-      "totalLatencyMs": 21613,
-      "samples": 16
+      "checks": 17,
+      "okChecks": 17,
+      "totalLatencyMs": 22834,
+      "samples": 17
     }
   }
 }
