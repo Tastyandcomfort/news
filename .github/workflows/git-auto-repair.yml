@@ -34,6 +34,8 @@ jobs:
           node-version: '20'
 
       - name: Check Files, Data, Links & Live TV Streams
+        env:
+          YT_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: |
           node << 'EOF'
           const fs = require('fs');
@@ -52,18 +54,24 @@ jobs:
           if (!Array.isArray(status.history[TODAY])) status.history[TODAY] = [];
           status.streams = [];
 
+          // Remove old repeated Live TV spam from earlier test runs today so the count starts clean
+          status.history[TODAY] = status.history[TODAY].filter(e => e.type !== 'Live TV Stream');
+
           const oldDays = Object.keys(status.history).sort();
           while (oldDays.length > 14) delete status.history[oldDays.shift()];
 
           function logEvent(type, target, issue, resolution, result = 'RESOLVED') {
-            status.history[TODAY].push({
-              timeIst: new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(11, 19),
-              type,
-              target,
-              issue,
-              resolution,
-              result
-            });
+            const timeIst = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(11, 19);
+            const existing = status.history[TODAY].find(
+              e => e.type === type && e.target === target && e.issue === issue
+            );
+            if (existing) {
+              existing.timeIst = timeIst;
+              existing.resolution = resolution;
+              existing.result = result;
+              return;
+            }
+            status.history[TODAY].push({ timeIst, type, target, issue, resolution, result });
           }
 
           function run(cmd, input = undefined, timeout = 30000) {
@@ -122,7 +130,7 @@ jobs:
             if (!isValid(raw)) {
               const reason = hasConflictMarkers(raw) ? 'Merge conflict found in file' : 'File was broken or empty';
               const sha = restoreLastCleanCommit(file, isValid);
-              logEvent('Data File Repair', file, reason, sha ? `Restored working copy from backup (${sha})` : 'Could not find older working copy', sha ? 'RESOLVED' : 'FAILED');
+              logEvent('Data File Repair', file, reason, sha ? `Restored working copy (${sha})` : 'No clean backup found', sha ? 'RESOLVED' : 'FAILED');
             }
           }
 
@@ -187,23 +195,20 @@ jobs:
             }
           }
 
-          // 5. Extract Live TV channels WITH channel names from index.html & tc-addons.js
+          // 5. Extract Live TV channels WITH names
           function extractTvChannels(blob) {
             const found = new Map();
-            const addChannel = (rawKey, name, kind, url) => {
+            const addChannel = (rawKey, name, kind, url, id = '') => {
               if (!rawKey || !url || rawKey.includes('${') || url.includes('${')) return;
               const cleanName = (name || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
               if (found.has(rawKey)) {
                 const prev = found.get(rawKey);
-                if (prev.name.startsWith('YouTube ') || prev.name.startsWith('Channel ') || prev.name.includes('.')) {
-                  if (cleanName) prev.name = cleanName;
-                }
+                if (!prev.localName && cleanName) prev.localName = cleanName;
                 return;
               }
-              found.set(rawKey, { name: cleanName || rawKey, kind, url });
+              found.set(rawKey, { localName: cleanName, name: cleanName || rawKey, kind, url, id });
             };
 
-            // Format A: JS objects (up to 900 chars)
             const objs = blob.match(/\{[^{}]{8,900}\}/g) || [];
             for (const o of objs) {
               const nm = o.match(/(?:name|title|channelName|chName|label)\s*:\s*['"`]([^'"`]{2,45})['"`]/i);
@@ -212,13 +217,12 @@ jobs:
               if (m3u8) { addChannel(m3u8[0], chName, 'HLS', m3u8[0]); continue; }
 
               const ytCh = o.match(/live_stream\?channel=(UC[a-zA-Z0-9_-]{22})/) || o.match(/(?:channelId|ytChannel)\s*:\s*['"`](UC[a-zA-Z0-9_-]{22})['"`]/i);
-              if (ytCh) { addChannel(`YT_CH:${ytCh[1]}`, chName, 'YT_CHANNEL', `https://www.youtube.com/channel/${ytCh[1]}/live`); continue; }
+              if (ytCh) { addChannel(`YT_CH:${ytCh[1]}`, chName, 'YT_CHANNEL', `https://www.youtube.com/channel/${ytCh[1]}/live`, ytCh[1]); continue; }
 
               const ytVid = o.match(/(?:youtube(?:-nocookie)?\.com\/(?:embed\/|watch\?v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/) || o.match(/(?:videoId|ytId|yt|id)\s*:\s*['"`]([a-zA-Z0-9_-]{11})['"`]/i);
-              if (ytVid && chName) { addChannel(`YT_VID:${ytVid[1]}`, chName, 'YT_VIDEO', `https://www.youtube.com/watch?v=${ytVid[1]}`); }
+              if (ytVid && chName) { addChannel(`YT_VID:${ytVid[1]}`, chName, 'YT_VIDEO', `https://www.youtube.com/watch?v=${ytVid[1]}`, ytVid[1]); }
             }
 
-            // Format B: HTML .channel-card blocks (reads 900 chars forward across inner divs)
             for (const m of blob.matchAll(/class=["'][^"']*channel-card[^"']*["']/gi)) {
               const chunk = blob.slice(Math.max(0, m.index - 120), m.index + 900);
               const m3u8 = chunk.match(/https?:\/\/[^\s'"`<>]+\.m3u8[^\s'"`<>]*/i);
@@ -228,75 +232,132 @@ jobs:
               const altMatch = chunk.match(/(?:alt|title|data-name)=["']([^"']{2,35})["']/i);
               const label = (altMatch && altMatch[1]) || (labelMatch && labelMatch[1]) || '';
               if (m3u8) addChannel(m3u8[0], label, 'HLS', m3u8[0]);
-              else if (ytCh) addChannel(`YT_CH:${ytCh[1]}`, label, 'YT_CHANNEL', `https://www.youtube.com/channel/${ytCh[1]}/live`);
-              else if (ytVid) addChannel(`YT_VID:${ytVid[1]}`, label, 'YT_VIDEO', `https://www.youtube.com/watch?v=${ytVid[1]}`);
+              else if (ytCh) addChannel(`YT_CH:${ytCh[1]}`, label, 'YT_CHANNEL', `https://www.youtube.com/channel/${ytCh[1]}/live`, ytCh[1]);
+              else if (ytVid) addChannel(`YT_VID:${ytVid[1]}`, label, 'YT_VIDEO', `https://www.youtube.com/watch?v=${ytVid[1]}`, ytVid[1]);
             }
 
-            // Format C: Remaining standalone YouTube / m3u8 URLs
             for (const m of blob.matchAll(/https?:\/\/[^\s'"`<>]+\.m3u8[^\s'"`<>]*/gi)) {
-              const idx = m.index || 0;
-              const near = blob.slice(Math.max(0, idx - 180), idx + 180);
-              const nm = near.match(/(?:name|title|label|alt)\s*[:=]\s*['"`]([^'"`]{2,40})['"`]/i);
               let host = m[0];
               try { host = new URL(m[0]).hostname; } catch {}
-              addChannel(m[0], nm ? nm[1] : host, 'HLS', m[0]);
+              addChannel(m[0], host, 'HLS', m[0]);
             }
             for (const m of blob.matchAll(/youtube(?:-nocookie)?\.com\/embed\/live_stream\?channel=(UC[a-zA-Z0-9_-]{22})/g)) {
-              const idx = m.index || 0;
-              const near = blob.slice(Math.max(0, idx - 200), idx + 200);
-              const nm = near.match(/(?:name|title|label|alt)\s*[:=]\s*['"`]([^'"`]{2,40})['"`]/i);
-              addChannel(`YT_CH:${m[1]}`, nm ? nm[1] : `Channel ${m[1].slice(0, 8)}`, 'YT_CHANNEL', `https://www.youtube.com/channel/${m[1]}/live`);
+              addChannel(`YT_CH:${m[1]}`, '', 'YT_CHANNEL', `https://www.youtube.com/channel/${m[1]}/live`, m[1]);
             }
             for (const m of blob.matchAll(/(?:youtube(?:-nocookie)?\.com\/(?:embed\/|watch\?v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/g)) {
-              const idx = m.index || 0;
-              const near = blob.slice(Math.max(0, idx - 200), idx + 200);
-              const nm = near.match(/(?:name|title|label|alt)\s*[:=]\s*['"`]([^'"`]{2,40})['"`]/i);
-              addChannel(`YT_VID:${m[1]}`, nm ? nm[1] : `YouTube Video (${m[1]})`, 'YT_VIDEO', `https://www.youtube.com/watch?v=${m[1]}`);
+              addChannel(`YT_VID:${m[1]}`, '', 'YT_VIDEO', `https://www.youtube.com/watch?v=${m[1]}`, m[1]);
             }
 
-            return Array.from(found.values()).slice(0, 35);
+            return Array.from(found.values()).slice(0, 40);
           }
 
-          async function checkSingleStream(ch) {
+          async function queryInnerTube(videoId) {
+            const clients = [
+              { clientName: 'ANDROID', clientVersion: '20.10.38', androidSdkVersion: 30 },
+              { clientName: 'IOS', clientVersion: '19.45.4', deviceModel: 'iPhone16,2' }
+            ];
+            for (const client of clients) {
+              try {
+                const r = await fetch('https://www.youtube.com/youtubei/v1/player', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ context: { client }, videoId }),
+                  signal: AbortSignal.timeout(8000)
+                });
+                if (!r.ok) continue;
+                const d = await r.json();
+                const ps = d?.playabilityStatus?.status;
+                if (ps && ps !== 'LOGIN_REQUIRED') return d;
+              } catch {}
+            }
+            return null;
+          }
+
+          async function fetchOembed(url) {
+            try {
+              const r = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`, {
+                signal: AbortSignal.timeout(7000)
+              });
+              if (r.ok) return { ok: true, status: r.status, data: await r.json() };
+              return { ok: false, status: r.status, data: null };
+            } catch {
+              return { ok: false, status: 0, data: null };
+            }
+          }
+
+          async function checkSingleStream(ch, apiVideoMap) {
             if (ch.kind === 'HLS') {
+              const name = ch.localName || ch.url;
               try {
                 const r = await fetch(ch.url, { signal: AbortSignal.timeout(8000) });
                 const body = r.ok ? await r.text() : '';
                 if (!r.ok || !body.includes('#EXTM3U')) {
-                  return { ...ch, state: 'DEAD', message: `Stream Offline or Broken (HTTP ${r.status}) — Please Check` };
+                  return { name, kind: 'HLS', url: ch.url, state: 'DEAD', message: `Offline / Broken (HTTP ${r.status})` };
                 }
                 if (body.includes('#EXT-X-ENDLIST')) {
-                  return { ...ch, state: 'NON_LIVE_VOD', message: 'Live Ended (Playing Recorded Video) — Please Check' };
+                  return { name, kind: 'HLS', url: ch.url, state: 'NON_LIVE_VOD', message: 'Live Ended (Playing Recorded Video)' };
                 }
-                return { ...ch, state: 'LIVE', message: 'Live OK' };
+                return { name, kind: 'HLS', url: ch.url, state: 'LIVE', message: 'Live OK' };
               } catch {
-                return { ...ch, state: 'DEAD', message: 'Stream Not Responding (Timeout) — Please Check' };
+                return { name, kind: 'HLS', url: ch.url, state: 'DEAD', message: 'Not Responding (Timeout)' };
               }
             }
 
-            try {
-              const r = await fetch(ch.url, {
-                headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
-                signal: AbortSignal.timeout(8000)
-              });
-              const html = r.ok ? await r.text() : '';
-              const pIdx = html.indexOf('ytInitialPlayerResponse');
-              const playerSlice = pIdx >= 0 ? html.slice(pIdx, pIdx + 15000) : html.slice(0, 15000);
-
-              const hasError = !r.ok || /"status"\s*:\s*"(ERROR|UNPLAYABLE|LOGIN_REQUIRED)"/.test(playerSlice);
-              const isLiveNow = /"isLive"\s*:\s*true|"isLiveNow"\s*:\s*true/.test(playerSlice);
-              const isPlayable = /"status"\s*:\s*"OK"/.test(playerSlice) || pIdx >= 0;
-
-              if (hasError || !isPlayable) {
-                return { ...ch, state: 'DEAD', message: 'Stream Offline or Removed — Please Check' };
+            if (ch.kind === 'YT_CHANNEL') {
+              try {
+                const r = await fetch(ch.url, {
+                  headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
+                  signal: AbortSignal.timeout(8000)
+                });
+                const html = r.ok ? await r.text() : '';
+                const titleMatch = html.match(/<meta property="og:title" content="([^"]+)"/i);
+                const chName = ch.localName || (titleMatch ? titleMatch[1] : `Channel ${ch.id.slice(0, 8)}`);
+                const isLive = html.includes('isLiveBroadcast') || /"isLive"\s*:\s*true/.test(html);
+                if (isLive) return { name: chName, kind: 'YT', url: ch.url, state: 'LIVE', message: 'Live OK' };
+                if (r.ok) return { name: chName, kind: 'YT', url: ch.url, state: 'NON_LIVE_VOD', message: 'Not Live Right Now' };
+                return { name: chName, kind: 'YT', url: ch.url, state: 'DEAD', message: 'Channel Stream Unavailable' };
+              } catch {
+                return { name: ch.localName || ch.id, kind: 'YT', url: ch.url, state: 'UNVERIFIED', message: 'Check Timed Out' };
               }
-              if (isLiveNow) {
-                return { ...ch, state: 'LIVE', message: 'Live OK' };
-              }
-              return { ...ch, state: 'NON_LIVE_VOD', message: 'Live Ended (Playing Recorded Video) — Please Check' };
-            } catch {
-              return { ...ch, state: 'DEAD', message: 'Could Not Check Stream (Timeout) — Please Check' };
             }
+
+            // YT_VIDEO: 1) Official Data API batch if key set
+            if (apiVideoMap && apiVideoMap.size > 0) {
+              const info = apiVideoMap.get(ch.id);
+              if (!info) {
+                return { name: ch.localName || `Video ${ch.id}`, kind: 'YT', url: ch.url, state: 'DEAD', message: 'Stream Removed or Private' };
+              }
+              const name = ch.localName || info.snippet?.channelTitle || info.snippet?.title || ch.id;
+              const lbc = info.snippet?.liveBroadcastContent;
+              if (lbc === 'live') return { name, kind: 'YT', url: ch.url, state: 'LIVE', message: 'Live OK' };
+              return { name, kind: 'YT', url: ch.url, state: 'NON_LIVE_VOD', message: 'Live Ended (Playing Recorded Video)' };
+            }
+
+            // 2) Zero-Key Path: oEmbed (for real Channel Name + availability) + InnerTube (for Live vs Ended)
+            const [oe, it] = await Promise.all([fetchOembed(ch.url), queryInnerTube(ch.id)]);
+            const realName = ch.localName || oe.data?.author_name || it?.videoDetails?.author || `Video (${ch.id})`;
+
+            if (!oe.ok && (oe.status === 404 || oe.status === 401 || oe.status === 400)) {
+              return { name: realName, kind: 'YT', url: ch.url, state: 'DEAD', message: 'Stream Removed, Private, or Embed Disabled' };
+            }
+
+            if (it) {
+              const ps = it.playabilityStatus?.status;
+              if (ps === 'ERROR' || ps === 'UNPLAYABLE') {
+                return { name: realName, kind: 'YT', url: ch.url, state: 'DEAD', message: 'Stream Offline or Removed' };
+              }
+              if (it.videoDetails?.isLive === true) {
+                return { name: realName, kind: 'YT', url: ch.url, state: 'LIVE', message: 'Live OK' };
+              }
+              if (ps === 'OK') {
+                return { name: realName, kind: 'YT', url: ch.url, state: 'NON_LIVE_VOD', message: 'Live Ended (Playing Recorded Video)' };
+              }
+            }
+
+            if (oe.ok) {
+              return { name: realName, kind: 'YT', url: ch.url, state: 'UNVERIFIED', message: 'Channel Online (Add YOUTUBE_API_KEY Secret for Live Status)' };
+            }
+            return { name: realName, kind: 'YT', url: ch.url, state: 'DEAD', message: 'Stream Unreachable' };
           }
 
           async function checkNetwork() {
@@ -317,44 +378,38 @@ jobs:
               }
             }
 
-            const linkUrls = new Set();
-            for (const jf of ['manual-jobs.json', 'press-releases.json', 'ads/ads.json']) {
-              if (!fs.existsSync(jf)) continue;
-              try {
-                const d = JSON.parse(fs.readFileSync(jf, 'utf8'));
-                const arr = Array.isArray(d) ? d : (d.ads || d.items || d.jobs || []);
-                for (const item of arr.slice(0, 6)) {
-                  const u = item && (item.url || item.link || item.applyUrl);
-                  if (u && /^https?:\/\//i.test(u)) linkUrls.add(`${jf}::${u}`);
-                }
-              } catch {}
-            }
-            for (const entry of Array.from(linkUrls).slice(0, 12)) {
-              const [srcFile, u] = entry.split('::');
-              try {
-                let r = await fetch(u, { method: 'HEAD', signal: AbortSignal.timeout(6000) });
-                if (r.status === 405 || r.status === 403) r = await fetch(u, { method: 'GET', signal: AbortSignal.timeout(6000) });
-                if (r.status === 404 || r.status === 410) {
-                  logEvent('Broken Link Check', u, `Link is broken (Error ${r.status})`, `Please remove or update this link inside ${srcFile}`, 'FAILED');
-                }
-              } catch {}
-            }
-
             const codeBlob = ['index.html', 'tc-addons.js']
               .filter(f => fs.existsSync(f))
               .map(f => fs.readFileSync(f, 'utf8'))
               .join('\n');
 
             const channels = extractTvChannels(codeBlob);
-            for (let i = 0; i < channels.length; i += 5) {
-              const batch = channels.slice(i, i + 5);
-              const results = await Promise.all(batch.map(checkSingleStream));
+
+            // Optional official YouTube Data API batch if YOUTUBE_API_KEY secret exists
+            const apiVideoMap = new Map();
+            const ytIds = channels.filter(c => c.kind === 'YT_VIDEO' && c.id).map(c => c.id);
+            if (process.env.YT_API_KEY && ytIds.length > 0) {
+              try {
+                const r = await fetch(
+                  `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${ytIds.join(',')}&key=${process.env.YT_API_KEY}`,
+                  { signal: AbortSignal.timeout(10000) }
+                );
+                if (r.ok) {
+                  const d = await r.json();
+                  for (const item of d.items || []) apiVideoMap.set(item.id, item);
+                }
+              } catch {}
+            }
+
+            for (let i = 0; i < channels.length; i += 6) {
+              const batch = channels.slice(i, i + 6);
+              const results = await Promise.all(batch.map(ch => checkSingleStream(ch, apiVideoMap)));
               for (const res of results) {
                 status.streams.push(res);
                 if (res.state === 'DEAD') {
-                  logEvent('Live TV Stream', res.name, res.message, 'Please update this channel stream link in index.html / tc-addons.js', 'FAILED');
+                  logEvent('Live TV Stream', res.name, res.message, 'Please update this channel stream link', 'FAILED');
                 } else if (res.state === 'NON_LIVE_VOD') {
-                  logEvent('Live TV Stream', res.name, res.message, 'Channel is not live right now (playing an older video)', 'MONITORING');
+                  logEvent('Live TV Stream', res.name, res.message, 'Channel is currently playing a recorded video instead of Live', 'MONITORING');
                 }
               }
             }
@@ -453,17 +508,17 @@ jobs:
           const nowIst = new Date(Date.now() + 5.5 * 3600 * 1000);
           const TODAY = nowIst.toISOString().slice(0, 10);
           const status = JSON.parse(fs.readFileSync('repair-status.json', 'utf8'));
-          const brokenStreams = (status.streams || []).filter(s => s.state !== 'LIVE');
+          const brokenStreams = (status.streams || []).filter(s => s.state === 'DEAD' || s.state === 'NON_LIVE_VOD');
           const failed = (status.history[TODAY] || []).filter(e => e.result === 'FAILED');
           if (!failed.length && !brokenStreams.length) process.exit(0);
 
           const lines = [`🚨 T&C News Hub Alert (${TODAY})`];
           if (brokenStreams.length) {
-            lines.push('', '📺 Live TV Issues:');
-            brokenStreams.slice(0, 10).forEach(s => lines.push(`• ${s.name}: ${s.message}`));
+            lines.push('', '📺 Live TV Channels Needing Check:');
+            brokenStreams.slice(0, 12).forEach(s => lines.push(`• ${s.name}: ${s.message}`));
           }
           if (failed.length) {
-            lines.push('', '⚠️ Other Issues Needing Attention:');
+            lines.push('', '⚠️ Other Issues:');
             failed.slice(-5).forEach(e => lines.push(`• ${e.target}: ${e.issue}`));
           }
 
@@ -486,16 +541,20 @@ jobs:
             const events = status.history[TODAY] || [];
             const streams = status.streams || [];
 
+            const liveCnt = streams.filter(s => s.state === 'LIVE').length;
+            const badCnt = streams.filter(s => s.state === 'DEAD' || s.state === 'NON_LIVE_VOD').length;
             const resolved = events.filter((e) => e.result === 'RESOLVED').length;
             const failed = events.filter((e) => e.result === 'FAILED').length;
 
             const streamRows = streams.length
               ? [
+                  `Summary: **${liveCnt} Live OK** | **${badCnt} Ended / Offline**`,
+                  '',
                   '| Channel | Status |',
                   '|---|---|',
-                  ...streams.map((s) => `| **${s.name}** | ${s.state === 'LIVE' ? '🟢 Live OK' : `🔴 ${s.message}`} |`)
+                  ...streams.map((s) => `| **${s.name}** | ${s.state === 'LIVE' ? '🟢 Live OK' : (s.state === 'UNVERIFIED' ? `🟡 ${s.message}` : `🔴 ${s.message}`)} |`)
                 ]
-              : ['No Live TV stream links detected in index.html / tc-addons.js.'];
+              : ['No Live TV stream links detected.'];
 
             const eventRows = events.length
               ? [
