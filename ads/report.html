@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>T&amp;C News Hub — Ad &amp; Traffic Report Center</title>
+  <title>T&amp;C NEWS HUB — Ad &amp; Traffic Report Center</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <script src="https://cdn.tailwindcss.com"></script>
@@ -127,7 +127,7 @@
           <i class="fa-solid fa-plus text-[11px]"></i> Create New Ad
         </button>
         <a href="../index.html" class="px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
-          <i class="fa-solid fa-arrow-left text-[10px]"></i> Site
+          <i class="fa-solid fa-arrow-left text-[10px]"></i> SITE
         </a>
         <a href="https://tastyandcomfort.github.io/news/status.html" class="px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
           <i class="fa-solid fa-arrow-left text-[10px]"></i> MONITOR
@@ -160,7 +160,7 @@
     <section class="apple-card p-3.5">
       <div class="flex items-center justify-between gap-2 mb-2.5">
         <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-500 flex items-center gap-1.5">
-          <i class="fa-solid fa-signal"></i> Live Site Traffic (For Client Pitching)
+          <i class="fa-solid fa-signal"></i> Site Live Traffic
         </span>
         <span class="text-[10px]" style="color: var(--text-sub);">IST (Last 7 Days)</span>
       </div>
@@ -239,8 +239,8 @@
     <div class="apple-card max-w-2xl w-full p-5 sm:p-6 shadow-2xl relative border border-emerald-500/30 my-auto max-h-[92dvh] overflow-y-auto space-y-4">
       <div class="flex items-center justify-between pb-3 border-b" style="border-color: var(--border-color);">
         <div>
-          <h2 class="text-sm sm:text-base font-extrabold">Create New Ad (JSON Builder)</h2>
-          <p class="text-[11px]" style="color: var(--text-sub);">Fill in client details &amp; copy or download ready-to-upload <code>ads.json</code></p>
+          <h2 class="text-sm sm:text-base font-extrabold">Create New Ad</h2>
+          <p class="text-[11px]" style="color: var(--text-sub);">Fill in Ad-details &amp; uploade media<code>ads.json</code></p>
         </div>
         <button type="button" onclick="closeAdBuilderModal()" class="w-7 h-7 rounded-full flex items-center justify-center text-xs" style="background-color: var(--bg-sub); color: var(--text-sub);"><i class="fa-solid fa-xmark"></i></button>
       </div>
@@ -358,10 +358,10 @@
 
       <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-1">
         <button type="button" onclick="copyGeneratedAdJson(this)" class="flex-1 py-2.5 px-4 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
-          <i class="fa-regular fa-copy text-blue-500"></i> Copy Single Ad JSON
+          <i class="fa-regular fa-copy text-blue-500"></i> Copy Single Ad
         </button>
         <button type="button" onclick="downloadMergedAdsJson()" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md inline-flex items-center justify-center gap-1.5">
-          <i class="fa-solid fa-download"></i> Download Full Updated ads.json
+          <i class="fa-solid fa-download"></i> Download Full Updated File
         </button>
       </div>
     </div>
@@ -817,11 +817,11 @@
                   </button>
                 ` : ''}
                 <button type="button" onclick="copyClientReport(${idx}, this)" class="px-3 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5 hover:border-blue-500/40" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
-                  <i class="fa-brands fa-whatsapp text-emerald-500"></i> Copy Client Report
+                  <i class="fa-brands fa-whatsapp text-emerald-500"></i> Copy Report
                 </button>
                 ${ad.url && /^https?:\/\//i.test(ad.url) ? `
                   <a href="${esc(ad.url)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold inline-flex items-center gap-1">
-                    Open Link <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                    Advertiser | Ad-url <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
                   </a>
                 ` : ''}
               </div>
