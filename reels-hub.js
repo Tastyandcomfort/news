@@ -1,10 +1,15 @@
-/* reels-hub.js — Smooth Vertical Reels / YouTube Shorts Player + Manual MP4s + Reels Ads */
+/* reels-hub.js — Butter-Smooth Minimal Reels Player (All-YouTube Shorts + Manual MP4s + Reels Ads) */
 (function () {
   const REELS_API = 'https://news-lemon-two.vercel.app/api/reels';
   const BASE_URL = 'https://tastyandcomfort.github.io/news/';
 
   const REEL_CATEGORIES = [
     { id: 'all', label: 'All' },
+    { id: 'trending', label: 'Trending' },
+    { id: 'entertainment', label: 'Entertainment' },
+    { id: 'tech', label: 'Tech' },
+    { id: 'sports', label: 'Sports' },
+    { id: 'comedy', label: 'Comedy' },
     { id: 'telangana', label: 'Telangana' },
     { id: 'india', label: 'India' },
     { id: 'world', label: 'World' },
@@ -18,11 +23,7 @@
   let activeSlideIdx = 0;
   let isMuted = true;
   let slideObserver = null;
-  let likedIds = new Set();
-
-  try {
-    likedIds = new Set(JSON.parse(localStorage.getItem('tc_liked_reels') || '[]'));
-  } catch {}
+  let mountDebounceTimer = null;
 
   function esc(str) {
     return String(str ?? '')
@@ -35,6 +36,7 @@
 
   function safeUrl(raw) {
     const s = String(raw || '').trim();
+    if (s === '#advertise') return '#advertise';
     return /^(https?:\/\/|mailto:|tel:)/i.test(s) ? s : '#';
   }
 
@@ -99,7 +101,7 @@
         filter: blur(44px) brightness(0.32) saturate(1.25);
         transform: scale(1.1);
         pointer-events: none;
-        transition: background-image 0.35s ease;
+        transition: background-image 0.3s ease;
       }
 
       .tc-reels-shell {
@@ -126,8 +128,8 @@
         height: 100%;
         overflow-y: auto;
         scroll-snap-type: y mandatory;
-        scroll-behavior: smooth;
         -webkit-overflow-scrolling: touch;
+        overscroll-behavior-y: contain;
         scrollbar-width: none;
       }
       .tc-reels-scroller::-webkit-scrollbar { display: none; }
@@ -153,13 +155,46 @@
         background: #000;
       }
 
+      /* Transparent Touch Shield prevents YouTube iframe from blocking finger swipes */
+      .tc-reel-touch-shield {
+        position: absolute;
+        inset: 0;
+        z-index: 12;
+        background: transparent;
+        touch-action: pan-y;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .tc-reel-play-pulse {
+        width: 58px;
+        height: 58px;
+        border-radius: 9999px;
+        background: rgba(0, 0, 0, 0.62);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        opacity: 0;
+        transform: scale(0.8);
+        transition: opacity 0.2s ease, transform 0.2s ease;
+        pointer-events: none;
+      }
+      .tc-reel-play-pulse.show {
+        opacity: 1;
+        transform: scale(1);
+      }
+
       .tc-reel-top-hud {
         position: absolute;
         top: 0;
         left: 0;
         right: 0;
         z-index: 25;
-        padding: calc(10px + env(safe-area-inset-top)) 12px 16px;
+        padding: calc(10px + env(safe-area-inset-top)) 12px 14px;
         background: linear-gradient(to bottom, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.35) 65%, transparent 100%);
         display: flex;
         flex-direction: column;
@@ -196,44 +231,44 @@
         color: #ffffff;
       }
 
+      /* Clean minimal right controls (Only Mute & Share) */
       .tc-reel-right-rail {
         position: absolute;
         right: 12px;
-        bottom: calc(88px + env(safe-area-inset-bottom));
-        z-index: 20;
+        bottom: calc(20px + env(safe-area-inset-bottom));
+        z-index: 22;
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 12px;
+        gap: 10px;
       }
 
       .tc-reel-rail-btn {
-        width: 42px;
-        height: 42px;
+        width: 40px;
+        height: 40px;
         border-radius: 9999px;
-        background: rgba(18, 18, 22, 0.68);
+        background: rgba(18, 18, 22, 0.72);
         backdrop-filter: blur(12px);
         -webkit-backdrop-filter: blur(12px);
-        border: 1px solid rgba(255, 255, 255, 0.22);
+        border: 1px solid rgba(255, 255, 255, 0.24);
         color: #ffffff;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 15px;
+        font-size: 14px;
         cursor: pointer;
-        transition: transform 0.15s ease, background 0.15s ease;
+        transition: transform 0.15s ease;
       }
       .tc-reel-rail-btn:active { transform: scale(0.9); }
-      .tc-reel-rail-btn.liked { background: #ef4444; border-color: #ef4444; }
 
       .tc-reel-bottom-meta {
         position: absolute;
         left: 0;
         right: 0;
         bottom: 0;
-        z-index: 15;
-        padding: 44px 66px calc(16px + env(safe-area-inset-bottom)) 14px;
-        background: linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.52) 60%, transparent 100%);
+        z-index: 16;
+        padding: 40px 64px calc(18px + env(safe-area-inset-bottom)) 14px;
+        background: linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.5) 60%, transparent 100%);
         pointer-events: none;
       }
       .tc-reel-bottom-meta a,
@@ -281,7 +316,7 @@
                 <i class="fa-solid fa-arrow-left"></i> <span>Back</span>
               </button>
               <span style="font-size:12px;font-weight:900;letter-spacing:0.5px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,0.6);">
-                <i class="fa-solid fa-clapperboard text-red-500 mr-1"></i> T&amp;C REELS
+                T&amp;C REELS
               </span>
               <button type="button" id="tc-reels-refresh" style="width:32px;height:32px;border-radius:9999px;background:rgba(18,18,22,0.78);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.22);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer;" title="Refresh Reels">
                 <i id="tc-reels-refresh-icon" class="fa-solid fa-arrows-rotate"></i>
@@ -367,7 +402,7 @@
     try {
       const res = await fetch(`${REELS_API}?category=${encodeURIComponent(category)}&_ts=${Date.now()}`, {
         cache: 'no-store',
-        signal: AbortSignal.timeout(7000)
+        signal: AbortSignal.timeout(8000)
       });
       if (res.ok) {
         const data = await res.json();
@@ -378,8 +413,8 @@
             youtubeId: it.youtubeId,
             mp4Url: '',
             poster: it.thumb || `https://i.ytimg.com/vi/${it.youtubeId}/hqdefault.jpg`,
-            title: it.title || 'News Short',
-            channel: it.channel || 'T&C Video Wire',
+            title: it.title || 'YouTube Short',
+            channel: it.channel || 'YouTube Shorts',
             category: it.category || category,
             publishedAt: it.publishedAt || '',
             link: it.link || `https://www.youtube.com/shorts/${it.youtubeId}`
@@ -388,7 +423,6 @@
       }
     } catch {}
 
-    // CORS-open NASA MP4 fallback if /api/reels isn't deployed yet
     if (category === 'all' || category === 'space') {
       try {
         const nRes = await fetch('https://images-api.nasa.gov/search?q=rocket%20launch%20earth&media_type=video&page_size=8');
@@ -442,11 +476,27 @@
   }
 
   async function loadReelsAds() {
+    if (typeof window.tcGetAdsForSlot === 'function') {
+      return window.tcGetAdsForSlot('reels').map((ad, i) => ({
+        id: String(ad.id || `reel-ad-${i}`),
+        isAd: true,
+        type: ad.resolvedMediaType === 'youtube' ? 'youtube' : (ad.resolvedMediaType === 'image' ? 'image' : 'mp4'),
+        youtubeId: ad.youtubeId || '',
+        mp4Url: ad.resolvedMediaType === 'video' ? ad.resolvedMediaUrl : '',
+        poster: ad.resolvedPosterUrl || '',
+        title: ad.title,
+        summary: ad.text || '',
+        channel: ad.badge || 'Sponsored',
+        cta: ad.cta || 'Know More',
+        link: ad.resolvedUrl || '#'
+      }));
+    }
     try {
       const res = await fetch(`./ads/ads.json?t=${Date.now()}`, { cache: 'no-store' });
       if (!res.ok) return [];
       const raw = await res.json();
-      return (Array.isArray(raw) ? raw : []).filter(isAdCurrentlyActive).map((ad, i) => {
+      const arr = Array.isArray(raw) ? raw : (Array.isArray(raw?.ads) ? raw.ads : []);
+      return arr.filter(isAdCurrentlyActive).map((ad, i) => {
         const mediaRaw = ad.media || ad.video || ad.image || '';
         const ytId = getYoutubeId(mediaRaw);
         const resolvedMedia = ytId ? '' : safeMediaPath(mediaRaw, 'ads/ads-media');
@@ -473,33 +523,24 @@
   function trackReelAdClick(adId) {
     if (typeof window.tcTrackAdClick === 'function') {
       window.tcTrackAdClick(adId);
-      return;
     }
-    try {
-      if (typeof db !== 'undefined' && typeof firebase !== 'undefined' && adId) {
-        db.collection('ad_clicks').doc(String(adId)).set(
-          { clicks: firebase.firestore.FieldValue.increment(1), lastClickedAt: new Date() },
-          { merge: true }
-        ).catch(() => {});
-      }
-    } catch {}
   }
 
   /* =========================================================================
-     SLIDE RENDERING & INTERSECTION-OBSERVER SMOOTH PLAYBACK
+     MINIMAL CLEAN SLIDES & DEBOUNCED 1-ACTIVE-PLAYER MOUNTING
      ========================================================================= */
   function buildSlideShellHtml(item, idx) {
-    const isLiked = likedIds.has(item.id);
     const thumbHtml = item.poster
-      ? `<img src="${esc(item.poster)}" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.88;">`
+      ? `<img src="${esc(item.poster)}" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.92;">`
       : `<div style="position:absolute;inset:0;background:linear-gradient(135deg,#0f172a,#1e3a8a);display:flex;align-items:center;justify-content:center;"><i class="fa-solid fa-play text-white/40 text-4xl"></i></div>`;
 
     const badge = item.isAd
       ? `<span style="display:inline-block;padding:3px 9px;border-radius:9999px;background:#f59e0b;color:#111827;font-size:9.5px;font-weight:900;text-transform:uppercase;margin-bottom:6px;">${esc(item.channel)}</span>`
-      : `<span style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:9999px;background:rgba(0,113,227,0.88);color:#fff;font-size:10px;font-weight:800;margin-bottom:6px;"><i class="fa-solid fa-circle-check text-[9px]"></i> ${esc(item.channel)} • ${esc(timeAgo(item.publishedAt))}</span>`;
+      : `<span style="display:inline-block;font-size:11px;font-weight:700;color:rgba(255,255,255,0.82);margin-bottom:4px;">${esc(item.channel)} • ${esc(timeAgo(item.publishedAt))}</span>`;
 
+    const isAdvertise = item.link === '#advertise';
     const ctaHtml = item.isAd && item.link !== '#'
-      ? `<a href="${esc(item.link)}" target="_blank" rel="noopener sponsored" onclick="window._tcReelAdClick('${esc(item.id)}')" style="display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:8px 14px;border-radius:10px;background:#0071e3;color:#fff;font-size:12px;font-weight:800;text-decoration:none;">${esc(item.cta)} <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i></a>`
+      ? `<a href="${esc(item.link)}" ${isAdvertise ? '' : 'target="_blank" rel="noopener sponsored"'} onclick="${isAdvertise ? `event.preventDefault(); window._tcReelAdClick('${esc(item.id)}'); window.openAdvertiseModal && openAdvertiseModal();` : `window._tcReelAdClick('${esc(item.id)}')`}" style="display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:8px 14px;border-radius:10px;background:#0071e3;color:#fff;font-size:12px;font-weight:800;text-decoration:none;">${esc(item.cta)} <i class="fa-solid ${isAdvertise ? 'fa-bullhorn' : 'fa-arrow-up-right-from-square'} text-[10px]"></i></a>`
       : '';
 
     return `
@@ -508,30 +549,25 @@
           ${thumbHtml}
         </div>
 
+        <!-- Transparent Shield: Lets fingers swipe cleanly over YouTube iframes + 1-tap Pause/Play -->
+        <div class="tc-reel-touch-shield" onclick="window._tcToggleReelPlay(${idx}, this)">
+          <div class="tc-reel-play-pulse"><i class="fa-solid fa-play"></i></div>
+        </div>
+
+        <!-- Minimal Right Controls: Mute & Share only -->
         <div class="tc-reel-right-rail">
-          <button type="button" class="tc-reel-rail-btn tc-reel-mute-btn" onclick="window._tcToggleReelMute()" title="Mute / Unmute">
+          <button type="button" class="tc-reel-rail-btn tc-reel-mute-btn" onclick="event.stopPropagation(); window._tcToggleReelMute()" title="Mute / Unmute">
             <i class="fa-solid ${isMuted ? 'fa-volume-xmark' : 'fa-volume-high'}"></i>
           </button>
-          <button type="button" class="tc-reel-rail-btn ${isLiked ? 'liked' : ''}" onclick="window._tcToggleReelLike('${esc(item.id)}', this)" title="Like">
-            <i class="fa-solid fa-heart"></i>
-          </button>
-          <button type="button" class="tc-reel-rail-btn" style="background:#16a34a;border-color:rgba(255,255,255,0.28);" onclick="window._tcShareReelWa(${idx})" title="Share on WhatsApp">
-            <i class="fa-brands fa-whatsapp"></i>
-          </button>
-          <button type="button" class="tc-reel-rail-btn" onclick="window._tcShareReel(${idx}, this)" title="Share Link">
+          <button type="button" class="tc-reel-rail-btn" onclick="event.stopPropagation(); window._tcShareReel(${idx}, this)" title="Share">
             <i class="fa-solid fa-share-nodes"></i>
           </button>
-          ${item.link && item.link !== '#' ? `
-            <a href="${esc(item.link)}" target="_blank" rel="noopener" class="tc-reel-rail-btn" title="Open Original">
-              <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
-            </a>
-          ` : ''}
         </div>
 
         <div class="tc-reel-bottom-meta">
           ${badge}
-          <h3 style="color:#fff;font-size:15px;line-height:1.35;font-weight:800;margin:0;text-shadow:0 2px 10px rgba(0,0,0,0.8);">${esc(item.title)}</h3>
-          ${item.summary ? `<p style="color:rgba(255,255,255,0.85);font-size:12px;line-height:1.4;margin:4px 0 0;text-shadow:0 1px 6px rgba(0,0,0,0.8);">${esc(item.summary)}</p>` : ''}
+          <h3 style="color:#fff;font-size:14.5px;line-height:1.35;font-weight:700;margin:0;text-shadow:0 2px 10px rgba(0,0,0,0.85);">${esc(item.title)}</h3>
+          ${item.summary ? `<p style="color:rgba(255,255,255,0.85);font-size:12px;line-height:1.4;margin:4px 0 0;text-shadow:0 1px 6px rgba(0,0,0,0.85);">${esc(item.summary)}</p>` : ''}
           ${ctaHtml}
         </div>
       </div>
@@ -542,28 +578,29 @@
     const mediaLayer = slideEl.querySelector('.tc-reel-media-layer');
     if (!mediaLayer || mediaLayer.dataset.mounted === '1') return;
     mediaLayer.dataset.mounted = '1';
+    slideEl.dataset.paused = '0';
+
+    if (item.isAd && typeof window.tcTrackAdImpression === 'function') {
+      window.tcTrackAdImpression(item.id);
+    }
 
     if (item.type === 'youtube' && item.youtubeId) {
       const muteParam = isMuted ? 1 : 0;
-      const ytSrc = `https://www.youtube.com/embed/${esc(item.youtubeId)}?autoplay=1&mute=${muteParam}&playsinline=1&loop=1&playlist=${esc(item.youtubeId)}&rel=0&enablejsapi=1`;
+      const ytSrc = `https://www.youtube.com/embed/${esc(item.youtubeId)}?autoplay=1&mute=${muteParam}&playsinline=1&controls=0&modestbranding=1&loop=1&playlist=${esc(item.youtubeId)}&rel=0&enablejsapi=1`;
       mediaLayer.innerHTML = `
-        <iframe class="tc-reel-yt-frame w-full h-full border-0" src="${ytSrc}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        ${item.poster ? `<img src="${esc(item.poster)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;">` : ''}
+        <iframe class="tc-reel-yt-frame w-full h-full border-0" style="position:relative;z-index:2;opacity:0;transition:opacity 0.25s ease;" onload="this.style.opacity='1';" src="${ytSrc}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
       `;
       return;
     }
 
     if (item.type === 'mp4' && item.mp4Url) {
-      const isSlow = document.body.classList.contains('net-slow') || document.body.classList.contains('net-offline');
       mediaLayer.innerHTML = `
-        <video class="tc-reel-mp4 w-full h-full object-cover" ${isMuted ? 'muted' : ''} loop playsinline preload="${isSlow ? 'metadata' : 'auto'}" ${item.poster ? `poster="${esc(item.poster)}"` : ''} src="${esc(item.mp4Url)}"></video>
+        <video class="tc-reel-mp4 w-full h-full object-cover" ${isMuted ? 'muted' : ''} loop playsinline disablepictureinpicture preload="auto" ${item.poster ? `poster="${esc(item.poster)}"` : ''} src="${esc(item.mp4Url)}"></video>
       `;
       const vid = mediaLayer.querySelector('video');
       if (vid) {
         vid.muted = isMuted;
-        vid.addEventListener('click', () => {
-          if (vid.paused) vid.play().catch(() => {});
-          else vid.pause();
-        });
         vid.play().catch(() => {});
       }
       return;
@@ -583,7 +620,7 @@
     if (vid) { try { vid.pause(); } catch {} }
 
     mediaLayer.innerHTML = item.poster
-      ? `<img src="${esc(item.poster)}" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.88;">`
+      ? `<img src="${esc(item.poster)}" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.92;">`
       : `<div style="position:absolute;inset:0;background:linear-gradient(135deg,#0f172a,#1e3a8a);"></div>`;
   }
 
@@ -611,16 +648,21 @@
           const item = reelsDeck[idx];
           if (!item) return;
 
-          if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
             activeSlideIdx = idx;
-            mountMediaOnSlide(slide, item);
             syncAmbientAndMuteIcons(idx);
-          } else {
+            if (mountDebounceTimer) clearTimeout(mountDebounceTimer);
+            mountDebounceTimer = setTimeout(() => {
+              if (reelsOpen && activeSlideIdx === idx) {
+                mountMediaOnSlide(slide, item);
+              }
+            }, 120);
+          } else if (entry.intersectionRatio < 0.25) {
             unmountMediaOnSlide(slide, item);
           }
         });
       },
-      { root: scroller, threshold: [0.15, 0.65] }
+      { root: scroller, threshold: [0.15, 0.7] }
     );
 
     scroller.querySelectorAll('.tc-reel-slide').forEach((s) => slideObserver.observe(s));
@@ -658,7 +700,7 @@
     let adIdx = 0;
     combined.forEach((item, i) => {
       finalDeck.push(item);
-      if (reelAds.length > 0 && (i + 1) % 4 === 0) {
+      if (reelAds.length > 0 && (i + 1) % 5 === 0) {
         finalDeck.push(reelAds[adIdx % reelAds.length]);
         adIdx++;
       }
@@ -673,8 +715,8 @@
       scroller.innerHTML = `
         <div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;padding:24px;text-align:center;gap:10px;">
           <i class="fa-solid fa-film text-3xl text-amber-500"></i>
-          <div style="font-size:14px;font-weight:800;">No Reels Found in This Category</div>
-          <p style="font-size:12px;opacity:0.75;max-width:280px;">Switch to "All", or upload short videos in reels.json / deploy api/reels.js on Vercel.</p>
+          <div style="font-size:14px;font-weight:800;">No Reels Found Right Now</div>
+          <p style="font-size:12px;opacity:0.75;max-width:280px;">Tap Refresh or switch categories above.</p>
         </div>
       `;
       return;
@@ -695,6 +737,35 @@
      ========================================================================= */
   window._tcReelAdClick = trackReelAdClick;
 
+  window._tcToggleReelPlay = function (idx, shieldEl) {
+    const slide = shieldEl?.closest('.tc-reel-slide');
+    if (!slide) return;
+    const pulse = shieldEl.querySelector('.tc-reel-play-pulse');
+    const isPaused = slide.dataset.paused === '1';
+    const nextPaused = !isPaused;
+    slide.dataset.paused = nextPaused ? '1' : '0';
+
+    const vid = slide.querySelector('video');
+    if (vid) {
+      if (nextPaused) vid.pause();
+      else vid.play().catch(() => {});
+    }
+
+    const yt = slide.querySelector('.tc-reel-yt-frame');
+    if (yt && yt.contentWindow) {
+      yt.contentWindow.postMessage(
+        JSON.stringify({ event: 'command', func: nextPaused ? 'pauseVideo' : 'playVideo', args: [] }),
+        '*'
+      );
+    }
+
+    if (pulse) {
+      pulse.innerHTML = `<i class="fa-solid ${nextPaused ? 'fa-pause' : 'fa-play'}"></i>`;
+      pulse.classList.add('show');
+      setTimeout(() => pulse.classList.remove('show'), 450);
+    }
+  };
+
   window._tcToggleReelMute = function () {
     isMuted = !isMuted;
     syncAmbientAndMuteIcons(activeSlideIdx);
@@ -712,25 +783,12 @@
     }
   };
 
-  window._tcToggleReelLike = function (id, btnEl) {
-    if (likedIds.has(id)) likedIds.delete(id);
-    else likedIds.add(id);
-    try { localStorage.setItem('tc_liked_reels', JSON.stringify(Array.from(likedIds).slice(-100))); } catch {}
-    if (btnEl) btnEl.classList.toggle('liked', likedIds.has(id));
-  };
-
-  window._tcShareReelWa = function (idx) {
-    const item = reelsDeck[idx];
-    if (!item) return;
-    const url = item.isAd ? item.link : `${BASE_URL}?reel=${encodeURIComponent(item.youtubeId || item.id)}`;
-    const txt = `🎬 ${item.title}\n${url}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank', 'noopener');
-  };
-
   window._tcShareReel = async function (idx, btnEl) {
     const item = reelsDeck[idx];
     if (!item) return;
-    const url = item.isAd ? item.link : `${BASE_URL}?reel=${encodeURIComponent(item.youtubeId || item.id)}`;
+    const url = item.isAd && item.link !== '#advertise'
+      ? item.link
+      : `${BASE_URL}?reel=${encodeURIComponent(item.youtubeId || item.id)}`;
     if (navigator.share) {
       try { await navigator.share({ title: item.title, text: item.title, url }); return; } catch {}
     }
@@ -745,6 +803,7 @@
   };
 
   function pauseAllReels() {
+    if (mountDebounceTimer) clearTimeout(mountDebounceTimer);
     document.querySelectorAll('#tc-reels-scroller .tc-reel-slide').forEach((s) => {
       const idx = Number(s.dataset.slideIdx);
       if (reelsDeck[idx]) unmountMediaOnSlide(s, reelsDeck[idx]);
