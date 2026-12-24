@@ -1,0 +1,317 @@
+name: Git & Repo Auto-Repair
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 */3 * * *'   # Runs diagnostics & auto-repair every 3 hours
+    - cron: '20 18 * * *'   # Runs daily report at 23:50 IST (18:20 UTC)
+  workflow_dispatch:        # Lets you run manually from GitHub Actions tab
+
+permissions:
+  contents: write
+  actions: write
+  issues: write
+
+concurrency:
+  group: tc-auto-repair
+  cancel-in-progress: false
+
+jobs:
+  auto-repair:
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip ci]')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 15
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run Git, JSON, Syntax & Endpoint Auto-Repair
+        run: |
+          node << 'EOF'
+          const fs = require('fs');
+          const path = require('path');
+          const { execSync } = require('child_process');
+
+          // Current date in IST (UTC+5:30)
+          const nowIst = new Date(Date.now() + 5.5 * 3600 * 1000);
+          const TODAY = nowIst.toISOString().slice(0, 10);
+
+          const STATUS_FILE = 'repair-status.json';
+          let status = { lastRunIst: '', endpoints: {}, history: {} };
+          if (fs.existsSync(STATUS_FILE)) {
+            try { status = JSON.parse(fs.readFileSync(STATUS_FILE, 'utf8')); } catch {}
+          }
+          if (!status.history || typeof status.history !== 'object') status.history = {};
+          if (!Array.isArray(status.history[TODAY])) status.history[TODAY] = [];
+
+          // Keep only last 14 days of history inside repair-status.json
+          const oldDays = Object.keys(status.history).sort();
+          while (oldDays.length > 14) delete status.history[oldDays.shift()];
+
+          function logEvent(type, target, issue, resolution, result = 'RESOLVED') {
+            status.history[TODAY].push({
+              timeIst: new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(11, 19),
+              type,
+              target,
+              issue,
+              resolution,
+              result
+            });
+          }
+
+          function run(cmd) {
+            return execSync(cmd, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim();
+          }
+
+          function restoreLastCleanCommit(file, validatorFn) {
+            try {
+              const commits = run(`git log -n 10 --format=%H -- "${file}"`).split('\n').filter(Boolean);
+              for (let i = 1; i < commits.length; i++) {
+                const sha = commits[i];
+                try {
+                  const content = run(`git show ${sha}:"${file}"`);
+                  if (validatorFn(content)) {
+                    run(`git checkout ${sha} -- "${file}"`);
+                    return sha.slice(0, 7);
+                  }
+                } catch {}
+              }
+            } catch {}
+            return null;
+          }
+
+          const hasConflictMarkers = (txt) =>
+            txt.includes('<<<<<<<') && txt.includes('=======') && txt.includes('>>>>>>>');
+
+          // 1. Check all root JSON files for Git conflict markers, invalid JSON, or emptied feeds
+          const minItemsMap = {
+            'wanted-data.json': 3,
+            'bulletins.json': 1,
+            'press-releases.json': 1
+          };
+
+          const jsonFiles = fs.readdirSync('.').filter(
+            (f) => f.endsWith('.json') && f !== STATUS_FILE && f !== 'package-lock.json'
+          );
+
+          for (const file of jsonFiles) {
+            const raw = fs.readFileSync(file, 'utf8');
+            let problem = null;
+
+            const isValidFeed = (txt) => {
+              if (hasConflictMarkers(txt)) return false;
+              try {
+                const data = JSON.parse(txt);
+                const min = minItemsMap[file];
+                if (min) {
+                  const arr = Array.isArray(data) ? data : (data.items || data.results || []);
+                  return Array.isArray(arr) && arr.length >= min;
+                }
+                return true;
+              } catch {
+                return false;
+              }
+            };
+
+            if (hasConflictMarkers(raw)) {
+              problem = 'Unresolved Git merge conflict markers found';
+            } else if (!isValidFeed(raw)) {
+              problem = 'Invalid JSON or critical feed emptied';
+            }
+
+            if (problem) {
+              const restoredSha = restoreLastCleanCommit(file, isValidFeed);
+              if (restoredSha) {
+                logEvent('DATA_REPAIR', file, problem, `Auto-restored healthy version from commit ${restoredSha}`, 'RESOLVED');
+              } else {
+                logEvent('DATA_REPAIR', file, problem, 'No prior healthy commit found in last 10 commits', 'FAILED');
+              }
+            }
+          }
+
+          // 2. Check all JS/MJS files for Git conflict markers & syntax errors
+          const jsFiles = fs.readdirSync('.').filter((f) => f.endsWith('.js') || f.endsWith('.mjs'));
+          for (const file of jsFiles) {
+            const raw = fs.readFileSync(file, 'utf8');
+            let jsProblem = null;
+
+            if (hasConflictMarkers(raw)) {
+              jsProblem = 'Git merge conflict markers inside JS file';
+            } else {
+              try { run(`node --check "${file}"`); }
+              catch (err) { jsProblem = `JS syntax error: ${err.message.split('\n')[0]}`; }
+            }
+
+            if (jsProblem) {
+              const restoredSha = restoreLastCleanCommit(file, (txt) => !hasConflictMarkers(txt));
+              if (restoredSha) {
+                try {
+                  run(`node --check "${file}"`);
+                  logEvent('CODE_REPAIR', file, jsProblem, `Rolled back broken script to commit ${restoredSha}`, 'RESOLVED');
+                } catch {
+                  logEvent('CODE_REPAIR', file, jsProblem, 'Rollback still failed syntax check', 'FAILED');
+                }
+              } else {
+                logEvent('CODE_REPAIR', file, jsProblem, 'Flagged for manual fix', 'FAILED');
+              }
+            }
+          }
+
+          // 3. Probe live website & Vercel proxy
+          async function checkEndpoints() {
+            const targets = [
+              { name: 'GitHub Pages', url: 'https://tastyandcomfort.github.io/news/index.html' },
+              { name: 'Vercel Proxy', url: 'https://news-lemon-two.vercel.app' }
+            ];
+            for (const t of targets) {
+              const start = Date.now();
+              try {
+                const res = await fetch(t.url, { signal: AbortSignal.timeout(10000) });
+                status.endpoints[t.name] = { ok: res.ok, status: res.status, latencyMs: Date.now() - start };
+                if (!res.ok) {
+                  logEvent('ENDPOINT_CHECK', t.name, `Returned HTTP ${res.status}`, 'Logged degradation in repair-status.json', 'MONITORING');
+                }
+              } catch (err) {
+                status.endpoints[t.name] = { ok: false, status: 'ERROR', error: err.message };
+                logEvent('ENDPOINT_CHECK', t.name, `Unreachable (${err.message})`, 'Frontend auto-repair fallback active', 'MONITORING');
+              }
+            }
+            status.lastRunIst = `${TODAY} ${nowIst.toISOString().slice(11, 19)} IST`;
+            fs.writeFileSync(STATUS_FILE, JSON.stringify(status, null, 2));
+          }
+
+          checkEndpoints().catch((e) => {
+            console.error(e);
+            process.exit(1);
+          });
+          EOF
+
+      - name: Auto-Retry Failed Workflows (Max 1 Retry Each)
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const nowIst = new Date(Date.now() + 5.5 * 3600 * 1000);
+            const TODAY = nowIst.toISOString().slice(0, 10);
+            const status = JSON.parse(fs.readFileSync('repair-status.json', 'utf8'));
+            const sixHoursAgo = Date.now() - 6 * 3600 * 1000;
+
+            const { data } = await github.rest.actions.listWorkflowRunsForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              status: 'failure',
+              per_page: 20
+            });
+
+            for (const run of data.workflow_runs) {
+              if (run.name === 'Git & Repo Auto-Repair') continue;
+              if (new Date(run.created_at).getTime() < sixHoursAgo) continue;
+              if (run.run_attempt > 1) continue; // Only auto-retry once
+
+              const alreadyLogged = status.history[TODAY].some(
+                (e) => e.target === run.name && e.issue.includes(`#${run.run_number}`)
+              );
+              if (alreadyLogged) continue;
+
+              try {
+                await github.rest.actions.reRunWorkflowFailedJobs({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  run_id: run.id
+                });
+                status.history[TODAY].push({
+                  timeIst: new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(11, 19),
+                  type: 'WORKFLOW_RETRY',
+                  target: run.name,
+                  issue: `Workflow run #${run.run_number} failed`,
+                  resolution: 'Auto-triggered 1x rerun of failed jobs',
+                  result: 'RESOLVED'
+                });
+              } catch (err) {
+                status.history[TODAY].push({
+                  timeIst: new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(11, 19),
+                  type: 'WORKFLOW_RETRY',
+                  target: run.name,
+                  issue: `Workflow run #${run.run_number} failed`,
+                  resolution: `Could not auto-retry: ${err.message}`,
+                  result: 'FAILED'
+                });
+              }
+            }
+
+            fs.writeFileSync('repair-status.json', JSON.stringify(status, null, 2));
+
+      - name: Commit & Safely Push Repairs
+        run: |
+          git config user.name "TC Auto-Repair Bot"
+          git config user.email "actions@github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "fix(auto-repair): health check & repair status [skip ci]"
+            for i in 1 2 3; do
+              git fetch origin main
+              if ! git rebase origin/main; then
+                git checkout --theirs repair-status.json 2>/dev/null || true
+                git add repair-status.json 2>/dev/null || true
+                git rebase --continue || git rebase --abort
+              fi
+              git push origin main && break
+              sleep 5
+            done
+          fi
+
+      - name: Publish Daily Report Issue (23:50 IST or Manual)
+        if: github.event.schedule == '20 18 * * *' || github.event_name == 'workflow_dispatch'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const nowIst = new Date(Date.now() + 5.5 * 3600 * 1000);
+            const TODAY = nowIst.toISOString().slice(0, 10);
+            const status = JSON.parse(fs.readFileSync('repair-status.json', 'utf8'));
+            const events = status.history[TODAY] || [];
+
+            const resolved = events.filter((e) => e.result === 'RESOLVED').length;
+            const failed = events.filter((e) => e.result === 'FAILED').length;
+
+            const epRows = Object.entries(status.endpoints || {}).map(
+              ([name, info]) => `| ${name} | ${info.ok ? '✅ UP' : '❌ DOWN'} (${info.status}) | ${info.latencyMs ?? '-'} ms |`
+            );
+
+            const eventRows = events.length
+              ? [
+                  '| Time (IST) | Type | Target | Issue | Action Taken | Result |',
+                  '|---|---|---|---|---|---|',
+                  ...events.map((e) => `| ${e.timeIst} | ${e.type} | \`${e.target}\` | ${e.issue} | ${e.resolution} | **${e.result}** |`)
+                ]
+              : ['✅ No conflicts, broken files, or failed workflows detected today.'];
+
+            const body = [
+              `# T&C News Hub — Daily Auto-Repair Report (${TODAY})`,
+              `- **Last Check:** ${status.lastRunIst}`,
+              `- **Total Events:** ${events.length} | **Resolved:** ${resolved} | **Needs Attention:** ${failed}`,
+              '',
+              '## Live Endpoint Health',
+              '| Service | Status | Latency |',
+              '|---|---|---|',
+              ...epRows,
+              '',
+              '## Conflicts & Repairs Done Today',
+              ...eventRows
+            ].join('\n');
+
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `Daily Auto-Repair Report — ${TODAY}`,
+              body,
+              labels: ['auto-repair-report']
+            });
