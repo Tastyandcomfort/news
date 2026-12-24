@@ -1,4 +1,4 @@
-/* brand-clock.js — Straight-On Rolled-Newspaper Brand + Longer NEWS HUB Hold + Mobile-Stacked Animated Time & Date */
+/* brand-clock.js — Straight-On Rolled-Newspaper Brand with Glowing "/" RGB Status Seam + Animated Time & Date */
 (function () {
   const CHANNELS = [
     { name: 'NEWS HUB',  holdMs: 8500 },
@@ -55,7 +55,12 @@
     const style = document.createElement('style');
     style.id = 'tc-brand-clock-styles';
     style.textContent = `
-      /* Straight-on Rolled Newspaper Two-Tone Cylinder (Flat Ends, Matte Paper Shading & Page-Edge Grooves) */
+      /* Hide old circular beacon dot (replaced by the glowing "/" RGB seam) */
+      .beacon-ring-wrap {
+        display: none !important;
+      }
+
+      /* Straight-on Rolled Newspaper Two-Tone Cylinder */
       .tc-roll-pill {
         position: relative;
         display: inline-flex;
@@ -86,7 +91,7 @@
         transform: scale(0.96);
       }
 
-      /* Blue Cover Half with Diagonal "/" Fold */
+      /* Blue Cover Half with Diagonal "/" Cut */
       .tc-roll-left {
         position: relative;
         display: inline-flex;
@@ -105,7 +110,46 @@
         z-index: 2;
       }
 
-      /* Newsprint Paper Right Half + Layered Sheet Edges on Right End */
+      /* Glowing Diagonal "/" RGB / Connection-Status Seam */
+      .tc-roll-seam-wrap {
+        position: relative;
+        width: 0;
+        flex-shrink: 0;
+        z-index: 5;
+        pointer-events: none;
+      }
+      @keyframes tcSeamRgb {
+        0%   { background-position: 0% 0%; }
+        100% { background-position: 0% 300%; }
+      }
+      @keyframes tcSeamSlowPulse {
+        0%, 100% { opacity: 0.45; }
+        50%      { opacity: 1; }
+      }
+      .tc-roll-seam {
+        position: absolute;
+        top: -2px;
+        bottom: -2px;
+        left: -7px;
+        width: 3.5px;
+        transform: skewX(-18deg);
+        background: linear-gradient(180deg, #38bdf8, #3b82f6, #a855f7, #ec4899, #10b981, #38bdf8);
+        background-size: 100% 300%;
+        animation: tcSeamRgb 4.2s linear infinite;
+        box-shadow: 0 0 8px rgba(56, 189, 248, 0.75), 0 0 14px rgba(168, 85, 247, 0.45);
+      }
+      body.net-slow .tc-roll-seam {
+        background: #f59e0b;
+        animation: tcSeamSlowPulse 1.8s ease-in-out infinite;
+        box-shadow: 0 0 8px rgba(245, 158, 11, 0.85);
+      }
+      body.net-offline .tc-roll-seam {
+        background: #ef4444;
+        animation: none;
+        box-shadow: 0 0 9px rgba(239, 68, 68, 0.95);
+      }
+
+      /* Newsprint Paper Right Half + Layered Sheet Edges */
       .tc-roll-right {
         position: relative;
         display: inline-flex;
@@ -122,7 +166,6 @@
         line-height: 1;
         z-index: 1;
       }
-      /* Subtle newsprint rows across the paper roll */
       .tc-roll-right::before {
         content: '';
         position: absolute;
@@ -136,7 +179,6 @@
         );
         pointer-events: none;
       }
-      /* Stacked paper-sheet edges on the right side of the rolled newspaper */
       .tc-roll-right::after {
         content: '';
         position: absolute;
@@ -191,7 +233,7 @@
         animation: tcBrandChannelIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
       }
 
-      /* Animated Time + Date Capsule (Larger, Aligned Text) */
+      /* Animated Time + Date Capsule */
       .tc-clock-pill {
         display: inline-flex;
         align-items: center;
@@ -421,7 +463,7 @@
     document.getElementById('tc-clock-modal')?.classList.add('hidden');
   };
 
-  /* ---------- Weighted Channel Rotation (NEWS HUB stays longer) ---------- */
+  /* ---------- Weighted Channel Rotation ---------- */
   function scheduleNextChannelStep() {
     clearTimeout(channelTimer);
     const hold = CHANNELS[channelIdx]?.holdMs || 3000;
@@ -440,7 +482,7 @@
     }, hold);
   }
 
-  /* ---------- Mount Brand Rolled-Newspaper + Mobile-Stacked Time/Date ---------- */
+  /* ---------- Mount Brand Rolled-Newspaper + Glowing "/" Seam + Time/Date ---------- */
   function setupBrandAndClock() {
     const beacon = document.querySelector('.beacon-ring-wrap');
     const brandWrapper = beacon ? beacon.parentElement : null;
@@ -449,14 +491,16 @@
     const oldBrandBox = beacon.nextElementSibling;
     if (oldBrandBox) {
       oldBrandBox.outerHTML = `
-        <div id="tc-brand-roll" class="tc-roll-pill" title="Click to refresh &amp; go to Headlines">
+        <div id="tc-brand-roll" class="tc-roll-pill" title="Click to refresh &amp; go to Headlines (RGB "/" = Live Status)">
           <span class="tc-roll-left">T&amp;C</span>
+          <span class="tc-roll-seam-wrap" aria-hidden="true"><span class="tc-roll-seam"></span></span>
           <span class="tc-roll-right"><span id="tc-roll-channel" class="tc-roll-channel">${esc(CHANNELS[0].name)}</span></span>
         </div>
       `;
     }
 
     if (brandWrapper.hasAttribute('onclick')) brandWrapper.removeAttribute('onclick');
+    brandWrapper.classList.remove('gap-3');
     const rollPill = document.getElementById('tc-brand-roll');
     if (rollPill) {
       rollPill.addEventListener('click', (e) => {
@@ -474,7 +518,6 @@
 
     const leftCluster = brandWrapper.parentElement;
     if (leftCluster && !document.getElementById('tc-clock-capsule')) {
-      // Stack cleanly into 2 centered rows on mobile (<640px), side-by-side on desktop (sm:flex-row)
       leftCluster.classList.remove('flex-wrap');
       leftCluster.classList.add('flex-col', 'sm:flex-row', 'items-center', 'gap-2', 'sm:gap-3');
       brandWrapper.insertAdjacentHTML('afterend', `
