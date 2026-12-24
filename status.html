@@ -367,20 +367,25 @@
     </div>
 
     <!-- SELF-HEAL TELEMETRY MATRIX -->
+    <!-- LIVE TV STREAMS & AUTO-REPAIR REPORT -->
     <div class="sec-card" id="selfheal-card">
       <div class="sec-head" style="flex-wrap:wrap;gap:10px;">
-        <span>SELF-HEAL RECONCILIATION MATRIX</span>
+        <span>LIVE TV STREAMS &amp; AUTO-REPAIR REPORT</span>
         <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-          <span class="sec-count" id="sh-summary-pill">SH_INIT...</span>
+          <span class="sec-count" id="sh-summary-pill">Checking...</span>
           <select id="sh-day-sel" class="fpill" style="padding:4px 10px;" onchange="renderSelfHealMatrix()"></select>
-          <button class="fpill" type="button" onclick="exportSelfHealLog()">EXP .MD</button>
+          <a class="fpill" style="text-decoration:none;" href="https://github.com/Tastyandcomfort/news/actions/workflows/git-auto-repair.yml" target="_blank" rel="noopener">Run Live TV Check</a>
+          <button class="fpill" type="button" onclick="exportSelfHealLog()">Download Report</button>
         </div>
       </div>
+      <div style="padding:10px 14px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:6px;" id="sh-streams-list">
+        <div style="font-size:12px;color:var(--dim);">Loading Live TV channel status...</div>
+      </div>
       <div class="sec-body" id="sh-matrix-list" style="max-height:280px;overflow-y:auto;">
-        <div style="padding:12px 10px;font-size:12px;color:var(--dim);">Initializing reconciliation telemetry...</div>
+        <div style="padding:12px 10px;font-size:12px;color:var(--dim);">Loading auto-repair activity...</div>
       </div>
     </div>
-
+    
     <!-- FILTER & QUICK REPAIR LINKS -->
     <div class="filter-row">
       <div class="filter-pills">
@@ -1330,8 +1335,8 @@
               dayKey: f.dayKey?.stringValue || istDayKey(0),
               tsMs: Number(f.tsMs?.integerValue || 0),
               timeIso: f.timeIso?.stringValue || new Date().toISOString(),
-              type: f.type?.stringValue || 'FLEET_OP',
-              target: f.target?.stringValue || 'UNK',
+              type: f.type?.stringValue || 'Visitor Browser',
+              target: f.target?.stringValue || 'Unknown',
               issue: f.issue?.stringValue || '',
               resolution: f.resolution?.stringValue || '',
               status: f.status?.stringValue || 'MONITORED'
@@ -1358,11 +1363,41 @@
     }
 
     function renderSelfHealMatrix() {
+      const streamsEl = document.getElementById('sh-streams-list');
       const listEl = document.getElementById('sh-matrix-list');
       const pillEl = document.getElementById('sh-summary-pill');
       const sel = document.getElementById('sh-day-sel');
-      if (!listEl || !pillEl || !sel) return;
+      if (!streamsEl || !listEl || !pillEl || !sel) return;
 
+      // 1. Live TV Channels in plain English ("10TV — Live OK", "NTV — Live Ended, Please Check")
+      const streams = (shRepoJson && shRepoJson.streams) || [];
+      const liveCount = streams.filter(s => s.state === 'LIVE').length;
+      const issueStreams = streams.filter(s => s.state !== 'LIVE');
+
+      if (streams.length === 0) {
+        streamsEl.innerHTML = `<div style="font-size:12px;color:var(--dim);">No Live TV check saved yet. Click <strong>Run Live TV Check</strong> above and click <strong>Run workflow</strong> once to scan all channels.</div>`;
+      } else {
+        // Show problem channels first, then Live OK channels
+        const ordered = [...issueStreams, ...streams.filter(s => s.state === 'LIVE')];
+        streamsEl.innerHTML = `
+          <div style="font-size:11px;font-weight:800;color:var(--muted);margin-bottom:2px;">
+            LIVE TV CHANNELS (${liveCount} Live OK • ${issueStreams.length} Ended / Offline)
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            ${ordered.map(s => {
+              const isOk = s.state === 'LIVE';
+              const bg = isOk ? 'rgba(22,163,74,.12)' : 'rgba(220,38,38,.12)';
+              const bd = isOk ? 'rgba(22,163,74,.35)' : 'rgba(220,38,38,.4)';
+              const clr = isOk ? 'var(--green)' : 'var(--red)';
+              return `
+                <a href="${escHtml(s.url)}" target="_blank" rel="noopener" style="text-decoration:none;padding:5px 10px;border-radius:8px;background:${bg};border:1px solid ${bd};font-size:11.5px;font-weight:700;color:${clr};">
+                  ${isOk ? '🟢' : '🔴'} ${escHtml(s.name)} — ${escHtml(s.message)}
+                </a>`;
+            }).join('')}
+          </div>`;
+      }
+
+      // 2. Daily Auto-Repair Activity in plain English
       const day = sel.value || istDayKey(0);
       const rEvents = (shRepoJson && shRepoJson.history && shRepoJson.history[day]) || [];
       const bEvents = shBrowserStore[day] || [];
@@ -1371,17 +1406,17 @@
       shMergedRows = [
         ...rEvents.map(e => ({
           time: e.timeIst || '--:--:--',
-          layer: 'GH_SYNC',
-          op: e.type || 'REPO_OP',
-          target: e.target || 'UNK',
+          where: 'GitHub Check',
+          category: e.type || 'Repo Check',
+          target: e.target || 'Unknown',
           issue: e.issue || '',
           action: e.resolution || '',
           status: e.result || 'MONITORING'
         })),
         ...fEvents.map(e => ({
           time: new Date(new Date(e.timeIso).getTime() + 5.5 * 3600 * 1000).toISOString().slice(11, 19),
-          layer: 'FLEET_SH',
-          op: e.type,
+          where: 'Visitor Browsers',
+          category: e.type,
           target: e.target,
           issue: e.issue,
           action: e.resolution,
@@ -1389,49 +1424,45 @@
         })),
         ...bEvents.map(e => ({
           time: new Date(new Date(e.time).getTime() + 5.5 * 3600 * 1000).toISOString().slice(11, 19),
-          layer: 'DOM_SHIELD',
-          op: e.type || 'DOM_OP',
-          target: e.target || 'UNK',
+          where: 'This Browser',
+          category: e.type || 'Browser Fix',
+          target: e.target || 'Unknown',
           issue: e.issue || '',
           action: e.resolution || '',
           status: e.status || 'MONITORED'
         }))
       ];
 
-      const ack = shMergedRows.filter(x => x.status === 'RESOLVED').length;
-      const unres = shMergedRows.filter(x => x.status === 'UNRESOLVED' || x.status === 'FAILED').length;
-      const mon = shMergedRows.length - ack - unres;
-      const streams = (shRepoJson && shRepoJson.streams) || [];
-      const liveSt = streams.filter(s => s.state === 'LIVE').length;
-      const nonLiveSt = streams.filter(s => s.state === 'NON_LIVE_VOD').length;
-      const lastChk = (shRepoJson && shRepoJson.lastRunIst) ? shRepoJson.lastRunIst : 'PENDING';
+      const fixed = shMergedRows.filter(x => x.status === 'RESOLVED').length;
+      const needsAction = shMergedRows.filter(x => x.status === 'UNRESOLVED' || x.status === 'FAILED').length;
+      const lastChk = (shRepoJson && shRepoJson.lastRunIst) ? shRepoJson.lastRunIst : 'Not run yet';
 
-      pillEl.textContent = `ACK:${ack} | UNRES:${unres} | MON:${mon} | STR:${liveSt}L/${nonLiveSt}VOD • ${lastChk}`;
+      pillEl.textContent = `Fixed: ${fixed} | Please Check: ${needsAction} • Last Check: ${lastChk}`;
 
       if (shMergedRows.length === 0) {
-        listEl.innerHTML = `<div style="padding:14px 10px;font-size:12px;color:var(--green);font-weight:700;">NOMINAL_STATE • 0_FAULTS_LOGGED [${escHtml(day)}]</div>`;
+        listEl.innerHTML = `<div style="padding:14px 10px;font-size:12.5px;color:var(--green);font-weight:700;">Everything is working normally on ${escHtml(day)} — no problems found.</div>`;
         return;
       }
 
       listEl.innerHTML = shMergedRows.map((row, idx) => {
-        const isAck = row.status === 'RESOLVED';
-        const isFail = row.status === 'UNRESOLVED' || row.status === 'FAILED';
-        const dotCls = isAck ? 'dot-OK' : (isFail ? 'dot-FAIL' : 'dot-WARN');
-        const metricCls = isAck ? 'm-OK' : (isFail ? 'm-FAIL' : 'm-WARN');
-        const codeTag = isAck ? 'SH_ACK' : (isFail ? 'SH_UNRES' : 'SH_MON');
+        const isFixed = row.status === 'RESOLVED';
+        const isBad = row.status === 'UNRESOLVED' || row.status === 'FAILED';
+        const dotCls = isFixed ? 'dot-OK' : (isBad ? 'dot-FAIL' : 'dot-WARN');
+        const metricCls = isFixed ? 'm-OK' : (isBad ? 'm-FAIL' : 'm-WARN');
+        const labelText = isFixed ? 'Fixed Automatically' : (isBad ? 'Please Check' : 'Notice');
 
         return `
           <div class="item-row" onclick="openSelfHealInspector(${idx})">
             <div class="item-left" style="min-width:0;">
               <span class="dot ${dotCls}"></span>
               <div style="min-width:0;">
-                <div class="item-name">[${escHtml(row.op)}] ${escHtml(truncate(row.target, 54))}</div>
+                <div class="item-name">${escHtml(row.category)}: ${escHtml(truncate(row.target, 52))}</div>
                 <div style="font-size:11px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                  ${escHtml(row.time)} IST • ${escHtml(row.layer)} • ${escHtml(truncate(row.action, 56))}
+                  ${escHtml(row.time)} IST • ${escHtml(row.where)} • ${escHtml(truncate(row.issue, 58))}
                 </div>
               </div>
             </div>
-            <span class="item-metric ${metricCls}">${codeTag}</span>
+            <span class="item-metric ${metricCls}">${labelText}</span>
           </div>
         `;
       }).join('');
@@ -1441,45 +1472,35 @@
       const row = shMergedRows[idx];
       if (!row) return;
 
-      const isAck = row.status === 'RESOLVED';
-      const isFail = row.status === 'UNRESOLVED' || row.status === 'FAILED';
+      const isFixed = row.status === 'RESOLVED';
+      const isBad = row.status === 'UNRESOLVED' || row.status === 'FAILED';
       const badge = document.getElementById('ins-badge');
-      badge.className = `badge ${isAck ? 'badge-LIVE' : (isFail ? 'badge-DOWN' : 'badge-NOTICE')}`;
-      badge.textContent = isAck ? 'SH_ACK' : (isFail ? 'SH_UNRES' : 'SH_MON');
+      badge.className = `badge ${isFixed ? 'badge-LIVE' : (isBad ? 'badge-DOWN' : 'badge-NOTICE')}`;
+      badge.textContent = isFixed ? 'FIXED' : (isBad ? 'PLEASE CHECK' : 'NOTICE');
 
-      document.getElementById('ins-title').textContent = `[${row.op}] ${row.target}`;
-      document.getElementById('ins-sub').textContent = `${row.layer} • ${row.time} IST • STATUS: ${row.status}`;
-      document.getElementById('ins-detail').textContent = `FAULT_SIG: ${row.issue} || REMEDY_EXEC: ${row.action}`;
+      document.getElementById('ins-title').textContent = `${row.category} — ${row.target}`;
+      document.getElementById('ins-sub').textContent = `${row.where} • ${row.time} IST`;
+      document.getElementById('ins-detail').textContent = `Problem: ${row.issue} | What happened: ${row.action}`;
 
-      let vector = 'RECONCILED_NOMINAL — No operator override required.';
-      if (isFail) {
-        vector = row.layer === 'GH_SYNC'
-          ? 'Inspect .github/workflows/git-auto-repair.yml execution trace or target script/stream.'
-          : 'Upstream endpoint unreachable with zero LS_SNAP cache. Check CORS/TLS or add fallback payload in auto-repair.js.';
-      } else if (!isAck) {
-        vector = 'Telemetry under passive watch (MONITORING). Stream may be playing recorded VOD instead of Live.';
+      let advice = 'This was already fixed automatically. You do not need to do anything.';
+      if (isBad) {
+        advice = row.where === 'GitHub Check'
+          ? 'Please check this file, link, or Live TV channel in your repository.'
+          : 'This outside API or stream failed to load in a visitor browser. Please test opening the link.';
+      } else if (!isFixed) {
+        advice = 'This is just a heads-up notice (for example, a Live TV channel playing a recorded video instead of Live).';
       }
-      document.getElementById('ins-repair').innerHTML = `<strong>REMEDIATION_VECTOR:</strong> ${escHtml(vector)}`;
+      document.getElementById('ins-repair').innerHTML = `<strong>What you should do:</strong> ${escHtml(advice)}`;
 
-      const epEntries = Object.entries((shRepoJson && shRepoJson.endpoints) || {});
-      const streamEntries = (shRepoJson && shRepoJson.streams) || [];
-      const cards = [
-        ...epEntries.map(([name, info]) => `
-          <div class="sample-card">
-            <div class="sample-title">${escHtml(name)} — ${info.ok ? 'HTTP_200_UP' : `DEGRADED_${escHtml(info.status)}`}</div>
-            <div class="sample-meta">RTT: ${escHtml(info.latencyMs ?? '-')} ms</div>
-          </div>
-        `),
-        ...streamEntries.map(s => `
-          <div class="sample-card">
-            <div class="sample-title">[${escHtml(s.kind)}] ${escHtml(truncate(s.url, 60))}</div>
-            <div class="sample-meta">STATE: ${escHtml(s.state)} (${escHtml(s.code)})</div>
-          </div>
-        `)
-      ];
-      document.getElementById('ins-samples').innerHTML = cards.length
-        ? cards.join('')
-        : `<div class="sample-card" style="color:var(--dim);font-size:12px;">NO_UPSTREAM_TELEMETRY_MATRIX</div>`;
+      const streams = (shRepoJson && shRepoJson.streams) || [];
+      document.getElementById('ins-samples').innerHTML = streams.length
+        ? streams.map(s => `
+            <a class="sample-card" href="${escHtml(s.url)}" target="_blank" rel="noopener">
+              <div class="sample-title">${s.state === 'LIVE' ? '🟢' : '🔴'} ${escHtml(s.name)} — ${escHtml(s.message)}</div>
+              <div class="sample-meta">${escHtml(s.url)}</div>
+            </a>
+          `).join('')
+        : `<div class="sample-card" style="color:var(--dim);font-size:12px;">No Live TV stream check results yet.</div>`;
 
       const openLink = document.getElementById('ins-open-url');
       if (String(row.target).startsWith('http')) {
@@ -1492,10 +1513,10 @@
       document.getElementById('ins-recheck-btn').style.display = 'none';
       document.getElementById('ins-copy-btn').style.display = 'none';
       const editRepo = document.getElementById('ins-edit-repo');
-      editRepo.href = row.layer === 'GH_SYNC'
+      editRepo.href = row.where === 'GitHub Check'
         ? 'https://github.com/Tastyandcomfort/news/actions'
         : 'https://github.com/Tastyandcomfort/news/blob/main/auto-repair.js';
-      editRepo.textContent = row.layer === 'GH_SYNC' ? 'Open GH Actions' : 'Open auto-repair.js';
+      editRepo.textContent = row.where === 'GitHub Check' ? 'Open GitHub Actions' : 'Open auto-repair.js';
       editRepo.style.display = 'inline-flex';
 
       document.getElementById('inspector-modal').classList.remove('hidden');
@@ -1504,20 +1525,27 @@
     function exportSelfHealLog() {
       const sel = document.getElementById('sh-day-sel');
       const d = (sel && sel.value) || istDayKey(0);
+      const streams = (shRepoJson && shRepoJson.streams) || [];
       const lines = [
-        `# T&C SELF-HEAL RECONCILIATION LOG (${d})`,
-        `LAST_GH_CHECK: ${(shRepoJson && shRepoJson.lastRunIst) || 'PENDING'}`,
+        `# T&C News Hub — Daily Auto-Repair & Live TV Report (${d})`,
+        `Last Check: ${(shRepoJson && shRepoJson.lastRunIst) || 'Not run yet'}`,
         '',
+        '## Live TV Channels',
+        ...(streams.length
+          ? streams.map(s => `- ${s.name}: ${s.message} (${s.url})`)
+          : ['No Live TV scan data yet.']),
+        '',
+        '## Auto-Repair Activity',
         ...(shMergedRows.length
-          ? shMergedRows.map(r => `- [${r.time} IST] [${r.layer}] [${r.op}] [${r.status}] ${r.target} :: ${r.issue} => ${r.action}`)
-          : ['NOMINAL_STATE • 0_FAULTS_LOGGED'])
+          ? shMergedRows.map(r => `- [${r.time} IST] [${r.where}] ${r.category} (${r.target}): ${r.issue} -> ${r.action}`)
+          : ['Everything worked normally — no problems found.'])
       ].join('\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([lines], { type: 'text/markdown' }));
-      a.download = `sh-reconcile-${d}.md`;
+      a.download = `daily-report-${d}.md`;
       a.click();
     }
-
+          
     function renderAll() {
       const allItems = SECTIONS.flatMap(s => s.items);
       const ok = allItems.filter(i => i.status === 'OK').length;
