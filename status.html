@@ -1,3 +1,8 @@
+Here are both **complete, ready-to-paste files** (`status.html` and `.github/workflows/git-auto-repair.yml`). *(Your `auto-repair.js` from the previous message needs no changes.)*
+
+---
+
+### 1. Full Updated `.github/workflows/git-auto-repair.yml`
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -366,7 +371,6 @@
       </div>
     </div>
 
-    <!-- SELF-HEAL TELEMETRY MATRIX -->
     <!-- LIVE TV STREAMS & AUTO-REPAIR REPORT -->
     <div class="sec-card" id="selfheal-card">
       <div class="sec-head" style="flex-wrap:wrap;gap:10px;">
@@ -385,7 +389,7 @@
         <div style="padding:12px 10px;font-size:12px;color:var(--dim);">Loading auto-repair activity...</div>
       </div>
     </div>
-    
+
     <!-- FILTER & QUICK REPAIR LINKS -->
     <div class="filter-row">
       <div class="filter-pills">
@@ -1129,27 +1133,58 @@
       setSectionItems('tab_epaper', items);
     }
 
+    function parseAdList(raw) {
+      if (Array.isArray(raw)) return raw;
+      if (raw && typeof raw === 'object') {
+        return raw.ads || raw.campaigns || raw.items || raw.data || raw.activeAds || [];
+      }
+      return [];
+    }
+
+    function isAdFlagActive(ad) {
+      if (!ad || typeof ad !== 'object') return false;
+      if (ad.active === false || ad.active === 'false' || ad.enabled === false) return false;
+      if (ad.status && ['paused', 'inactive', 'disabled', 'expired', 'off'].includes(String(ad.status).toLowerCase())) return false;
+      if (ad.active === true || ad.active === 'true' || ad.enabled === true) return true;
+      if (ad.status && ['active', 'live', 'running', 'on'].includes(String(ad.status).toLowerCase())) return true;
+      return ad.active === undefined && ad.enabled === undefined;
+    }
+
+    function isAdExpired(ad, todayIst) {
+      const exp = ad && (ad.expiresAt || ad.endDate || ad.expiry || ad.validTill);
+      if (!exp) return false;
+      const s = String(exp).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10) < todayIst;
+      const dmy = s.match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/);
+      if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}` < todayIst;
+      const parsed = Date.parse(s);
+      if (!Number.isNaN(parsed)) {
+        return new Date(parsed + 5.5 * 3600 * 1000).toISOString().slice(0, 10) < todayIst;
+      }
+      return false;
+    }
+
     function renderAdsMonitorPanel(rawAds, clicksMap, clicksStatusText, clicksError) {
       const listEl = document.getElementById('ads-clicks-list');
       const pillEl = document.getElementById('ads-summary-pill');
       if (!listEl || !pillEl) return;
 
       const todayIst = istDayKey(0);
-      const ads = Array.isArray(rawAds) ? rawAds : [];
+      const ads = parseAdList(rawAds);
       const seenIds = new Set();
 
       const rows = ads.map((ad) => {
         const id = String(ad.id || ad.title || '');
         if (id) seenIds.add(id);
         const clickInfo = clicksMap.get(id) || { clicks: 0, lastClickedAt: null };
-        const isExpired = Boolean(ad.expiresAt && String(ad.expiresAt) < todayIst);
-        const isLive = ad.active === true && !isExpired;
+        const isExpired = isAdExpired(ad, todayIst);
+        const isLive = isAdFlagActive(ad) && !isExpired;
         return {
           id,
           title: ad.title || id || 'Untitled Ad',
           slot: String(ad.slot || 'sidebar').toUpperCase(),
           status: isLive ? 'LIVE' : (isExpired ? 'EXPIRED' : 'PAUSED'),
-          expiresAt: ad.expiresAt || 'No expiry',
+          expiresAt: ad.expiresAt || ad.endDate || ad.expiry || 'No expiry',
           clicks: clickInfo.clicks,
           lastClickedAt: clickInfo.lastClickedAt
         };
@@ -1225,12 +1260,12 @@
         ? makeItem('ad_js', 'tab_ads', 'Ads Engine (ads/ads-hub.js)', 'OK', `${Math.round(adJs.text.length / 1024)} KB`, 'Zero-footprint client ads script loaded cleanly', 1, adJs.ms, `${FULL_SITE_URL}ads/ads-hub.js`)
         : makeItem('ad_js', 'tab_ads', 'Ads Engine (ads/ads-hub.js)', 'WARN', adJs.status === 404 ? 'Not added (404)' : (adJs.error || 'Error'), 'Upload ads/ads-hub.js when ready to enable client ads', 0, adJs.ms, `${FULL_SITE_URL}ads/ads-hub.js`));
 
-      const adsArr = adJson.ok && Array.isArray(adJson.data) ? adJson.data : [];
-      const activeAds = adsArr.filter(a => a?.active === true && (!a.expiresAt || String(a.expiresAt) >= todayIst));
+      const adsArr = adJson.ok ? parseAdList(adJson.data) : [];
+      const activeAds = adsArr.filter(a => isAdFlagActive(a) && !isAdExpired(a, todayIst));
       if (adJson.ok) {
         const samples = adsArr.slice(0, 5).map(a => ({
-          title: `${a.active ? '[ACTIVE]' : '[PAUSED]'} ${a.title}`,
-          meta: `Slot: ${a.slot || 'sidebar'} • Expires: ${a.expiresAt || 'Never'}`,
+          title: `${isAdFlagActive(a) && !isAdExpired(a, todayIst) ? '[ACTIVE]' : '[PAUSED]'} ${a.title || a.id || 'Ad'}`,
+          meta: `Slot: ${a.slot || 'sidebar'} • Expires: ${a.expiresAt || a.endDate || 'Never'}`,
           url: a.url || FULL_SITE_URL
         }));
         items.push(makeItem(
@@ -1239,7 +1274,7 @@
           'Client Ads Config (ads/ads.json)',
           'OK',
           activeAds.length > 0 ? `${activeAds.length} active` : `0 active (${adsArr.length} standby)`,
-          activeAds.length > 0 ? activeAds[0].title : 'Clean slate — 0 empty space rendered',
+          activeAds.length > 0 ? (activeAds[0].title || activeAds[0].id || 'Active ad running') : 'Clean slate — 0 empty space rendered',
           activeAds.length,
           adJson.ms,
           `${FULL_SITE_URL}ads/ads.json`,
@@ -1369,7 +1404,6 @@
       const sel = document.getElementById('sh-day-sel');
       if (!streamsEl || !listEl || !pillEl || !sel) return;
 
-      // 1. Live TV Channels in plain English ("10TV — Live OK", "NTV — Live Ended, Please Check")
       const streams = (shRepoJson && shRepoJson.streams) || [];
       const liveCount = streams.filter(s => s.state === 'LIVE').length;
       const issueStreams = streams.filter(s => s.state !== 'LIVE');
@@ -1377,7 +1411,6 @@
       if (streams.length === 0) {
         streamsEl.innerHTML = `<div style="font-size:12px;color:var(--dim);">No Live TV check saved yet. Click <strong>Run Live TV Check</strong> above and click <strong>Run workflow</strong> once to scan all channels.</div>`;
       } else {
-        // Show problem channels first, then Live OK channels
         const ordered = [...issueStreams, ...streams.filter(s => s.state === 'LIVE')];
         streamsEl.innerHTML = `
           <div style="font-size:11px;font-weight:800;color:var(--muted);margin-bottom:2px;">
@@ -1397,7 +1430,6 @@
           </div>`;
       }
 
-      // 2. Daily Auto-Repair Activity in plain English
       const day = sel.value || istDayKey(0);
       const rEvents = (shRepoJson && shRepoJson.history && shRepoJson.history[day]) || [];
       const bEvents = shBrowserStore[day] || [];
@@ -1545,7 +1577,7 @@
       a.download = `daily-report-${d}.md`;
       a.click();
     }
-          
+
     function renderAll() {
       const allItems = SECTIONS.flatMap(s => s.items);
       const ok = allItems.filter(i => i.status === 'OK').length;
