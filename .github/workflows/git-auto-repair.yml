@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: '0 */3 * * *'   # Full repair, stream & link sweep every 3 hours
+    - cron: '0 */3 * * *'   # Checks repo, links & Live TV streams every 3 hours
     - cron: '20 18 * * *'   # Daily report at 23:50 IST (18:20 UTC)
   workflow_dispatch:
 
@@ -33,11 +33,10 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Full Repo, Data, E-Paper, Stream & Link Auto-Repair
+      - name: Check Files, Data, Links & Live TV Streams
         run: |
           node << 'EOF'
           const fs = require('fs');
-          const path = require('path');
           const { execSync } = require('child_process');
 
           const nowIst = new Date(Date.now() + 5.5 * 3600 * 1000);
@@ -68,12 +67,7 @@ jobs:
           }
 
           function run(cmd, input = undefined, timeout = 30000) {
-            return execSync(cmd, {
-              encoding: 'utf8',
-              input,
-              timeout,
-              stdio: ['pipe', 'pipe', 'pipe']
-            }).trim();
+            return execSync(cmd, { encoding: 'utf8', input, timeout, stdio: ['pipe', 'pipe', 'pipe'] }).trim();
           }
 
           function walkFiles(dir = '.') {
@@ -108,13 +102,9 @@ jobs:
           }
 
           const allFiles = walkFiles('.');
-          const minItemsMap = {
-            'wanted-data.json': 3,
-            'bulletins.json': 1,
-            'press-releases.json': 1
-          };
+          const minItemsMap = { 'wanted-data.json': 3, 'bulletins.json': 1, 'press-releases.json': 1 };
 
-          // 1. CHECK ALL JSON FILES (root + ads/ + corporate/ + epaper/ + etc.)
+          // 1. Check all JSON files
           for (const file of allFiles.filter(f => f.endsWith('.json') && f !== STATUS_FILE && f !== 'package-lock.json')) {
             const raw = fs.readFileSync(file, 'utf8');
             const isValid = (txt) => {
@@ -130,34 +120,34 @@ jobs:
               } catch { return false; }
             };
             if (!isValid(raw)) {
-              const reason = hasConflictMarkers(raw) ? 'GIT_CONFLICT_MARKERS' : 'INVALID_OR_EMPTIED_JSON';
+              const reason = hasConflictMarkers(raw) ? 'Merge conflict found in file' : 'File was broken or empty';
               const sha = restoreLastCleanCommit(file, isValid);
-              logEvent('DATA_REPAIR', file, reason, sha ? `RESTORED_COMMIT_${sha}` : 'NO_CLEAN_PRIOR_COMMIT', sha ? 'RESOLVED' : 'FAILED');
+              logEvent('Data File Repair', file, reason, sha ? `Restored working copy from backup (${sha})` : 'Could not find older working copy', sha ? 'RESOLVED' : 'FAILED');
             }
           }
 
-          // 2. CHECK ALL JS / MJS FILES (root + api/ + ads/ + corporate/ + scripts/)
+          // 2. Check all JS / MJS files
           for (const file of allFiles.filter(f => f.endsWith('.js') || f.endsWith('.mjs'))) {
             const raw = fs.readFileSync(file, 'utf8');
             const checkSyntax = (txt, name) => {
-              if (hasConflictMarkers(txt)) return 'GIT_CONFLICT_MARKERS';
+              if (hasConflictMarkers(txt)) return 'Merge conflict found in code';
               const isEsm = name.endsWith('.mjs') || name.startsWith('api/') || /^\s*(import|export)\b/m.test(txt);
               try {
                 if (isEsm) run('node --input-type=module --check', txt);
                 else run('node --check', txt);
                 return null;
               } catch (err) {
-                return `JS_SYNTAX_ERR: ${err.message.split('\n')[0]}`;
+                return `Code syntax error: ${err.message.split('\n')[0]}`;
               }
             };
             const problem = checkSyntax(raw, file);
             if (problem) {
               const sha = restoreLastCleanCommit(file, (txt) => !checkSyntax(txt, file));
-              logEvent('CODE_REPAIR', file, problem, sha ? `ROLLED_BACK_${sha}` : 'SYNTAX_REPAIR_FAILED', sha ? 'RESOLVED' : 'FAILED');
+              logEvent('Code Repair', file, problem, sha ? `Restored working script (${sha})` : 'Please check script manually', sha ? 'RESOLVED' : 'FAILED');
             }
           }
 
-          // 3. CHECK ALL HTML FILES (index.html, status.html, ads/report.html, etc.)
+          // 3. Check all HTML files
           for (const file of allFiles.filter(f => f.endsWith('.html'))) {
             const raw = fs.readFileSync(file, 'utf8');
             const isHealthyHtml = (txt) => {
@@ -167,24 +157,20 @@ jobs:
               return opens === closes && txt.includes('</html>');
             };
             if (!isHealthyHtml(raw)) {
-              const reason = hasConflictMarkers(raw) ? 'GIT_CONFLICT_MARKERS' : 'UNCLOSED_SCRIPT_OR_TRUNCATED_HTML';
+              const reason = hasConflictMarkers(raw) ? 'Merge conflict found in HTML' : 'Broken or incomplete HTML page';
               const sha = restoreLastCleanCommit(file, isHealthyHtml);
-              logEvent('HTML_REPAIR', file, reason, sha ? `ROLLED_BACK_${sha}` : 'HTML_REPAIR_FAILED', sha ? 'RESOLVED' : 'FAILED');
+              logEvent('Page Repair', file, reason, sha ? `Restored working page (${sha})` : 'Please check HTML file', sha ? 'RESOLVED' : 'FAILED');
             }
           }
 
-          // 4. PROACTIVE E-PAPER & STALE WANTED DATA AUTO-HEAL
+          // 4. Auto-generate missing E-Paper or stale Wanted data
           const epaperPath = `epaper/${TODAY}.json`;
           if (!fs.existsSync(epaperPath) && IST_HOUR >= 8 && fs.existsSync('generate-epaper.js')) {
             try {
               run('node generate-epaper.js', undefined, 90000);
-              if (fs.existsSync(epaperPath)) {
-                logEvent('DATA_GEN', epaperPath, 'MISSING_DAILY_EPAPER', 'EXECUTED_GENERATE_EPAPER_JS', 'RESOLVED');
-              } else {
-                logEvent('DATA_GEN', epaperPath, 'MISSING_DAILY_EPAPER', 'SCRIPT_RAN_NO_OUTPUT_FILE', 'FAILED');
-              }
+              logEvent('E-Paper Auto-Fix', epaperPath, 'Today E-Paper was missing', fs.existsSync(epaperPath) ? 'Generated today E-Paper automatically' : 'Script ran but no file created', fs.existsSync(epaperPath) ? 'RESOLVED' : 'FAILED');
             } catch (err) {
-              logEvent('DATA_GEN', epaperPath, 'MISSING_DAILY_EPAPER', `GEN_ERR: ${err.message.slice(0, 100)}`, 'FAILED');
+              logEvent('E-Paper Auto-Fix', epaperPath, 'Today E-Paper was missing', `Failed to generate: ${err.message.slice(0, 90)}`, 'FAILED');
             }
           }
 
@@ -194,33 +180,135 @@ jobs:
               const ageHrs = w.updatedAt ? (Date.now() - new Date(w.updatedAt).getTime()) / 36e5 : 999;
               if (ageHrs > 30) {
                 run('node update-wanted.mjs', undefined, 90000);
-                logEvent('DATA_REFRESH', 'wanted-data.json', `STALE_DATA_${ageHrs.toFixed(1)}H`, 'EXECUTED_UPDATE_WANTED_MJS', 'RESOLVED');
+                logEvent('Wanted Data Refresh', 'wanted-data.json', `Data was ${ageHrs.toFixed(0)} hours old`, 'Refreshed Wanted list automatically', 'RESOLVED');
               }
             } catch (err) {
-              logEvent('DATA_REFRESH', 'wanted-data.json', 'STALE_REFRESH_ERR', err.message.slice(0, 100), 'FAILED');
+              logEvent('Wanted Data Refresh', 'wanted-data.json', 'Could not refresh old data', err.message.slice(0, 90), 'FAILED');
             }
           }
 
-          // 5. ENDPOINTS + DEAD LINKS + LIVE/NON-LIVE STREAM VERIFICATION
+          // 5. Extract Live TV channels WITH channel names from index.html & tc-addons.js
+          function extractTvChannels(blob) {
+            const found = new Map();
+            const addChannel = (rawKey, name, kind, url) => {
+              const cleanName = (name || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+              if (!rawKey || found.has(rawKey)) return;
+              found.set(rawKey, { name: cleanName || rawKey, kind, url });
+            };
+
+            // Format A: JS objects like { name: '10TV', ... url/id/channelId: '...' }
+            const objs = blob.match(/\{[^{}]{10,500}\}/g) || [];
+            for (const o of objs) {
+              const nameMatch = o.match(/(?:name|title|channelName|label)\s*:\s*['"`]([^'"`]{2,45})['"`]/i);
+              const chName = nameMatch ? nameMatch[1] : '';
+              const m3u8 = o.match(/https?:\/\/[^\s'"`<>]+\.m3u8[^\s'"`<>]*/i);
+              if (m3u8) { addChannel(m3u8[0], chName, 'HLS', m3u8[0]); continue; }
+
+              const ytCh = o.match(/live_stream\?channel=(UC[a-zA-Z0-9_-]{22})/) || o.match(/(?:channelId|ytChannel)\s*:\s*['"`](UC[a-zA-Z0-9_-]{22})['"`]/i);
+              if (ytCh) { addChannel(`YT_CH:${ytCh[1]}`, chName, 'YT_CHANNEL', `https://www.youtube.com/channel/${ytCh[1]}/live`); continue; }
+
+              const ytVid = o.match(/youtube\.com\/(?:embed|watch\?v=)([a-zA-Z0-9_-]{11})/) || o.match(/(?:videoId|ytId|yt|id)\s*:\s*['"`]([a-zA-Z0-9_-]{11})['"`]/i);
+              if (ytVid && chName) { addChannel(`YT_VID:${ytVid[1]}`, chName, 'YT_VIDEO', `https://www.youtube.com/watch?v=${ytVid[1]}`); }
+            }
+
+            // Format B: HTML channel cards or onclick handlers near channel names
+            const cardMatches = blob.match(/<[^>]*channel-card[^>]*>[\s\S]{0,600}?<\/div>/gi) || [];
+            for (const card of cardMatches) {
+              const m3u8 = card.match(/https?:\/\/[^\s'"`<>]+\.m3u8[^\s'"`<>]*/i);
+              const ytCh = card.match(/(UC[a-zA-Z0-9_-]{22})/);
+              const ytVid = card.match(/youtube\.com\/(?:embed|watch\?v=)([a-zA-Z0-9_-]{11})/) || card.match(/['"]([a-zA-Z0-9_-]{11})['"]/);
+              const textOnly = card.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+              const label = textOnly.split(' ').slice(0, 4).join(' ');
+              if (m3u8) addChannel(m3u8[0], label, 'HLS', m3u8[0]);
+              else if (ytCh) addChannel(`YT_CH:${ytCh[1]}`, label, 'YT_CHANNEL', `https://www.youtube.com/channel/${ytCh[1]}/live`);
+              else if (ytVid) addChannel(`YT_VID:${ytVid[1]}`, label, 'YT_VIDEO', `https://www.youtube.com/watch?v=${ytVid[1]}`);
+            }
+
+            // Format C: Any remaining standalone YouTube/m3u8 URLs with nearby label fallback
+            for (const m of blob.matchAll(/https?:\/\/[^\s'"`<>]+\.m3u8[^\s'"`<>]*/gi)) {
+              const idx = m.index || 0;
+              const near = blob.slice(Math.max(0, idx - 140), idx);
+              const nm = near.match(/(?:name|title|label)\s*[:=]\s*['"`]([^'"`]{2,40})['"`]/i);
+              addChannel(m[0], nm ? nm[1] : new URL(m[0]).hostname, 'HLS', m[0]);
+            }
+            for (const m of blob.matchAll(/youtube\.com\/embed\/live_stream\?channel=(UC[a-zA-Z0-9_-]{22})/g)) {
+              const idx = m.index || 0;
+              const near = blob.slice(Math.max(0, idx - 160), idx + 160);
+              const nm = near.match(/(?:name|title|label)\s*[:=]\s*['"`]([^'"`]{2,40})['"`]/i);
+              addChannel(`YT_CH:${m[1]}`, nm ? nm[1] : `Channel ${m[1].slice(0, 8)}`, 'YT_CHANNEL', `https://www.youtube.com/channel/${m[1]}/live`);
+            }
+            for (const m of blob.matchAll(/youtube\.com\/(?:embed|watch\?v=)([a-zA-Z0-9_-]{11})/g)) {
+              const idx = m.index || 0;
+              const near = blob.slice(Math.max(0, idx - 160), idx + 160);
+              const nm = near.match(/(?:name|title|label)\s*[:=]\s*['"`]([^'"`]{2,40})['"`]/i);
+              addChannel(`YT_VID:${m[1]}`, nm ? nm[1] : `YouTube Video (${m[1]})`, 'YT_VIDEO', `https://www.youtube.com/watch?v=${m[1]}`);
+            }
+
+            return Array.from(found.values()).slice(0, 35);
+          }
+
+          async function checkSingleStream(ch) {
+            if (ch.kind === 'HLS') {
+              try {
+                const r = await fetch(ch.url, { signal: AbortSignal.timeout(8000) });
+                const body = r.ok ? await r.text() : '';
+                if (!r.ok || !body.includes('#EXTM3U')) {
+                  return { ...ch, state: 'DEAD', message: `Stream Offline or Broken (HTTP ${r.status}) — Please Check` };
+                }
+                if (body.includes('#EXT-X-ENDLIST')) {
+                  return { ...ch, state: 'NON_LIVE_VOD', message: 'Live Ended (Playing Recorded Video) — Please Check' };
+                }
+                return { ...ch, state: 'LIVE', message: 'Live OK' };
+              } catch {
+                return { ...ch, state: 'DEAD', message: 'Stream Not Responding (Timeout) — Please Check' };
+              }
+            }
+
+            // YouTube Live Video or Channel /live
+            try {
+              const r = await fetch(ch.url, {
+                headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
+                signal: AbortSignal.timeout(8000)
+              });
+              const html = r.ok ? await r.text() : '';
+              const pIdx = html.indexOf('ytInitialPlayerResponse');
+              const playerSlice = pIdx >= 0 ? html.slice(pIdx, pIdx + 15000) : html.slice(0, 15000);
+
+              const hasError = !r.ok || /"status"\s*:\s*"(ERROR|UNPLAYABLE|LOGIN_REQUIRED)"/.test(playerSlice);
+              const isLiveNow = /"isLive"\s*:\s*true|"isLiveNow"\s*:\s*true/.test(playerSlice);
+              const isPlayable = /"status"\s*:\s*"OK"/.test(playerSlice) || pIdx >= 0;
+
+              if (hasError || !isPlayable) {
+                return { ...ch, state: 'DEAD', message: 'Stream Offline or Removed — Please Check' };
+              }
+              if (isLiveNow) {
+                return { ...ch, state: 'LIVE', message: 'Live OK' };
+              }
+              return { ...ch, state: 'NON_LIVE_VOD', message: 'Live Ended (Playing Recorded Video) — Please Check' };
+            } catch {
+              return { ...ch, state: 'DEAD', message: 'Could Not Check Stream (Timeout) — Please Check' };
+            }
+          }
+
           async function checkNetwork() {
             const endpoints = [
-              { name: 'GitHub Pages', url: 'https://tastyandcomfort.github.io/news/index.html' },
-              { name: 'Vercel News API', url: 'https://news-lemon-two.vercel.app/api/news?scope=quick&category=all&page=1' },
-              { name: 'Vercel Share Mirror', url: 'https://tc-news.vercel.app/api/news?scope=quick&category=all&page=1' }
+              { name: 'Main Website (GitHub Pages)', url: 'https://tastyandcomfort.github.io/news/index.html' },
+              { name: 'News Server (Vercel)', url: 'https://news-lemon-two.vercel.app/api/news?scope=quick&category=all&page=1' },
+              { name: 'Backup News Server (tc-news)', url: 'https://tc-news.vercel.app/api/news?scope=quick&category=all&page=1' }
             ];
             for (const ep of endpoints) {
               const t0 = Date.now();
               try {
                 const r = await fetch(ep.url, { signal: AbortSignal.timeout(10000) });
                 status.endpoints[ep.name] = { ok: r.ok, status: r.status, latencyMs: Date.now() - t0 };
-                if (!r.ok) logEvent('ENDPOINT_CHECK', ep.name, `HTTP_${r.status}`, 'DEGRADED_MIRROR_READY', 'MONITORING');
+                if (!r.ok) logEvent('Server Check', ep.name, `Returned error ${r.status}`, 'Backup mirror is ready for visitors', 'MONITORING');
               } catch (err) {
-                status.endpoints[ep.name] = { ok: false, status: 'ERR', error: err.message };
-                logEvent('ENDPOINT_CHECK', ep.name, `NET_ERR_${err.message}`, 'MIRROR_FAILOVER_ACTIVE', 'MONITORING');
+                status.endpoints[ep.name] = { ok: false, status: 'OFFLINE', error: err.message };
+                logEvent('Server Check', ep.name, 'Server did not respond', 'Backup mirror is ready for visitors', 'MONITORING');
               }
             }
 
-            // Dead link sweep across manual-jobs.json, press-releases.json, ads/ads.json
+            // Dead link sweep in jobs / press releases / ads
             const linkUrls = new Set();
             for (const jf of ['manual-jobs.json', 'press-releases.json', 'ads/ads.json']) {
               if (!fs.existsSync(jf)) continue;
@@ -239,62 +327,28 @@ jobs:
                 let r = await fetch(u, { method: 'HEAD', signal: AbortSignal.timeout(6000) });
                 if (r.status === 405 || r.status === 403) r = await fetch(u, { method: 'GET', signal: AbortSignal.timeout(6000) });
                 if (r.status === 404 || r.status === 410) {
-                  logEvent('LINK_SWEEP', u, `DEAD_LINK_HTTP_${r.status}`, `FOUND_IN_${srcFile}`, 'FAILED');
+                  logEvent('Broken Link Check', u, `Link is broken (Error ${r.status})`, `Please remove or update this link inside ${srcFile}`, 'FAILED');
                 }
               } catch {}
             }
 
-            // Stream Live vs Non-Live (VOD) vs Dead check from index.html & tc-addons.js
+            // Check Live TV channels in batches of 5
             const codeBlob = ['index.html', 'tc-addons.js']
               .filter(f => fs.existsSync(f))
               .map(f => fs.readFileSync(f, 'utf8'))
               .join('\n');
 
-            const m3u8Urls = Array.from(new Set(codeBlob.match(/https?:\/\/[^\s"'`<>]+\.m3u8[^\s"'`<>]*/gi) || [])).slice(0, 8);
-            const ytIds = Array.from(new Set(
-              [...codeBlob.matchAll(/youtube\.com\/(?:embed|watch\?v=)([a-zA-Z0-9_-]{11})/g)].map(m => m[1])
-            )).slice(0, 8);
-
-            for (const mUrl of m3u8Urls) {
-              try {
-                const r = await fetch(mUrl, { signal: AbortSignal.timeout(8000) });
-                const body = r.ok ? await r.text() : '';
-                if (!r.ok || !body.includes('#EXTM3U')) {
-                  status.streams.push({ url: mUrl, kind: 'HLS', state: 'DEAD', code: r.status });
-                  logEvent('STREAM_CHECK', mUrl, `HLS_DEAD_HTTP_${r.status}`, 'PLAYLIST_UNAVAILABLE', 'FAILED');
-                } else if (body.includes('#EXT-X-ENDLIST')) {
-                  status.streams.push({ url: mUrl, kind: 'HLS', state: 'NON_LIVE_VOD', code: 200 });
-                  logEvent('STREAM_CHECK', mUrl, 'STREAM_PLAYING_NON_LIVE_VOD', 'HLS_ENDLIST_DETECTED', 'MONITORING');
-                } else {
-                  status.streams.push({ url: mUrl, kind: 'HLS', state: 'LIVE', code: 200 });
+            const channels = extractTvChannels(codeBlob);
+            for (let i = 0; i < channels.length; i += 5) {
+              const batch = channels.slice(i, i + 5);
+              const results = await Promise.all(batch.map(checkSingleStream));
+              for (const res of results) {
+                status.streams.push(res);
+                if (res.state === 'DEAD') {
+                  logEvent('Live TV Stream', res.name, res.message, 'Please update this channel stream link in index.html / tc-addons.js', 'FAILED');
+                } else if (res.state === 'NON_LIVE_VOD') {
+                  logEvent('Live TV Stream', res.name, res.message, 'Channel is not live right now (playing an older video)', 'MONITORING');
                 }
-              } catch (err) {
-                status.streams.push({ url: mUrl, kind: 'HLS', state: 'DEAD', code: err.message });
-                logEvent('STREAM_CHECK', mUrl, `HLS_TIMEOUT_${err.message}`, 'STREAM_UNREACHABLE', 'FAILED');
-              }
-            }
-
-            for (const vid of ytIds) {
-              const wUrl = `https://www.youtube.com/watch?v=${vid}`;
-              try {
-                const r = await fetch(wUrl, {
-                  headers: { 'User-Agent': 'Mozilla/5.0' },
-                  signal: AbortSignal.timeout(8000)
-                });
-                const html = r.ok ? await r.text() : '';
-                const isLiveNow = /"isLive":true|"isLiveNow":true/.test(html);
-                const playable = html.includes('"status":"OK"') || html.includes('ytInitialPlayerResponse');
-                if (!r.ok || !playable || html.includes('"status":"ERROR"')) {
-                  status.streams.push({ url: wUrl, kind: 'YT', state: 'DEAD', code: r.status });
-                  logEvent('STREAM_CHECK', wUrl, 'YT_STREAM_DEAD_OR_PRIVATE', 'UNPLAYABLE_EMBED', 'FAILED');
-                } else if (!isLiveNow) {
-                  status.streams.push({ url: wUrl, kind: 'YT', state: 'NON_LIVE_VOD', code: 200 });
-                  logEvent('STREAM_CHECK', wUrl, 'YT_PLAYING_NON_LIVE_RECORDING', 'NOT_CURRENTLY_LIVE', 'MONITORING');
-                } else {
-                  status.streams.push({ url: wUrl, kind: 'YT', state: 'LIVE', code: 200 });
-                }
-              } catch (err) {
-                status.streams.push({ url: wUrl, kind: 'YT', state: 'DEAD', code: err.message });
               }
             }
 
@@ -343,19 +397,19 @@ jobs:
                 });
                 status.history[TODAY].push({
                   timeIst: new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(11, 19),
-                  type: 'WORKFLOW_RETRY',
+                  type: 'GitHub Action Retry',
                   target: run.name,
-                  issue: `RUN_#${run.run_number}_FAILED`,
-                  resolution: 'AUTO_TRIGGERED_1X_RERUN',
+                  issue: `Job #${run.run_number} failed`,
+                  resolution: 'Automatically restarted the failed job',
                   result: 'RESOLVED'
                 });
               } catch (err) {
                 status.history[TODAY].push({
                   timeIst: new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(11, 19),
-                  type: 'WORKFLOW_RETRY',
+                  type: 'GitHub Action Retry',
                   target: run.name,
-                  issue: `RUN_#${run.run_number}_FAILED`,
-                  resolution: `RERUN_ERR_${err.message}`,
+                  issue: `Job #${run.run_number} failed`,
+                  resolution: `Could not restart automatically: ${err.message}`,
                   result: 'FAILED'
                 });
               }
@@ -368,7 +422,7 @@ jobs:
           git config user.email "actions@github.com"
           git add -A
           if ! git diff --cached --quiet; then
-            git commit -m "fix(auto-repair): full repo, stream & epaper health sync [skip ci]"
+            git commit -m "fix(auto-repair): health check & live TV status [skip ci]"
             for i in 1 2 3; do
               git fetch origin main
               if ! git rebase origin/main; then
@@ -381,7 +435,7 @@ jobs:
             done
           fi
 
-      - name: Telegram Critical Alert (Admin Only on FAILED > 0)
+      - name: Telegram Alert (Only If Any Channel or File Needs Attention)
         if: env.TG_TOKEN != '' && env.TG_CHAT != ''
         env:
           TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -392,19 +446,24 @@ jobs:
           const nowIst = new Date(Date.now() + 5.5 * 3600 * 1000);
           const TODAY = nowIst.toISOString().slice(0, 10);
           const status = JSON.parse(fs.readFileSync('repair-status.json', 'utf8'));
+          const brokenStreams = (status.streams || []).filter(s => s.state !== 'LIVE');
           const failed = (status.history[TODAY] || []).filter(e => e.result === 'FAILED');
-          if (!failed.length) process.exit(0);
+          if (!failed.length && !brokenStreams.length) process.exit(0);
 
-          const text = [
-            `🚨 T&C SH_ALERT (${TODAY})`,
-            `FAILED: ${failed.length}`,
-            ...failed.slice(-6).map(e => `• [${e.type}] ${e.target}: ${e.issue}`)
-          ].join('\n');
+          const lines = [`🚨 T&C News Hub Alert (${TODAY})`];
+          if (brokenStreams.length) {
+            lines.push('', '📺 Live TV Issues:');
+            brokenStreams.slice(0, 10).forEach(s => lines.push(`• ${s.name}: ${s.message}`));
+          }
+          if (failed.length) {
+            lines.push('', '⚠️ Other Issues Needing Attention:');
+            failed.slice(-5).forEach(e => lines.push(`• ${e.target}: ${e.issue}`));
+          }
 
           fetch(`https://api.telegram.org/bot${process.env.TG_TOKEN}/sendMessage`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ chat_id: process.env.TG_CHAT, text })
+            body: JSON.stringify({ chat_id: process.env.TG_CHAT, text: lines.join('\n') })
           }).catch(() => {});
           EOF
 
@@ -418,35 +477,36 @@ jobs:
             const TODAY = nowIst.toISOString().slice(0, 10);
             const status = JSON.parse(fs.readFileSync('repair-status.json', 'utf8'));
             const events = status.history[TODAY] || [];
+            const streams = status.streams || [];
 
             const resolved = events.filter((e) => e.result === 'RESOLVED').length;
             const failed = events.filter((e) => e.result === 'FAILED').length;
-            const epRows = Object.entries(status.endpoints || {}).map(
-              ([name, info]) => `| ${name} | ${info.ok ? 'UP' : 'DOWN'} (${info.status}) | ${info.latencyMs ?? '-'} ms |`
-            );
-            const streamRows = (status.streams || []).map(
-              (s) => `| ${s.kind} | ${s.url} | **${s.state}** |`
-            );
+
+            const streamRows = streams.length
+              ? [
+                  '| Channel | Status |',
+                  '|---|---|',
+                  ...streams.map((s) => `| **${s.name}** | ${s.state === 'LIVE' ? '🟢 Live OK' : `🔴 ${s.message}`} |`)
+                ]
+              : ['No Live TV stream links detected in index.html / tc-addons.js.'];
+
             const eventRows = events.length
               ? [
-                  '| Time (IST) | Type | Target | Issue | Action | Result |',
-                  '|---|---|---|---|---|---|',
-                  ...events.map((e) => `| ${e.timeIst} | ${e.type} | \`${e.target}\` | ${e.issue} | ${e.resolution} | **${e.result}** |`)
+                  '| Time (IST) | Area | What Happened | What Auto-Repair Did | Status |',
+                  '|---|---|---|---|---|',
+                  ...events.map((e) => `| ${e.timeIst} | ${e.type} | \`${e.target}\` — ${e.issue} | ${e.resolution} | **${e.result === 'RESOLVED' ? 'Fixed' : (e.result === 'FAILED' ? 'Please Check' : 'Notice')}** |`)
                 ]
-              : ['NOMINAL_STATE — 0 faults logged today.'];
+              : ['✅ No problems happened today. Everything ran smoothly.'];
 
             const body = [
-              `# T&C SH_RECONCILE (${TODAY})`,
+              `# T&C News Hub — Daily Auto-Repair Report (${TODAY})`,
               `- **Last Check:** ${status.lastRunIst}`,
-              `- **Events:** ${events.length} | **SH_ACK:** ${resolved} | **SH_UNRES:** ${failed}`,
+              `- **Fixed Automatically:** ${resolved} | **Needs Your Attention:** ${failed}`,
               '',
-              '## Endpoints',
-              '| Service | Status | RTT |',
-              '|---|---|---|',
-              ...epRows,
-              ...(streamRows.length ? ['', '## Streams (Live vs Non-Live)', '| Type | Stream | State |', '|---|---|---|', ...streamRows] : []),
+              '## Live TV Channels',
+              ...streamRows,
               '',
-              '## Reconciliation Log',
+              '## Daily Activity Log',
               ...eventRows
             ].join('\n');
 
