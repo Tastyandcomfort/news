@@ -379,6 +379,9 @@
           <button class="fpill" type="button" onclick="exportSelfHealLog()">Download Report</button>
         </div>
       </div>
+      <div id="sh-uptime-trend" style="padding:10px 14px;border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+        <div style="font-size:12px;color:var(--dim);">Loading 14-day uptime &amp; speed trend...</div>
+      </div>
       <div style="padding:10px 14px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:6px;" id="sh-streams-list">
         <div style="font-size:12px;color:var(--dim);">Loading Live TV channel status...</div>
       </div>
@@ -1564,7 +1567,35 @@
       const pillEl = document.getElementById('sh-summary-pill');
       const sel = document.getElementById('sh-day-sel');
       if (!streamsEl || !listEl || !pillEl || !sel) return;
-
+      const trendEl = document.getElementById('sh-uptime-trend');
+      if (trendEl) {
+        const metricsObj = (shRepoJson && shRepoJson.metrics) || {};
+        const metricDays = Object.keys(metricsObj).sort().slice(-14);
+        if (!metricDays.length) {
+          trendEl.innerHTML = `<div style="font-size:12px;color:var(--dim);">14-Day Uptime &amp; Speed Trend will appear after the next GitHub Check.</div>`;
+        } else {
+          let totChecks = 0, totOk = 0, totLat = 0, totSamples = 0;
+          const barsHtml = metricDays.map(d => {
+            const m = metricsObj[d] || {};
+            const ch = m.checks || 1;
+            const ok = m.okChecks || 0;
+            const pct = Math.round((ok / ch) * 100);
+            const avgMs = m.samples ? Math.round(m.totalLatencyMs / m.samples) : 0;
+            totChecks += ch; totOk += ok; totLat += (m.totalLatencyMs || 0); totSamples += (m.samples || 0);
+            const clr = pct >= 95 ? 'var(--green)' : (pct >= 70 ? 'var(--amber)' : 'var(--red)');
+            const h = Math.max(8, Math.round((pct / 100) * 26));
+            return `<div title="${escHtml(d)}: ${pct}% Uptime (${avgMs} ms avg)" style="width:10px;height:26px;display:flex;align-items:flex-end;background:var(--sub-box);border-radius:3px;overflow:hidden;"><div style="width:100%;height:${h}px;background:${clr};border-radius:3px;"></div></div>`;
+          }).join('');
+          const overallPct = totChecks ? ((totOk / totChecks) * 100).toFixed(1) : '100.0';
+          const overallMs = totSamples ? Math.round(totLat / totSamples) : 0;
+          trendEl.innerHTML = `
+            <div style="font-size:12px;font-weight:800;color:var(--text);">
+              14-DAY UPTIME: <span style="color:var(--green);">${overallPct}%</span>
+              <span style="color:var(--muted);font-weight:700;margin-left:10px;">Avg Speed: <strong style="color:var(--purple);">${overallMs} ms</strong></span>
+            </div>
+            <div style="display:flex;align-items:center;gap:4px;">${barsHtml}</div>`;
+        }
+      }
       const streams = (shRepoJson && shRepoJson.streams) || [];
       const liveList = streams.filter(s => s.state === 'LIVE');
       const endedList = streams.filter(s => s.state === 'DEAD' || s.state === 'NON_LIVE_VOD');
