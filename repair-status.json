@@ -1,5 +1,5 @@
 {
-  "lastRunIst": "2026-12-24 13:50:47 IST",
+  "lastRunIst": "2026-12-24 13:57:26 IST",
   "endpoints": {
     "GitHub Pages": {
       "ok": true,
@@ -24,17 +24,17 @@
     "Main Website (GitHub Pages)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 298
+      "latencyMs": 183
     },
     "News Server (Vercel)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 119
+      "latencyMs": 2160
     },
     "Backup News Server (tc-news)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 172
+      "latencyMs": 839
     }
   },
   "history": {
@@ -353,6 +353,270 @@
       },
       {
         "timeIst": "13:50:55",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (IzOOvR-XzAg)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:33",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (28IZl9iM-EE)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:33",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (II_m28Bm-iM)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:33",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (L0RktSIM980)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:33",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (uKl5XCnTEzs)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:33",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (Dad7k52NoTw)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:33",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (mKwJIB4Pg80)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:33",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (sYZtOFzM78M)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:33",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (tBcPXpg3Tbg)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:33",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (KQhNZQ_Uag8)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:33",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (QB5BNdBFujE)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:34",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (gCNeDWCI0vo)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:34",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (X-7LAkvfA5s)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:34",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (C96oohpWBGw)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:34",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (HvZt-nh9sGg)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:34",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (1_Ih0JYmkjI)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:35",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (umLWFz4izTM)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:35",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (GotlA1KKWoo)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:35",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (6ftAy0nBdAQ)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:35",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (q9aBokK8VvE)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:35",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (OKQEMp2555A)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:35",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (mhJRzQsLZGg)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:35",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (V7_orOtu-oo)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:35",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (uDBYuEV4zjI)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:35",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (n4I0d44oBEs)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:35",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (T_QsY01tIK0)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:36",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (MiQe9ob9aDc)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:36",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (fE_xxKiCHO0)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:36",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (VdG_RC1POC8)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:36",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (FFtPSPByBmk)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:36",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (_1FpcN1U_KY)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:37",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (dmgsOBr2lAA)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:37",
+        "type": "Live TV Stream",
+        "target": "YouTube Video (U71NrLiWWjI)",
+        "issue": "Stream Offline or Removed — Please Check",
+        "resolution": "Please update this channel stream link in index.html / tc-addons.js",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "13:57:37",
         "type": "Live TV Stream",
         "target": "YouTube Video (IzOOvR-XzAg)",
         "issue": "Stream Offline or Removed — Please Check",
