@@ -11,7 +11,7 @@
   // Verified 2026–2027 Telangana & India Public/Bank Holidays
   const INDIA_HOLIDAYS = [
     { date: '2026-12-25', name: 'Christmas' },
-    { date: '2027-01-01', name: "New Year's Day (Select States)" },
+    { date: '2027-01-01', name: "New Year's Day" },
     { date: '2027-01-15', name: 'Makar Sankranti / Pongal' },
     { date: '2027-01-26', name: 'Republic Day' },
     { date: '2027-03-06', name: 'Maha Shivaratri' },
@@ -435,7 +435,7 @@
       </div>
 
       <div class="p-3 rounded-2xl border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
-        <div class="text-[10.5px] font-extrabold uppercase mb-2" style="color: var(--text-sub);">Upcoming Telangana &amp; India Holidays</div>
+        <div class="text-[10.5px] font-extrabold uppercase mb-2" style="color: var(--text-sub);">Upcoming Holidays</div>
         <div class="space-y-1.5">
           ${st.upcoming.map(h => {
             const hd = new Date(h.date + 'T00:00:00Z');
@@ -491,7 +491,7 @@
     const oldBrandBox = beacon.nextElementSibling;
     if (oldBrandBox) {
       oldBrandBox.outerHTML = `
-        <div id="tc-brand-roll" class="tc-roll-pill" title="Click to refresh &amp; go to Headlines (RGB "/" = Live Status)">
+        <div id="tc-brand-roll" class="tc-roll-pill" title="Click to refresh"/" = Live Status)">
           <span class="tc-roll-left">T&amp;C</span>
           <span class="tc-roll-seam-wrap" aria-hidden="true"><span class="tc-roll-seam"></span></span>
           <span class="tc-roll-right"><span id="tc-roll-channel" class="tc-roll-channel">${esc(CHANNELS[0].name)}</span></span>
