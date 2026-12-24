@@ -1,15 +1,25 @@
 {
-  "lastRunIst": "2026-12-24 12:33:36 IST",
+  "lastRunIst": "2026-12-24 13:10:41 IST",
   "endpoints": {
     "GitHub Pages": {
       "ok": true,
       "status": 200,
-      "latencyMs": 218
+      "latencyMs": 220
     },
     "Vercel Proxy": {
       "ok": false,
       "status": 404,
       "latencyMs": 137
+    },
+    "Vercel News API": {
+      "ok": true,
+      "status": 200,
+      "latencyMs": 2154
+    },
+    "Vercel Share Mirror": {
+      "ok": true,
+      "status": 200,
+      "latencyMs": 1042
     }
   },
   "history": {
@@ -61,7 +71,16 @@
         "issue": "Returned HTTP 404",
         "resolution": "Logged degradation in repair-status.json",
         "result": "MONITORING"
+      },
+      {
+        "timeIst": "13:10:46",
+        "type": "WORKFLOW_RETRY",
+        "target": ".github/workflows/git-auto-repair.yml",
+        "issue": "RUN_#7_FAILED",
+        "resolution": "RERUN_ERR_This workflow run cannot be retried",
+        "result": "FAILED"
       }
     ]
-  }
+  },
+  "streams": []
 }
