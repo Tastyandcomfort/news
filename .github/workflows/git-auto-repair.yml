@@ -34,8 +34,6 @@ jobs:
           node-version: '20'
 
       - name: Check Files, Data, Links & Live TV Streams
-        env:
-          YT_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: |
           node << 'EOF'
           const fs = require('fs');
@@ -53,8 +51,6 @@ jobs:
           if (!status.history || typeof status.history !== 'object') status.history = {};
           if (!Array.isArray(status.history[TODAY])) status.history[TODAY] = [];
           status.streams = [];
-
-          // Remove old repeated Live TV spam from earlier test runs today so the count starts clean
           status.history[TODAY] = status.history[TODAY].filter(e => e.type !== 'Live TV Stream');
 
           const oldDays = Object.keys(status.history).sort();
@@ -252,16 +248,66 @@ jobs:
           }
 
           async function queryInnerTube(videoId) {
-            const clients = [
-              { clientName: 'ANDROID', clientVersion: '20.10.38', androidSdkVersion: 30 },
-              { clientName: 'IOS', clientVersion: '19.45.4', deviceModel: 'iPhone16,2' }
+            const attempts = [
+              {
+                clientId: '3',
+                ua: 'com.google.android.youtube/19.09.37 (Linux; U; Android 14) gzip',
+                body: {
+                  videoId,
+                  context: {
+                    client: {
+                      clientName: 'ANDROID',
+                      clientVersion: '19.09.37',
+                      androidSdkVersion: 30,
+                      hl: 'en',
+                      gl: 'IN',
+                      userAgent: 'com.google.android.youtube/19.09.37 (Linux; U; Android 14) gzip'
+                    }
+                  }
+                }
+              },
+              {
+                clientId: '5',
+                ua: 'com.google.ios.youtube/19.09.3 (iPhone16,2; U; CPU iOS 17_4 like Mac OS X)',
+                body: {
+                  videoId,
+                  context: {
+                    client: {
+                      clientName: 'IOS',
+                      clientVersion: '19.09.3',
+                      deviceMake: 'Apple',
+                      deviceModel: 'iPhone16,2',
+                      hl: 'en',
+                      gl: 'IN',
+                      userAgent: 'com.google.ios.youtube/19.09.3 (iPhone16,2; U; CPU iOS 17_4 like Mac OS X)'
+                    }
+                  }
+                }
+              },
+              {
+                clientId: '85',
+                ua: 'Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version',
+                body: {
+                  videoId,
+                  context: {
+                    client: { clientName: 'TVHTML5_SIMPLY_EMBEDDED_PLAYER', clientVersion: '2.0', hl: 'en', gl: 'IN' },
+                    thirdParty: { embedUrl: 'https://tastyandcomfort.github.io/news/' }
+                  }
+                }
+              }
             ];
-            for (const client of clients) {
+
+            for (const att of attempts) {
               try {
-                const r = await fetch('https://www.youtube.com/youtubei/v1/player', {
+                const r = await fetch('https://www.youtube.com/youtubei/v1/player?prettyPrint=false', {
                   method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ context: { client }, videoId }),
+                  headers: {
+                    'Content-Type': 'application/json',
+                    'Origin': 'https://www.youtube.com',
+                    'User-Agent': att.ua,
+                    'X-YouTube-Client-Name': att.clientId
+                  },
+                  body: JSON.stringify(att.body),
                   signal: AbortSignal.timeout(8000)
                 });
                 if (!r.ok) continue;
@@ -285,21 +331,21 @@ jobs:
             }
           }
 
-          async function checkSingleStream(ch, apiVideoMap) {
+          async function checkSingleStream(ch) {
             if (ch.kind === 'HLS') {
               const name = ch.localName || ch.url;
               try {
                 const r = await fetch(ch.url, { signal: AbortSignal.timeout(8000) });
                 const body = r.ok ? await r.text() : '';
                 if (!r.ok || !body.includes('#EXTM3U')) {
-                  return { name, kind: 'HLS', url: ch.url, state: 'DEAD', message: `Offline / Broken (HTTP ${r.status})` };
+                  return { name, kind: 'HLS', id: '', url: ch.url, state: 'DEAD', message: `Offline / Broken (HTTP ${r.status})` };
                 }
                 if (body.includes('#EXT-X-ENDLIST')) {
-                  return { name, kind: 'HLS', url: ch.url, state: 'NON_LIVE_VOD', message: 'Live Ended (Playing Recorded Video)' };
+                  return { name, kind: 'HLS', id: '', url: ch.url, state: 'NON_LIVE_VOD', message: 'Live Ended (Playing Recorded Video)' };
                 }
-                return { name, kind: 'HLS', url: ch.url, state: 'LIVE', message: 'Live OK' };
+                return { name, kind: 'HLS', id: '', url: ch.url, state: 'LIVE', message: 'Live OK' };
               } catch {
-                return { name, kind: 'HLS', url: ch.url, state: 'DEAD', message: 'Not Responding (Timeout)' };
+                return { name, kind: 'HLS', id: '', url: ch.url, state: 'DEAD', message: 'Not Responding (Timeout)' };
               }
             }
 
@@ -313,51 +359,41 @@ jobs:
                 const titleMatch = html.match(/<meta property="og:title" content="([^"]+)"/i);
                 const chName = ch.localName || (titleMatch ? titleMatch[1] : `Channel ${ch.id.slice(0, 8)}`);
                 const isLive = html.includes('isLiveBroadcast') || /"isLive"\s*:\s*true/.test(html);
-                if (isLive) return { name: chName, kind: 'YT', url: ch.url, state: 'LIVE', message: 'Live OK' };
-                if (r.ok) return { name: chName, kind: 'YT', url: ch.url, state: 'NON_LIVE_VOD', message: 'Not Live Right Now' };
-                return { name: chName, kind: 'YT', url: ch.url, state: 'DEAD', message: 'Channel Stream Unavailable' };
+                if (isLive) return { name: chName, kind: 'YT_CHANNEL', id: ch.id, url: ch.url, state: 'LIVE', message: 'Live OK' };
+                if (r.ok) return { name: chName, kind: 'YT_CHANNEL', id: ch.id, url: ch.url, state: 'NON_LIVE_VOD', message: 'Not Live Right Now' };
+                return { name: chName, kind: 'YT_CHANNEL', id: ch.id, url: ch.url, state: 'DEAD', message: 'Channel Stream Unavailable' };
               } catch {
-                return { name: ch.localName || ch.id, kind: 'YT', url: ch.url, state: 'UNVERIFIED', message: 'Check Timed Out' };
+                return { name: ch.localName || ch.id, kind: 'YT_CHANNEL', id: ch.id, url: ch.url, state: 'UNVERIFIED', message: 'Queued for Browser Check' };
               }
             }
 
-            // YT_VIDEO: 1) Official Data API batch if key set
-            if (apiVideoMap && apiVideoMap.size > 0) {
-              const info = apiVideoMap.get(ch.id);
-              if (!info) {
-                return { name: ch.localName || `Video ${ch.id}`, kind: 'YT', url: ch.url, state: 'DEAD', message: 'Stream Removed or Private' };
-              }
-              const name = ch.localName || info.snippet?.channelTitle || info.snippet?.title || ch.id;
-              const lbc = info.snippet?.liveBroadcastContent;
-              if (lbc === 'live') return { name, kind: 'YT', url: ch.url, state: 'LIVE', message: 'Live OK' };
-              return { name, kind: 'YT', url: ch.url, state: 'NON_LIVE_VOD', message: 'Live Ended (Playing Recorded Video)' };
-            }
-
-            // 2) Zero-Key Path: oEmbed (for real Channel Name + availability) + InnerTube (for Live vs Ended)
             const [oe, it] = await Promise.all([fetchOembed(ch.url), queryInnerTube(ch.id)]);
             const realName = ch.localName || oe.data?.author_name || it?.videoDetails?.author || `Video (${ch.id})`;
 
-            if (!oe.ok && (oe.status === 404 || oe.status === 401 || oe.status === 400)) {
-              return { name: realName, kind: 'YT', url: ch.url, state: 'DEAD', message: 'Stream Removed, Private, or Embed Disabled' };
+            if (!oe.ok && oe.status === 401) {
+              return { name: realName, kind: 'YT', id: ch.id, url: ch.url, state: 'DEAD', message: 'Embedding Disabled by Channel (401)' };
+            }
+            if (!oe.ok && (oe.status === 404 || oe.status === 400)) {
+              return { name: realName, kind: 'YT', id: ch.id, url: ch.url, state: 'DEAD', message: 'Stream Removed or Private (404)' };
             }
 
             if (it) {
               const ps = it.playabilityStatus?.status;
-              if (ps === 'ERROR' || ps === 'UNPLAYABLE') {
-                return { name: realName, kind: 'YT', url: ch.url, state: 'DEAD', message: 'Stream Offline or Removed' };
+              if (ps === 'ERROR' || ps === 'UNPLAYABLE' || ps === 'LIVE_STREAM_OFFLINE') {
+                return { name: realName, kind: 'YT', id: ch.id, url: ch.url, state: 'DEAD', message: 'Stream Offline or Removed' };
               }
               if (it.videoDetails?.isLive === true) {
-                return { name: realName, kind: 'YT', url: ch.url, state: 'LIVE', message: 'Live OK' };
+                return { name: realName, kind: 'YT', id: ch.id, url: ch.url, state: 'LIVE', message: 'Live OK' };
               }
               if (ps === 'OK') {
-                return { name: realName, kind: 'YT', url: ch.url, state: 'NON_LIVE_VOD', message: 'Live Ended (Playing Recorded Video)' };
+                return { name: realName, kind: 'YT', id: ch.id, url: ch.url, state: 'NON_LIVE_VOD', message: 'Live Ended (Playing Recorded Video)' };
               }
             }
 
             if (oe.ok) {
-              return { name: realName, kind: 'YT', url: ch.url, state: 'UNVERIFIED', message: 'Channel Online (Add YOUTUBE_API_KEY Secret for Live Status)' };
+              return { name: realName, kind: 'YT', id: ch.id, url: ch.url, state: 'UNVERIFIED', message: 'Queued for Browser Check' };
             }
-            return { name: realName, kind: 'YT', url: ch.url, state: 'DEAD', message: 'Stream Unreachable' };
+            return { name: realName, kind: 'YT', id: ch.id, url: ch.url, state: 'DEAD', message: 'Stream Unreachable' };
           }
 
           async function checkNetwork() {
@@ -384,26 +420,9 @@ jobs:
               .join('\n');
 
             const channels = extractTvChannels(codeBlob);
-
-            // Optional official YouTube Data API batch if YOUTUBE_API_KEY secret exists
-            const apiVideoMap = new Map();
-            const ytIds = channels.filter(c => c.kind === 'YT_VIDEO' && c.id).map(c => c.id);
-            if (process.env.YT_API_KEY && ytIds.length > 0) {
-              try {
-                const r = await fetch(
-                  `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${ytIds.join(',')}&key=${process.env.YT_API_KEY}`,
-                  { signal: AbortSignal.timeout(10000) }
-                );
-                if (r.ok) {
-                  const d = await r.json();
-                  for (const item of d.items || []) apiVideoMap.set(item.id, item);
-                }
-              } catch {}
-            }
-
             for (let i = 0; i < channels.length; i += 6) {
               const batch = channels.slice(i, i + 6);
-              const results = await Promise.all(batch.map(ch => checkSingleStream(ch, apiVideoMap)));
+              const results = await Promise.all(batch.map(checkSingleStream));
               for (const res of results) {
                 status.streams.push(res);
                 if (res.state === 'DEAD') {
