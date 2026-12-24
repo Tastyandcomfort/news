@@ -1,4 +1,4 @@
-/* reels-hub.js — Instant 60fps GPU Swipe Reels Player (Zero Scroll-Lag + Clean Minimal UI) */
+/* reels-hub.js — 100% Native MP4 Reels (Zero YouTube UI, 60fps GPU Swipe, Smart Next-Reel Preload) */
 (function () {
   const REELS_API = 'https://news-lemon-two.vercel.app/api/reels';
   const BASE_URL = 'https://tastyandcomfort.github.io/news/';
@@ -6,13 +6,12 @@
   const REEL_CATEGORIES = [
     { id: 'all', label: 'All' },
     { id: 'trending', label: 'Trending' },
-    { id: 'entertainment', label: 'Entertainment' },
+    { id: 'nature', label: 'Nature' },
     { id: 'tech', label: 'Tech' },
     { id: 'sports', label: 'Sports' },
-    { id: 'comedy', label: 'Comedy' },
-    { id: 'telangana', label: 'Telangana' },
-    { id: 'india', label: 'India' },
-    { id: 'world', label: 'World' },
+    { id: 'travel', label: 'Travel' },
+    { id: 'food', label: 'Food' },
+    { id: 'city', label: 'City' },
     { id: 'space', label: 'Space' },
     { id: 'manual', label: 'T&C Clips' }
   ];
@@ -24,6 +23,7 @@
   let isMuted = true;
   let loadSeq = 0;
   let mountTimer = null;
+  let isAnimatingSwipe = false;
 
   function esc(str) {
     return String(str ?? '')
@@ -51,26 +51,6 @@
     return '';
   }
 
-  function getYoutubeId(url) {
-    const m = String(url || '').match(
-      /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([a-zA-Z0-9_-]{11})/
-    );
-    return m ? m[1] : '';
-  }
-
-  function timeAgo(isoStr) {
-    const ts = Date.parse(isoStr || '');
-    if (!ts || isNaN(ts)) return 'Latest';
-    const mins = Math.max(1, Math.floor((Date.now() - ts) / 60000));
-    if (mins < 60) return `${mins}m ago`;
-    const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs}h ago`;
-    return `${Math.floor(hrs / 24)}d ago`;
-  }
-
-  /* =========================================================================
-     STYLES & STAGE DOM
-     ========================================================================= */
   function injectReelsStyles() {
     if (document.getElementById('tc-reels-styles')) return;
     const style = document.createElement('style');
@@ -225,7 +205,7 @@
       .tc-reel-right-rail {
         position: absolute;
         right: 12px;
-        bottom: calc(20px + env(safe-area-inset-bottom));
+        bottom: calc(22px + env(safe-area-inset-bottom));
         z-index: 22;
         display: flex;
         flex-direction: column;
@@ -261,6 +241,22 @@
       }
       .tc-reel-bottom-meta a,
       .tc-reel-bottom-meta button { pointer-events: auto; }
+
+      .tc-reel-progress-bar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 3px;
+        background: rgba(255, 255, 255, 0.2);
+        z-index: 30;
+      }
+      .tc-reel-progress-fill {
+        height: 100%;
+        width: 0%;
+        background: #0071e3;
+        transition: width 0.15s linear;
+      }
 
       .tc-reels-desktop-arrows { display: none; }
       @media (min-width: 768px) {
@@ -315,6 +311,7 @@
             </div>
           </div>
           <div id="tc-reels-viewport"></div>
+          <div id="tc-reels-preload" style="display:none;" aria-hidden="true"></div>
         </div>
         <div class="tc-reels-desktop-arrows">
           <button type="button" id="tc-reels-prev" class="tc-reel-desktop-arrow" title="Previous Reel"><i class="fa-solid fa-chevron-up"></i></button>
@@ -353,7 +350,7 @@
   }
 
   /* =========================================================================
-     DATA SOURCES
+     DATA SOURCES: MANUAL reels.json + NATIVE MP4 API + ADS
      ========================================================================= */
   async function loadManualReels() {
     try {
@@ -362,31 +359,30 @@
       const raw = await res.json();
       const arr = Array.isArray(raw) ? raw : (Array.isArray(raw?.items) ? raw.items : []);
       return arr
-        .filter((r) => r && r.active !== false && (r.media || r.video || r.youtubeId))
+        .filter((r) => r && r.active !== false && (r.media || r.video))
         .map((r, i) => {
-          const ytId = r.youtubeId || getYoutubeId(r.media || r.video || r.url || '');
-          const mp4 = ytId ? '' : safeMediaPath(r.media || r.video || '', 'reels-media');
+          const mp4 = safeMediaPath(r.media || r.video || '', 'reels-media');
+          if (!mp4 || !/\.(mp4|webm|mov|m4v)(\?|$)/i.test(mp4)) return null;
           return {
             id: String(r.id || `manual-${i}`),
-            type: ytId ? 'youtube' : 'mp4',
-            youtubeId: ytId,
+            type: 'mp4',
             mp4Url: mp4,
-            poster: safeMediaPath(r.poster || r.thumb || '', 'reels-media') || (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : ''),
+            poster: safeMediaPath(r.poster || r.thumb || '', 'reels-media'),
             title: r.title || 'T&C Reel',
             channel: r.channel || r.source || 'T&C Originals',
             category: String(r.category || 'manual').toLowerCase(),
-            publishedAt: r.publishedAt || '',
-            link: r.url || (ytId ? `https://www.youtube.com/shorts/${ytId}` : BASE_URL),
+            link: safeUrl(r.url || BASE_URL),
             isManual: true
           };
-        });
+        })
+        .filter(Boolean);
     } catch {
       return [];
     }
   }
 
-  async function loadYoutubeReels(category) {
-    if (category === 'manual') return [];
+  async function loadApiMp4Reels(category) {
+    if (category === 'manual') return { items: [], hasApiKey: true };
     try {
       const res = await fetch(`${REELS_API}?category=${encodeURIComponent(category)}&_ts=${Date.now()}`, {
         cache: 'no-store',
@@ -394,75 +390,40 @@
       });
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data?.items) && data.items.length > 0) {
-          return data.items.map((it) => ({
-            id: String(it.id || it.youtubeId),
-            type: 'youtube',
-            youtubeId: it.youtubeId,
-            mp4Url: '',
-            poster: it.thumb || `https://i.ytimg.com/vi/${it.youtubeId}/hqdefault.jpg`,
-            title: it.title || 'YouTube Short',
-            channel: it.channel || 'YouTube Shorts',
+        const items = (Array.isArray(data?.items) ? data.items : [])
+          .filter((it) => it?.mp4Url)
+          .map((it) => ({
+            id: String(it.id),
+            type: 'mp4',
+            mp4Url: it.mp4Url,
+            poster: it.poster || '',
+            title: it.title || 'Short Reel',
+            channel: it.channel || 'T&C Reels',
             category: it.category || category,
-            publishedAt: it.publishedAt || '',
-            link: it.link || `https://www.youtube.com/shorts/${it.youtubeId}`
+            link: safeUrl(it.link || BASE_URL)
           }));
-        }
+        return { items, hasApiKey: data?.hasApiKey !== false };
       }
     } catch {}
-
-    if (category === 'all' || category === 'space') {
-      try {
-        const nRes = await fetch('https://images-api.nasa.gov/search?q=rocket%20launch%20earth&media_type=video&page_size=8');
-        if (nRes.ok) {
-          const nd = await nRes.json();
-          const col = (nd?.collection?.items || []).slice(0, 6);
-          const resolved = await Promise.all(col.map(async (it) => {
-            const d = it.data?.[0];
-            if (!d?.nasa_id || !it.href) return null;
-            try {
-              const mRes = await fetch(it.href);
-              const files = await mRes.json();
-              const mp4 = (Array.isArray(files) ? files : []).find((u) => /\.mp4$/i.test(u) && /mobile|small|medium/i.test(u))
-                || (Array.isArray(files) ? files : []).find((u) => /\.mp4$/i.test(u));
-              if (!mp4) return null;
-              return {
-                id: `nasa-${d.nasa_id}`,
-                type: 'mp4',
-                youtubeId: '',
-                mp4Url: mp4.replace(/^http:\/\//i, 'https://'),
-                poster: it.links?.[0]?.href || '',
-                title: d.title || 'NASA Space Clip',
-                channel: 'NASA Media',
-                category: 'space',
-                publishedAt: d.date_created || '',
-                link: `https://images.nasa.gov/details/${encodeURIComponent(d.nasa_id)}`
-              };
-            } catch { return null; }
-          }));
-          return resolved.filter(Boolean);
-        }
-      } catch {}
-    }
-
-    return [];
+    return { items: [], hasApiKey: false };
   }
 
   async function loadReelsAds() {
     if (typeof window.tcGetAdsForSlot === 'function') {
-      return window.tcGetAdsForSlot('reels').map((ad, i) => ({
-        id: String(ad.id || `reel-ad-${i}`),
-        isAd: true,
-        type: ad.resolvedMediaType === 'youtube' ? 'youtube' : (ad.resolvedMediaType === 'image' ? 'image' : 'mp4'),
-        youtubeId: ad.youtubeId || '',
-        mp4Url: ad.resolvedMediaType === 'video' ? ad.resolvedMediaUrl : '',
-        poster: ad.resolvedPosterUrl || '',
-        title: ad.title,
-        summary: ad.text || '',
-        channel: ad.badge || 'Sponsored',
-        cta: ad.cta || 'Know More',
-        link: ad.resolvedUrl || '#'
-      }));
+      return window.tcGetAdsForSlot('reels')
+        .filter((ad) => ad.resolvedMediaType === 'video' || ad.resolvedMediaType === 'image')
+        .map((ad, i) => ({
+          id: String(ad.id || `reel-ad-${i}`),
+          isAd: true,
+          type: ad.resolvedMediaType === 'video' ? 'mp4' : 'image',
+          mp4Url: ad.resolvedMediaType === 'video' ? ad.resolvedMediaUrl : '',
+          poster: ad.resolvedPosterUrl || '',
+          title: ad.title,
+          summary: ad.text || '',
+          channel: ad.badge || 'Sponsored',
+          cta: ad.cta || 'Know More',
+          link: ad.resolvedUrl || '#'
+        }));
     }
     return [];
   }
@@ -472,16 +433,16 @@
   }
 
   /* =========================================================================
-     60FPS GPU 3-SLIDE TRANSLATE3D ENGINE (INSTANT SWIPE + DEBOUNCED PLAYER)
+     60FPS GPU 3-SLIDE TRANSLATE3D ENGINE
      ========================================================================= */
   function buildSlideInnerHtml(item, idx) {
     const thumbHtml = item.poster
       ? `<img src="${esc(item.poster)}" alt="" loading="eager" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;">`
-      : `<div style="position:absolute;inset:0;background:linear-gradient(135deg,#0f172a,#1e3a8a);display:flex;align-items:center;justify-content:center;"><i class="fa-solid fa-play text-white/40 text-4xl"></i></div>`;
+      : `<div style="position:absolute;inset:0;background:linear-gradient(135deg,#0f172a,#1e3a8a);display:flex;align-items:center;justify-content:center;"><i class="fa-solid fa-film text-white/30 text-4xl"></i></div>`;
 
     const badge = item.isAd
       ? `<span style="display:inline-block;padding:3px 9px;border-radius:9999px;background:#f59e0b;color:#111827;font-size:9.5px;font-weight:900;text-transform:uppercase;margin-bottom:6px;">${esc(item.channel)}</span>`
-      : `<span style="display:inline-block;font-size:11px;font-weight:700;color:rgba(255,255,255,0.82);margin-bottom:4px;">${esc(item.channel)} • ${esc(timeAgo(item.publishedAt))}</span>`;
+      : `<span style="display:inline-block;font-size:11px;font-weight:700;color:rgba(255,255,255,0.82);margin-bottom:4px;">${esc(item.channel)}</span>`;
 
     const isAdvertise = item.link === '#advertise';
     const ctaHtml = item.isAd && item.link !== '#'
@@ -507,7 +468,27 @@
         ${item.summary ? `<p style="color:rgba(255,255,255,0.85);font-size:12px;line-height:1.4;margin:4px 0 0;text-shadow:0 1px 6px rgba(0,0,0,0.85);">${esc(item.summary)}</p>` : ''}
         ${ctaHtml}
       </div>
+      <div class="tc-reel-progress-bar"><div class="tc-reel-progress-fill"></div></div>
     `;
+  }
+
+  function preloadNextReelAfterPlaying() {
+    const bin = document.getElementById('tc-reels-preload');
+    if (!bin) return;
+    bin.innerHTML = '';
+    const next = reelsDeck[activeIdx + 1];
+    if (!next) return;
+    if (next.poster) {
+      const im = new Image();
+      im.src = next.poster;
+    }
+    if (next.type === 'mp4' && next.mp4Url) {
+      const pv = document.createElement('video');
+      pv.preload = 'auto';
+      pv.muted = true;
+      pv.src = next.mp4Url;
+      bin.appendChild(pv);
+    }
   }
 
   function mountActivePlayer() {
@@ -525,43 +506,80 @@
       window.tcTrackAdImpression(item.id);
     }
 
-    if (item.type === 'youtube' && item.youtubeId) {
-      const muteParam = isMuted ? 1 : 0;
-      const ytSrc = `https://www.youtube.com/embed/${esc(item.youtubeId)}?autoplay=1&mute=${muteParam}&playsinline=1&controls=0&modestbranding=1&loop=1&playlist=${esc(item.youtubeId)}&rel=0&enablejsapi=1`;
-      mediaLayer.innerHTML = `
-        ${item.poster ? `<img src="${esc(item.poster)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;">` : ''}
-        <iframe class="tc-reel-yt-frame w-full h-full border-0" style="position:relative;z-index:2;opacity:0;transition:opacity 0.25s ease;" onload="this.style.opacity='1';" src="${ytSrc}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-      `;
-      return;
-    }
-
     if (item.type === 'mp4' && item.mp4Url) {
       mediaLayer.innerHTML = `
-        ${item.poster ? `<img src="${esc(item.poster)}" alt="" class="tc-reel-vid-poster" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;transition:opacity 0.25s ease;">` : ''}
         <video class="tc-reel-mp4 w-full h-full object-cover" ${isMuted ? 'muted' : ''} loop playsinline disablepictureinpicture preload="auto" ${item.poster ? `poster="${esc(item.poster)}"` : ''} src="${esc(item.mp4Url)}"></video>
+        ${item.poster ? `<img src="${esc(item.poster)}" alt="" class="tc-reel-vid-poster" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;transition:opacity 0.25s ease;pointer-events:none;">` : ''}
+        <span class="tc-reel-loader" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:3;width:44px;height:44px;border-radius:9999px;background:rgba(0,0,0,0.55);color:#fff;display:flex;align-items:center;justify-content:center;pointer-events:none;">
+          <i class="fa-solid fa-spinner fa-spin text-base"></i>
+        </span>
       `;
       const vid = mediaLayer.querySelector('video');
       const poster = mediaLayer.querySelector('.tc-reel-vid-poster');
+      const loader = mediaLayer.querySelector('.tc-reel-loader');
+      const prog = curSlot.querySelector('.tc-reel-progress-fill');
+
       if (vid) {
         vid.muted = isMuted;
-        vid.addEventListener('playing', () => { if (poster) poster.style.opacity = '0'; });
-        vid.play().catch(() => {});
+        let started = false;
+        const hideOverlay = () => {
+          if (poster) poster.style.opacity = '0';
+          if (loader) loader.style.display = 'none';
+        };
+        const tryPlay = () => {
+          if (curSlot.dataset.paused === '1' || !reelsOpen) return;
+          vid.play().then(() => {
+            if (!started) {
+              started = true;
+              preloadNextReelAfterPlaying();
+            }
+            hideOverlay();
+          }).catch(() => {});
+        };
+
+        vid.addEventListener('timeupdate', () => {
+          if (prog && vid.duration) {
+            prog.style.width = `${Math.min(100, (vid.currentTime / vid.duration) * 100)}%`;
+          }
+        });
+        vid.addEventListener('canplaythrough', tryPlay, { once: true });
+        vid.addEventListener('playing', () => {
+          if (!started) {
+            started = true;
+            preloadNextReelAfterPlaying();
+          }
+          hideOverlay();
+        });
+        vid.addEventListener('waiting', () => { if (loader) loader.style.display = 'flex'; });
+        vid.addEventListener('error', () => { if (loader) loader.style.display = 'none'; });
+        setTimeout(() => { if (!started && vid.readyState >= 2) tryPlay(); }, 1800);
+        tryPlay();
       }
       return;
     }
+
+    if (item.poster) {
+      mediaLayer.innerHTML = `<img src="${esc(item.poster)}" alt="" class="w-full h-full object-cover">`;
+      preloadNextReelAfterPlaying();
+    }
   }
 
-  function renderThreeSlotStage() {
+  function renderThreeSlotStage(needsKeyNotice = false) {
     const vp = document.getElementById('tc-reels-viewport');
     if (!vp) return;
     if (mountTimer) clearTimeout(mountTimer);
+    const bin = document.getElementById('tc-reels-preload');
+    if (bin) bin.innerHTML = '';
 
     if (!reelsDeck.length) {
+      const hint = needsKeyNotice
+        ? 'Add your free <code>PEXELS_API_KEY</code> in Vercel Environment Variables to unlock all categories, or add MP4s in <code>reels.json</code>.'
+        : 'Tap Refresh or try another category.';
       vp.innerHTML = `
         <div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;padding:24px;text-align:center;gap:10px;">
           <i class="fa-solid fa-film text-3xl text-amber-500"></i>
-          <div style="font-size:14px;font-weight:800;">No Reels Found Right Now</div>
-          <p style="font-size:12px;opacity:0.75;max-width:280px;">Tap Refresh or try another category.</p>
+          <div style="font-size:14px;font-weight:800;">No MP4 Reels in This Category</div>
+          <p style="font-size:12px;opacity:0.8;max-width:300px;line-height:1.5;">${hint}</p>
         </div>
       `;
       return;
@@ -582,53 +600,49 @@
       amb.style.backgroundImage = `url("${curItem.poster.replace(/"/g, '%22')}")`;
     }
 
-    /* Preload next thumbnail for instant snap */
     if (nextItem?.poster) { const im = new Image(); im.src = nextItem.poster; }
 
-    /* Debounce mounting the active iframe/video so fast swipes stay 60fps */
-    mountTimer = setTimeout(mountActivePlayer, 180);
+    mountTimer = setTimeout(mountActivePlayer, 90);
   }
-
-  let isAnimatingSwipe = false;
 
   function stepReel(dir) {
     if (isAnimatingSwipe || !reelsDeck.length) return;
     const targetIdx = activeIdx + dir;
     if (targetIdx < 0 || targetIdx >= reelsDeck.length) return;
-    animateToOffset(dir, 0);
+    animateToOffset(dir);
   }
 
-  function animateToOffset(dir, startDy) {
+  function animateToOffset(dir) {
     const vp = document.getElementById('tc-reels-viewport');
     const curSlot = document.getElementById('tc-slot-cur');
     const targetSlot = document.getElementById(dir > 0 ? 'tc-slot-next' : 'tc-slot-prev');
-    if (!vp || !curSlot || !targetSlot) return;
+    if (!vp || !curSlot) return;
 
     isAnimatingSwipe = true;
     const h = vp.clientHeight || window.innerHeight;
-    const ease = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)';
-
+    const ease = 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)';
     curSlot.style.transition = ease;
-    targetSlot.style.transition = ease;
 
-    if (dir === 0) {
+    if (dir === 0 || !targetSlot) {
       curSlot.style.transform = 'translate3d(0,0,0)';
       const pSlot = document.getElementById('tc-slot-prev');
       const nSlot = document.getElementById('tc-slot-next');
       if (pSlot) { pSlot.style.transition = ease; pSlot.style.transform = 'translate3d(0,-100%,0)'; }
       if (nSlot) { nSlot.style.transition = ease; nSlot.style.transform = 'translate3d(0,100%,0)'; }
-      setTimeout(() => { isAnimatingSwipe = false; }, 230);
+      setTimeout(() => { isAnimatingSwipe = false; }, 210);
       return;
     }
 
+    curSlot.querySelectorAll('video').forEach((v) => { try { v.pause(); } catch {} });
+    targetSlot.style.transition = ease;
     curSlot.style.transform = `translate3d(0, ${dir > 0 ? -h : h}px, 0)`;
     targetSlot.style.transform = 'translate3d(0, 0, 0)';
 
     setTimeout(() => {
       activeIdx += dir;
       isAnimatingSwipe = false;
-      renderThreeSlotStage();
-    }, 230);
+      renderThreeSlotStage(false);
+    }, 210);
   }
 
   function bindGpuSwipeHandlers() {
@@ -636,7 +650,7 @@
     if (!vp) return;
 
     let dragging = false;
-    let startX = 0, startY = 0, startTime = 0, lastY = 0;
+    let startX = 0, startY = 0, startTime = 0;
     let wheelLock = false;
     let lastTouchTime = 0;
 
@@ -647,7 +661,6 @@
       dragging = true;
       startX = x;
       startY = y;
-      lastY = y;
       startTime = performance.now();
       ['tc-slot-prev', 'tc-slot-cur', 'tc-slot-next'].forEach((id) => {
         const el = document.getElementById(id);
@@ -658,7 +671,6 @@
     const onMove = (x, y) => {
       if (!dragging || isAnimatingSwipe) return;
       let dy = y - startY;
-      lastY = y;
       if (dy > 0 && activeIdx === 0) dy *= 0.25;
       if (dy < 0 && activeIdx >= reelsDeck.length - 1) dy *= 0.25;
 
@@ -680,7 +692,7 @@
       const h = vp.clientHeight || window.innerHeight;
 
       if (Math.abs(dy) < 10 && Math.abs(dx) < 10 && elapsed < 350) {
-        animateToOffset(0, 0);
+        animateToOffset(0);
         const shield = target?.closest?.('.tc-reel-touch-shield');
         if (shield) window._tcToggleReelPlay(activeIdx, shield);
         return;
@@ -689,11 +701,11 @@
       const velocity = Math.abs(dy) / Math.max(1, elapsed);
       const shouldStep = Math.abs(dy) > h * 0.16 || (velocity > 0.35 && Math.abs(dy) > 24);
       if (shouldStep && dy < 0 && activeIdx < reelsDeck.length - 1) {
-        animateToOffset(1, dy);
+        animateToOffset(1);
       } else if (shouldStep && dy > 0 && activeIdx > 0) {
-        animateToOffset(-1, dy);
+        animateToOffset(-1);
       } else {
-        animateToOffset(0, dy);
+        animateToOffset(0);
       }
     };
 
@@ -714,7 +726,7 @@
       if (t) onEnd(t.clientX, t.clientY, e.target);
     }, { passive: true });
     vp.addEventListener('touchcancel', () => {
-      if (dragging) { dragging = false; animateToOffset(0, 0); }
+      if (dragging) { dragging = false; animateToOffset(0); }
     });
 
     vp.addEventListener('mousedown', (e) => {
@@ -736,7 +748,7 @@
       if (wheelLock || isAnimatingSwipe) return;
       wheelLock = true;
       stepReel(e.deltaY > 0 ? 1 : -1);
-      setTimeout(() => { wheelLock = false; }, 320);
+      setTimeout(() => { wheelLock = false; }, 300);
     }, { passive: false });
   }
 
@@ -754,9 +766,9 @@
       vp.innerHTML = `<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;gap:10px;"><i class="fa-solid fa-spinner fa-spin text-2xl text-blue-500"></i><span style="font-size:12px;opacity:0.8;">Loading Reels...</span></div>`;
     }
 
-    const [manual, ytList, reelAds] = await Promise.all([
+    const [manual, apiRes, reelAds] = await Promise.all([
       loadManualReels(),
-      loadYoutubeReels(currentCat),
+      loadApiMp4Reels(currentCat),
       loadReelsAds()
     ]);
 
@@ -766,7 +778,7 @@
       ? manual
       : manual.filter((m) => m.category === currentCat);
 
-    const combined = [...manualFiltered, ...ytList];
+    const combined = [...manualFiltered, ...(apiRes.items || [])];
     const finalDeck = [];
     let adIdx = 0;
     combined.forEach((item, i) => {
@@ -780,7 +792,7 @@
     reelsDeck = finalDeck;
     activeIdx = 0;
     if (icon) icon.classList.remove('fa-spin');
-    renderThreeSlotStage();
+    renderThreeSlotStage(!apiRes.hasApiKey && currentCat !== 'manual');
   }
 
   /* =========================================================================
@@ -802,14 +814,6 @@
       else vid.play().catch(() => {});
     }
 
-    const yt = slot.querySelector('.tc-reel-yt-frame');
-    if (yt && yt.contentWindow) {
-      yt.contentWindow.postMessage(
-        JSON.stringify({ event: 'command', func: nextPaused ? 'pauseVideo' : 'playVideo', args: [] }),
-        '*'
-      );
-    }
-
     if (pulse) {
       pulse.innerHTML = `<i class="fa-solid ${nextPaused ? 'fa-pause' : 'fa-play'}"></i>`;
       pulse.classList.add('show');
@@ -824,16 +828,8 @@
     });
 
     const slot = document.getElementById('tc-slot-cur');
-    if (!slot) return;
-
-    const vid = slot.querySelector('video');
+    const vid = slot?.querySelector('video');
     if (vid) vid.muted = isMuted;
-
-    const yt = slot.querySelector('.tc-reel-yt-frame');
-    if (yt && yt.contentWindow) {
-      const cmd = isMuted ? 'mute' : 'unMute';
-      yt.contentWindow.postMessage(JSON.stringify({ event: 'command', func: cmd, args: [] }), '*');
-    }
   };
 
   window._tcShareReel = async function (idx, btnEl) {
@@ -841,7 +837,7 @@
     if (!item) return;
     const url = item.isAd && item.link !== '#advertise'
       ? item.link
-      : `${BASE_URL}?reel=${encodeURIComponent(item.youtubeId || item.id)}`;
+      : `${BASE_URL}?reel=${encodeURIComponent(item.id)}`;
     if (navigator.share) {
       try { await navigator.share({ title: item.title, text: item.title, url }); return; } catch {}
     }
@@ -867,7 +863,7 @@
     }
 
     if (reelsDeck.length === 0) loadAndRenderReels(true);
-    else renderThreeSlotStage();
+    else renderThreeSlotStage(false);
   };
 
   function exitReels() {
@@ -876,6 +872,8 @@
     if (mountTimer) clearTimeout(mountTimer);
     const vp = document.getElementById('tc-reels-viewport');
     if (vp) vp.innerHTML = '';
+    const bin = document.getElementById('tc-reels-preload');
+    if (bin) bin.innerHTML = '';
     document.body.classList.remove('tc-reels-open');
     document.getElementById('tc-reels-stage')?.classList.remove('reels-active');
     if (window.location.search.includes('reel=')) {
@@ -910,24 +908,7 @@
     const params = new URLSearchParams(window.location.search);
     const sharedReel = params.get('reel');
     if (sharedReel) {
-      setTimeout(() => {
-        window.openReelsHub();
-        if (/^[a-zA-Z0-9_-]{11}$/.test(sharedReel)) {
-          reelsDeck.unshift({
-            id: sharedReel,
-            type: 'youtube',
-            youtubeId: sharedReel,
-            mp4Url: '',
-            poster: `https://i.ytimg.com/vi/${sharedReel}/hqdefault.jpg`,
-            title: 'Shared T&C Reel',
-            channel: 'T&C Reels',
-            category: 'all',
-            publishedAt: new Date().toISOString(),
-            link: `https://www.youtube.com/shorts/${sharedReel}`
-          });
-          renderThreeSlotStage();
-        }
-      }, 350);
+      setTimeout(() => window.openReelsHub(), 350);
     }
   }
 
