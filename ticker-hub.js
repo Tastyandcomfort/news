@@ -1,9 +1,10 @@
-/* ticker-hub.js — Fixed-Width Dynamic Island Pill + 1-Line Sideways Scroll + Spotlight Ticker */
+/* ticker-hub.js — Fixed-Width Dynamic Island Pill + Unread Badge + Just In #1 + Spotlight Ticker */
 (function () {
   const ENABLE_AUTO_GREETING = true;
 
   const WA_NUMBER = '919553904524';
   const WA_MESSAGE = "Hi T&C NEWS HUB, I want to post an ad on your site.";
+  const SEEN_HUB_KEY = 'tc_hub_seen_items_v1';
 
   const TC_SPOTLIGHT_MESSAGES = [
     {
@@ -69,6 +70,7 @@
   let hubCapsuleTimer = null;
   let pillNotifyState = null;
   let pillNotifyTimer = null;
+  let extraUnreadBump = 0;
 
   let spotIdx = 0;
   let spotHoverPaused = false;
@@ -88,6 +90,66 @@
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
   }
+
+  function normKey(str) {
+    return String(str || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 70);
+  }
+
+  function getSeenHubSet() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(SEEN_HUB_KEY) || '[]');
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch {
+      return new Set();
+    }
+  }
+
+  function markAllHubItemsSeen() {
+    const seen = getSeenHubSet();
+    if (hubCache && Array.isArray(hubCache.justIn)) {
+      hubCache.justIn.forEach((it) => { if (it.title) seen.add('ji:' + normKey(it.title)); });
+    }
+    getActiveAnnouncements().forEach((a) => {
+      if (a.title) seen.add('ann:' + normKey(a.title));
+    });
+    extraUnreadBump = 0;
+    try {
+      localStorage.setItem(SEEN_HUB_KEY, JSON.stringify(Array.from(seen).slice(-120)));
+    } catch {}
+    updateHubUnreadBadge();
+  }
+
+  function computeUnreadHubCount() {
+    const seen = getSeenHubSet();
+    let count = 0;
+    if (hubCache && Array.isArray(hubCache.justIn)) {
+      hubCache.justIn.forEach((it) => {
+        if (it.title && !seen.has('ji:' + normKey(it.title))) count += 1;
+      });
+    }
+    getActiveAnnouncements().forEach((a) => {
+      if (a.title && !seen.has('ann:' + normKey(a.title))) count += 1;
+    });
+    return Math.max(count, extraUnreadBump);
+  }
+
+  function updateHubUnreadBadge() {
+    const badge = document.getElementById('tc-hub-unread-badge');
+    if (!badge) return;
+    const total = computeUnreadHubCount();
+    if (total > 0) {
+      badge.textContent = total > 9 ? '9+' : String(total);
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+  }
+
+  window.tcBumpHubUnread = function (delta = 1) {
+    extraUnreadBump = Math.min(9, extraUnreadBump + Math.max(1, Number(delta) || 1));
+    updateHubUnreadBadge();
+    fetchHubPulse();
+  };
 
   function loadSavedUserLocation() {
     const lat = parseFloat(localStorage.getItem('tc_gps_lat'));
@@ -209,7 +271,7 @@
         display: inline-flex !important;
         align-items: center !important;
         gap: 6px !important;
-        padding: 0 14px !important;
+        padding: 0 12px !important;
         height: 36px !important;
         box-sizing: border-box !important;
         border-radius: 9999px !important;
@@ -266,14 +328,14 @@
         flex-shrink: 0;
       }
 
-      /* Fixed-Size Pill + 1-Line Sideways Scroll */
+      /* Fixed-Size Pill + Unread Count Badge + 1-Line Sideways Scroll */
       .tc-pill-fixed {
         overflow: hidden !important;
         flex-shrink: 0 !important;
-        justify-content: center !important;
+        justify-content: space-between !important;
       }
       .tc-pill-fixed .tc-tick-slot {
-        width: 100%;
+        flex: 1 1 auto;
         min-width: 0;
         overflow: hidden;
         justify-content: center;
@@ -290,7 +352,7 @@
         white-space: nowrap;
       }
       .tc-pill-scroll-txt.tc-is-marquee {
-        animation: tcOverflowMarquee 4.2s linear infinite alternate;
+        animation: tcOverflowMarquee 5.5s linear infinite alternate;
       }
 
       @keyframes tcAnimSlideX {
@@ -477,7 +539,7 @@
     nativeSlot.classList.add('active');
   }
 
-  /* Fixed-width Dynamic Island Notification inside T&C Update Pill (No resizing, 1-line sideways scroll) */
+  /* Dynamic Island Notification inside T&C Update Pill (Longer 18s hold + Pauses on touch/hover) */
   window.tcDynamicPillNotify = function (opts = {}) {
     if (!hubCapsuleReg || !opts.text) return;
     const { nativeSlot, altSlot } = hubCapsuleReg;
@@ -505,10 +567,20 @@
       });
     }
 
-    pillNotifyTimer = setTimeout(clearPillNotification, Math.max(2500, Number(opts.durationMs || 4500)));
+    const holdMs = Math.max(12000, Number(opts.durationMs || 18000));
+    const scheduleClear = () => {
+      pillNotifyTimer = setTimeout(() => {
+        if (hubCapsuleReg && hubCapsuleReg.isPaused()) {
+          scheduleClear();
+          return;
+        }
+        clearPillNotification();
+      }, holdMs);
+    };
+    scheduleClear();
   };
 
-  /* ---------- Combined Top Capsule: [ T&C Update | Sunrise/Weather/Moon ] ---------- */
+  /* ---------- Combined Top Capsule: [ T&C Update + Unread Badge | Sunrise/Weather/Moon ] ---------- */
   function setupTopHubCapsule() {
     const solarPill = document.getElementById('apple-solar-pill');
     let updateEl = findPillElement(/T&C Update/i, /NEWS HUB|SOS|Headlines|06:40/i);
@@ -556,8 +628,8 @@
     updateEl.classList.add('tc-tick-bound');
     if (updateEl.hasAttribute('onclick')) updateEl.removeAttribute('onclick');
 
-    // Lock pill width so switching text or sideways scroll never resizes the pill
-    const lockedWidth = Math.max(116, Math.ceil(updateEl.getBoundingClientRect().width));
+    // Lock pill width slightly wider (144px) so the notification count badge fits cleanly next to text
+    const lockedWidth = Math.max(144, Math.ceil(updateEl.getBoundingClientRect().width) + 24);
     updateEl.classList.add('tc-pill-fixed');
     updateEl.style.width = `${lockedWidth}px`;
     updateEl.style.minWidth = `${lockedWidth}px`;
@@ -570,26 +642,31 @@
     const altSlot = document.createElement('span');
     altSlot.className = 'tc-tick-slot text-[11px] font-bold tc-anim-slidex';
 
+    const badgeEl = document.createElement('span');
+    badgeEl.id = 'tc-hub-unread-badge';
+    badgeEl.className = 'hidden px-1.5 py-[1px] rounded-full bg-red-600 text-white text-[9.5px] font-black leading-tight flex-shrink-0';
+    badgeEl.textContent = '0';
+
     updateEl.appendChild(nativeSlot);
     updateEl.appendChild(altSlot);
+    updateEl.appendChild(badgeEl);
 
     let paused = false;
     updateEl.addEventListener('mouseenter', () => { paused = true; });
     updateEl.addEventListener('mouseleave', () => { paused = false; });
+    updateEl.addEventListener('touchstart', () => { paused = true; }, { passive: true });
+    updateEl.addEventListener('touchend', () => { setTimeout(() => { paused = false; }, 1200); }, { passive: true });
     updateEl.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (pillNotifyState && typeof pillNotifyState.onTap === 'function') {
-        const fn = pillNotifyState.onTap;
-        clearPillNotification();
-        fn();
-        return;
-      }
+      clearPillNotification();
       window.openTickerModal('hub');
     }, true);
 
     hubCapsuleReg = { updateEl, nativeSlot, altSlot, idx: 0, isPaused: () => paused };
+    updateHubUnreadBadge();
 
+    // Slower 9.5s rotation so users have plenty of time to read and tap
     clearInterval(hubCapsuleTimer);
     hubCapsuleTimer = setInterval(() => {
       const modalOpen = !document.getElementById('tc-ticker-modal')?.classList.contains('hidden');
@@ -597,8 +674,10 @@
 
       const frames = [{ type: 'native' }];
       if (hubCache) {
+        if (hubCache.justIn.length > 0) {
+          frames.push({ type: 'alt', html: `<i class="fa-solid fa-bolt text-amber-500 text-[11px] flex-shrink-0"></i><span class="tc-pill-scroll-wrap"><span class="tc-pill-scroll-txt">Just In (${hubCache.justIn.length})</span></span>` });
+        }
         frames.push({ type: 'alt', html: `<i class="fa-solid fa-briefcase text-emerald-600 text-[11px] flex-shrink-0"></i><span class="tc-pill-scroll-wrap"><span class="tc-pill-scroll-txt">${hubCache.activeJobs.length} Jobs Active</span></span>` });
-        frames.push({ type: 'alt', html: `<i class="fa-solid fa-newspaper text-amber-500 text-[11px] flex-shrink-0"></i><span class="tc-pill-scroll-wrap"><span class="tc-pill-scroll-txt">${hubCache.bulletins.length} Bulletins</span></span>` });
       }
       if (TC_AD_PROMO.enabled && TC_AD_PROMO.pillLabel) {
         frames.push({ type: 'alt', html: `<i class="fa-solid fa-rectangle-ad text-indigo-500 text-[11px] flex-shrink-0"></i><span class="tc-pill-scroll-wrap"><span class="tc-pill-scroll-txt">${esc(TC_AD_PROMO.pillLabel)}</span></span>` });
@@ -631,7 +710,7 @@
           });
         }
       }
-    }, 5800);
+    }, 9500);
   }
 
   /* ---------- Spotlight Dynamic Slides ---------- */
@@ -647,7 +726,7 @@
     } else if (h >= 17 && h < 22) {
       greet = 'Good Evening';
       icon = 'fa-moon';
-      text = 'Review todays bulletins, press releases & more.';
+      text = 'Review todays press releases, jobs & more.';
     } else if (h >= 22 || h < 5) {
       greet = 'Good Night';
       icon = 'fa-solid fa-cloud-moon';
@@ -1128,18 +1207,37 @@
   async function fetchHubPulse() {
     try {
       const t = Date.now();
-      const [jRes, bRes] = await Promise.allSettled([
+      const [jRes, nRes] = await Promise.allSettled([
         fetch(`./manual-jobs.json?t=${t}`, { cache: 'no-store' }),
-        fetch(`./bulletins.json?t=${t}`, { cache: 'no-store' })
+        fetch(`https://news-lemon-two.vercel.app/api/news?scope=quick&category=all&page=1&_ts=${t}`, { cache: 'no-store' })
       ]);
       const jobsRaw = (jRes.status === 'fulfilled' && jRes.value.ok) ? await jRes.value.json() : [];
-      const bulRaw  = (bRes.status === 'fulfilled' && bRes.value.ok) ? await bRes.value.json() : [];
-
       const jobsArr = Array.isArray(jobsRaw) ? jobsRaw : (Array.isArray(jobsRaw?.jobs) ? jobsRaw.jobs : []);
       const activeJobs = jobsArr.filter(j => !j?.status || String(j.status).toLowerCase() === 'active');
-      const bulletins = Array.isArray(bulRaw) ? bulRaw : (Array.isArray(bulRaw?.bulletins) ? bulRaw.bulletins : []);
 
-      hubCache = { activeJobs, bulletins };
+      let justIn = [];
+      if (nRes.status === 'fulfilled' && nRes.value.ok) {
+        const nData = await nRes.value.json();
+        const rawNews = Array.isArray(nData?.items) ? nData.items : [];
+        justIn = rawNews
+          .filter(x => x && x.title)
+          .sort((a, b) => new Date(b.publishedAt || b.pubDate || 0) - new Date(a.publishedAt || a.pubDate || 0))
+          .slice(0, 3);
+      }
+
+      // Fallback to rendered DOM headlines if API didn't return items
+      if (justIn.length === 0) {
+        const domCards = Array.from(document.querySelectorAll('#news-feed-container h4')).slice(0, 3);
+        justIn = domCards.map(h => ({
+          title: (h.textContent || '').replace(/NEW$/i, '').trim(),
+          publisher: 'T&C Headlines',
+          category: 'Live',
+          link: ''
+        })).filter(x => x.title && !/querying|loading|syncing/i.test(x.title));
+      }
+
+      hubCache = { activeJobs, justIn };
+      updateHubUnreadBadge();
       if (activeModalKind === 'hub') renderTickerModalBody();
     } catch {}
   }
@@ -1167,7 +1265,9 @@
   }
 
   function timeAgo(ms) {
-    const mins = Math.max(1, Math.round((Date.now() - ms) / 60000));
+    const parsed = typeof ms === 'number' ? ms : Date.parse(ms);
+    if (!Number.isFinite(parsed)) return 'Just now';
+    const mins = Math.max(1, Math.round((Date.now() - parsed) / 60000));
     if (mins < 60) return `${mins}m ago`;
     const hrs = Math.floor(mins / 60);
     return `${hrs}h ${mins % 60}m ago`;
@@ -1293,7 +1393,7 @@
         subEl.textContent = 'Direct Business Notices, Coaching, Jobs & E-Paper Sponsors';
 
         const mailSub = encodeURIComponent('Advertise on T&C News Hub');
-        const mailBody = encodeURIComponent('Hi T&C NEWS HUB,\n\nI want to post an ad on your site.\n\nBusiness Name:\nPlacement (Sidebar / Headlines / E-Paper / Bulletins / Jobs):\nDuration:\n');
+        const mailBody = encodeURIComponent('Hi T&C NEWS HUB,\n\nI want to post an ad on your site.\n\nBusiness Name:\nPlacement (Sidebar / Headlines / E-Paper / Jobs):\nDuration:\n');
 
         body.innerHTML = `
           <div class="space-y-3 text-xs">
@@ -1312,7 +1412,7 @@
             <div class="p-3 rounded-2xl border space-y-1.5 text-[11px]" style="background-color: var(--bg-sub); border-color: var(--border-color);">
               <div class="font-extrabold mb-1" style="color: var(--text-main);">Available Ad Spaces:</div>
               <div>• <b>Spotlight Banner &amp; Sidebar Partner Card</b></div>
-              <div>• <b>Headlines, Bulletins &amp; Most Wanted</b> (Image or Video)</div>
+              <div>• <b>Headlines &amp; Most Wanted</b> (Image or Video)</div>
               <div>• <b>T&amp;C News E-Paper Sponsor</b> (Web + PDF)</div>
               <div>• <b>Quick News &amp; Find Jobs</b> Featured Placements</div>
             </div>
@@ -1377,12 +1477,12 @@
       }
 
       iconEl.className = 'w-8 h-8 rounded-xl bg-blue-500/15 text-blue-500 flex items-center justify-center text-sm font-bold border border-blue-500/25';
-      iconEl.innerHTML = '<i class="fa-solid fa-bullhorn"></i>';
+      iconEl.innerHTML = '<i class="fa-solid fa-bolt"></i>';
       titleEl.textContent = 'Today on T&C News Hub';
-      subEl.textContent = 'T&C Updates • Bulletins • Posted Jobs • Advertise';
+      subEl.textContent = 'Just In • T&C Updates • Posted Jobs • Advertise';
 
       if (!hubCache) {
-        body.innerHTML = `<div class="p-6 text-center text-xs" style="color: var(--text-sub);"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Loading hub digest...</div>`;
+        body.innerHTML = `<div class="p-6 text-center text-xs" style="color: var(--text-sub);"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Loading latest stories...</div>`;
         return;
       }
 
@@ -1392,6 +1492,26 @@
 
       body.innerHTML = `
         <div class="space-y-3 text-xs">
+          <!-- 1ST SECTION: JUST IN (Latest 3 Stories) -->
+          <div class="p-3 rounded-2xl border border-red-500/30 bg-red-500/5">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-[10.5px] font-extrabold text-red-500 uppercase flex items-center gap-1.5"><i class="fa-solid fa-bolt"></i> Just In (Latest ${hubCache.justIn.length})</span>
+              <button type="button" onclick="jumpToTabByName('news')" class="text-[10.5px] font-bold text-red-500 hover:underline">Quick News ↗</button>
+            </div>
+            <div class="space-y-1.5">
+              ${hubCache.justIn.map((story) => `
+                <button type="button" onclick="jumpToJustInStory('${esc(story.title)}', '${esc(story.link || '')}')" class="w-full text-left p-2 rounded-xl border hover:border-red-500/50 flex items-center justify-between gap-2 transition-colors" style="background-color: var(--bg-card); border-color: var(--border-color);">
+                  <div class="min-w-0">
+                    <div class="font-extrabold line-clamp-1" style="color: var(--text-main);">${esc(story.title)}</div>
+                    <div class="text-[10px] mt-0.5 truncate" style="color: var(--text-sub);">${esc(story.publisher || 'T&C News')} • ${esc(story.category || 'Live')} • ${timeAgo(story.publishedAt || story.pubDate)}</div>
+                  </div>
+                  <i class="fa-solid fa-chevron-right text-[10px] text-red-500 flex-shrink-0"></i>
+                </button>
+              `).join('') || `<div class="text-[11px]" style="color: var(--text-sub);">Syncing latest stories...</div>`}
+            </div>
+          </div>
+
+          <!-- 2ND SECTION: T&C UPDATES -->
           <div class="p-3 rounded-2xl border border-blue-500/30 bg-blue-500/5">
             <div class="flex items-center justify-between gap-2 mb-2">
               <span class="text-[10.5px] font-extrabold text-blue-500 uppercase flex items-center gap-1.5"><i class="fa-solid fa-bullhorn"></i> T&amp;C Updates (${activeAnn.length || 1})</span>
@@ -1420,27 +1540,7 @@
             </div>
           </div>
 
-          <div class="p-3 rounded-2xl border border-amber-500/30 bg-amber-500/5">
-            <div class="flex items-center justify-between gap-2 mb-2">
-              <span class="text-[10.5px] font-extrabold text-amber-600 uppercase flex items-center gap-1.5"><i class="fa-solid fa-newspaper"></i> T&amp;C Bulletins (${hubCache.bulletins.length})</span>
-              <button type="button" onclick="jumpToBulletin('')" class="text-[10.5px] font-bold text-amber-600 hover:underline">View All ↗</button>
-            </div>
-            <div class="space-y-1.5">
-              ${hubCache.bulletins.slice(0, 2).map(b => {
-                const bTitle = b.title || b.headline || 'Bulletin';
-                return `
-                  <button type="button" onclick="jumpToBulletin('${esc(bTitle)}')" class="w-full text-left p-2 rounded-xl border hover:border-amber-500/50 flex items-center justify-between gap-2 transition-colors" style="background-color: var(--bg-card); border-color: var(--border-color);">
-                    <div class="min-w-0">
-                      <div class="font-extrabold truncate" style="color: var(--text-main);">${esc(bTitle)}</div>
-                      <div class="text-[10.5px] mt-0.5 line-clamp-1" style="color: var(--text-sub);">${esc(b.summary || b.description || b.category || 'Tap to read bulletin')}</div>
-                    </div>
-                    <i class="fa-solid fa-chevron-right text-[10px] text-amber-500 flex-shrink-0"></i>
-                  </button>
-                `;
-              }).join('') || `<div class="text-[11px]" style="color: var(--text-sub);">No bulletins loaded.</div>`}
-            </div>
-          </div>
-
+          <!-- 3RD SECTION: POSTED JOBS -->
           <div class="p-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/5">
             <div class="flex items-center justify-between gap-2 mb-2">
               <span class="text-[10.5px] font-extrabold text-emerald-600 uppercase flex items-center gap-1.5"><i class="fa-solid fa-briefcase"></i> Posted Jobs (${hubCache.activeJobs.length})</span>
@@ -1459,6 +1559,7 @@
             </div>
           </div>
 
+          <!-- 4TH SECTION: ADVERTISE (Unchanged) -->
           ${TC_AD_PROMO.enabled ? `
             <div class="p-3 rounded-2xl border border-indigo-500/35 bg-indigo-500/5">
               <div class="flex items-center justify-between gap-2 mb-2">
@@ -1521,6 +1622,27 @@
       `;
     }
   }
+
+  window.jumpToJustInStory = function (titleText, fallbackUrl) {
+    window.closeTickerModal();
+    const norm = normKey(titleText);
+    const headlinesCards = Array.from(document.querySelectorAll('#news-feed-container h4'));
+    const match = headlinesCards.find(h => norm && normKey(h.textContent).includes(norm.slice(0, 35)));
+    if (match) {
+      if (typeof window.switchMainTab === 'function') window.switchMainTab('news');
+      setTimeout(() => {
+        const card = match.closest('[onclick], .cursor-pointer, div') || match;
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.click();
+      }, 150);
+      return;
+    }
+    if (typeof window.switchMainTab === 'function') {
+      window.switchMainTab('shorts');
+      return;
+    }
+    if (fallbackUrl) window.open(fallbackUrl, '_blank', 'noopener');
+  };
 
   window.openHubAdvertiseInvite = function () {
     if (typeof window.openAdvertiseModal === 'function') {
@@ -1638,33 +1760,6 @@
     }, 140);
   };
 
-  window.jumpToBulletin = function (titleText) {
-    window.jumpToTabByName('headlines');
-    setTimeout(() => {
-      const norm = String(titleText || '').trim().toLowerCase();
-      const blocks = Array.from(document.querySelectorAll('div, article, section'));
-      let target = norm ? blocks.find(el => {
-        if (el.closest('#tc-ticker-modal, #tc-solar-modal, #tc-sos-modal, nav, header')) return false;
-        const t = (el.textContent || '').toLowerCase();
-        return t.includes(norm) && t.length < 700;
-      }) : null;
-
-      if (!target) {
-        target = blocks.find(el => {
-          if (el.closest('#tc-ticker-modal, #tc-solar-modal, #tc-sos-modal')) return false;
-          const t = el.textContent || '';
-          return /T&C NEWS \| BULLETINS/i.test(t) && t.length < 1500;
-        });
-      }
-
-      if (target) {
-        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        target.classList.add('ring-2', 'ring-amber-500');
-        setTimeout(() => target.classList.remove('ring-2', 'ring-amber-500'), 3500);
-      }
-    }, 250);
-  };
-
   window.jumpToSpecificJob = function (jobId) {
     window.jumpToTabByName('find jobs');
     if (!jobId) return;
@@ -1683,6 +1778,7 @@
     activeModalKind = kind;
     selectedAnnouncementIdx = null;
     showingAdPromoInfo = false;
+    if (kind === 'hub') markAllHubItemsSeen();
     renderTickerModalBody();
     document.getElementById('tc-ticker-modal')?.classList.remove('hidden');
     if (kind === 'quakes' && (!quakesCache || !quakesLoadedFromApi)) fetchQuakes();
