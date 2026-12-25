@@ -1,4 +1,4 @@
-/* settings-hub.js — Segmented 3-Tab Settings + Smart Auto-Lite + Warm Sepia + Home Card Toggles */
+/* settings-hub.js — Smooth Swipeable 3-Tab Settings (Opens on Display) + Smart Auto-Lite + Warm Sepia + Home Cards */
 (function () {
   const PREF_LITE_KEY = 'tc_pref_data_saver';
   const PREF_AUTO_LITE_KEY = 'tc_pref_auto_lite';
@@ -7,7 +7,8 @@
   const PREF_SEPIA_KEY = 'tc_pref_sepia';
   const PREF_HOME_CARDS_KEY = 'tc_pref_home_cards';
 
-  let activeSettingsTab = 'alerts';
+  const TAB_ORDER = ['alerts', 'display', 'app'];
+  let activeSettingsTab = 'display'; // Default tab on open
   let autoLiteReason = '';
   let batteryRef = null;
   let hasInitialized = false;
@@ -38,7 +39,7 @@
         line-height: 1.45 !important;
       }
 
-      /* Eye-Comfort Warm Sepia Mode (Preserves crisp photos & works in Light + Dark) */
+      /* Eye-Comfort Warm Sepia Mode */
       html.tc-sepia-mode:not(.dark) {
         --bg-main: #f3ead8;
         --bg-card: rgba(251, 245, 232, 0.90);
@@ -88,7 +89,6 @@
         --solar-pill-bg: #221d18;
       }
 
-      /* 1. Solid opaque header & ticker bars in Lite Mode */
       body.tc-lite-mode .sticky.top-0 {
         background-color: var(--bg-main) !important;
         z-index: 70 !important;
@@ -108,7 +108,6 @@
         z-index: 1;
       }
 
-      /* 2. Disable GPU backdrop-blur */
       body.tc-lite-mode .apple-card,
       body.tc-lite-mode .apple-header,
       body.tc-lite-mode .apple-solar-pill,
@@ -127,7 +126,6 @@
         -webkit-backdrop-filter: none !important;
       }
 
-      /* 3. Lightweight shadows */
       body.tc-lite-mode .apple-card,
       body.tc-lite-mode .tc-combined-pill,
       body.tc-lite-mode .tc-clock-pill,
@@ -135,7 +133,6 @@
         box-shadow: 0 1px 6px rgba(0, 0, 0, 0.07) !important;
       }
 
-      /* 4. Pause decorative CSS animations & snowflakes */
       body.tc-lite-mode .flash-ticker-track,
       body.tc-lite-mode .beacon-ring-outer,
       body.tc-lite-mode .live-dot,
@@ -159,7 +156,6 @@
         animation: none !important;
       }
 
-      /* 5. Skip off-screen layout/paint work on long feeds */
       body.tc-lite-mode #news-feed-container > div,
       body.tc-lite-mode #job-listings-container > div,
       body.tc-lite-mode #wanted-directory-container > div,
@@ -168,10 +164,7 @@
         contain-intrinsic-size: 120px;
       }
 
-      /* Hidden Home Cards */
-      .tc-home-card-hidden {
-        display: none !important;
-      }
+      .tc-home-card-hidden { display: none !important; }
 
       /* Small crisp 4px Lite Mode dot on Gear button */
       .tc-lite-gear-dot {
@@ -216,6 +209,29 @@
         background: #0071e3;
         color: #ffffff;
         box-shadow: 0 2px 8px rgba(0, 113, 227, 0.3);
+      }
+
+      /* Zero-Delay Horizontal Swipe Pager */
+      #tc-settings-viewport {
+        width: 100%;
+        overflow: hidden;
+        touch-action: pan-y;
+      }
+      #tc-settings-track {
+        display: flex;
+        width: 300%;
+        will-change: transform;
+        transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .tc-stab-slide {
+        width: 33.333333%;
+        flex: 0 0 33.333333%;
+        box-sizing: border-box;
+        max-height: 56vh;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        padding: 0 2px;
       }
     `;
     document.head.appendChild(style);
@@ -425,20 +441,25 @@
     applyHomeCardsVisibility();
   }
 
-  /* ---------- Segmented Tab Switcher ---------- */
-  window.tcSwitchSettingsTab = function (tab) {
-    activeSettingsTab = tab || 'alerts';
+  /* ---------- Smooth Sliding Tab Switcher + Live 1:1 Touch Swipe ---------- */
+  window.tcSwitchSettingsTab = function (tab, instant = false) {
+    if (!TAB_ORDER.includes(tab)) tab = 'display';
+    activeSettingsTab = tab;
+    const idx = TAB_ORDER.indexOf(tab);
 
     document.querySelectorAll('#tc-settings-tabs .tc-settings-seg-btn').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.stab === activeSettingsTab);
     });
 
-    const pAlerts = document.getElementById('tc-stab-panel-alerts');
-    const pDisplay = document.getElementById('tc-stab-panel-display');
-    const pApp = document.getElementById('tc-stab-panel-app');
-    if (pAlerts) pAlerts.classList.toggle('hidden', activeSettingsTab !== 'alerts');
-    if (pDisplay) pDisplay.classList.toggle('hidden', activeSettingsTab !== 'display');
-    if (pApp) pApp.classList.toggle('hidden', activeSettingsTab !== 'app');
+    const track = document.getElementById('tc-settings-track');
+    if (track) {
+      track.style.transition = instant ? 'none' : 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
+      track.style.transform = `translate3d(-${(idx * 100) / 3}%, 0, 0)`;
+      if (instant) {
+        void track.offsetWidth;
+        track.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
+      }
+    }
 
     const saveWrap = document.getElementById('tc-settings-save-wrap');
     const doneWrap = document.getElementById('tc-settings-done-wrap');
@@ -453,6 +474,82 @@
     }
     if (activeSettingsTab === 'app') refreshAppStatusBadges();
   };
+
+  function setupSettingsSwipePager() {
+    const vp = document.getElementById('tc-settings-viewport');
+    const track = document.getElementById('tc-settings-track');
+    if (!vp || !track || vp.dataset.tcSwipeReady === '1') return;
+    vp.dataset.tcSwipeReady = '1';
+
+    let dragging = false;
+    let lockedAxis = ''; // '' | 'x' | 'y'
+    let startX = 0;
+    let startY = 0;
+    let startTime = 0;
+    let lastDx = 0;
+    let vpW = 1;
+    let startIdx = 1;
+
+    vp.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) { dragging = false; return; }
+      dragging = true;
+      lockedAxis = '';
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      startTime = Date.now();
+      lastDx = 0;
+      vpW = Math.max(1, vp.clientWidth);
+      startIdx = Math.max(0, TAB_ORDER.indexOf(activeSettingsTab));
+    }, { passive: true });
+
+    vp.addEventListener('touchmove', (e) => {
+      if (!dragging || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - startX;
+      const dy = e.touches[0].clientY - startY;
+
+      if (!lockedAxis) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+        lockedAxis = Math.abs(dx) > Math.abs(dy) * 1.15 ? 'x' : 'y';
+      }
+      if (lockedAxis === 'y') {
+        dragging = false;
+        return;
+      }
+
+      e.preventDefault();
+      lastDx = dx;
+
+      // Rubber-band edge resistance at first/last tab
+      let effectiveDx = dx;
+      if ((startIdx === 0 && dx > 0) || (startIdx === TAB_ORDER.length - 1 && dx < 0)) {
+        effectiveDx = dx * 0.25;
+      }
+
+      track.style.transition = 'none';
+      const basePx = -startIdx * vpW;
+      track.style.transform = `translate3d(${basePx + effectiveDx}px, 0, 0)`;
+    }, { passive: false });
+
+    const finishSwipe = () => {
+      if (!dragging) return;
+      dragging = false;
+      if (lockedAxis !== 'x') return;
+
+      const dt = Math.max(1, Date.now() - startTime);
+      const velocity = Math.abs(lastDx) / dt;
+      let targetIdx = startIdx;
+
+      if (Math.abs(lastDx) > 42 || (Math.abs(lastDx) > 18 && velocity > 0.35)) {
+        if (lastDx < 0 && startIdx < TAB_ORDER.length - 1) targetIdx = startIdx + 1;
+        else if (lastDx > 0 && startIdx > 0) targetIdx = startIdx - 1;
+      }
+
+      window.tcSwitchSettingsTab(TAB_ORDER[targetIdx], false);
+    };
+
+    vp.addEventListener('touchend', finishSwipe, { passive: true });
+    vp.addEventListener('touchcancel', finishSwipe, { passive: true });
+  }
 
   /* ---------- Global Handlers ---------- */
   window.tcToggleLiteMode = function (checked) {
@@ -584,12 +681,13 @@
     updateLiteIndicators();
   }
 
-  /* ---------- Upgrade Modal into Segmented 3-Tab Settings ---------- */
+  /* ---------- Upgrade Modal into Smooth Swipeable 3-Tab Settings ---------- */
   function upgradeBellToSettings() {
     const bellBtn = document.querySelector('button[onclick*="openNotificationPreferences"]');
     if (bellBtn && !bellBtn.dataset.tcSettingsReady) {
       bellBtn.dataset.tcSettingsReady = '1';
       bellBtn.addEventListener('click', () => {
+        activeSettingsTab = 'display'; // Always open on Display by default
         setTimeout(() => {
           refreshAppStatusBadges();
           const liteBox = document.getElementById('tc-set-lite-toggle');
@@ -601,8 +699,8 @@
           window.tcSetTextSize(getTextSizePref());
           syncThemePillsUI();
           applyHomeCardsVisibility();
-          window.tcSwitchSettingsTab(activeSettingsTab);
-        }, 30);
+          window.tcSwitchSettingsTab('display', true);
+        }, 20);
       });
     }
 
@@ -619,7 +717,7 @@
     if (headerTitle) {
       headerTitle.innerHTML = `Settings <span id="tc-settings-lite-pill" class="${isLiteModeOn() ? '' : 'hidden'} ml-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 text-[9.5px] font-black align-middle">⚡ Lite ON</span>`;
     }
-    if (headerSub) headerSub.textContent = 'Alerts • Display & Lite Mode • App';
+    if (headerSub) headerSub.textContent = 'Swipe left/right • Display, Alerts & App';
     if (headerIconWrap) {
       headerIconWrap.className = 'w-8 h-8 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center text-sm font-bold shadow-sm';
       headerIconWrap.innerHTML = '<i class="fa-solid fa-gear"></i>';
@@ -634,14 +732,17 @@
     const scrollBody = modal.querySelector('.space-y-2\\.5');
     if (!card || !headerRow || !scrollBody) return;
 
+    // Remove inner scroll limits so slide container handles scrolling cleanly
+    scrollBody.classList.remove('max-h-[58vh]', 'overflow-y-auto', 'pr-1');
+
     headerRow.classList.remove('mb-4');
     headerRow.classList.add('mb-3');
     headerRow.insertAdjacentHTML('afterend', `
       <div id="tc-settings-tabs" class="tc-settings-seg">
-        <button type="button" data-stab="alerts" onclick="tcSwitchSettingsTab('alerts')" class="tc-settings-seg-btn active">
+        <button type="button" data-stab="alerts" onclick="tcSwitchSettingsTab('alerts')" class="tc-settings-seg-btn">
           <i class="fa-solid fa-bell text-amber-500"></i><span>Alerts</span>
         </button>
-        <button type="button" data-stab="display" onclick="tcSwitchSettingsTab('display')" class="tc-settings-seg-btn">
+        <button type="button" data-stab="display" onclick="tcSwitchSettingsTab('display')" class="tc-settings-seg-btn active">
           <i class="fa-solid fa-sliders"></i><span>Display</span>
         </button>
         <button type="button" data-stab="app" onclick="tcSwitchSettingsTab('app')" class="tc-settings-seg-btn">
@@ -650,15 +751,25 @@
       </div>
     `);
 
-    const alertsPanel = document.createElement('div');
-    alertsPanel.id = 'tc-stab-panel-alerts';
-    scrollBody.parentNode.insertBefore(alertsPanel, selectAllBox || scrollBody);
-    if (selectAllBox) alertsPanel.appendChild(selectAllBox);
-    alertsPanel.appendChild(scrollBody);
+    const viewport = document.createElement('div');
+    viewport.id = 'tc-settings-viewport';
+    const track = document.createElement('div');
+    track.id = 'tc-settings-track';
 
-    alertsPanel.insertAdjacentHTML('afterend', `
-      <!-- TAB 2: DISPLAY, AUTO-LITE, SEPIA & HOME CARDS -->
-      <div id="tc-stab-panel-display" class="hidden space-y-2.5 max-h-[58vh] overflow-y-auto pr-1">
+    const alertsSlide = document.createElement('div');
+    alertsSlide.id = 'tc-stab-panel-alerts';
+    alertsSlide.className = 'tc-stab-slide';
+
+    scrollBody.parentNode.insertBefore(viewport, selectAllBox || scrollBody);
+    viewport.appendChild(track);
+    track.appendChild(alertsSlide);
+
+    if (selectAllBox) alertsSlide.appendChild(selectAllBox);
+    alertsSlide.appendChild(scrollBody);
+
+    track.insertAdjacentHTML('beforeend', `
+      <!-- SLIDE 2: DISPLAY, AUTO-LITE, SEPIA & HOME CARDS -->
+      <div id="tc-stab-panel-display" class="tc-stab-slide space-y-2.5">
         <div class="p-3.5 rounded-2xl border space-y-3" style="background-color: var(--bg-sub); border-color: var(--border-color);">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-3 min-w-0">
@@ -746,8 +857,8 @@
         </div>
       </div>
 
-      <!-- TAB 3: APP, UPDATES & STORAGE -->
-      <div id="tc-stab-panel-app" class="hidden space-y-2.5 max-h-[58vh] overflow-y-auto pr-1">
+      <!-- SLIDE 3: APP, UPDATES & STORAGE -->
+      <div id="tc-stab-panel-app" class="tc-stab-slide space-y-2.5">
         <div class="p-3.5 rounded-2xl border space-y-3" style="background-color: var(--bg-sub); border-color: var(--border-color);">
           <div class="flex items-center gap-1.5 flex-wrap text-[10px] font-bold">
             <span id="tc-set-mode-badge" class="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-500 border border-blue-500/25">Web Browser</span>
@@ -780,7 +891,7 @@
 
     if (saveWrap) {
       saveWrap.insertAdjacentHTML('afterend', `
-        <div id="tc-settings-done-wrap" class="hidden mt-4 pt-3 border-t border-black/5 dark:border-white/5">
+        <div id="tc-settings-done-wrap" class="mt-4 pt-3 border-t border-black/5 dark:border-white/5">
           <button type="button" onclick="closeNotificationPreferences()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-lg transition-all flex items-center justify-center gap-2">
             <i class="fa-solid fa-check text-xs"></i> Done
           </button>
@@ -788,7 +899,9 @@
       `);
     }
 
+    setupSettingsSwipePager();
     refreshAppStatusBadges();
+
     const liteBox = document.getElementById('tc-set-lite-toggle');
     const sepiaBox = document.getElementById('tc-set-sepia-toggle');
     if (liteBox) liteBox.checked = isManualLiteOn();
@@ -798,7 +911,7 @@
     window.tcSetTextSize(getTextSizePref());
     syncThemePillsUI();
     applyHomeCardsVisibility();
-    window.tcSwitchSettingsTab(activeSettingsTab);
+    window.tcSwitchSettingsTab('display', true);
   }
 
   function observeDynamicHomeCards() {
