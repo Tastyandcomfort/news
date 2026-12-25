@@ -1,4 +1,4 @@
-/* settings-hub.js — Smooth Swipeable 3-Tab Settings + Blue Dot Auto-Lite (Norm / Slow / Offli) + Festival Fix */
+/* settings-hub.js — Smooth Swipeable 3-Tab Settings + Visible Blue Dot Auto-Lite (Norm / Slow / Offli) */
 (function () {
   const PREF_LITE_KEY = 'tc_pref_data_saver';
   const PREF_AUTO_LITE_KEY = 'tc_pref_auto_lite';
@@ -10,8 +10,8 @@
   const TAB_ORDER = ['alerts', 'display', 'app'];
   let activeSettingsTab = 'display';
   let autoLiteReason = '';
+  let lastToastedReason = null;
   let batteryRef = null;
-  let hasInitialized = false;
 
   function injectSettingsStyles() {
     if (document.getElementById('tc-settings-styles')) return;
@@ -63,9 +63,7 @@
         --solar-pill-bg: rgba(34, 29, 24, 0.78);
       }
 
-      /* =====================================================================
-         LITE MODE — TRUE 60FPS PERFORMANCE + SOLID OPAQUE STICKY HEADER
-         ===================================================================== */
+      /* LITE MODE — TRUE 60FPS PERFORMANCE + SOLID OPAQUE STICKY HEADER */
       body.tc-lite-mode {
         --bg-card: #ffffff;
         --header-bg: #ffffff;
@@ -170,19 +168,30 @@
 
       .tc-home-card-hidden { display: none !important; }
 
+      /* Crisp 7px Dot on Gear button (Green = Manual Lite, Bright Blue = Smart Auto-Lite) */
       .tc-lite-gear-dot {
         position: absolute;
-        top: 4px;
-        right: 4px;
-        width: 4px;
-        height: 4px;
+        top: 2px;
+        right: 2px;
+        width: 7px;
+        height: 7px;
         border-radius: 9999px;
         background: #10b981;
-        box-shadow: 0 0 0 1px var(--bg-sub);
+        border: 1.5px solid #ffffff;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
         pointer-events: none;
+        z-index: 5;
+      }
+      html.dark .tc-lite-gear-dot {
+        border-color: #1c1c1e;
       }
       .tc-lite-gear-dot.is-auto {
         background: #0071e3;
+      }
+
+      /* Blue slider tint when Lite Mode switch is active automatically via Smart Auto-Lite */
+      input.tc-auto-slider:checked + .apple-slider {
+        background-color: #0071e3 !important;
       }
 
       .tc-settings-seg {
@@ -293,9 +302,8 @@
     setTimeout(() => toast.remove(), 2200);
   }
 
-  /* ---------- 1. Smart Auto-Lite (Activates on Norm / Slow / Offli or Battery <= 20%) ---------- */
+  /* ---------- 1. Smart Auto-Lite (Triggers on Norm / Norma / Slow / Offli / Low Battery) ---------- */
   function evaluateAutoLiteConditions() {
-    const prevReason = autoLiteReason;
     let reason = '';
 
     const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
@@ -318,16 +326,23 @@
       conn?.effectiveType === '3g' ||
       isSlow
     ) {
-      reason = 'Slow Network';
+      reason = 'Slow';
     } else if (isNormal && !isFastSpeed) {
-      reason = 'Normal Speed';
+      reason = 'Normal';
     }
 
     autoLiteReason = reason;
-    if (hasInitialized && !isManualLiteOn() && isAutoLiteEnabled() && reason !== prevReason) {
-      if (reason) showLiteToast(`⚡ Smart Auto-Lite ON (${reason})`, true);
-      else showLiteToast('⚡ High Speed restored — Full Visual Mode', true);
+
+    if (!isManualLiteOn() && isAutoLiteEnabled()) {
+      if (lastToastedReason !== null && reason !== lastToastedReason) {
+        if (reason) showLiteToast(`⚡ Smart Auto-Lite ON (${reason})`, true);
+        else if (isFastSpeed) showLiteToast('⚡ High Speed — Full Visual Mode', true);
+      } else if (lastToastedReason === null && reason) {
+        showLiteToast(`⚡ Smart Auto-Lite ON (${reason})`, true);
+      }
+      lastToastedReason = reason;
     }
+
     applyDisplayPrefs();
   }
 
@@ -363,6 +378,11 @@
         });
       }
     }
+
+    // Periodic safety sync every 3s in case speed label changes without mutation
+    setInterval(() => {
+      if (document.visibilityState === 'visible') evaluateAutoLiteConditions();
+    }, 3000);
   }
 
   /* ---------- 2. Home Cards Visibility ---------- */
@@ -418,20 +438,31 @@
   }
 
   function syncAutoLiteUI() {
+    const manualLite = isManualLiteOn();
+    const autoActive = isAutoLiteActive();
+
+    const liteBox = document.getElementById('tc-set-lite-toggle');
+    const liteDesc = document.getElementById('tc-set-lite-desc');
     const autoBox = document.getElementById('tc-set-autolite-toggle');
     const autoDesc = document.getElementById('tc-set-autolite-desc');
-    const liteDesc = document.getElementById('tc-set-lite-desc');
-    if (autoBox) autoBox.checked = isAutoLiteEnabled();
-    if (autoDesc) {
-      autoDesc.textContent = isAutoLiteActive()
-        ? `Active automatically (${autoLiteReason})`
-        : 'Auto-enables on Norm / Slow / Offline or Battery ≤ 20%';
-      autoDesc.style.color = isAutoLiteActive() ? '#0071e3' : 'var(--text-sub)';
+
+    if (liteBox) {
+      liteBox.checked = manualLite || autoActive;
+      liteBox.classList.toggle('tc-auto-slider', autoActive && !manualLite);
     }
     if (liteDesc) {
-      liteDesc.textContent = isAutoLiteActive()
-        ? `Smart Auto-Lite is currently running (${autoLiteReason})`
+      liteDesc.textContent = autoActive
+        ? `Auto-enabled (${autoLiteReason}) — turns off when Speed returns`
         : 'Solid header & no blur/animations (keeps videos playing)';
+      liteDesc.style.color = autoActive ? '#0071e3' : 'var(--text-sub)';
+    }
+
+    if (autoBox) autoBox.checked = isAutoLiteEnabled();
+    if (autoDesc) {
+      autoDesc.textContent = autoActive
+        ? `Active right now (${autoLiteReason})`
+        : 'Auto-enables on Norm / Slow / Offline or Battery ≤ 20%';
+      autoDesc.style.color = autoActive ? '#0071e3' : 'var(--text-sub)';
     }
   }
 
@@ -445,10 +476,11 @@
       gearBtn.style.position = 'relative';
       const icon = gearBtn.querySelector('i');
       if (icon) {
-        icon.className = `fa-solid fa-gear text-xs ${manualLite ? 'text-emerald-500' : 'text-blue-500'}`;
+        // Keep gear icon neutral slate so the blue/green dot pops out visibly!
+        icon.className = `fa-solid fa-gear text-xs ${manualLite ? 'text-emerald-500' : (autoActive ? 'text-slate-600 dark:text-slate-300' : 'text-amber-500')}`;
       }
       gearBtn.title = manualLite
-        ? 'Settings (Lite Mode ON)'
+        ? 'Settings (Manual Lite ON)'
         : (autoActive ? `Settings (Smart Auto-Lite ON • ${autoLiteReason})` : 'Settings & Preferences');
 
       let dot = gearBtn.querySelector('.tc-lite-gear-dot');
@@ -622,15 +654,24 @@
 
   /* ---------- Global Handlers ---------- */
   window.tcToggleLiteMode = function (checked) {
+    // If Smart Auto-Lite was holding it ON and user switches it OFF, pause Auto-Lite too so their tap works immediately
+    if (!checked && isAutoLiteActive()) {
+      localStorage.setItem(PREF_LITE_KEY, 'false');
+      localStorage.setItem(PREF_AUTO_LITE_KEY, 'false');
+      evaluateAutoLiteConditions();
+      showLiteToast('Lite Mode & Smart Auto-Lite turned OFF');
+      return;
+    }
     localStorage.setItem(PREF_LITE_KEY, checked ? 'true' : 'false');
     applyDisplayPrefs();
     showLiteToast(checked
       ? '⚡ Lite Mode ON — Solid header & 60FPS performance active'
-      : (isAutoLiteActive() ? `Smart Auto-Lite active (${autoLiteReason})` : 'Full Visual Mode restored'));
+      : 'Full Visual Mode restored');
   };
 
   window.tcToggleAutoLite = function (checked) {
     localStorage.setItem(PREF_AUTO_LITE_KEY, checked ? 'true' : 'false');
+    lastToastedReason = null;
     evaluateAutoLiteConditions();
     showLiteToast(checked ? 'Smart Auto-Lite enabled' : 'Smart Auto-Lite disabled', true);
   };
@@ -750,7 +791,6 @@
     updateLiteIndicators();
   }
 
-  /* ---------- Upgrade Modal into Smooth Swipeable 3-Tab Settings ---------- */
   function upgradeBellToSettings() {
     const bellBtn = document.querySelector('button[onclick*="openNotificationPreferences"]');
     if (bellBtn && !bellBtn.dataset.tcSettingsReady) {
@@ -759,9 +799,7 @@
         activeSettingsTab = 'display';
         setTimeout(() => {
           evaluateAutoLiteConditions();
-          const liteBox = document.getElementById('tc-set-lite-toggle');
           const sepiaBox = document.getElementById('tc-set-sepia-toggle');
-          if (liteBox) liteBox.checked = isManualLiteOn();
           if (sepiaBox) sepiaBox.checked = isSepiaOn();
           syncAutoLiteUI();
           syncFestivalToggleUI();
@@ -836,7 +874,6 @@
     alertsSlide.appendChild(scrollBody);
 
     track.insertAdjacentHTML('beforeend', `
-      <!-- SLIDE 2: DISPLAY, AUTO-LITE, SEPIA & HOME CARDS -->
       <div id="tc-stab-panel-display" class="tc-stab-slide space-y-2.5">
         <div class="p-3.5 rounded-2xl border space-y-3" style="background-color: var(--bg-sub); border-color: var(--border-color);">
           <div class="flex items-center justify-between gap-2">
@@ -925,7 +962,6 @@
         </div>
       </div>
 
-      <!-- SLIDE 3: APP, UPDATES & STORAGE -->
       <div id="tc-stab-panel-app" class="tc-stab-slide space-y-2.5">
         <div class="p-3.5 rounded-2xl border space-y-3" style="background-color: var(--bg-sub); border-color: var(--border-color);">
           <div class="flex items-center gap-1.5 flex-wrap text-[10px] font-bold">
@@ -970,9 +1006,7 @@
     setupSettingsSwipePager();
     refreshAppStatusBadges();
 
-    const liteBox = document.getElementById('tc-set-lite-toggle');
     const sepiaBox = document.getElementById('tc-set-sepia-toggle');
-    if (liteBox) liteBox.checked = isManualLiteOn();
     if (sepiaBox) sepiaBox.checked = isSepiaOn();
     syncAutoLiteUI();
     syncFestivalToggleUI();
@@ -998,10 +1032,6 @@
       applyFestivalToggle();
       evaluateAutoLiteConditions();
     });
-    setTimeout(() => {
-      hasInitialized = true;
-      evaluateAutoLiteConditions();
-    }, 150);
   }
 
   if (document.readyState === 'loading') {
