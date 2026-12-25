@@ -177,7 +177,7 @@
   "mediaType": "image",
   "aspect": "portrait",
   "media": "Gympicpt.jpg",
-  "poster": "Gympicpt.jpg",
+  "poster": "Gympic2land.jpg",
   "title": "Elite Gym Vanasthalipuram",
   "text": "Since 15+ years | On-Site services | Online classes",
   "backText": "Elite Gym Services Vanasthalipuram - Fitness centre, HIIT exercise classes, Kickboxing, Crossfit, Dance fitness classes, Private lessons, Personal training, Adult sports, Weight training, Nutrition consulting and Cycling",
@@ -192,7 +192,7 @@
   "startHour": 0,
   "endHour": 23,
   "rotateSeconds": 20,
-  "slideSeconds": 10,
+  "slideSeconds": 0,
   "showSeconds": 0,
   "repeatEverySeconds": 0,
   "active": true
