@@ -1,4 +1,4 @@
-/* ticker-hub.js — Multi-Source Just In #1 + Smart Tab Routing + Unread Badge + Background Auto-Refresh */
+/* ticker-hub.js — Instant 0ms Just In Reader + Multi-Section Routing + Unread Badge */
 (function () {
   const ENABLE_AUTO_GREETING = true;
 
@@ -63,6 +63,7 @@
   let activeModalKind = '';
   let activeQuakeFilter = 'all';
   let selectedAnnouncementIdx = null;
+  let selectedJustInStory = null;
   let showingAdPromoInfo = false;
 
   let fxAmount = 100;
@@ -91,6 +92,17 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+
+  function stripHtml(html) {
+    return String(html || '')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&amp;/gi, '&')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;/gi, "'")
+      .replace(/\s+/g, ' ')
+      .trim();
   }
 
   function normKey(str) {
@@ -147,7 +159,6 @@
     }
   }
 
-  // Called by live-extras.js whenever new breaking items arrive in real time (no click needed!)
   window.tcPushJustIn = function (entries = []) {
     if (!Array.isArray(entries) || entries.length === 0) return;
     entries.forEach((item) => {
@@ -158,6 +169,8 @@
       liveJustInQueue.unshift({
         id: item.id || '',
         title: item.title,
+        summary: item.summary || '',
+        image: item.image || '',
         publisher: item.publisher || 'T&C Live',
         category: item.category || 'Breaking',
         tab: item.tab || 'news',
@@ -180,7 +193,7 @@
         }
       });
       hubCache.justIn = uniq.sort((a, b) => (b.timeMs || 0) - (a.timeMs || 0)).slice(0, 3);
-      if (activeModalKind === 'hub') renderTickerModalBody();
+      if (activeModalKind === 'hub' && !selectedJustInStory) renderTickerModalBody();
     }
     updateHubUnreadBadge();
   };
@@ -367,7 +380,6 @@
         background: var(--border-color, rgba(148, 163, 184, 0.4));
         flex-shrink: 0;
       }
-
       .tc-pill-fixed {
         overflow: hidden !important;
         flex-shrink: 0 !important;
@@ -393,7 +405,6 @@
       .tc-pill-scroll-txt.tc-is-marquee {
         animation: tcOverflowMarquee 5.5s linear infinite alternate;
       }
-
       @keyframes tcAnimSlideX {
         0%   { opacity: 0; transform: translateX(10px); }
         100% { opacity: 1; transform: translateX(0); }
@@ -415,7 +426,6 @@
       .tc-tick-slot { display: none; align-items: center; gap: 5px; }
       .tc-tick-slot.active { display: inline-flex; }
       .tc-tick-slot.active.tc-anim-slidex { animation: tcAnimSlideX 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
-
       .tc-native-hidden {
         position: absolute !important;
         width: 1px !important;
@@ -425,7 +435,6 @@
         pointer-events: none !important;
         white-space: nowrap !important;
       }
-
       .tc-spot-bar {
         display: flex;
         align-items: center;
@@ -435,9 +444,7 @@
         min-height: 24px;
         cursor: pointer;
       }
-      .tc-spot-anim {
-        animation: tcAnimSlideX 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
-      }
+      .tc-spot-anim { animation: tcAnimSlideX 0.36s cubic-bezier(0.22, 1, 0.36, 1) both; }
       .tc-spot-badge {
         display: inline-flex;
         align-items: center;
@@ -459,41 +466,14 @@
       .tc-badge-glow-sky     { box-shadow: 0 0 10px rgba(99, 102, 241, 0.30); }
       .tc-badge-glow-gold    { box-shadow: 0 0 10px rgba(245, 158, 11, 0.30); }
       .tc-badge-glow-rgb     { animation: tcRgbPill 5s ease-in-out infinite; }
-
-      .tc-spot-text-wrap {
-        flex: 1 1 auto;
-        min-width: 0;
-        overflow: hidden;
-        display: flex;
-        align-items: center;
-      }
-      .tc-spot-text {
-        display: inline-block;
-        font-size: 12px;
-        font-weight: 700;
-        line-height: 1.25;
-        color: var(--text-main, #0f172a);
-        white-space: nowrap;
-      }
-      .tc-spot-text.tc-is-marquee {
-        animation: tcOverflowMarquee 5.2s linear infinite alternate;
-      }
-      #tc-spotlight-bar:hover .tc-spot-text.tc-is-marquee {
-        animation-play-state: paused;
-      }
+      .tc-spot-text-wrap { flex: 1 1 auto; min-width: 0; overflow: hidden; display: flex; align-items: center; }
+      .tc-spot-text { display: inline-block; font-size: 12px; font-weight: 700; line-height: 1.25; color: var(--text-main, #0f172a); white-space: nowrap; }
+      .tc-spot-text.tc-is-marquee { animation: tcOverflowMarquee 5.2s linear infinite alternate; }
+      #tc-spotlight-bar:hover .tc-spot-text.tc-is-marquee { animation-play-state: paused; }
       .tc-spot-text.tc-silver-shine {
         font-weight: 800;
         background-color: transparent !important;
-        background-image: linear-gradient(
-          110deg,
-          #0f172a 0%,
-          #334155 34%,
-          #94a3b8 46%,
-          #e2e8f0 50%,
-          #94a3b8 54%,
-          #334155 66%,
-          #0f172a 100%
-        );
+        background-image: linear-gradient(110deg, #0f172a 0%, #334155 34%, #94a3b8 46%, #e2e8f0 50%, #94a3b8 54%, #334155 66%, #0f172a 100%);
         background-size: 250% 100%;
         -webkit-background-clip: text !important;
         background-clip: text !important;
@@ -507,14 +487,7 @@
       .dark .tc-spot-text.tc-silver-shine,
       body.dark .tc-spot-text.tc-silver-shine,
       [data-theme="dark"] .tc-spot-text.tc-silver-shine {
-        background-image: linear-gradient(
-          110deg,
-          #94a3b8 0%,
-          #cbd5e1 36%,
-          #ffffff 50%,
-          #cbd5e1 64%,
-          #94a3b8 100%
-        ) !important;
+        background-image: linear-gradient(110deg, #94a3b8 0%, #cbd5e1 36%, #ffffff 50%, #cbd5e1 64%, #94a3b8 100%) !important;
       }
     `;
     document.head.appendChild(style);
@@ -1247,10 +1220,16 @@
         const pub = it.querySelector('pubDate')?.textContent?.trim() || '';
         const link = it.querySelector('link')?.textContent?.trim() || '';
         const src = it.querySelector('source')?.textContent?.trim() || categoryLabel;
+        const rawDesc = it.querySelector('description')?.textContent || '';
+        const imgMatch = rawDesc.match(/<img[^>]+src=["']([^"']+)["']/i);
+        const enc = it.querySelector('enclosure')?.getAttribute('url') || it.querySelector('content')?.getAttribute('url') || '';
+        const summary = stripHtml(rawDesc).slice(0, 500);
         const timeMs = Date.parse(pub) || 0;
         return {
           id: '',
           title,
+          summary,
+          image: enc || (imgMatch ? imgMatch[1] : ''),
           publisher: src,
           category: categoryLabel,
           tab: 'news',
@@ -1264,7 +1243,6 @@
     }
   }
 
-  // Fetches latest stories across Telangana, India, World, Press Releases, Most Wanted & Quick News automatically
   async function fetchHubPulse() {
     try {
       const t = Date.now();
@@ -1303,6 +1281,8 @@
             candidates.push({
               id: '',
               title: p.title,
+              summary: stripHtml(p.summary || p.description || `Official release from ${p.department || 'PIB India'}.`),
+              image: '',
               publisher: p.department || 'PIB India',
               category: 'Press Release',
               tab: 'press',
@@ -1323,6 +1303,8 @@
             candidates.push({
               id: w.id || '',
               title: `${w.name} — ${w.noticeType || 'Official Alert'}`,
+              summary: stripHtml(w.charges || w.description || ''),
+              image: w.photo || '',
               publisher: w.department || w.agency || 'Most Wanted',
               category: 'Most Wanted',
               tab: 'wanted',
@@ -1343,6 +1325,8 @@
             candidates.push({
               id: '',
               title: x.title,
+              summary: stripHtml(x.summary || x.description || ''),
+              image: x.image || x.thumbnail || '',
               publisher: x.publisher || 'Quick News',
               category: 'Quick News',
               tab: 'shorts',
@@ -1354,7 +1338,6 @@
         } catch {}
       }
 
-      // Deduplicate & sort strictly newest-first across ALL sections
       const uniq = [];
       const seenTitles = new Set();
       candidates
@@ -1370,7 +1353,7 @@
       const justIn = uniq.slice(0, 3);
       hubCache = { activeJobs, justIn };
       updateHubUnreadBadge();
-      if (activeModalKind === 'hub') renderTickerModalBody();
+      if (activeModalKind === 'hub' && !selectedJustInStory) renderTickerModalBody();
     } catch {}
   }
 
@@ -1518,6 +1501,34 @@
     }
 
     if (activeModalKind === 'hub') {
+      // Instant 0ms Story Reader inside your site (when clicked from Just In)
+      if (selectedJustInStory) {
+        const s = selectedJustInStory;
+        iconEl.className = 'w-8 h-8 rounded-xl bg-red-500/15 text-red-500 flex items-center justify-center text-sm font-bold border border-red-500/25';
+        iconEl.innerHTML = '<i class="fa-solid fa-bolt"></i>';
+        titleEl.textContent = `${s.category || 'Just In'} • ${s.publisher || 'T&C News'}`;
+        subEl.textContent = timeAgo(s.timeMs);
+
+        body.innerHTML = `
+          <div class="space-y-3 text-xs">
+            <button type="button" onclick="backToHubOverview()" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-blue-500 hover:underline">
+              <i class="fa-solid fa-arrow-left text-[10px]"></i> Back to Just In
+            </button>
+            ${s.image ? `<img src="${esc(s.image)}" alt="" onerror="this.style.display='none'" class="w-full max-h-56 object-cover rounded-2xl border" style="border-color: var(--border-color);">` : ''}
+            <h4 class="text-sm sm:text-base font-extrabold leading-snug" style="color: var(--text-main);">${esc(s.title)}</h4>
+            <div class="p-3.5 rounded-2xl border leading-relaxed text-xs" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
+              ${esc(s.summary || 'Open the section below to view the complete live feed.')}
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <button type="button" onclick="closeTickerModal()" class="flex-1 py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
+                <i class="fa-solid fa-newspaper"></i> View ${esc(s.category || 'Headlines')} Section
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
       if (showingAdPromoInfo) {
         iconEl.className = 'w-8 h-8 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center text-sm font-bold border border-indigo-500/25';
         iconEl.innerHTML = '<i class="fa-solid fa-rectangle-ad"></i>';
@@ -1532,15 +1543,12 @@
             <button type="button" onclick="backToHubOverview()" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-blue-500 hover:underline">
               <i class="fa-solid fa-arrow-left text-[10px]"></i> Back to All Updates
             </button>
-
             <div class="px-3 py-2 rounded-xl border border-indigo-500/35 bg-indigo-500/10 text-indigo-500 font-extrabold text-xs">
               <i class="fa-solid fa-rectangle-ad mr-1.5"></i> ${esc(TC_AD_PROMO.title)}
             </div>
-
             <p class="leading-relaxed" style="color: var(--text-main);">
               Reach Telangana &amp; India readers across our clean Apple-style cards with real-time click count proof.
             </p>
-
             <div class="p-3 rounded-2xl border space-y-1.5 text-[11px]" style="background-color: var(--bg-sub); border-color: var(--border-color);">
               <div class="font-extrabold mb-1" style="color: var(--text-main);">Available Ad Spaces:</div>
               <div>• <b>Spotlight Banner &amp; Sidebar Partner Card</b></div>
@@ -1548,7 +1556,6 @@
               <div>• <b>T&amp;C News E-Paper Sponsor</b> (Web + PDF)</div>
               <div>• <b>Quick News &amp; Find Jobs</b> Featured Placements</div>
             </div>
-
             <div class="flex flex-col sm:flex-row gap-2">
               <a href="${esc(TC_AD_PROMO.whatsappUrl)}" target="_blank" rel="noopener" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
                 <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp to Post Ad
@@ -1755,80 +1762,64 @@
     }
   }
 
-  // Smart Router: opens the EXACT section (Telangana / India / World / Most Wanted / Press / Quick News) that was clicked!
+  // Instant 0ms Router: opens immediately in-site (zero 5s waiting, zero external redirects)
   window.jumpToJustInStory = function (idx) {
     const story = (hubCache && hubCache.justIn && hubCache.justIn[idx]) || null;
-    window.closeTickerModal();
     if (!story) return;
 
     const targetTab = story.tab || 'news';
-    const matchKey = normKey(story.title).slice(0, 35);
+    const matchKey = normKey(story.title).slice(0, 24);
 
     if (targetTab === 'wanted') {
+      window.closeTickerModal();
       if (typeof window.switchMainTab === 'function') window.switchMainTab('wanted');
-      setTimeout(() => {
-        if (story.id && typeof window.openWantedDossier === 'function') {
-          window.openWantedDossier(story.id);
-        } else {
-          const cards = Array.from(document.querySelectorAll('#wanted-directory-container h4'));
-          const hit = cards.find(h => normKey(h.textContent).includes(matchKey));
-          if (hit) hit.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-      }, 220);
-      return;
-    }
-
-    if (targetTab === 'press') {
-      if (typeof window.switchMainTab === 'function') window.switchMainTab('press');
-      setTimeout(() => {
-        const cards = Array.from(document.querySelectorAll('#press-feed-container h4'));
-        const hit = cards.find(h => normKey(h.textContent).includes(matchKey));
-        if (hit) {
-          const box = hit.closest('div') || hit;
-          box.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          box.classList.add('ring-2', 'ring-blue-500');
-          setTimeout(() => box.classList.remove('ring-2', 'ring-blue-500'), 3000);
-        }
-      }, 650);
+      if (story.id && typeof window.openWantedDossier === 'function') {
+        window.openWantedDossier(story.id);
+      }
       return;
     }
 
     if (targetTab === 'shorts') {
+      window.closeTickerModal();
       if (typeof window.switchMainTab === 'function') window.switchMainTab('shorts');
       return;
     }
 
-    // Default: Headlines tab with exact scope (local / national / world)
-    if (typeof window.switchMainTab === 'function') window.switchMainTab('news');
-    if (story.scope && typeof window.setNewsScope === 'function') {
-      window.setNewsScope(story.scope);
+    // Check if the card is ALREADY on screen right now -> open natively in 0ms!
+    const existingCards = targetTab === 'press'
+      ? Array.from(document.querySelectorAll('#press-feed-container h4'))
+      : Array.from(document.querySelectorAll('#news-feed-container h4, #pinned-world-news span.line-clamp-2'));
+
+    const hit = existingCards.find(el => matchKey && normKey(el.textContent).includes(matchKey));
+    if (hit) {
+      window.closeTickerModal();
+      if (typeof window.switchMainTab === 'function') window.switchMainTab(targetTab);
+      const safeClickable = hit.closest('[onclick]:not(a)') || (hit.parentElement && !hit.parentElement.closest('a') ? hit.parentElement : hit);
+      safeClickable.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (!safeClickable.closest('a')) safeClickable.click();
+      return;
     }
 
-    let tries = 0;
-    const findAndOpen = () => {
-      tries += 1;
-      const cards = Array.from(document.querySelectorAll('#news-feed-container h4, #pinned-world-news span.line-clamp-2'));
-      const hit = cards.find(el => matchKey && normKey(el.textContent).includes(matchKey));
-      if (hit) {
-        const card = hit.closest('[onclick], .cursor-pointer, div') || hit;
-        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        card.click();
-      } else if (tries < 6) {
-        setTimeout(findAndOpen, 250);
-      } else if (story.link) {
-        window.open(story.link, '_blank', 'noopener');
-      }
-    };
-    setTimeout(findAndOpen, 220);
+    // Otherwise switch tab/scope silently in background AND show the story instantaneously (0ms) inside the modal!
+    if (typeof window.switchMainTab === 'function') window.switchMainTab(targetTab);
+    if (targetTab === 'news' && story.scope && typeof window.setNewsScope === 'function') {
+      const activeBtn = document.querySelector('.scope-btn.active-scope');
+      const curScope = activeBtn ? activeBtn.id.replace('scope-btn-', '') : '';
+      if (curScope !== story.scope) window.setNewsScope(story.scope);
+    }
+
+    selectedJustInStory = story;
+    renderTickerModalBody();
   };
 
   window.openHubAdvertiseInvite = function () {
     showingAdPromoInfo = true;
+    selectedJustInStory = null;
     renderTickerModalBody();
   };
 
-  window.openHubAnnouncement = function (idx) { showingAdPromoInfo = false; selectedAnnouncementIdx = idx; renderTickerModalBody(); };
-  window.backToHubOverview = function () { showingAdPromoInfo = false; selectedAnnouncementIdx = null; renderTickerModalBody(); };
+  window.openHubAnnouncement = function (idx) { showingAdPromoInfo = false; selectedJustInStory = null; selectedAnnouncementIdx = idx; renderTickerModalBody(); };
+  window.backToHubOverview = function () { showingAdPromoInfo = false; selectedJustInStory = null; selectedAnnouncementIdx = null; renderTickerModalBody(); };
 
   window.onAnnouncementButtonClick = function (btnEl) {
     if (btnEl) {
@@ -1950,6 +1941,7 @@
   window.openTickerModal = function (kind) {
     activeModalKind = kind;
     selectedAnnouncementIdx = null;
+    selectedJustInStory = null;
     showingAdPromoInfo = false;
     if (kind === 'hub') markAllHubItemsSeen();
     renderTickerModalBody();
@@ -1963,6 +1955,7 @@
   window.closeTickerModal = function () {
     activeModalKind = '';
     selectedAnnouncementIdx = null;
+    selectedJustInStory = null;
     showingAdPromoInfo = false;
     document.getElementById('tc-ticker-modal')?.classList.add('hidden');
   };
@@ -1984,7 +1977,6 @@
       fetchIss();
     }, 800);
 
-    // Keep Just In & unread badge automatically refreshed in the background even if user never opens the pill
     setInterval(() => {
       if (!document.hidden && navigator.onLine) {
         fetchHubPulse();
