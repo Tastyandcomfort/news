@@ -1,5 +1,5 @@
 {
-  "lastRunIst": "2026-12-25 10:22:55 IST",
+  "lastRunIst": "2026-12-25 10:26:05 IST",
   "endpoints": {
     "GitHub Pages": {
       "ok": true,
@@ -24,17 +24,17 @@
     "Main Website (GitHub Pages)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 294
+      "latencyMs": 312
     },
     "News Server (Vercel)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2057
+      "latencyMs": 2784
     },
     "Backup News Server (tc-news)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2205
+      "latencyMs": 2757
     }
   },
   "history": {
@@ -106,11 +106,11 @@
     ],
     "2026-12-25": [
       {
-        "timeIst": "10:22:55",
+        "timeIst": "10:26:05",
         "type": "Data File Repair",
         "target": "ads/ads.json",
         "issue": "File was broken or empty",
-        "resolution": "Restored working copy (e66d398)",
+        "resolution": "Restored working copy (5d41da3)",
         "result": "RESOLVED"
       },
       {
@@ -807,10 +807,10 @@
       "samples": 32
     },
     "2026-12-25": {
-      "checks": 3,
-      "okChecks": 3,
-      "totalLatencyMs": 5540,
-      "samples": 3
+      "checks": 4,
+      "okChecks": 4,
+      "totalLatencyMs": 7491,
+      "samples": 4
     }
   }
 }
