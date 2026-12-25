@@ -1,9 +1,6 @@
-/* ticker-hub.js — Full-Width Slim Spotlight Ticker + Auto-Scroll Overflow + Silver-Shine Manual Text + Cricket Sync Fix + T&C Update */
+/* ticker-hub.js — Fixed-Width Dynamic Island Pill + 1-Line Sideways Scroll + Spotlight Ticker */
 (function () {
-  /* =========================================================================
-     1. SPOTLIGHT GREETINGS & MANUAL / TIMED MESSAGES (Ad / Notice Slots)
-     ========================================================================= */
-  const ENABLE_AUTO_GREETING = true; // Set false to turn off Good Morning/Afternoon/Evening/Night
+  const ENABLE_AUTO_GREETING = true;
 
   const WA_NUMBER = '919553904524';
   const WA_MESSAGE = "Hi T&C NEWS HUB, I want to post an ad on your site.";
@@ -13,8 +10,8 @@
       active: true,
       badge: 'Advertise',
       icon: 'fa-solid fa-rectangle-ad',
-      tone: 'rgb', // 'rgb', 'gold', 'blue', 'emerald', 'red'
-      shine: true, // Silver light-pass shimmer on this text
+      tone: 'rgb',
+      shine: true,
       text: 'Post Your Ad or Business Notice » Tap to contact us «',
       actionUrl: 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(WA_MESSAGE),
       startHour: null,
@@ -23,9 +20,6 @@
     }
   ];
 
-  /* =========================================================================
-     2. T&C UPDATE POPUP ANNOUNCEMENTS (Only 'title' & 'text' are required)
-     ========================================================================= */
   const TC_ANNOUNCEMENTS = [
     {
       active: true,
@@ -50,12 +44,9 @@
     }
   ];
 
-  /* =========================================================================
-     3. T&C UPDATE PILL & POPUP ADVERTISE INVITE (Uses your WA_NUMBER above)
-     ========================================================================= */
   const TC_AD_PROMO = {
-    enabled: true, // Set false to hide from T&C Update pill & popup
-    pillLabel: 'Post Your Ad', // Short rotating label inside T&C Update capsule
+    enabled: true,
+    pillLabel: 'Post Your Ad',
     title: 'Post Your Ad or Business Notice',
     subtitle: 'Tap to contact us » Reach readers across Headlines, E-Paper, Jobs & Sidebar «',
     whatsappUrl: 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(WA_MESSAGE),
@@ -67,7 +58,6 @@
   let hubCache = null;
   let issCache = null;
   let activeModalKind = '';
-  let activeSkySource = 'flights';
   let activeQuakeFilter = 'all';
   let selectedAnnouncementIdx = null;
   let showingAdPromoInfo = false;
@@ -77,6 +67,8 @@
 
   let hubCapsuleReg = null;
   let hubCapsuleTimer = null;
+  let pillNotifyState = null;
+  let pillNotifyTimer = null;
 
   let spotIdx = 0;
   let spotHoverPaused = false;
@@ -97,7 +89,6 @@
       .replace(/'/g, '&#39;');
   }
 
-  /* ---------- User Location ---------- */
   function loadSavedUserLocation() {
     const lat = parseFloat(localStorage.getItem('tc_gps_lat'));
     const lon = parseFloat(localStorage.getItem('tc_gps_lon'));
@@ -142,7 +133,6 @@
     );
   };
 
-  /* ---------- Leaflet Hook ---------- */
   function hookLeafletInit() {
     if (typeof window.L !== 'undefined' && window.L.Map && !window.L.Map._tcHooked) {
       window.L.Map._tcHooked = true;
@@ -170,7 +160,6 @@
     return null;
   }
 
-  /* ---------- Fix Existing Cricket Modal Close Button ---------- */
   function fixLegacyCricketModalCloseBtn() {
     const nodes = Array.from(document.querySelectorAll('h2, h3, h4, div, span'));
     const titleNode = nodes.find(el => {
@@ -209,7 +198,6 @@
     window._tcCricketObs = obs;
   }
 
-  /* ---------- Styles & Modals ---------- */
   function injectTickerStyles() {
     if (document.getElementById('tc-ticker-styles')) return;
     const style = document.createElement('style');
@@ -277,6 +265,34 @@
         background: var(--border-color, rgba(148, 163, 184, 0.4));
         flex-shrink: 0;
       }
+
+      /* Fixed-Size Pill + 1-Line Sideways Scroll */
+      .tc-pill-fixed {
+        overflow: hidden !important;
+        flex-shrink: 0 !important;
+        justify-content: center !important;
+      }
+      .tc-pill-fixed .tc-tick-slot {
+        width: 100%;
+        min-width: 0;
+        overflow: hidden;
+        justify-content: center;
+      }
+      .tc-pill-scroll-wrap {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+      }
+      .tc-pill-scroll-txt {
+        display: inline-block;
+        white-space: nowrap;
+      }
+      .tc-pill-scroll-txt.tc-is-marquee {
+        animation: tcOverflowMarquee 4.2s linear infinite alternate;
+      }
+
       @keyframes tcAnimSlideX {
         0%   { opacity: 0; transform: translateX(10px); }
         100% { opacity: 1; transform: translateX(0); }
@@ -426,7 +442,6 @@
     `);
   }
 
-  /* ---------- Safe Pill Finder ---------- */
   function findPillElement(targetRegex, forbidRegex, rootEl) {
     const scopeRoot = rootEl || document;
     const all = Array.from(scopeRoot.querySelectorAll('a, button, span, div'));
@@ -450,6 +465,48 @@
     }
     return curr;
   }
+
+  function clearPillNotification() {
+    if (pillNotifyTimer) { clearTimeout(pillNotifyTimer); pillNotifyTimer = null; }
+    pillNotifyState = null;
+    if (!hubCapsuleReg) return;
+    const { nativeSlot, altSlot } = hubCapsuleReg;
+    altSlot.classList.remove('active');
+    nativeSlot.classList.remove('active');
+    void nativeSlot.offsetWidth;
+    nativeSlot.classList.add('active');
+  }
+
+  /* Fixed-width Dynamic Island Notification inside T&C Update Pill (No resizing, 1-line sideways scroll) */
+  window.tcDynamicPillNotify = function (opts = {}) {
+    if (!hubCapsuleReg || !opts.text) return;
+    const { nativeSlot, altSlot } = hubCapsuleReg;
+    if (pillNotifyTimer) clearTimeout(pillNotifyTimer);
+
+    pillNotifyState = opts;
+    nativeSlot.classList.remove('active');
+    altSlot.innerHTML = `
+      <i class="${esc(opts.iconClass || 'fa-solid fa-bolt text-blue-500')} text-[11px] flex-shrink-0"></i>
+      <span class="tc-pill-scroll-wrap"><span class="tc-pill-scroll-txt">${esc(opts.text)}</span></span>
+    `;
+    altSlot.classList.remove('active');
+    void altSlot.offsetWidth;
+    altSlot.classList.add('active');
+
+    const wrap = altSlot.querySelector('.tc-pill-scroll-wrap');
+    const txt = altSlot.querySelector('.tc-pill-scroll-txt');
+    if (wrap && txt) {
+      requestAnimationFrame(() => {
+        const overflow = txt.scrollWidth - wrap.clientWidth;
+        if (overflow > 3) {
+          txt.style.setProperty('--tc-scroll-dist', `-${overflow + 8}px`);
+          txt.classList.add('tc-is-marquee');
+        }
+      });
+    }
+
+    pillNotifyTimer = setTimeout(clearPillNotification, Math.max(2500, Number(opts.durationMs || 4500)));
+  };
 
   /* ---------- Combined Top Capsule: [ T&C Update | Sunrise/Weather/Moon ] ---------- */
   function setupTopHubCapsule() {
@@ -499,12 +556,19 @@
     updateEl.classList.add('tc-tick-bound');
     if (updateEl.hasAttribute('onclick')) updateEl.removeAttribute('onclick');
 
+    // Lock pill width so switching text or sideways scroll never resizes the pill
+    const lockedWidth = Math.max(116, Math.ceil(updateEl.getBoundingClientRect().width));
+    updateEl.classList.add('tc-pill-fixed');
+    updateEl.style.width = `${lockedWidth}px`;
+    updateEl.style.minWidth = `${lockedWidth}px`;
+    updateEl.style.maxWidth = `${lockedWidth}px`;
+
     const nativeSlot = document.createElement('span');
     nativeSlot.className = 'tc-tick-slot active tc-anim-slidex';
     while (updateEl.firstChild) nativeSlot.appendChild(updateEl.firstChild);
 
     const altSlot = document.createElement('span');
-    altSlot.className = 'tc-tick-slot text-[11.5px] font-bold tc-anim-slidex';
+    altSlot.className = 'tc-tick-slot text-[11px] font-bold tc-anim-slidex';
 
     updateEl.appendChild(nativeSlot);
     updateEl.appendChild(altSlot);
@@ -515,23 +579,29 @@
     updateEl.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopImmediatePropagation();
+      if (pillNotifyState && typeof pillNotifyState.onTap === 'function') {
+        const fn = pillNotifyState.onTap;
+        clearPillNotification();
+        fn();
+        return;
+      }
       window.openTickerModal('hub');
     }, true);
 
-    hubCapsuleReg = { nativeSlot, altSlot, idx: 0, isPaused: () => paused };
+    hubCapsuleReg = { updateEl, nativeSlot, altSlot, idx: 0, isPaused: () => paused };
 
     clearInterval(hubCapsuleTimer);
     hubCapsuleTimer = setInterval(() => {
       const modalOpen = !document.getElementById('tc-ticker-modal')?.classList.contains('hidden');
-      if (modalOpen || document.hidden || hubCapsuleReg.isPaused()) return;
+      if (pillNotifyState || modalOpen || document.hidden || hubCapsuleReg.isPaused()) return;
 
       const frames = [{ type: 'native' }];
       if (hubCache) {
-        frames.push({ type: 'alt', html: `<i class="fa-solid fa-briefcase text-emerald-600 text-[11px]"></i><span>${hubCache.activeJobs.length} Jobs Active</span>` });
-        frames.push({ type: 'alt', html: `<i class="fa-solid fa-newspaper text-amber-500 text-[11px]"></i><span>${hubCache.bulletins.length} Bulletins</span>` });
+        frames.push({ type: 'alt', html: `<i class="fa-solid fa-briefcase text-emerald-600 text-[11px] flex-shrink-0"></i><span class="tc-pill-scroll-wrap"><span class="tc-pill-scroll-txt">${hubCache.activeJobs.length} Jobs Active</span></span>` });
+        frames.push({ type: 'alt', html: `<i class="fa-solid fa-newspaper text-amber-500 text-[11px] flex-shrink-0"></i><span class="tc-pill-scroll-wrap"><span class="tc-pill-scroll-txt">${hubCache.bulletins.length} Bulletins</span></span>` });
       }
       if (TC_AD_PROMO.enabled && TC_AD_PROMO.pillLabel) {
-        frames.push({ type: 'alt', html: `<i class="fa-solid fa-rectangle-ad text-indigo-500 text-[11px]"></i><span>${esc(TC_AD_PROMO.pillLabel)}</span>` });
+        frames.push({ type: 'alt', html: `<i class="fa-solid fa-rectangle-ad text-indigo-500 text-[11px] flex-shrink-0"></i><span class="tc-pill-scroll-wrap"><span class="tc-pill-scroll-txt">${esc(TC_AD_PROMO.pillLabel)}</span></span>` });
       }
       if (frames.length <= 1) return;
 
@@ -548,6 +618,18 @@
         altSlot.classList.remove('active');
         void altSlot.offsetWidth;
         altSlot.classList.add('active');
+
+        const wrap = altSlot.querySelector('.tc-pill-scroll-wrap');
+        const txt = altSlot.querySelector('.tc-pill-scroll-txt');
+        if (wrap && txt) {
+          requestAnimationFrame(() => {
+            const overflow = txt.scrollWidth - wrap.clientWidth;
+            if (overflow > 3) {
+              txt.style.setProperty('--tc-scroll-dist', `-${overflow + 8}px`);
+              txt.classList.add('tc-is-marquee');
+            }
+          });
+        }
       }
     }, 5800);
   }
@@ -625,7 +707,6 @@
     return seq;
   }
 
-  /* ---------- Cricket Score Reader ---------- */
   function readLiveCricketSummary() {
     const nativeText = (nativeRefs.cricket?.textContent || '')
       .replace(/^[\s\S]*?Live Cricket\s*:\s*/i, '')
@@ -655,7 +736,6 @@
     return nativeText || 'Syncing live cricket scores...';
   }
 
-  /* ---------- Unified Spotlight Ticker Row ---------- */
   function setupUnifiedSpotlightRow() {
     if (document.getElementById('tc-spotlight-bar')) return;
 
@@ -938,7 +1018,6 @@
     if (topic === 'fx') window.openTickerModal('fx');
     else if (topic === 'quakes') window.openTickerModal('quakes');
     else if (topic === 'sky') {
-      activeSkySource = 'iss';
       window.openTickerModal('sky');
     } else if (topic === 'cricket') {
       const target = nativeRefs.cricketClick || nativeRefs.cricket;
@@ -960,7 +1039,6 @@
     }
   };
 
-  /* ---------- Announcements Helper ---------- */
   function getActiveAnnouncements() {
     const list = [];
     TC_ANNOUNCEMENTS.forEach((item, idx) => {
@@ -969,7 +1047,6 @@
     return list;
   }
 
-  /* ---------- Data Fetchers ---------- */
   let quakesLoadedFromApi = false;
 
   async function fetchQuakes() {
@@ -1096,7 +1173,6 @@
     return `${hrs}h ${mins % 60}m ago`;
   }
 
-  /* ---------- Modal Renderers ---------- */
   function renderTickerModalBody() {
     const titleEl = document.getElementById('tc-ticker-modal-title');
     const subEl = document.getElementById('tc-ticker-modal-sub');
