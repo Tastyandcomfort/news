@@ -1,5 +1,5 @@
 {
-  "lastRunIst": "2026-12-25 11:10:24 IST",
+  "lastRunIst": "2026-12-25 11:17:38 IST",
   "endpoints": {
     "GitHub Pages": {
       "ok": true,
@@ -24,17 +24,17 @@
     "Main Website (GitHub Pages)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 261
+      "latencyMs": 164
     },
     "News Server (Vercel)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2265
+      "latencyMs": 125
     },
     "Backup News Server (tc-news)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2578
+      "latencyMs": 193
     }
   },
   "history": {
@@ -807,10 +807,10 @@
       "samples": 32
     },
     "2026-12-25": {
-      "checks": 8,
-      "okChecks": 8,
-      "totalLatencyMs": 14433,
-      "samples": 8
+      "checks": 9,
+      "okChecks": 9,
+      "totalLatencyMs": 14594,
+      "samples": 9
     }
   }
 }
