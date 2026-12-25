@@ -200,7 +200,7 @@
 
   {
   "id": "gym-portrait-image",
-  "house": true,
+  
   "slots": ["news", "shorts"],
   "badge": "Sponsored",
   "tag": "T&C apply",
