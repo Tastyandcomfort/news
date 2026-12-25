@@ -1,5 +1,5 @@
 {
-  "lastRunIst": "2026-12-25 20:32:10 IST",
+  "lastRunIst": "2026-12-26 01:59:14 IST",
   "endpoints": {
     "GitHub Pages": {
       "ok": true,
@@ -24,17 +24,17 @@
     "Main Website (GitHub Pages)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 260
+      "latencyMs": 134
     },
     "News Server (Vercel)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2595
+      "latencyMs": 3574
     },
     "Backup News Server (tc-news)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2606
+      "latencyMs": 3640
     }
   },
   "history": {
@@ -129,7 +129,8 @@
         "resolution": "Restored working script (d483d3d)",
         "result": "RESOLVED"
       }
-    ]
+    ],
+    "2026-12-26": []
   },
   "streams": [
     {
@@ -819,6 +820,12 @@
       "okChecks": 48,
       "totalLatencyMs": 79066,
       "samples": 48
+    },
+    "2026-12-26": {
+      "checks": 1,
+      "okChecks": 1,
+      "totalLatencyMs": 2449,
+      "samples": 1
     }
   }
 }
