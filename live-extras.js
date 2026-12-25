@@ -1,25 +1,16 @@
-/* live-extras.js — Chime-Triggered Auto-Load, Micro Auto-Fade NEW Badges & Clickable JUST IN Toast */
+/* live-extras.js — Chime-Triggered Auto-Load, Micro NEW Badges & Dynamic Pill Counters */
 (function () {
   const GOV_API_BASE = 'https://news-lemon-two.vercel.app';
   const SEEN_KEY = 'tc_prev_seen_titles_v1';
   const CHIME_KEY = 'tc_pref_news_chime';
-  const AUTO_SYNC_INTERVAL_MS = 150000; // 2.5 minutes
+  const AUTO_SYNC_INTERVAL_MS = 150000;
 
   let audioCtx = null;
   let bootTime = Date.now();
-  let lastToastAt = 0;
+  let lastNotifyAt = 0;
   let lastAutoReloadAt = 0;
   let isReloadingFeeds = false;
   let hiddenSinceAt = 0;
-
-  function esc(str) {
-    return String(str ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
 
   function getActiveScopeFromDom() {
     const activeBtn = document.querySelector('.scope-btn.active-scope');
@@ -35,7 +26,7 @@
   }
 
   /* =========================================================================
-     MICRO AUTO-FADING "NEW" BADGES (Never Shown on Ads or Inside Popups)
+     MICRO AUTO-FADING "NEW" BADGES
      ========================================================================= */
   let prevSeenSet = new Set();
   const currSessionTitles = new Set();
@@ -216,7 +207,7 @@
   }
 
   /* =========================================================================
-     NEWSROOM PING CHIME + AUTO-LOAD FEEDS + CLICKABLE "JUST IN" TOAST
+     CHIME + AUTO-LOAD FEEDS + DYNAMIC PILL COUNTERS (NO EMOJIS)
      ========================================================================= */
   function isChimeEnabled() {
     return localStorage.getItem(CHIME_KEY) === 'true';
@@ -323,45 +314,35 @@
     }
   }
 
-  let toastTimer = null;
+  function sendCountToDynamicPill(counts, tapTargetTab = 'news') {
+    if (Date.now() - lastNotifyAt < 4000) return;
+    if (typeof window.tcDynamicPillNotify !== 'function') return;
 
-  function showJustInToast(badgeLabel, headline, extraCount = 0, onTapAction = null) {
-    if (document.body.classList.contains('tc-way2news-open') || document.body.classList.contains('tc-reels-open')) return;
-    if (Date.now() - lastToastAt < 4000) return;
-    lastToastAt = Date.now();
+    const parts = [];
+    if (counts.wanted > 0) parts.push(`Wanted ${counts.wanted}`);
+    if (counts.headline > 0) parts.push(`Headline ${counts.headline}`);
+    if (counts.world > 0) parts.push(`World ${counts.world}`);
+    if (counts.press > 0) parts.push(`Press ${counts.press}`);
+    if (counts.bulletin > 0) parts.push(`Bulletin ${counts.bulletin}`);
+    if (parts.length === 0) return;
 
-    let toast = document.getElementById('tc-justin-toast');
-    if (toast) toast.remove();
-    if (toastTimer) clearTimeout(toastTimer);
-
-    toast = document.createElement('div');
-    toast.id = 'tc-justin-toast';
-    toast.className = 'fixed top-20 left-3 right-3 sm:top-auto sm:bottom-4 sm:right-auto sm:left-4 sm:max-w-sm z-[130] apple-card p-3 shadow-2xl border border-blue-500/40 cursor-pointer flex items-start gap-2.5';
-    toast.innerHTML = `
-      <div class="w-7 h-7 rounded-xl bg-red-600 text-white flex items-center justify-center flex-shrink-0 text-[11px]">
-        <i class="fa-solid fa-bolt"></i>
-      </div>
-      <div class="min-w-0 flex-grow">
-        <div class="flex items-center gap-1.5 mb-0.5">
-          <span class="px-1.5 py-0.5 rounded bg-red-600 text-white text-[8.5px] font-black uppercase">JUST IN</span>
-          <span class="text-[9.5px] font-extrabold text-blue-500 uppercase truncate">${esc(badgeLabel)}</span>
-          ${extraCount > 0 ? `<span class="text-[9px] font-bold" style="color: var(--text-sub);">+${extraCount} more</span>` : ''}
-        </div>
-        <p class="text-xs font-bold line-clamp-2 leading-snug" style="color: var(--text-main);">${esc(headline)}</p>
-        <span class="text-[9.5px] font-semibold text-blue-500 mt-0.5 inline-block">Loaded with NEW badge • Tap to read →</span>
-      </div>
-      <button type="button" onclick="event.stopPropagation(); this.parentElement.remove();" class="w-6 h-6 rounded-full flex items-center justify-center text-[10px] flex-shrink-0" style="background-color: var(--bg-sub); color: var(--text-sub);"><i class="fa-solid fa-xmark"></i></button>
-    `;
-
-    toast.addEventListener('click', () => {
-      toast.remove();
-      if (typeof onTapAction === 'function') onTapAction();
+    lastNotifyAt = Date.now();
+    window.tcDynamicPillNotify({
+      iconClass: counts.wanted > 0 ? 'fa-solid fa-shield-halved text-red-500' : 'fa-solid fa-bell text-red-500',
+      text: parts.join(' / '),
+      durationMs: 8000,
+      onTap: () => {
+        if (typeof window.switchMainTab === 'function') {
+          window.switchMainTab(tapTargetTab);
+        }
+        setTimeout(() => {
+          const newBadge = document.querySelector('.tc-new-badge');
+          if (newBadge) {
+            newBadge.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }, 180);
+      }
     });
-
-    document.body.appendChild(toast);
-    toastTimer = setTimeout(() => {
-      if (toast && toast.parentElement) toast.remove();
-    }, 9000);
   }
 
   function watchBreakingFlashUpdates() {
@@ -400,22 +381,26 @@
 
       if (newlyArrived.length > 0 && Date.now() - bootTime > 9000) {
         isBootBaselinePending = false;
-        const first = newlyArrived[0];
-        const hasAlert = newlyArrived.some((x) => /ALERT/i.test(x.label));
-        const hasGov = newlyArrived.some((x) => /PIB|ED|CBI/i.test(x.label));
+        const counts = { wanted: 0, headline: 0, world: 0, press: 0, bulletin: 0 };
+
+        newlyArrived.forEach((x) => {
+          if (/ALERT/i.test(x.label)) counts.wanted += 1;
+          else if (/WORLD/i.test(x.label)) counts.world += 1;
+          else if (/PIB|ED|CBI/i.test(x.label)) counts.press += 1;
+          else counts.headline += 1;
+        });
+
+        const tapTab = counts.wanted > 0 && counts.headline === 0 && counts.world === 0
+          ? 'wanted'
+          : (counts.press > 0 && counts.headline === 0 && counts.world === 0 ? 'press' : 'news');
 
         window.tcPlayNewsroomChime(false);
-        autoLoadLiveFeeds({ includeWanted: hasAlert, includePress: hasGov });
-        showJustInToast(first.label, first.text, newlyArrived.length - 1, () => {
-          first.btn.click();
-        });
+        autoLoadLiveFeeds({ includeWanted: counts.wanted > 0, includePress: counts.press > 0 });
+        sendCountToDynamicPill(counts, tapTab);
       }
     }).observe(track, { childList: true });
   }
 
-  /* =========================================================================
-     SILENT BACKGROUND CHECKER (Every 2.5 min + Tab Return)
-     ========================================================================= */
   async function runSilentAutoSync() {
     if (document.hidden || !navigator.onLine) return;
 
@@ -451,12 +436,12 @@
         isBootBaselinePending = false;
         await autoLoadLiveFeeds();
 
-        if (Date.now() - lastToastAt > 12000) {
+        if (Date.now() - lastNotifyAt > 12000) {
           window.tcPlayNewsroomChime(false);
-          showJustInToast(scope.toUpperCase(), latestRawTitle, 0, () => {
-            const topCard = document.querySelector('#news-feed-container [onclick*="openNewsReaderById"]');
-            if (topCard) topCard.click();
-          });
+          const counts = scope === 'world'
+            ? { wanted: 0, headline: 0, world: 1, press: 0, bulletin: 0 }
+            : { wanted: 0, headline: 1, world: 0, press: 0, bulletin: 0 };
+          sendCountToDynamicPill(counts, 'news');
         }
       }
     } catch {}
