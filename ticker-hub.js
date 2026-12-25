@@ -1,10 +1,11 @@
-/* ticker-hub.js — Fixed-Width Dynamic Island Pill + Unread Badge + Just In #1 + Spotlight Ticker */
+/* ticker-hub.js — Multi-Source Just In #1 + Smart Tab Routing + Unread Badge + Background Auto-Refresh */
 (function () {
   const ENABLE_AUTO_GREETING = true;
 
   const WA_NUMBER = '919553904524';
   const WA_MESSAGE = "Hi T&C NEWS HUB, I want to post an ad on your site.";
   const SEEN_HUB_KEY = 'tc_hub_seen_items_v1';
+  const API_BASE = 'https://news-lemon-two.vercel.app';
 
   const TC_SPOTLIGHT_MESSAGES = [
     {
@@ -57,6 +58,7 @@
   let quakesCache = null;
   let fxCache = null;
   let hubCache = null;
+  let liveJustInQueue = [];
   let issCache = null;
   let activeModalKind = '';
   let activeQuakeFilter = 'all';
@@ -114,7 +116,7 @@
     });
     extraUnreadBump = 0;
     try {
-      localStorage.setItem(SEEN_HUB_KEY, JSON.stringify(Array.from(seen).slice(-120)));
+      localStorage.setItem(SEEN_HUB_KEY, JSON.stringify(Array.from(seen).slice(-140)));
     } catch {}
     updateHubUnreadBadge();
   }
@@ -144,6 +146,44 @@
       badge.classList.add('hidden');
     }
   }
+
+  // Called by live-extras.js whenever new breaking items arrive in real time (no click needed!)
+  window.tcPushJustIn = function (entries = []) {
+    if (!Array.isArray(entries) || entries.length === 0) return;
+    entries.forEach((item) => {
+      if (!item || !item.title) return;
+      const k = normKey(item.title);
+      if (!k) return;
+      liveJustInQueue = liveJustInQueue.filter((x) => normKey(x.title) !== k);
+      liveJustInQueue.unshift({
+        id: item.id || '',
+        title: item.title,
+        publisher: item.publisher || 'T&C Live',
+        category: item.category || 'Breaking',
+        tab: item.tab || 'news',
+        scope: item.scope || '',
+        timeMs: Number(item.timeMs) || Date.now(),
+        link: item.link || ''
+      });
+    });
+    liveJustInQueue = liveJustInQueue.slice(0, 10);
+
+    if (hubCache) {
+      const merged = [...liveJustInQueue, ...(hubCache.justIn || [])];
+      const uniq = [];
+      const seenT = new Set();
+      merged.forEach((it) => {
+        const k = normKey(it.title);
+        if (k && !seenT.has(k)) {
+          seenT.add(k);
+          uniq.push(it);
+        }
+      });
+      hubCache.justIn = uniq.sort((a, b) => (b.timeMs || 0) - (a.timeMs || 0)).slice(0, 3);
+      if (activeModalKind === 'hub') renderTickerModalBody();
+    }
+    updateHubUnreadBadge();
+  };
 
   window.tcBumpHubUnread = function (delta = 1) {
     extraUnreadBump = Math.min(9, extraUnreadBump + Math.max(1, Number(delta) || 1));
@@ -328,7 +368,6 @@
         flex-shrink: 0;
       }
 
-      /* Fixed-Size Pill + Unread Count Badge + 1-Line Sideways Scroll */
       .tc-pill-fixed {
         overflow: hidden !important;
         flex-shrink: 0 !important;
@@ -539,7 +578,6 @@
     nativeSlot.classList.add('active');
   }
 
-  /* Dynamic Island Notification inside T&C Update Pill (Longer 18s hold + Pauses on touch/hover) */
   window.tcDynamicPillNotify = function (opts = {}) {
     if (!hubCapsuleReg || !opts.text) return;
     const { nativeSlot, altSlot } = hubCapsuleReg;
@@ -580,7 +618,6 @@
     scheduleClear();
   };
 
-  /* ---------- Combined Top Capsule: [ T&C Update + Unread Badge | Sunrise/Weather/Moon ] ---------- */
   function setupTopHubCapsule() {
     const solarPill = document.getElementById('apple-solar-pill');
     let updateEl = findPillElement(/T&C Update/i, /NEWS HUB|SOS|Headlines|06:40/i);
@@ -628,7 +665,6 @@
     updateEl.classList.add('tc-tick-bound');
     if (updateEl.hasAttribute('onclick')) updateEl.removeAttribute('onclick');
 
-    // Lock pill width slightly wider (144px) so the notification count badge fits cleanly next to text
     const lockedWidth = Math.max(144, Math.ceil(updateEl.getBoundingClientRect().width) + 24);
     updateEl.classList.add('tc-pill-fixed');
     updateEl.style.width = `${lockedWidth}px`;
@@ -666,7 +702,6 @@
     hubCapsuleReg = { updateEl, nativeSlot, altSlot, idx: 0, isPaused: () => paused };
     updateHubUnreadBadge();
 
-    // Slower 9.5s rotation so users have plenty of time to read and tap
     clearInterval(hubCapsuleTimer);
     hubCapsuleTimer = setInterval(() => {
       const modalOpen = !document.getElementById('tc-ticker-modal')?.classList.contains('hidden');
@@ -1137,7 +1172,7 @@
     }
 
     try {
-      const res = await fetch(`https://news-lemon-two.vercel.app/api/quakes?t=${Date.now()}`, { cache: 'no-store' });
+      const res = await fetch(`${API_BASE}/api/quakes?t=${Date.now()}`, { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data?.features)) {
@@ -1204,38 +1239,135 @@
     } catch {}
   }
 
+  function parseRssNewest(xmlText, categoryLabel, scopeName) {
+    try {
+      const doc = new DOMParser().parseFromString(String(xmlText || ''), 'text/xml');
+      return Array.from(doc.querySelectorAll('item')).slice(0, 6).map(it => {
+        const title = it.querySelector('title')?.textContent?.trim() || '';
+        const pub = it.querySelector('pubDate')?.textContent?.trim() || '';
+        const link = it.querySelector('link')?.textContent?.trim() || '';
+        const src = it.querySelector('source')?.textContent?.trim() || categoryLabel;
+        const timeMs = Date.parse(pub) || 0;
+        return {
+          id: '',
+          title,
+          publisher: src,
+          category: categoryLabel,
+          tab: 'news',
+          scope: scopeName,
+          timeMs,
+          link
+        };
+      }).filter(x => x.title);
+    } catch {
+      return [];
+    }
+  }
+
+  // Fetches latest stories across Telangana, India, World, Press Releases, Most Wanted & Quick News automatically
   async function fetchHubPulse() {
     try {
       const t = Date.now();
-      const [jRes, nRes] = await Promise.allSettled([
+      const [jRes, locRes, natRes, wldRes, govRes, wantRes, qkRes] = await Promise.allSettled([
         fetch(`./manual-jobs.json?t=${t}`, { cache: 'no-store' }),
-        fetch(`https://news-lemon-two.vercel.app/api/news?scope=quick&category=all&page=1&_ts=${t}`, { cache: 'no-store' })
+        fetch(`${API_BASE}/api/news?scope=local&_ts=${t}`, { cache: 'no-store' }),
+        fetch(`${API_BASE}/api/news?scope=national&_ts=${t}`, { cache: 'no-store' }),
+        fetch(`${API_BASE}/api/news?scope=world&_ts=${t}`, { cache: 'no-store' }),
+        fetch(`${API_BASE}/api/gov?source=pib&_ts=${t}`, { cache: 'no-store' }),
+        fetch(`./wanted-data.json?t=${t}`, { cache: 'no-store' }),
+        fetch(`${API_BASE}/api/news?scope=quick&category=all&page=1&_ts=${t}`, { cache: 'no-store' })
       ]);
+
       const jobsRaw = (jRes.status === 'fulfilled' && jRes.value.ok) ? await jRes.value.json() : [];
       const jobsArr = Array.isArray(jobsRaw) ? jobsRaw : (Array.isArray(jobsRaw?.jobs) ? jobsRaw.jobs : []);
       const activeJobs = jobsArr.filter(j => !j?.status || String(j.status).toLowerCase() === 'active');
 
-      let justIn = [];
-      if (nRes.status === 'fulfilled' && nRes.value.ok) {
-        const nData = await nRes.value.json();
-        const rawNews = Array.isArray(nData?.items) ? nData.items : [];
-        justIn = rawNews
-          .filter(x => x && x.title)
-          .sort((a, b) => new Date(b.publishedAt || b.pubDate || 0) - new Date(a.publishedAt || a.pubDate || 0))
-          .slice(0, 3);
+      const candidates = [...liveJustInQueue];
+
+      if (locRes.status === 'fulfilled' && locRes.value.ok) {
+        candidates.push(...parseRssNewest(await locRes.value.text(), 'Telangana', 'local'));
+      }
+      if (natRes.status === 'fulfilled' && natRes.value.ok) {
+        candidates.push(...parseRssNewest(await natRes.value.text(), 'India', 'national'));
+      }
+      if (wldRes.status === 'fulfilled' && wldRes.value.ok) {
+        candidates.push(...parseRssNewest(await wldRes.value.text(), 'World', 'world'));
       }
 
-      // Fallback to rendered DOM headlines if API didn't return items
-      if (justIn.length === 0) {
-        const domCards = Array.from(document.querySelectorAll('#news-feed-container h4')).slice(0, 3);
-        justIn = domCards.map(h => ({
-          title: (h.textContent || '').replace(/NEW$/i, '').trim(),
-          publisher: 'T&C Headlines',
-          category: 'Live',
-          link: ''
-        })).filter(x => x.title && !/querying|loading|syncing/i.test(x.title));
+      if (govRes.status === 'fulfilled' && govRes.value.ok) {
+        try {
+          const gd = await govRes.value.json();
+          const pibItems = gd?.sources?.pib?.items || [];
+          pibItems.slice(0, 3).forEach(p => {
+            if (!p?.title) return;
+            candidates.push({
+              id: '',
+              title: p.title,
+              publisher: p.department || 'PIB India',
+              category: 'Press Release',
+              tab: 'press',
+              scope: '',
+              timeMs: Date.parse(p.publishedAt || p.dateText || '') || 0,
+              link: p.link || ''
+            });
+          });
+        } catch {}
       }
 
+      if (wantRes.status === 'fulfilled' && wantRes.value.ok) {
+        try {
+          const wd = await wantRes.value.json();
+          const wItems = Array.isArray(wd?.items) ? wd.items : [];
+          wItems.slice(0, 3).forEach(w => {
+            if (!w?.name) return;
+            candidates.push({
+              id: w.id || '',
+              title: `${w.name} — ${w.noticeType || 'Official Alert'}`,
+              publisher: w.department || w.agency || 'Most Wanted',
+              category: 'Most Wanted',
+              tab: 'wanted',
+              scope: '',
+              timeMs: Date.parse(w.updatedAt || w.publishedAt || '') || 0,
+              link: w.sourceUrl || ''
+            });
+          });
+        } catch {}
+      }
+
+      if (qkRes.status === 'fulfilled' && qkRes.value.ok) {
+        try {
+          const qData = await qkRes.value.json();
+          const qItems = Array.isArray(qData?.items) ? qData.items : [];
+          qItems.slice(0, 3).forEach(x => {
+            if (!x?.title) return;
+            candidates.push({
+              id: '',
+              title: x.title,
+              publisher: x.publisher || 'Quick News',
+              category: 'Quick News',
+              tab: 'shorts',
+              scope: '',
+              timeMs: Date.parse(x.publishedAt || x.pubDate || '') || 0,
+              link: x.link || ''
+            });
+          });
+        } catch {}
+      }
+
+      // Deduplicate & sort strictly newest-first across ALL sections
+      const uniq = [];
+      const seenTitles = new Set();
+      candidates
+        .sort((a, b) => (b.timeMs || 0) - (a.timeMs || 0))
+        .forEach((it) => {
+          const k = normKey(it.title);
+          if (k && !seenTitles.has(k)) {
+            seenTitles.add(k);
+            uniq.push(it);
+          }
+        });
+
+      const justIn = uniq.slice(0, 3);
       hubCache = { activeJobs, justIn };
       updateHubUnreadBadge();
       if (activeModalKind === 'hub') renderTickerModalBody();
@@ -1266,7 +1398,7 @@
 
   function timeAgo(ms) {
     const parsed = typeof ms === 'number' ? ms : Date.parse(ms);
-    if (!Number.isFinite(parsed)) return 'Just now';
+    if (!Number.isFinite(parsed) || parsed <= 0) return 'Live';
     const mins = Math.max(1, Math.round((Date.now() - parsed) / 60000));
     if (mins < 60) return `${mins}m ago`;
     const hrs = Math.floor(mins / 60);
@@ -1492,18 +1624,18 @@
 
       body.innerHTML = `
         <div class="space-y-3 text-xs">
-          <!-- 1ST SECTION: JUST IN (Latest 3 Stories) -->
+          <!-- 1ST SECTION: JUST IN (Latest 3 Across All Sections) -->
           <div class="p-3 rounded-2xl border border-red-500/30 bg-red-500/5">
             <div class="flex items-center justify-between gap-2 mb-2">
               <span class="text-[10.5px] font-extrabold text-red-500 uppercase flex items-center gap-1.5"><i class="fa-solid fa-bolt"></i> Just In (Latest ${hubCache.justIn.length})</span>
-              <button type="button" onclick="jumpToTabByName('news')" class="text-[10.5px] font-bold text-red-500 hover:underline">Quick News ↗</button>
+              <button type="button" onclick="jumpToTabByName('headlines')" class="text-[10.5px] font-bold text-red-500 hover:underline">Headlines ↗</button>
             </div>
             <div class="space-y-1.5">
-              ${hubCache.justIn.map((story) => `
-                <button type="button" onclick="jumpToJustInStory('${esc(story.title)}', '${esc(story.link || '')}')" class="w-full text-left p-2 rounded-xl border hover:border-red-500/50 flex items-center justify-between gap-2 transition-colors" style="background-color: var(--bg-card); border-color: var(--border-color);">
+              ${hubCache.justIn.map((story, idx) => `
+                <button type="button" onclick="jumpToJustInStory(${idx})" class="w-full text-left p-2 rounded-xl border hover:border-red-500/50 flex items-center justify-between gap-2 transition-colors" style="background-color: var(--bg-card); border-color: var(--border-color);">
                   <div class="min-w-0">
                     <div class="font-extrabold line-clamp-1" style="color: var(--text-main);">${esc(story.title)}</div>
-                    <div class="text-[10px] mt-0.5 truncate" style="color: var(--text-sub);">${esc(story.publisher || 'T&C News')} • ${esc(story.category || 'Live')} • ${timeAgo(story.publishedAt || story.pubDate)}</div>
+                    <div class="text-[10px] mt-0.5 truncate" style="color: var(--text-sub);"><span class="font-bold text-red-500">${esc(story.category || 'Live')}</span> • ${esc(story.publisher || 'T&C News')} • ${timeAgo(story.timeMs)}</div>
                   </div>
                   <i class="fa-solid fa-chevron-right text-[10px] text-red-500 flex-shrink-0"></i>
                 </button>
@@ -1559,14 +1691,14 @@
             </div>
           </div>
 
-          <!-- 4TH SECTION: ADVERTISE (Unchanged) -->
+          <!-- 4TH SECTION: ADVERTISE (Stays Same — Opens Only When Clicked Here) -->
           ${TC_AD_PROMO.enabled ? `
             <div class="p-3 rounded-2xl border border-indigo-500/35 bg-indigo-500/5">
               <div class="flex items-center justify-between gap-2 mb-2">
                 <span class="text-[10.5px] font-extrabold text-indigo-500 uppercase flex items-center gap-1.5"><i class="fa-solid fa-rectangle-ad"></i> Advertise</span>
-                <a href="${esc(TC_AD_PROMO.whatsappUrl)}" target="_blank" rel="noopener" class="text-[10.5px] font-bold text-emerald-600 hover:underline flex items-center gap-1"><i class="fa-brands fa-whatsapp"></i> WhatsApp ↗</a>
+                <a href="${esc(TC_AD_PROMO.whatsappUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="text-[10.5px] font-bold text-emerald-600 hover:underline flex items-center gap-1"><i class="fa-brands fa-whatsapp"></i> WhatsApp ↗</a>
               </div>
-              <button type="button" onclick="openHubAdvertiseInvite()" class="w-full text-left p-2 rounded-xl border hover:border-indigo-500/50 flex items-center justify-between gap-2 transition-colors" style="background-color: var(--bg-card); border-color: var(--border-color);">
+              <button type="button" onclick="event.stopPropagation(); openHubAdvertiseInvite()" class="w-full text-left p-2 rounded-xl border hover:border-indigo-500/50 flex items-center justify-between gap-2 transition-colors" style="background-color: var(--bg-card); border-color: var(--border-color);">
                 <div class="min-w-0">
                   <div class="font-extrabold truncate" style="color: var(--text-main);">${esc(TC_AD_PROMO.title)}</div>
                   <div class="text-[10.5px] mt-0.5 line-clamp-1" style="color: var(--text-sub);">${esc(TC_AD_PROMO.subtitle)}</div>
@@ -1623,33 +1755,74 @@
     }
   }
 
-  window.jumpToJustInStory = function (titleText, fallbackUrl) {
+  // Smart Router: opens the EXACT section (Telangana / India / World / Most Wanted / Press / Quick News) that was clicked!
+  window.jumpToJustInStory = function (idx) {
+    const story = (hubCache && hubCache.justIn && hubCache.justIn[idx]) || null;
     window.closeTickerModal();
-    const norm = normKey(titleText);
-    const headlinesCards = Array.from(document.querySelectorAll('#news-feed-container h4'));
-    const match = headlinesCards.find(h => norm && normKey(h.textContent).includes(norm.slice(0, 35)));
-    if (match) {
-      if (typeof window.switchMainTab === 'function') window.switchMainTab('news');
+    if (!story) return;
+
+    const targetTab = story.tab || 'news';
+    const matchKey = normKey(story.title).slice(0, 35);
+
+    if (targetTab === 'wanted') {
+      if (typeof window.switchMainTab === 'function') window.switchMainTab('wanted');
       setTimeout(() => {
-        const card = match.closest('[onclick], .cursor-pointer, div') || match;
+        if (story.id && typeof window.openWantedDossier === 'function') {
+          window.openWantedDossier(story.id);
+        } else {
+          const cards = Array.from(document.querySelectorAll('#wanted-directory-container h4'));
+          const hit = cards.find(h => normKey(h.textContent).includes(matchKey));
+          if (hit) hit.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 220);
+      return;
+    }
+
+    if (targetTab === 'press') {
+      if (typeof window.switchMainTab === 'function') window.switchMainTab('press');
+      setTimeout(() => {
+        const cards = Array.from(document.querySelectorAll('#press-feed-container h4'));
+        const hit = cards.find(h => normKey(h.textContent).includes(matchKey));
+        if (hit) {
+          const box = hit.closest('div') || hit;
+          box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          box.classList.add('ring-2', 'ring-blue-500');
+          setTimeout(() => box.classList.remove('ring-2', 'ring-blue-500'), 3000);
+        }
+      }, 650);
+      return;
+    }
+
+    if (targetTab === 'shorts') {
+      if (typeof window.switchMainTab === 'function') window.switchMainTab('shorts');
+      return;
+    }
+
+    // Default: Headlines tab with exact scope (local / national / world)
+    if (typeof window.switchMainTab === 'function') window.switchMainTab('news');
+    if (story.scope && typeof window.setNewsScope === 'function') {
+      window.setNewsScope(story.scope);
+    }
+
+    let tries = 0;
+    const findAndOpen = () => {
+      tries += 1;
+      const cards = Array.from(document.querySelectorAll('#news-feed-container h4, #pinned-world-news span.line-clamp-2'));
+      const hit = cards.find(el => matchKey && normKey(el.textContent).includes(matchKey));
+      if (hit) {
+        const card = hit.closest('[onclick], .cursor-pointer, div') || hit;
         card.scrollIntoView({ behavior: 'smooth', block: 'center' });
         card.click();
-      }, 150);
-      return;
-    }
-    if (typeof window.switchMainTab === 'function') {
-      window.switchMainTab('shorts');
-      return;
-    }
-    if (fallbackUrl) window.open(fallbackUrl, '_blank', 'noopener');
+      } else if (tries < 6) {
+        setTimeout(findAndOpen, 250);
+      } else if (story.link) {
+        window.open(story.link, '_blank', 'noopener');
+      }
+    };
+    setTimeout(findAndOpen, 220);
   };
 
   window.openHubAdvertiseInvite = function () {
-    if (typeof window.openAdvertiseModal === 'function') {
-      window.closeTickerModal();
-      window.openAdvertiseModal();
-      return;
-    }
     showingAdPromoInfo = true;
     renderTickerModalBody();
   };
@@ -1810,6 +1983,19 @@
       fetchHubPulse();
       fetchIss();
     }, 800);
+
+    // Keep Just In & unread badge automatically refreshed in the background even if user never opens the pill
+    setInterval(() => {
+      if (!document.hidden && navigator.onLine) {
+        fetchHubPulse();
+      }
+    }, 150000);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && navigator.onLine) {
+        fetchHubPulse();
+      }
+    });
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') window.closeTickerModal();
