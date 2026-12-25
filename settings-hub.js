@@ -1,9 +1,16 @@
-/* settings-hub.js — Segmented 3-Tab Settings Hub + Small Lite Dot + Solid Header Fix + Auto-Lock Festival in Lite Mode */
+/* settings-hub.js — Segmented 3-Tab Settings + Smart Auto-Lite + Warm Sepia + Home Card Toggles */
 (function () {
   const PREF_LITE_KEY = 'tc_pref_data_saver';
+  const PREF_AUTO_LITE_KEY = 'tc_pref_auto_lite';
   const PREF_FESTIVAL_KEY = 'tc_pref_festival';
   const PREF_TEXT_KEY = 'tc_pref_text_size';
+  const PREF_SEPIA_KEY = 'tc_pref_sepia';
+  const PREF_HOME_CARDS_KEY = 'tc_pref_home_cards';
+
   let activeSettingsTab = 'alerts';
+  let autoLiteReason = '';
+  let batteryRef = null;
+  let hasInitialized = false;
 
   function injectSettingsStyles() {
     if (document.getElementById('tc-settings-styles')) return;
@@ -31,6 +38,30 @@
         line-height: 1.45 !important;
       }
 
+      /* Eye-Comfort Warm Sepia Mode (Preserves crisp photos & works in Light + Dark) */
+      html.tc-sepia-mode:not(.dark) {
+        --bg-main: #f3ead8;
+        --bg-card: rgba(251, 245, 232, 0.90);
+        --bg-sub: #e9dec7;
+        --bg-pill-active: #fbf5e8;
+        --text-main: #2c2219;
+        --text-sub: #6b5b49;
+        --border-color: rgba(120, 95, 65, 0.22);
+        --header-bg: rgba(247, 240, 224, 0.92);
+        --solar-pill-bg: rgba(251, 245, 232, 0.78);
+      }
+      html.tc-sepia-mode.dark {
+        --bg-main: #110f0d;
+        --bg-card: rgba(28, 24, 20, 0.86);
+        --bg-sub: #221d18;
+        --bg-pill-active: #302821;
+        --text-main: #f4ebd9;
+        --text-sub: #b8a994;
+        --border-color: rgba(245, 215, 160, 0.14);
+        --header-bg: rgba(22, 19, 16, 0.92);
+        --solar-pill-bg: rgba(34, 29, 24, 0.78);
+      }
+
       /* =====================================================================
          LITE MODE — TRUE 60FPS PERFORMANCE + SOLID OPAQUE STICKY HEADER
          ===================================================================== */
@@ -45,6 +76,16 @@
         --header-bg: #121214;
         --solar-pill-bg: #1e1e22;
         --card-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+      }
+      html.tc-sepia-mode:not(.dark) body.tc-lite-mode {
+        --bg-card: #fbf5e8;
+        --header-bg: #f7f0e0;
+        --solar-pill-bg: #fbf5e8;
+      }
+      html.tc-sepia-mode.dark body.tc-lite-mode {
+        --bg-card: #1c1814;
+        --header-bg: #161310;
+        --solar-pill-bg: #221d18;
       }
 
       /* 1. Solid opaque header & ticker bars in Lite Mode */
@@ -127,6 +168,11 @@
         contain-intrinsic-size: 120px;
       }
 
+      /* Hidden Home Cards */
+      .tc-home-card-hidden {
+        display: none !important;
+      }
+
       /* Small crisp 4px Lite Mode dot on Gear button */
       .tc-lite-gear-dot {
         position: absolute;
@@ -175,16 +221,41 @@
     document.head.appendChild(style);
   }
 
-  function isLiteModeOn() {
+  function isManualLiteOn() {
     return localStorage.getItem(PREF_LITE_KEY) === 'true';
+  }
+
+  function isAutoLiteEnabled() {
+    return localStorage.getItem(PREF_AUTO_LITE_KEY) !== 'false';
+  }
+
+  function isLiteModeOn() {
+    return isManualLiteOn() || (isAutoLiteEnabled() && Boolean(autoLiteReason));
   }
 
   function isFestivalOn() {
     return localStorage.getItem(PREF_FESTIVAL_KEY) !== 'false';
   }
 
+  function isSepiaOn() {
+    return localStorage.getItem(PREF_SEPIA_KEY) === 'true';
+  }
+
   function getTextSizePref() {
     return localStorage.getItem(PREF_TEXT_KEY) === 'large' ? 'large' : 'normal';
+  }
+
+  function getHomeCardsPref() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(PREF_HOME_CARDS_KEY) || '{}');
+      return {
+        world: parsed.world !== false,
+        bulletins: parsed.bulletins !== false,
+        wanted: parsed.wanted !== false
+      };
+    } catch {
+      return { world: true, bulletins: true, wanted: true };
+    }
   }
 
   function showLiteToast(msg) {
@@ -195,6 +266,74 @@
     toast.textContent = msg;
     document.body.appendChild(toast);
     setTimeout(() => toast.remove(), 2200);
+  }
+
+  /* ---------- 1. Smart Auto-Lite (Slow Network / Battery <= 20%) ---------- */
+  function evaluateAutoLiteConditions() {
+    const prevReason = autoLiteReason;
+    let reason = '';
+
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    const bodyCls = document.body.className;
+    if (
+      conn?.saveData ||
+      conn?.effectiveType === '2g' ||
+      conn?.effectiveType === 'slow-2g' ||
+      conn?.effectiveType === '3g' ||
+      bodyCls.includes('net-slow') ||
+      bodyCls.includes('net-offline')
+    ) {
+      reason = 'Slow Network';
+    } else if (batteryRef && !batteryRef.charging && batteryRef.level <= 0.20) {
+      reason = `Battery ${Math.round(batteryRef.level * 100)}%`;
+    }
+
+    autoLiteReason = reason;
+    if (hasInitialized && !isManualLiteOn() && isAutoLiteEnabled() && reason !== prevReason) {
+      if (reason) showLiteToast(`⚡ Smart Auto-Lite ON (${reason})`);
+      else showLiteToast('⚡ Smart Auto-Lite paused (connection/battery normal)');
+    }
+    applyDisplayPrefs();
+  }
+
+  function setupSmartAutoLiteMonitors() {
+    if ('getBattery' in navigator && typeof navigator.getBattery === 'function') {
+      navigator.getBattery().then((bat) => {
+        batteryRef = bat;
+        bat.addEventListener('levelchange', evaluateAutoLiteConditions);
+        bat.addEventListener('chargingchange', evaluateAutoLiteConditions);
+        evaluateAutoLiteConditions();
+      }).catch(() => {});
+    }
+
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (conn && typeof conn.addEventListener === 'function') {
+      conn.addEventListener('change', evaluateAutoLiteConditions);
+    }
+
+    if (typeof MutationObserver !== 'undefined') {
+      new MutationObserver(evaluateAutoLiteConditions).observe(document.body, {
+        attributes: true,
+        attributeFilter: ['class']
+      });
+    }
+  }
+
+  /* ---------- 2. Home Cards Visibility ---------- */
+  function applyHomeCardsVisibility() {
+    const prefs = getHomeCardsPref();
+    const worldCard = document.getElementById('pinned-world-news')?.closest('.apple-card');
+    const bulletinsCard = document.getElementById('bulletin-home-section');
+    const wantedCard = document.getElementById('wanted-home-strip')?.closest('.apple-card');
+
+    if (worldCard) worldCard.classList.toggle('tc-home-card-hidden', !prefs.world);
+    if (bulletinsCard) bulletinsCard.classList.toggle('tc-home-card-hidden', !prefs.bulletins);
+    if (wantedCard) wantedCard.classList.toggle('tc-home-card-hidden', !prefs.wanted);
+
+    ['world', 'bulletins', 'wanted'].forEach((k) => {
+      const btn = document.getElementById(`tc-set-home-${k}`);
+      if (btn) btn.classList.toggle('selected', prefs[k]);
+    });
   }
 
   function applyFestivalToggle() {
@@ -223,6 +362,17 @@
     }
   }
 
+  function syncAutoLiteUI() {
+    const autoBox = document.getElementById('tc-set-autolite-toggle');
+    const autoDesc = document.getElementById('tc-set-autolite-desc');
+    if (autoBox) autoBox.checked = isAutoLiteEnabled();
+    if (autoDesc) {
+      autoDesc.textContent = (isAutoLiteEnabled() && autoLiteReason && !isManualLiteOn())
+        ? `Active right now (${autoLiteReason})`
+        : 'Auto-enables on Slow Network or Battery ≤ 20%';
+    }
+  }
+
   function updateLiteIndicators() {
     const lite = isLiteModeOn();
     const gearBtn = document.querySelector('button[onclick*="openNotificationPreferences"]');
@@ -232,7 +382,7 @@
       if (icon) {
         icon.className = `fa-solid fa-gear text-xs ${lite ? 'text-emerald-500' : 'text-blue-500'}`;
       }
-      gearBtn.title = lite ? 'Settings (Lite Mode ON)' : 'Settings & Preferences';
+      gearBtn.title = lite ? `Settings (Lite Mode ON${autoLiteReason ? ' • ' + autoLiteReason : ''})` : 'Settings & Preferences';
       let dot = gearBtn.querySelector('.tc-lite-gear-dot');
       if (lite && !dot) {
         dot = document.createElement('span');
@@ -244,7 +394,10 @@
     }
 
     const modalPill = document.getElementById('tc-settings-lite-pill');
-    if (modalPill) modalPill.classList.toggle('hidden', !lite);
+    if (modalPill) {
+      modalPill.classList.toggle('hidden', !lite);
+      modalPill.textContent = (!isManualLiteOn() && autoLiteReason) ? `⚡ Auto-Lite (${autoLiteReason})` : '⚡ Lite ON';
+    }
 
     const statusBadge = document.getElementById('tc-set-lite-status-chip');
     if (statusBadge) statusBadge.classList.toggle('hidden', !lite);
@@ -263,10 +416,13 @@
   function applyDisplayPrefs() {
     document.body.classList.toggle('tc-lite-mode', isLiteModeOn());
     document.documentElement.classList.toggle('tc-text-large', getTextSizePref() === 'large');
+    document.documentElement.classList.toggle('tc-sepia-mode', isSepiaOn());
     applyFestivalToggle();
     syncFestivalToggleUI();
+    syncAutoLiteUI();
     updateLiteIndicators();
     syncThemePillsUI();
+    applyHomeCardsVisibility();
   }
 
   /* ---------- Segmented Tab Switcher ---------- */
@@ -292,6 +448,8 @@
     if (activeSettingsTab === 'display') {
       syncThemePillsUI();
       syncFestivalToggleUI();
+      syncAutoLiteUI();
+      applyHomeCardsVisibility();
     }
     if (activeSettingsTab === 'app') refreshAppStatusBadges();
   };
@@ -302,7 +460,25 @@
     applyDisplayPrefs();
     showLiteToast(checked
       ? '⚡ Lite Mode ON — Solid header & 60FPS performance active'
-      : 'Full Visual Mode restored');
+      : (isAutoLiteEnabled() && autoLiteReason ? `Smart Auto-Lite active (${autoLiteReason})` : 'Full Visual Mode restored'));
+  };
+
+  window.tcToggleAutoLite = function (checked) {
+    localStorage.setItem(PREF_AUTO_LITE_KEY, checked ? 'true' : 'false');
+    evaluateAutoLiteConditions();
+    showLiteToast(checked ? 'Smart Auto-Lite enabled' : 'Smart Auto-Lite disabled');
+  };
+
+  window.tcToggleSepiaMode = function (checked) {
+    localStorage.setItem(PREF_SEPIA_KEY, checked ? 'true' : 'false');
+    applyDisplayPrefs();
+  };
+
+  window.tcToggleHomeCard = function (cardKey) {
+    const prefs = getHomeCardsPref();
+    prefs[cardKey] = !prefs[cardKey];
+    localStorage.setItem(PREF_HOME_CARDS_KEY, JSON.stringify(prefs));
+    applyHomeCardsVisibility();
   };
 
   window.tcToggleFestivalMode = function (checked) {
@@ -417,10 +593,14 @@
         setTimeout(() => {
           refreshAppStatusBadges();
           const liteBox = document.getElementById('tc-set-lite-toggle');
-          if (liteBox) liteBox.checked = isLiteModeOn();
+          const sepiaBox = document.getElementById('tc-set-sepia-toggle');
+          if (liteBox) liteBox.checked = isManualLiteOn();
+          if (sepiaBox) sepiaBox.checked = isSepiaOn();
+          syncAutoLiteUI();
           syncFestivalToggleUI();
           window.tcSetTextSize(getTextSizePref());
           syncThemePillsUI();
+          applyHomeCardsVisibility();
           window.tcSwitchSettingsTab(activeSettingsTab);
         }, 30);
       });
@@ -477,7 +657,7 @@
     alertsPanel.appendChild(scrollBody);
 
     alertsPanel.insertAdjacentHTML('afterend', `
-      <!-- TAB 2: DISPLAY & LITE MODE -->
+      <!-- TAB 2: DISPLAY, AUTO-LITE, SEPIA & HOME CARDS -->
       <div id="tc-stab-panel-display" class="hidden space-y-2.5 max-h-[58vh] overflow-y-auto pr-1">
         <div class="p-3.5 rounded-2xl border space-y-3" style="background-color: var(--bg-sub); border-color: var(--border-color);">
           <div class="flex items-center justify-between gap-2">
@@ -489,6 +669,28 @@
               </div>
             </div>
             <label class="apple-switch"><input type="checkbox" id="tc-set-lite-toggle" onchange="tcToggleLiteMode(this.checked)"><span class="apple-slider"></span></label>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-black/5 dark:border-white/5">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-8 h-8 rounded-xl bg-teal-600 text-white flex items-center justify-center text-xs shadow-md flex-shrink-0"><i class="fa-solid fa-bolt"></i></div>
+              <div class="min-w-0">
+                <h5 class="text-xs font-bold" style="color: var(--text-main);">Smart Auto-Lite</h5>
+                <p id="tc-set-autolite-desc" class="text-[10px]" style="color: var(--text-sub);">Auto-enables on Slow Network or Battery ≤ 20%</p>
+              </div>
+            </div>
+            <label class="apple-switch"><input type="checkbox" id="tc-set-autolite-toggle" checked onchange="tcToggleAutoLite(this.checked)"><span class="apple-slider"></span></label>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-black/5 dark:border-white/5">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-8 h-8 rounded-xl bg-amber-600 text-white flex items-center justify-center text-xs shadow-md flex-shrink-0"><i class="fa-solid fa-book-open-reader"></i></div>
+              <div class="min-w-0">
+                <h5 class="text-xs font-bold" style="color: var(--text-main);">Warm Sepia Eye-Comfort</h5>
+                <p class="text-[10px]" style="color: var(--text-sub);">Gentle paper tone for comfortable reading</p>
+              </div>
+            </div>
+            <label class="apple-switch"><input type="checkbox" id="tc-set-sepia-toggle" onchange="tcToggleSepiaMode(this.checked)"><span class="apple-slider"></span></label>
           </div>
 
           <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-black/5 dark:border-white/5 flex-wrap">
@@ -527,6 +729,18 @@
             <div class="flex items-center gap-1.5">
               <button type="button" id="tc-set-txt-normal" onclick="tcSetTextSize('normal')" class="choice-pill selected">Normal</button>
               <button type="button" id="tc-set-txt-large" onclick="tcSetTextSize('large')" class="choice-pill">Large A+</button>
+            </div>
+          </div>
+
+          <div class="pt-2.5 border-t border-black/5 dark:border-white/5 space-y-2">
+            <div>
+              <h5 class="text-xs font-bold" style="color: var(--text-main);">Customize Home Cards</h5>
+              <p class="text-[10px]" style="color: var(--text-sub);">Tap to show or hide cards on Headlines</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" id="tc-set-home-world" onclick="tcToggleHomeCard('world')" class="choice-pill selected">World Highlights</button>
+              <button type="button" id="tc-set-home-bulletins" onclick="tcToggleHomeCard('bulletins')" class="choice-pill selected">T&amp;C Bulletins</button>
+              <button type="button" id="tc-set-home-wanted" onclick="tcToggleHomeCard('wanted')" class="choice-pill selected">Most Wanted Strip</button>
             </div>
           </div>
         </div>
@@ -576,18 +790,33 @@
 
     refreshAppStatusBadges();
     const liteBox = document.getElementById('tc-set-lite-toggle');
-    if (liteBox) liteBox.checked = isLiteModeOn();
+    const sepiaBox = document.getElementById('tc-set-sepia-toggle');
+    if (liteBox) liteBox.checked = isManualLiteOn();
+    if (sepiaBox) sepiaBox.checked = isSepiaOn();
+    syncAutoLiteUI();
     syncFestivalToggleUI();
     window.tcSetTextSize(getTextSizePref());
     syncThemePillsUI();
+    applyHomeCardsVisibility();
     window.tcSwitchSettingsTab(activeSettingsTab);
+  }
+
+  function observeDynamicHomeCards() {
+    const viewNews = document.getElementById('view-news');
+    if (!viewNews || typeof MutationObserver === 'undefined') return;
+    new MutationObserver(() => applyHomeCardsVisibility()).observe(viewNews, { childList: true });
   }
 
   function init() {
     injectSettingsStyles();
     upgradeBellToSettings();
-    applyDisplayPrefs();
-    setTimeout(applyFestivalToggle, 500);
+    setupSmartAutoLiteMonitors();
+    evaluateAutoLiteConditions();
+    observeDynamicHomeCards();
+    setTimeout(() => {
+      hasInitialized = true;
+      applyDisplayPrefs();
+    }, 500);
   }
 
   if (document.readyState === 'loading') {
