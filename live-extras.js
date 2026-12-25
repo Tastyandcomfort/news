@@ -314,15 +314,12 @@
     }
   }
 
-  function sendCountToDynamicPill(counts, tapTargetTab = 'news', incomingEntries = []) {
+  function sendCountToDynamicPill(counts, tapTargetTab = 'news') {
     if (Date.now() - lastNotifyAt < 4000) return;
 
     const totalNew = (counts.wanted || 0) + (counts.headline || 0) + (counts.world || 0) + (counts.press || 0);
     if (totalNew <= 0) return;
 
-    if (typeof window.tcPushJustIn === 'function' && incomingEntries.length > 0) {
-      window.tcPushJustIn(incomingEntries);
-    }
     if (typeof window.tcBumpHubUnread === 'function') {
       window.tcBumpHubUnread(totalNew);
     }
@@ -350,7 +347,6 @@
       }
     });
   }
-  
   
   function watchBreakingFlashUpdates() {
     const track = document.getElementById('live-flash-track');
@@ -389,29 +385,12 @@
       if (newlyArrived.length > 0 && Date.now() - bootTime > 9000) {
         isBootBaselinePending = false;
         const counts = { wanted: 0, headline: 0, world: 0, press: 0, bulletin: 0 };
-        const justInEntries = [];
 
         newlyArrived.forEach((x) => {
-          let tab = 'news', scope = 'local', category = 'Headlines';
-          if (/ALERT/i.test(x.label)) {
-            counts.wanted += 1; tab = 'wanted'; scope = ''; category = 'Most Wanted';
-          } else if (/WORLD/i.test(x.label)) {
-            counts.world += 1; tab = 'news'; scope = 'world'; category = 'World';
-          } else if (/PIB|ED|CBI/i.test(x.label)) {
-            counts.press += 1; tab = 'press'; scope = ''; category = 'Press Release';
-          } else if (/INDIA|NATIONAL/i.test(x.label)) {
-            counts.headline += 1; tab = 'news'; scope = 'national'; category = 'India';
-          } else {
-            counts.headline += 1; tab = 'news'; scope = 'local'; category = 'Telangana';
-          }
-          justInEntries.push({
-            title: x.text,
-            publisher: x.label,
-            category,
-            tab,
-            scope,
-            timeMs: Date.now()
-          });
+          if (/ALERT/i.test(x.label)) counts.wanted += 1;
+          else if (/WORLD/i.test(x.label)) counts.world += 1;
+          else if (/PIB|ED|CBI/i.test(x.label)) counts.press += 1;
+          else counts.headline += 1;
         });
 
         const tapTab = counts.wanted > 0 && counts.headline === 0 && counts.world === 0
@@ -420,9 +399,11 @@
 
         window.tcPlayNewsroomChime(false);
         autoLoadLiveFeeds({ includeWanted: counts.wanted > 0, includePress: counts.press > 0 });
-        sendCountToDynamicPill(counts, tapTab, justInEntries);
+        sendCountToDynamicPill(counts, tapTab);
       }
-      
+    }).observe(track, { childList: true });
+  }
+
   async function runSilentAutoSync() {
     if (document.hidden || !navigator.onLine) return;
 
@@ -463,18 +444,23 @@
           const counts = scope === 'world'
             ? { wanted: 0, headline: 0, world: 1, press: 0, bulletin: 0 }
             : { wanted: 0, headline: 1, world: 0, press: 0, bulletin: 0 };
-          const catLabel = scope === 'world' ? 'World' : (scope === 'national' ? 'India' : 'Telangana');
-          sendCountToDynamicPill(counts, 'news', [{
-            title: latestRawTitle,
-            publisher: catLabel,
-            category: catLabel,
-            tab: 'news',
-            scope,
-            timeMs: Date.now()
-          }]);
+          sendCountToDynamicPill(counts, 'news');
         }
       }
-      
+    } catch {}
+  }
+
+  function initAutoSyncLoop() {
+    setInterval(runSilentAutoSync, AUTO_SYNC_INTERVAL_MS);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        hiddenSinceAt = Date.now();
+      } else if (hiddenSinceAt && Date.now() - hiddenSinceAt >= 120000) {
+        runSilentAutoSync();
+      }
+    });
+  }
+
   function init() {
     initNewBadgesObserver();
     injectChimeToggleIntoSettings();
