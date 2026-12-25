@@ -316,35 +316,38 @@
 
   function sendCountToDynamicPill(counts, tapTargetTab = 'news') {
     if (Date.now() - lastNotifyAt < 4000) return;
+
+    const totalNew = (counts.wanted || 0) + (counts.headline || 0) + (counts.world || 0) + (counts.press || 0);
+    if (totalNew <= 0) return;
+
+    if (typeof window.tcBumpHubUnread === 'function') {
+      window.tcBumpHubUnread(totalNew);
+    }
+
     if (typeof window.tcDynamicPillNotify !== 'function') return;
 
     const parts = [];
     if (counts.wanted > 0) parts.push(`Wanted ${counts.wanted}`);
-    if (counts.headline > 0) parts.push(`Headline ${counts.headline}`);
+    if (counts.headline > 0) parts.push(`Just In ${counts.headline}`);
     if (counts.world > 0) parts.push(`World ${counts.world}`);
     if (counts.press > 0) parts.push(`Press ${counts.press}`);
-    if (counts.bulletin > 0) parts.push(`Bulletin ${counts.bulletin}`);
     if (parts.length === 0) return;
 
     lastNotifyAt = Date.now();
     window.tcDynamicPillNotify({
-      iconClass: counts.wanted > 0 ? 'fa-solid fa-shield-halved text-red-500' : 'fa-solid fa-bell text-red-500',
+      iconClass: counts.wanted > 0 ? 'fa-solid fa-shield-halved text-red-500' : 'fa-solid fa-bolt text-red-500',
       text: parts.join(' / '),
-      durationMs: 8000,
+      durationMs: 18000,
       onTap: () => {
-        if (typeof window.switchMainTab === 'function') {
+        if (typeof window.openTickerModal === 'function') {
+          window.openTickerModal('hub');
+        } else if (typeof window.switchMainTab === 'function') {
           window.switchMainTab(tapTargetTab);
         }
-        setTimeout(() => {
-          const newBadge = document.querySelector('.tc-new-badge');
-          if (newBadge) {
-            newBadge.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }
-        }, 180);
       }
     });
   }
-
+  
   function watchBreakingFlashUpdates() {
     const track = document.getElementById('live-flash-track');
     if (!track || typeof MutationObserver === 'undefined') return;
