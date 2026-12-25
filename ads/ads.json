@@ -55,6 +55,9 @@
       }
     ]
   },
+
+
+  
   "ads": [
     {
       "id": "sample-img-ad",
@@ -110,6 +113,7 @@
       "repeatEverySeconds": 0,
       "active": true
     },
+  
     {
       "id": "sample-video-ad",
       "slots": ["home-top", "research", "wanted", "video", "news", "shorts"],
@@ -137,6 +141,7 @@
       "repeatEverySeconds": 0,
       "active": true
     },
+    
     {
       "id": "template-portrait-video",
       "slots": ["news", "shorts"],
@@ -166,6 +171,7 @@
       "repeatEverySeconds": 0,
       "active": true
     },
+    
     {
       "id": "template-portrait-image",
       "slots": ["news", "shorts"],
@@ -192,7 +198,7 @@
       "active": true
     },
 
-    {
+  {
   "id": "gym-portrait-image",
   "house": true,
   "slots": ["news", "shorts"],
@@ -203,7 +209,7 @@
   "media": "Gympicpt.jpg",
   "poster": "",
   "title": "Elite Gym Vanasthalipuram",
-  "text": "Since 15+ years | On-Site services | Online classes",
+  "text": "Since 15 years On-Site services Online classes",
   "backText": "Elite Gym Services Vanasthalipuram - Fitness centre, HIIT exercise classes, Kickboxing, Crossfit, Dance fitness classes, Private lessons, Personal training, Adult sports, Weight training, Nutrition consulting and Cycling",
   "cta": "Enquire Now",
   "url": "https://wa.me/918297771122",
