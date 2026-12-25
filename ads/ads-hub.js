@@ -293,7 +293,6 @@
   function wireSlotMedia(el, ad) {
     if (!el) return;
 
-    /* Smooth image fade-in + auto portrait aspect detection */
     el.querySelectorAll('img.tc-ad-img').forEach((img) => {
       const reveal = () => { img.style.opacity = '1'; };
       if (img.complete && img.naturalWidth > 0) reveal();
@@ -310,7 +309,6 @@
       }
     });
 
-    /* Smooth video playback (no buffer deadlock, auto-hides loader) */
     el.querySelectorAll('video.tc-ad-video').forEach((vid) => {
       const frame = vid.parentElement;
       const posterCover = frame?.querySelector('.tc-vid-poster');
@@ -643,17 +641,15 @@
     `;
   }
 
+  // Strict listener: ONLY opens Advertise modal when an explicit #advertise link or [data-open-advertise] button is clicked
   document.addEventListener('click', (e) => {
     const target = e.target;
-    if (!target || target.closest('[id^="tc-ad-slot-"], #wanted-home-strip, #w2n-fullscreen-stage, #tc-advertise-modal')) return;
-    const clickable = target.closest('a, button, [onclick], .cursor-pointer');
-    const holder = clickable || target.closest('div');
-    const txt = (holder?.textContent || '').trim();
-    if (/\bADVERTISE\b/i.test(txt) && /Post Your Ad|Business Notice|contact us/i.test(txt)) {
-      e.preventDefault();
-      e.stopPropagation();
-      window.openAdvertiseModal();
-    }
+    if (!target || target.closest('[id^="tc-ad-slot-"], #wanted-home-strip, #w2n-fullscreen-stage, #tc-advertise-modal, #tc-ticker-modal')) return;
+    const explicitTrigger = target.closest('a[href="#advertise"], button[data-open-advertise], [data-advertise-trigger]');
+    if (!explicitTrigger) return;
+    e.preventDefault();
+    e.stopPropagation();
+    window.openAdvertiseModal();
   }, true);
 
   function getNormalSlotFrameClass(aspect, isYoutube = false, compact = false) {
@@ -1140,7 +1136,6 @@
 
     if (adsCache.length === 0) return;
 
-    /* Preload active ad images & posters immediately for smooth display on slow networks */
     adsCache.forEach((ad) => {
       if (!isAdActiveNow(ad)) return;
       const r = resolveAd(ad);
