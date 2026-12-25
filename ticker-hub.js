@@ -1676,7 +1676,7 @@
 
       body.innerHTML = `
         <div class="space-y-3 text-xs">
-          <!-- 1ST SECTION: JUST IN (Latest 3 Across All Sections) -->
+          <!-- 1ST SECTION: JUST IN (Latest Across All Sections) -->
           <div class="p-3 rounded-2xl border border-red-500/30 bg-red-500/5">
             <div class="flex items-center justify-between gap-2 mb-2">
               <span class="text-[10.5px] font-extrabold text-red-500 uppercase flex items-center gap-1.5"><i class="fa-solid fa-bolt"></i> Just In (Latest ${hubCache.justIn.length})</span>
