@@ -1,4 +1,4 @@
-/* ads/ads-hub.js — Smooth-Buffer Video Ads, Single-Stream Coordinator, Lazy Slots & Impressions */
+/* ads/ads-hub.js — Pre-Filled WhatsApp/SMS Ads, Smooth-Buffer Video Ads, Single-Stream Coordinator, Lazy Slots & Impressions */
 (function () {
   const DEFAULT_SETTINGS = {
     defaultRotateSeconds: 20,
@@ -49,15 +49,57 @@
       .replace(/'/g, '&#39;');
   }
 
-  function safeActionUrl(raw) {
-    const s = String(raw || '').trim();
+  function buildAdPrefillMessage(ad) {
+    if (ad && ad.whatsappMessage && String(ad.whatsappMessage).trim()) {
+      return String(ad.whatsappMessage).trim();
+    }
+    const title = ad?.title ? `"${ad.title}"` : 'featured';
+    let msg = `Hi, I saw your ${title} offer on T&C News Hub and would like to enquire.`;
+    if (ad?.promoCode && String(ad.promoCode).trim()) {
+      msg += `\nPromo Code: ${String(ad.promoCode).trim()}`;
+    }
+    return msg;
+  }
+
+  function safeActionUrl(raw, ad = null) {
+    let s = String(raw || '').trim();
     if (s === '#advertise') return '#advertise';
-    return /^(https?:\/\/|mailto:|tel:)/i.test(s) ? s : '#';
+    if (!s) return '#';
+
+    // Auto-fix missing slash typos like "https://wa.me918297771122"
+    s = s.replace(/^(https?:\/\/wa\.me)(\d+)/i, '$1/$2');
+
+    if (!/^(https?:\/\/|mailto:|tel:|sms:)/i.test(s)) return '#';
+
+    // Auto-attach pre-filled message to any WhatsApp link that doesn't already have ?text=
+    if (ad && /^(https?:\/\/(?:wa\.me|api\.whatsapp\.com|chat\.whatsapp\.com)|whatsapp:\/\/)/i.test(s)) {
+      if (/wa\.me\/\d{10}(?:[/?]|$)/i.test(s)) {
+        s = s.replace(/(wa\.me\/)(\d{10})(?=[/?]|$)/i, '$191$2');
+      }
+      if (!/chat\.whatsapp\.com/i.test(s) && !/[?&]text=/i.test(s)) {
+        const sep = s.includes('?') ? '&' : '?';
+        s = `${s}${sep}text=${encodeURIComponent(buildAdPrefillMessage(ad))}`;
+      }
+    }
+    return s;
   }
 
   function safePhoneHref(raw) {
     const cleaned = String(raw || '').replace(/[^\d+]/g, '');
     return cleaned.replace(/\D/g, '').length >= 7 ? `tel:${cleaned}` : '';
+  }
+
+  function buildWaHrefFromNumber(rawNum, ad) {
+    let digits = String(rawNum || '').replace(/\D/g, '');
+    if (digits.length < 10) return '';
+    if (digits.length === 10) digits = '91' + digits;
+    return `https://wa.me/${digits}?text=${encodeURIComponent(buildAdPrefillMessage(ad))}`;
+  }
+
+  function buildSmsHref(telHref, ad) {
+    if (!telHref) return '';
+    const sep = /iPad|iPhone|iPod/.test(navigator.userAgent) ? '&' : '?';
+    return `${telHref.replace(/^tel:/i, 'sms:')}${sep}body=${encodeURIComponent(buildAdPrefillMessage(ad))}`;
   }
 
   function safeMediaUrl(raw) {
@@ -161,19 +203,30 @@
       (youtubeId ? `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg` : '') ||
       (resolvedMediaType === 'image' ? resolvedMediaUrl : '');
 
+    const resolvedUrl = safeActionUrl(ad.url, ad);
+    const resolvedSecondaryUrl = safeActionUrl(ad.secondaryUrl, ad);
+    const safePhone = safePhoneHref(ad.phone);
+    const safeSms = buildSmsHref(safePhone, ad);
+    const hasExistingWa = /wa\.me|whatsapp\.com/i.test(`${resolvedUrl} ${resolvedSecondaryUrl}`);
+    const resolvedWhatsappUrl = (!hasExistingWa && ad.whatsapp) ? buildWaHrefFromNumber(ad.whatsapp, ad) : '';
+
     return {
       ...ad,
+      url: resolvedUrl !== '#' ? resolvedUrl : (ad.url || ''),
+      secondaryUrl: resolvedSecondaryUrl !== '#' ? resolvedSecondaryUrl : (ad.secondaryUrl || ''),
       aspect: rawAspect,
       muteButton: ad.muteButton !== false,
       slideSeconds: Number(ad.slideSeconds || 0),
-      safePhone: safePhoneHref(ad.phone),
+      safePhone,
+      safeSms,
+      resolvedWhatsappUrl,
       promoCode: String(ad.promoCode || '').trim(),
       resolvedMediaUrl,
       resolvedMediaType,
       resolvedPosterUrl,
       youtubeId,
-      resolvedUrl: safeActionUrl(ad.url),
-      resolvedSecondaryUrl: safeActionUrl(ad.secondaryUrl)
+      resolvedUrl,
+      resolvedSecondaryUrl
     };
   }
 
@@ -205,21 +258,6 @@
     return matching[idx];
   }
 
-  function getBufferedAhead(vid) {
-    try {
-      if (!vid || !vid.buffered || vid.buffered.length === 0) return 0;
-      const t = vid.currentTime || 0;
-      for (let i = 0; i < vid.buffered.length; i++) {
-        if (vid.buffered.start(i) <= t + 0.25 && vid.buffered.end(i) >= t) {
-          return vid.buffered.end(i) - t;
-        }
-      }
-      return vid.buffered.end(vid.buffered.length - 1) - t;
-    } catch {
-      return 0;
-    }
-  }
-
   function ensureVideoObserver() {
     if (videoObserver || typeof IntersectionObserver === 'undefined') return;
     videoObserver = new IntersectionObserver((entries) => {
@@ -228,7 +266,7 @@
         if (!vid || vid.tagName !== 'VIDEO') return;
         vid.dataset.tcInView = entry.isIntersecting ? '1' : '0';
         if (entry.isIntersecting && isContainerVisible(vid) && !document.hidden) {
-          if (typeof vid._tcTrySmoothPlay === 'function') vid._tcTrySmoothPlay(false);
+          if (typeof vid._tcTrySmoothPlay === 'function') vid._tcTrySmoothPlay();
           else vid.play().catch(() => {});
         } else {
           vid.pause();
@@ -272,13 +310,16 @@
       }
     });
 
-    /* Smooth buffered video playback + poster cover while loading */
+    /* Smooth video playback (no buffer deadlock, auto-hides loader) */
     el.querySelectorAll('video.tc-ad-video').forEach((vid) => {
       const frame = vid.parentElement;
       const posterCover = frame?.querySelector('.tc-vid-poster');
       const loaderPill = frame?.querySelector('.tc-vid-loader');
       let hasStarted = false;
-      let forceTimer = null;
+      let loaderTimeout = null;
+
+      vid.muted = true;
+      vid.defaultMuted = true;
 
       if ((ad.aspect || 'auto') === 'auto') {
         vid.addEventListener('loadedmetadata', () => {
@@ -289,33 +330,39 @@
         });
       }
 
+      const hideLoaderOnly = () => {
+        if (loaderTimeout) { clearTimeout(loaderTimeout); loaderTimeout = null; }
+        if (loaderPill) loaderPill.style.display = 'none';
+      };
+
       const hideOverlay = () => {
+        hideLoaderOnly();
         if (posterCover) {
           posterCover.style.opacity = '0';
           posterCover.style.pointerEvents = 'none';
         }
-        if (loaderPill) loaderPill.style.display = 'none';
       };
 
       const showBuffering = () => {
-        if (loaderPill) loaderPill.style.display = 'inline-flex';
+        if (!loaderPill || !isContainerVisible(vid)) return;
+        loaderPill.style.display = 'inline-flex';
+        if (loaderTimeout) clearTimeout(loaderTimeout);
+        loaderTimeout = setTimeout(() => {
+          if (loaderPill) loaderPill.style.display = 'none';
+        }, 3500);
       };
 
-      const trySmoothPlay = (force = false) => {
+      const trySmoothPlay = () => {
         if (!isContainerVisible(vid) || document.hidden || vid.dataset.tcInView === '0') return;
-        const dur = Number(vid.duration || 0);
-        const ahead = getBufferedAhead(vid);
-        const enoughBuffered =
-          vid.readyState >= 4 ||
-          (vid.readyState >= 3 && (ahead >= 2.5 || (dur > 0 && ahead >= dur * 0.45))) ||
-          (force && vid.readyState >= 2);
-
-        if (enoughBuffered) {
+        if (vid.readyState >= 2) {
           window.tcPauseOtherAdVideos(vid);
+          vid.muted = true;
           vid.play().then(() => {
             hasStarted = true;
             hideOverlay();
-          }).catch(() => {});
+          }).catch(() => {
+            hideLoaderOnly();
+          });
         } else {
           showBuffering();
         }
@@ -323,33 +370,35 @@
 
       vid._tcTrySmoothPlay = trySmoothPlay;
 
-      vid.addEventListener('canplaythrough', () => trySmoothPlay(true));
-      vid.addEventListener('canplay', () => trySmoothPlay(false));
-      vid.addEventListener('progress', () => { if (!hasStarted) trySmoothPlay(false); });
+      vid.addEventListener('loadeddata', trySmoothPlay);
+      vid.addEventListener('canplay', trySmoothPlay);
+      vid.addEventListener('canplaythrough', trySmoothPlay);
       vid.addEventListener('playing', () => {
         hasStarted = true;
         hideOverlay();
       });
+      vid.addEventListener('timeupdate', () => {
+        if (!vid.paused && vid.readyState >= 2) {
+          hasStarted = true;
+          hideOverlay();
+        }
+      });
       vid.addEventListener('waiting', () => {
-        showBuffering();
+        if (!hasStarted || vid.readyState < 3) showBuffering();
       });
+      vid.addEventListener('stalled', hideLoaderOnly);
       vid.addEventListener('error', () => {
-        if (loaderPill) loaderPill.style.display = 'none';
-        if (posterCover) {
-          posterCover.style.opacity = '1';
-        } else if (frame) {
-          frame.style.display = 'none';
-        }
+        hideLoaderOnly();
+        if (posterCover) posterCover.style.opacity = '1';
+        else if (frame) frame.style.display = 'none';
       });
 
-      /* Safety trigger for Safari/mobile if readyState reaches 2+ without firing canplaythrough */
-      forceTimer = setTimeout(() => {
-        if (!hasStarted && isContainerVisible(vid) && vid.dataset.tcInView !== '0') {
-          trySmoothPlay(true);
-        }
-      }, 3200);
-
-      vid.addEventListener('emptied', () => clearTimeout(forceTimer), { once: true });
+      if (!vid.paused && vid.readyState >= 2) {
+        hasStarted = true;
+        hideOverlay();
+      } else {
+        loaderTimeout = setTimeout(hideLoaderOnly, 3500);
+      }
 
       ensureVideoObserver();
       if (videoObserver) videoObserver.observe(vid);
@@ -682,9 +731,11 @@
   function buildCtaBlock(ad, adId) {
     const actionUrl = ad.resolvedUrl;
     const secondaryUrl = ad.resolvedSecondaryUrl;
+    const waExtraUrl = ad.resolvedWhatsappUrl || '';
     const hasLink = actionUrl !== '#';
     const hasSecondary = secondaryUrl !== '#';
     const hasPhone = Boolean(ad.safePhone);
+    const hasSms = Boolean(ad.safeSms);
     const hasPromo = Boolean(ad.promoCode);
     const isAdvertise = actionUrl === '#advertise';
     const isExt = /^https?:\/\//i.test(actionUrl);
@@ -698,7 +749,7 @@
       </button>
     ` : '';
 
-    const buttonsHtml = (hasLink || hasSecondary || hasPhone) ? `
+    const buttonsHtml = (hasLink || hasSecondary || hasPhone || waExtraUrl) ? `
       <div class="flex items-center gap-2 flex-wrap">
         ${hasLink ? `
           <a href="${esc(actionUrl)}" ${isExt ? 'target="_blank" rel="noopener sponsored"' : ''} onclick="${isAdvertise ? `event.preventDefault(); tcTrackAdClick('${esc(adId)}'); openAdvertiseModal();` : `tcTrackAdClick('${esc(adId)}')`}" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold shadow-sm transition-all">
@@ -706,10 +757,22 @@
             <i class="fa-solid ${isAdvertise ? 'fa-bullhorn' : 'fa-arrow-up-right-from-square'} text-[9px]"></i>
           </a>
         ` : ''}
+        ${waExtraUrl ? `
+          <a href="${esc(waExtraUrl)}" target="_blank" rel="noopener sponsored" onclick="tcTrackAdClick('${esc(adId)}')" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold shadow-sm transition-all">
+            <i class="fa-brands fa-whatsapp text-xs"></i>
+            <span>WhatsApp</span>
+          </a>
+        ` : ''}
         ${hasPhone ? `
           <a href="${esc(ad.safePhone)}" onclick="tcTrackAdClick('${esc(adId)}')" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold shadow-sm transition-all">
             <i class="fa-solid fa-phone text-[9px]"></i>
             <span>Call Now</span>
+          </a>
+        ` : ''}
+        ${hasSms ? `
+          <a href="${esc(ad.safeSms)}" onclick="tcTrackAdClick('${esc(adId)}')" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-[11px] font-bold shadow-sm transition-all" title="Send pre-filled SMS enquiry">
+            <i class="fa-solid fa-comment-sms text-[10px]"></i>
+            <span>SMS</span>
           </a>
         ` : ''}
         ${hasSecondary ? `
@@ -963,7 +1026,7 @@
           observeSlotContainer(tvBox, tvAd);
         } else {
           tvBox.querySelectorAll('video').forEach((v) => {
-            if (v.paused && typeof v._tcTrySmoothPlay === 'function') v._tcTrySmoothPlay(false);
+            if (v.paused && typeof v._tcTrySmoothPlay === 'function') v._tcTrySmoothPlay();
           });
         }
       }
