@@ -86,6 +86,42 @@
       "repeatEverySeconds": 0,
       "active": true
     },
+
+    {
+  "id": "elite-gym-vanasthalipuram-1225",
+  "slots": [
+    "home-top",
+    "feed",
+    "news",
+    "shorts",
+    "wanted",
+    "bulletins"
+  ],
+  "badge": "Sponsored",
+  "tag": "T&C apply",
+  "mediaType": "image",
+  "aspect": "auto",
+  "media": "Gympic2land.jpg",
+  "poster": "",
+  "title": "Elite Gym Vanasthalipuram",
+  "text": "⁦15+ years in business⁩|⁦On-site services⁩|⁦Online classes⁩",
+  "backText": "Elite Gym Services Vanasthalipuram: Fitness centre HIIT exercise classes Kickboxing Crossfit Dance fitness classes Private lessons Personal training Adult sports Weight training Nutrition consulting & Cycling",
+  "cta": "Enquire Now",
+  "url": "https://wa.me/918297771122",
+  "secondaryCta": "Visit us",
+  "secondaryUrl": "https://maps.google.com/maps?num=10&sca_esv=b3bfc05e8a9a219a&sxsrf=AKL5yDjkT2-m_yYLXbJnSPZGizWT67PRlA:1798173047990&udm=local&lsack=d_Eta9buO9u2hvcPstma6Aw&biw=1366&bih=651&dpr=1&um=1&ie=UTF-8&fb=1&gl=in&sa=X&geocode=KU2VNtn-ocs7MYjeZCXOh2Tu&daddr=No.298,+Vanasthalipuram+Rd,+above+reliance+fresh,+Golden+Tobaco+Colony,+Prashanth+Nagar,+Hyderabad,+Telangana+500070",
+  "phone": "+918297771122",
+  "promoCode": "",
+  "startsAt": "2026-12-25",
+  "expiresAt": "2027-01-24",
+  "startHour": 0,
+  "endHour": 23,
+  "rotateSeconds": 20,
+  "slideSeconds": 0,
+  "showSeconds": 0,
+  "repeatEverySeconds": 0,
+  "active": true
+},
   
     {
       "id": "sample-video-ad",
