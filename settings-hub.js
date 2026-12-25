@@ -429,7 +429,7 @@
         desc.textContent = `Auto ACTIVE (${autoLiteReason}) — turns off when Speed returns`;
         desc.style.color = '#0071e3';
       } else {
-        desc.textContent = 'Auto armed — enables automatically on Norm / Slow / Offli';
+        desc.textContent = 'Auto armed — enables automatically on slow internet';
         desc.style.color = 'var(--text-sub)';
       }
     }
@@ -778,7 +778,7 @@
     if (headerTitle) {
       headerTitle.innerHTML = `Settings <span id="tc-settings-lite-pill" class="hidden ml-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 text-[9.5px] font-black align-middle">⚡ Lite ON</span>`;
     }
-    if (headerSub) headerSub.textContent = 'Swipe left/right • Display, Alerts & App';
+    if (headerSub) headerSub.textContent = '• Alerts | Display | App';
     if (headerIconWrap) {
       headerIconWrap.className = 'w-8 h-8 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center text-sm font-bold shadow-sm';
       headerIconWrap.innerHTML = '<i class="fa-solid fa-gear"></i>';
@@ -874,7 +874,7 @@
             <div class="flex items-center gap-3 min-w-0">
               <div class="w-8 h-8 rounded-xl bg-rose-500 text-white flex items-center justify-center text-xs shadow-md flex-shrink-0"><i class="fa-solid fa-snowflake"></i></div>
               <div class="min-w-0">
-                <h5 class="text-xs font-bold" style="color: var(--text-main);">Festival Header Theme</h5>
+                <h5 class="text-xs font-bold" style="color: var(--text-main);">Festival Theme</h5>
                 <p id="tc-set-fest-desc" class="text-[10px]" style="color: var(--text-sub);">Show seasonal decorations in top header</p>
               </div>
             </div>
@@ -886,7 +886,7 @@
               <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-xs shadow-md flex-shrink-0"><i class="fa-solid fa-text-height"></i></div>
               <div>
                 <h5 class="text-xs font-bold" style="color: var(--text-main);">Reading Text Size</h5>
-                <p class="text-[10px]" style="color: var(--text-sub);">Enlarges headlines, jobs &amp; reader text</p>
+                <p class="text-[10px]" style="color: var(--text-sub);">Enlarges text</p>
               </div>
             </div>
             <div class="flex items-center gap-1.5">
@@ -897,13 +897,13 @@
 
           <div class="pt-2.5 border-t border-black/5 dark:border-white/5 space-y-2">
             <div>
-              <h5 class="text-xs font-bold" style="color: var(--text-main);">Customize Home Cards</h5>
-              <p class="text-[10px]" style="color: var(--text-sub);">Tap to show or hide cards on Headlines</p>
+              <h5 class="text-xs font-bold" style="color: var(--text-main);">Customize Home</h5>
+              <p class="text-[10px]" style="color: var(--text-sub);">Tap to show or hide cards</p>
             </div>
             <div class="flex flex-wrap gap-1.5">
-              <button type="button" id="tc-set-home-world" onclick="tcToggleHomeCard('world')" class="choice-pill selected">World Highlights</button>
-              <button type="button" id="tc-set-home-bulletins" onclick="tcToggleHomeCard('bulletins')" class="choice-pill selected">T&amp;C Bulletins</button>
-              <button type="button" id="tc-set-home-wanted" onclick="tcToggleHomeCard('wanted')" class="choice-pill selected">Most Wanted Strip</button>
+              <button type="button" id="tc-set-home-world" onclick="tcToggleHomeCard('world')" class="choice-pill selected">Highlights</button>
+              <button type="button" id="tc-set-home-bulletins" onclick="tcToggleHomeCard('bulletins')" class="choice-pill selected">Bulletins</button>
+              <button type="button" id="tc-set-home-wanted" onclick="tcToggleHomeCard('wanted')" class="choice-pill selected">Most Wanted</button>
             </div>
           </div>
         </div>
