@@ -1,4 +1,4 @@
-/* settings-hub.js — Smooth Swipeable 3-Tab Settings + Blue Dot Auto-Lite (When Speed Is Gone) + Festival Fix */
+/* settings-hub.js — Smooth Swipeable 3-Tab Settings + Blue Dot Auto-Lite (Norm / Slow / Offli) + Festival Fix */
 (function () {
   const PREF_LITE_KEY = 'tc_pref_data_saver';
   const PREF_AUTO_LITE_KEY = 'tc_pref_auto_lite';
@@ -170,7 +170,6 @@
 
       .tc-home-card-hidden { display: none !important; }
 
-      /* Small crisp 4px Dot on Gear button (Green = Manual Lite, Blue = Smart Auto-Lite) */
       .tc-lite-gear-dot {
         position: absolute;
         top: 4px;
@@ -186,7 +185,6 @@
         background: #0071e3;
       }
 
-      /* Segmented 3-Tab Settings Bar */
       .tc-settings-seg {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -218,7 +216,6 @@
         box-shadow: 0 2px 8px rgba(0, 113, 227, 0.3);
       }
 
-      /* Zero-Delay Horizontal Swipe Pager */
       #tc-settings-viewport {
         width: 100%;
         overflow: hidden;
@@ -296,17 +293,19 @@
     setTimeout(() => toast.remove(), 2200);
   }
 
-  /* ---------- 1. Smart Auto-Lite (Activates Whenever "Speed" Is Gone or Battery <= 20%) ---------- */
+  /* ---------- 1. Smart Auto-Lite (Activates on Norm / Slow / Offli or Battery <= 20%) ---------- */
   function evaluateAutoLiteConditions() {
     const prevReason = autoLiteReason;
     let reason = '';
 
     const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     const body = document.body;
-    const isFastSpeed = body.classList.contains('net-fast');
-    const isNormal = body.classList.contains('net-normal');
-    const isSlow = body.classList.contains('net-slow');
-    const isOffline = body.classList.contains('net-offline');
+    const lblText = (document.getElementById('net-speed-label')?.textContent || '').trim().toLowerCase();
+
+    const isFastSpeed = body.classList.contains('net-fast') || lblText === 'speed';
+    const isNormal = body.classList.contains('net-normal') || /^norm/.test(lblText);
+    const isSlow = body.classList.contains('net-slow') || /slow/.test(lblText);
+    const isOffline = !navigator.onLine || body.classList.contains('net-offline') || /offli/.test(lblText);
 
     if (batteryRef && !batteryRef.charging && batteryRef.level <= 0.20) {
       reason = `Battery ${Math.round(batteryRef.level * 100)}%`;
@@ -321,8 +320,7 @@
     ) {
       reason = 'Slow Network';
     } else if (isNormal && !isFastSpeed) {
-      // Speed ("net-fast") is gone — auto-enable Smart Auto-Lite
-      reason = 'No Speed';
+      reason = 'Normal Speed';
     }
 
     autoLiteReason = reason;
@@ -348,11 +346,22 @@
       conn.addEventListener('change', evaluateAutoLiteConditions);
     }
 
+    window.addEventListener('online', evaluateAutoLiteConditions);
+    window.addEventListener('offline', evaluateAutoLiteConditions);
+
     if (typeof MutationObserver !== 'undefined') {
       new MutationObserver(evaluateAutoLiteConditions).observe(document.body, {
         attributes: true,
         attributeFilter: ['class']
       });
+      const speedLabel = document.getElementById('net-speed-label');
+      if (speedLabel) {
+        new MutationObserver(evaluateAutoLiteConditions).observe(speedLabel, {
+          childList: true,
+          characterData: true,
+          subtree: true
+        });
+      }
     }
   }
 
@@ -373,7 +382,7 @@
     });
   }
 
-  /* ---------- 3. Reliable Festival Stylesheet Toggle (No link.disabled Cancel Bug) ---------- */
+  /* ---------- 3. Reliable Festival Stylesheet Toggle ---------- */
   function applyFestivalToggle() {
     const enabled = isFestivalOn() && !isManualLiteOn();
     document.documentElement.classList.toggle('tc-festival-off', !enabled);
@@ -385,7 +394,7 @@
           link.dataset.tcFestBound = '1';
           link.addEventListener('load', applyFestivalToggle);
         }
-        link.disabled = false; // Keep enabled so browser never drops loaded rules
+        link.disabled = false;
         link.media = enabled ? 'all' : 'not all';
       }
     });
@@ -411,11 +420,18 @@
   function syncAutoLiteUI() {
     const autoBox = document.getElementById('tc-set-autolite-toggle');
     const autoDesc = document.getElementById('tc-set-autolite-desc');
+    const liteDesc = document.getElementById('tc-set-lite-desc');
     if (autoBox) autoBox.checked = isAutoLiteEnabled();
     if (autoDesc) {
       autoDesc.textContent = isAutoLiteActive()
-        ? `Active right now (${autoLiteReason})`
-        : 'Auto-enables when Speed is gone or Battery ≤ 20%';
+        ? `Active automatically (${autoLiteReason})`
+        : 'Auto-enables on Norm / Slow / Offline or Battery ≤ 20%';
+      autoDesc.style.color = isAutoLiteActive() ? '#0071e3' : 'var(--text-sub)';
+    }
+    if (liteDesc) {
+      liteDesc.textContent = isAutoLiteActive()
+        ? `Smart Auto-Lite is currently running (${autoLiteReason})`
+        : 'Solid header & no blur/animations (keeps videos playing)';
     }
   }
 
@@ -492,6 +508,7 @@
     updateLiteIndicators();
     syncThemePillsUI();
     applyHomeCardsVisibility();
+    refreshAppStatusBadges();
   }
 
   /* ---------- Smooth Sliding Tab Switcher + Live 1:1 Touch Swipe ---------- */
@@ -719,7 +736,7 @@
     }
     if (netEl) {
       const cls = document.body.className;
-      netEl.textContent = cls.includes('net-offline') ? 'Offline' : (cls.includes('net-slow') ? 'Slow' : (cls.includes('net-fast') ? 'Speed' : 'Normal'));
+      netEl.textContent = !navigator.onLine || cls.includes('net-offline') ? 'Offline' : (cls.includes('net-slow') ? 'Slow' : (cls.includes('net-fast') ? 'Speed' : 'Norm'));
     }
     if (iceEl) {
       let count = 0;
@@ -741,7 +758,7 @@
       bellBtn.addEventListener('click', () => {
         activeSettingsTab = 'display';
         setTimeout(() => {
-          refreshAppStatusBadges();
+          evaluateAutoLiteConditions();
           const liteBox = document.getElementById('tc-set-lite-toggle');
           const sepiaBox = document.getElementById('tc-set-sepia-toggle');
           if (liteBox) liteBox.checked = isManualLiteOn();
@@ -827,7 +844,7 @@
               <div class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-xs shadow-md flex-shrink-0"><i class="fa-solid fa-gauge-high"></i></div>
               <div class="min-w-0">
                 <h5 class="text-xs font-bold" style="color: var(--text-main);">Lite Mode</h5>
-                <p class="text-[10px]" style="color: var(--text-sub);">Solid header &amp; no blur/animations (keeps videos playing)</p>
+                <p id="tc-set-lite-desc" class="text-[10px]" style="color: var(--text-sub);">Solid header &amp; no blur/animations (keeps videos playing)</p>
               </div>
             </div>
             <label class="apple-switch"><input type="checkbox" id="tc-set-lite-toggle" onchange="tcToggleLiteMode(this.checked)"><span class="apple-slider"></span></label>
@@ -838,7 +855,7 @@
               <div class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center text-xs shadow-md flex-shrink-0"><i class="fa-solid fa-bolt"></i></div>
               <div class="min-w-0">
                 <h5 class="text-xs font-bold" style="color: var(--text-main);">Smart Auto-Lite</h5>
-                <p id="tc-set-autolite-desc" class="text-[10px]" style="color: var(--text-sub);">Auto-enables when Speed is gone or Battery ≤ 20%</p>
+                <p id="tc-set-autolite-desc" class="text-[10px]" style="color: var(--text-sub);">Auto-enables on Norm / Slow / Offline or Battery ≤ 20%</p>
               </div>
             </div>
             <label class="apple-switch"><input type="checkbox" id="tc-set-autolite-toggle" checked onchange="tcToggleAutoLite(this.checked)"><span class="apple-slider"></span></label>
@@ -977,11 +994,14 @@
     setupSmartAutoLiteMonitors();
     evaluateAutoLiteConditions();
     observeDynamicHomeCards();
-    window.addEventListener('load', applyFestivalToggle);
+    window.addEventListener('load', () => {
+      applyFestivalToggle();
+      evaluateAutoLiteConditions();
+    });
     setTimeout(() => {
       hasInitialized = true;
-      applyDisplayPrefs();
-    }, 500);
+      evaluateAutoLiteConditions();
+    }, 150);
   }
 
   if (document.readyState === 'loading') {
