@@ -1,7 +1,8 @@
-/* settings-hub.js — Smooth Swipeable 3-Tab Settings + Visible Blue Dot Auto-Lite (Norm / Slow / Offli) */
+/* settings-hub.js — Single Smart Lite (Auto | Always On | Off) + Blue Gear Icon + Zero Toasts */
 (function () {
-  const PREF_LITE_KEY = 'tc_pref_data_saver';
-  const PREF_AUTO_LITE_KEY = 'tc_pref_auto_lite';
+  const PREF_MODE_KEY = 'tc_pref_smart_lite_mode'; // 'auto' | 'on' | 'off'
+  const PREF_LITE_LEGACY = 'tc_pref_data_saver';
+  const PREF_AUTO_LEGACY = 'tc_pref_auto_lite';
   const PREF_FESTIVAL_KEY = 'tc_pref_festival';
   const PREF_TEXT_KEY = 'tc_pref_text_size';
   const PREF_SEPIA_KEY = 'tc_pref_sepia';
@@ -10,7 +11,6 @@
   const TAB_ORDER = ['alerts', 'display', 'app'];
   let activeSettingsTab = 'display';
   let autoLiteReason = '';
-  let lastToastedReason = null;
   let batteryRef = null;
 
   function injectSettingsStyles() {
@@ -18,7 +18,6 @@
     const style = document.createElement('style');
     style.id = 'tc-settings-styles';
     style.textContent = `
-      /* Large Reading Text Mode */
       html.tc-text-large #news-feed-container,
       html.tc-text-large #job-listings-container,
       html.tc-text-large #wanted-directory-container,
@@ -39,7 +38,6 @@
         line-height: 1.45 !important;
       }
 
-      /* Eye-Comfort Warm Sepia Mode */
       html.tc-sepia-mode:not(.dark) {
         --bg-main: #f3ead8;
         --bg-card: rgba(251, 245, 232, 0.90);
@@ -63,7 +61,6 @@
         --solar-pill-bg: rgba(34, 29, 24, 0.78);
       }
 
-      /* LITE MODE — TRUE 60FPS PERFORMANCE + SOLID OPAQUE STICKY HEADER */
       body.tc-lite-mode {
         --bg-card: #ffffff;
         --header-bg: #ffffff;
@@ -168,30 +165,25 @@
 
       .tc-home-card-hidden { display: none !important; }
 
-      /* Crisp 7px Dot on Gear button (Green = Manual Lite, Bright Blue = Smart Auto-Lite) */
+      /* Crisp 8px Dot on Gear button (Blue = Auto-Lite Active, Green = Always On) */
       .tc-lite-gear-dot {
         position: absolute;
-        top: 2px;
-        right: 2px;
-        width: 7px;
-        height: 7px;
+        top: 0px;
+        right: 0px;
+        width: 8px;
+        height: 8px;
         border-radius: 9999px;
         background: #10b981;
         border: 1.5px solid #ffffff;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
         pointer-events: none;
-        z-index: 5;
+        z-index: 10;
       }
       html.dark .tc-lite-gear-dot {
         border-color: #1c1c1e;
       }
       .tc-lite-gear-dot.is-auto {
         background: #0071e3;
-      }
-
-      /* Blue slider tint when Lite Mode switch is active automatically via Smart Auto-Lite */
-      input.tc-auto-slider:checked + .apple-slider {
-        background-color: #0071e3 !important;
       }
 
       .tc-settings-seg {
@@ -250,16 +242,20 @@
     document.head.appendChild(style);
   }
 
-  function isManualLiteOn() {
-    return localStorage.getItem(PREF_LITE_KEY) === 'true';
+  function getSmartLiteMode() {
+    const saved = localStorage.getItem(PREF_MODE_KEY);
+    if (saved === 'auto' || saved === 'on' || saved === 'off') return saved;
+    if (localStorage.getItem(PREF_LITE_LEGACY) === 'true') return 'on';
+    if (localStorage.getItem(PREF_AUTO_LEGACY) === 'false') return 'off';
+    return 'auto';
   }
 
-  function isAutoLiteEnabled() {
-    return localStorage.getItem(PREF_AUTO_LITE_KEY) !== 'false';
+  function isManualLiteOn() {
+    return getSmartLiteMode() === 'on';
   }
 
   function isAutoLiteActive() {
-    return !isManualLiteOn() && isAutoLiteEnabled() && Boolean(autoLiteReason);
+    return getSmartLiteMode() === 'auto' && Boolean(autoLiteReason);
   }
 
   function isLiteModeOn() {
@@ -291,18 +287,7 @@
     }
   }
 
-  function showLiteToast(msg, isAuto = false) {
-    document.getElementById('tc-settings-toast')?.remove();
-    const toast = document.createElement('div');
-    toast.id = 'tc-settings-toast';
-    const borderCol = isAuto ? 'rgba(0, 113, 227, 0.55)' : 'rgba(16, 185, 129, 0.45)';
-    toast.style.cssText = `position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:160;max-width:92vw;padding:9px 15px;border-radius:14px;background:rgba(15,23,42,0.95);color:#fff;font-size:11.5px;font-weight:700;border:1px solid ${borderCol};box-shadow:0 8px 20px rgba(0,0,0,0.3);text-align:center;`;
-    toast.textContent = msg;
-    document.body.appendChild(toast);
-    setTimeout(() => toast.remove(), 2200);
-  }
-
-  /* ---------- 1. Smart Auto-Lite (Triggers on Norm / Norma / Slow / Offli / Low Battery) ---------- */
+  /* Evaluates Norm / Slow / Offli / Low Battery quietly with no popup messages */
   function evaluateAutoLiteConditions() {
     let reason = '';
 
@@ -332,17 +317,6 @@
     }
 
     autoLiteReason = reason;
-
-    if (!isManualLiteOn() && isAutoLiteEnabled()) {
-      if (lastToastedReason !== null && reason !== lastToastedReason) {
-        if (reason) showLiteToast(`⚡ Smart Auto-Lite ON (${reason})`, true);
-        else if (isFastSpeed) showLiteToast('⚡ High Speed — Full Visual Mode', true);
-      } else if (lastToastedReason === null && reason) {
-        showLiteToast(`⚡ Smart Auto-Lite ON (${reason})`, true);
-      }
-      lastToastedReason = reason;
-    }
-
     applyDisplayPrefs();
   }
 
@@ -379,13 +353,11 @@
       }
     }
 
-    // Periodic safety sync every 3s in case speed label changes without mutation
     setInterval(() => {
       if (document.visibilityState === 'visible') evaluateAutoLiteConditions();
     }, 3000);
   }
 
-  /* ---------- 2. Home Cards Visibility ---------- */
   function applyHomeCardsVisibility() {
     const prefs = getHomeCardsPref();
     const worldCard = document.getElementById('pinned-world-news')?.closest('.apple-card');
@@ -402,7 +374,6 @@
     });
   }
 
-  /* ---------- 3. Reliable Festival Stylesheet Toggle ---------- */
   function applyFestivalToggle() {
     const enabled = isFestivalOn() && !isManualLiteOn();
     document.documentElement.classList.toggle('tc-festival-off', !enabled);
@@ -432,37 +403,35 @@
     if (festRow) festRow.style.opacity = manualLite ? '0.6' : '1';
     if (festDesc) {
       festDesc.textContent = manualLite
-        ? 'Disabled automatically while Manual Lite Mode is ON'
+        ? 'Disabled while Smart Lite is set to Always On'
         : 'Show seasonal decorations in top header';
     }
   }
 
-  function syncAutoLiteUI() {
-    const manualLite = isManualLiteOn();
+  function syncSmartLiteModeUI() {
+    const mode = getSmartLiteMode();
     const autoActive = isAutoLiteActive();
 
-    const liteBox = document.getElementById('tc-set-lite-toggle');
-    const liteDesc = document.getElementById('tc-set-lite-desc');
-    const autoBox = document.getElementById('tc-set-autolite-toggle');
-    const autoDesc = document.getElementById('tc-set-autolite-desc');
+    ['auto', 'on', 'off'].forEach((m) => {
+      const btn = document.getElementById(`tc-set-smartlite-${m}`);
+      if (btn) btn.classList.toggle('selected', mode === m);
+    });
 
-    if (liteBox) {
-      liteBox.checked = manualLite || autoActive;
-      liteBox.classList.toggle('tc-auto-slider', autoActive && !manualLite);
-    }
-    if (liteDesc) {
-      liteDesc.textContent = autoActive
-        ? `Auto-enabled (${autoLiteReason}) — turns off when Speed returns`
-        : 'Solid header & no blur/animations (keeps videos playing)';
-      liteDesc.style.color = autoActive ? '#0071e3' : 'var(--text-sub)';
-    }
-
-    if (autoBox) autoBox.checked = isAutoLiteEnabled();
-    if (autoDesc) {
-      autoDesc.textContent = autoActive
-        ? `Active right now (${autoLiteReason})`
-        : 'Auto-enables on Norm / Slow / Offline or Battery ≤ 20%';
-      autoDesc.style.color = autoActive ? '#0071e3' : 'var(--text-sub)';
+    const desc = document.getElementById('tc-set-autolite-desc');
+    if (desc) {
+      if (mode === 'on') {
+        desc.textContent = 'Always ON — solid header & 60FPS mode active';
+        desc.style.color = '#10b981';
+      } else if (mode === 'off') {
+        desc.textContent = 'OFF — full blur & animations always';
+        desc.style.color = 'var(--text-sub)';
+      } else if (autoActive) {
+        desc.textContent = `Auto ACTIVE (${autoLiteReason}) — turns off when Speed returns`;
+        desc.style.color = '#0071e3';
+      } else {
+        desc.textContent = 'Auto armed — enables automatically on Norm / Slow / Offli';
+        desc.style.color = 'var(--text-sub)';
+      }
     }
   }
 
@@ -474,14 +443,15 @@
     const gearBtn = document.querySelector('button[onclick*="openNotificationPreferences"]');
     if (gearBtn) {
       gearBtn.style.position = 'relative';
+      gearBtn.style.overflow = 'visible';
       const icon = gearBtn.querySelector('i');
       if (icon) {
-        // Keep gear icon neutral slate so the blue/green dot pops out visibly!
-        icon.className = `fa-solid fa-gear text-xs ${manualLite ? 'text-emerald-500' : (autoActive ? 'text-slate-600 dark:text-slate-300' : 'text-amber-500')}`;
+        // Always blue like the other header icons (or green if Always On)
+        icon.className = `fa-solid fa-gear text-xs ${manualLite ? 'text-emerald-500' : 'text-blue-500'}`;
       }
       gearBtn.title = manualLite
-        ? 'Settings (Manual Lite ON)'
-        : (autoActive ? `Settings (Smart Auto-Lite ON • ${autoLiteReason})` : 'Settings & Preferences');
+        ? 'Settings (Smart Lite: Always On)'
+        : (autoActive ? `Settings (Smart Auto-Lite ACTIVE • ${autoLiteReason})` : 'Settings & Preferences');
 
       let dot = gearBtn.querySelector('.tc-lite-gear-dot');
       if (lite) {
@@ -500,7 +470,7 @@
       modalPill.classList.toggle('hidden', !lite);
       if (autoActive) {
         modalPill.className = 'ml-1.5 px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-500 border border-blue-500/30 text-[9.5px] font-black align-middle';
-        modalPill.textContent = `⚡ Auto-Lite (${autoLiteReason})`;
+        modalPill.textContent = `⚡ Auto (${autoLiteReason})`;
       } else {
         modalPill.className = `${lite ? '' : 'hidden '}ml-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 text-[9.5px] font-black align-middle`;
         modalPill.textContent = '⚡ Lite ON';
@@ -536,14 +506,13 @@
     document.documentElement.classList.toggle('tc-sepia-mode', isSepiaOn());
     applyFestivalToggle();
     syncFestivalToggleUI();
-    syncAutoLiteUI();
+    syncSmartLiteModeUI();
     updateLiteIndicators();
     syncThemePillsUI();
     applyHomeCardsVisibility();
     refreshAppStatusBadges();
   }
 
-  /* ---------- Smooth Sliding Tab Switcher + Live 1:1 Touch Swipe ---------- */
   window.tcSwitchSettingsTab = function (tab, instant = false) {
     if (!TAB_ORDER.includes(tab)) tab = 'display';
     activeSettingsTab = tab;
@@ -571,7 +540,7 @@
     if (activeSettingsTab === 'display') {
       syncThemePillsUI();
       syncFestivalToggleUI();
-      syncAutoLiteUI();
+      syncSmartLiteModeUI();
       applyHomeCardsVisibility();
     }
     if (activeSettingsTab === 'app') refreshAppStatusBadges();
@@ -653,27 +622,12 @@
   }
 
   /* ---------- Global Handlers ---------- */
-  window.tcToggleLiteMode = function (checked) {
-    // If Smart Auto-Lite was holding it ON and user switches it OFF, pause Auto-Lite too so their tap works immediately
-    if (!checked && isAutoLiteActive()) {
-      localStorage.setItem(PREF_LITE_KEY, 'false');
-      localStorage.setItem(PREF_AUTO_LITE_KEY, 'false');
-      evaluateAutoLiteConditions();
-      showLiteToast('Lite Mode & Smart Auto-Lite turned OFF');
-      return;
-    }
-    localStorage.setItem(PREF_LITE_KEY, checked ? 'true' : 'false');
-    applyDisplayPrefs();
-    showLiteToast(checked
-      ? '⚡ Lite Mode ON — Solid header & 60FPS performance active'
-      : 'Full Visual Mode restored');
-  };
-
-  window.tcToggleAutoLite = function (checked) {
-    localStorage.setItem(PREF_AUTO_LITE_KEY, checked ? 'true' : 'false');
-    lastToastedReason = null;
+  window.tcSetSmartLiteMode = function (mode) {
+    if (!['auto', 'on', 'off'].includes(mode)) mode = 'auto';
+    localStorage.setItem(PREF_MODE_KEY, mode);
+    localStorage.removeItem(PREF_LITE_LEGACY);
+    localStorage.removeItem(PREF_AUTO_LEGACY);
     evaluateAutoLiteConditions();
-    showLiteToast(checked ? 'Smart Auto-Lite enabled' : 'Smart Auto-Lite disabled', true);
   };
 
   window.tcToggleSepiaMode = function (checked) {
@@ -801,7 +755,7 @@
           evaluateAutoLiteConditions();
           const sepiaBox = document.getElementById('tc-set-sepia-toggle');
           if (sepiaBox) sepiaBox.checked = isSepiaOn();
-          syncAutoLiteUI();
+          syncSmartLiteModeUI();
           syncFestivalToggleUI();
           window.tcSetTextSize(getTextSizePref());
           syncThemePillsUI();
@@ -876,26 +830,19 @@
     track.insertAdjacentHTML('beforeend', `
       <div id="tc-stab-panel-display" class="tc-stab-slide space-y-2.5">
         <div class="p-3.5 rounded-2xl border space-y-3" style="background-color: var(--bg-sub); border-color: var(--border-color);">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-xs shadow-md flex-shrink-0"><i class="fa-solid fa-gauge-high"></i></div>
-              <div class="min-w-0">
-                <h5 class="text-xs font-bold" style="color: var(--text-main);">Lite Mode</h5>
-                <p id="tc-set-lite-desc" class="text-[10px]" style="color: var(--text-sub);">Solid header &amp; no blur/animations (keeps videos playing)</p>
-              </div>
-            </div>
-            <label class="apple-switch"><input type="checkbox" id="tc-set-lite-toggle" onchange="tcToggleLiteMode(this.checked)"><span class="apple-slider"></span></label>
-          </div>
-
-          <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-black/5 dark:border-white/5">
+          <div class="space-y-2">
             <div class="flex items-center gap-3 min-w-0">
               <div class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center text-xs shadow-md flex-shrink-0"><i class="fa-solid fa-bolt"></i></div>
               <div class="min-w-0">
-                <h5 class="text-xs font-bold" style="color: var(--text-main);">Smart Auto-Lite</h5>
-                <p id="tc-set-autolite-desc" class="text-[10px]" style="color: var(--text-sub);">Auto-enables on Norm / Slow / Offline or Battery ≤ 20%</p>
+                <h5 class="text-xs font-bold" style="color: var(--text-main);">Smart Lite Mode</h5>
+                <p id="tc-set-autolite-desc" class="text-[10px]" style="color: var(--text-sub);">Auto armed — enables automatically on Norm / Slow / Offli</p>
               </div>
             </div>
-            <label class="apple-switch"><input type="checkbox" id="tc-set-autolite-toggle" checked onchange="tcToggleAutoLite(this.checked)"><span class="apple-slider"></span></label>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" id="tc-set-smartlite-auto" onclick="tcSetSmartLiteMode('auto')" class="choice-pill selected">Auto (Recommended)</button>
+              <button type="button" id="tc-set-smartlite-on" onclick="tcSetSmartLiteMode('on')" class="choice-pill">Always On</button>
+              <button type="button" id="tc-set-smartlite-off" onclick="tcSetSmartLiteMode('off')" class="choice-pill">Off</button>
+            </div>
           </div>
 
           <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-black/5 dark:border-white/5">
@@ -1008,7 +955,7 @@
 
     const sepiaBox = document.getElementById('tc-set-sepia-toggle');
     if (sepiaBox) sepiaBox.checked = isSepiaOn();
-    syncAutoLiteUI();
+    syncSmartLiteModeUI();
     syncFestivalToggleUI();
     window.tcSetTextSize(getTextSizePref());
     syncThemePillsUI();
