@@ -193,12 +193,9 @@
     },
 
     {
-  "id": "gym-2026",
+  "id": "gym-portrait-image",
   "house": true,
-  "slots": [
-    "news",
-    "shorts"
-  ],
+  "slots": ["news", "shorts"],
   "badge": "Sponsored",
   "tag": "T&C apply",
   "mediaType": "image",
@@ -215,7 +212,7 @@
   "phone": "+918297771122",
   "promoCode": "",
   "startsAt": "2026-12-25",
-  "expiresAt": "2026-12-26",
+  "expiresAt": "2027-01-25",
   "startHour": 0,
   "endHour": 23,
   "rotateSeconds": 20,
