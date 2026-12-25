@@ -1,4 +1,4 @@
-/* settings-hub.js — Segmented 3-Tab Settings Hub + Small Lite Dot + Solid Header Fix in Lite Mode */
+/* settings-hub.js — Segmented 3-Tab Settings Hub + Small Lite Dot + Solid Header Fix + Auto-Lock Festival in Lite Mode */
 (function () {
   const PREF_LITE_KEY = 'tc_pref_data_saver';
   const PREF_FESTIVAL_KEY = 'tc_pref_festival';
@@ -47,7 +47,7 @@
         --card-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
       }
 
-      /* 1. Force solid opaque header & ticker bars in Lite Mode (fixes scrolled text showing under header) */
+      /* 1. Solid opaque header & ticker bars in Lite Mode */
       body.tc-lite-mode .sticky.top-0 {
         background-color: var(--bg-main) !important;
         z-index: 70 !important;
@@ -67,7 +67,7 @@
         z-index: 1;
       }
 
-      /* 2. Disable expensive GPU backdrop-blur across cards, header, capsules & modals */
+      /* 2. Disable GPU backdrop-blur */
       body.tc-lite-mode .apple-card,
       body.tc-lite-mode .apple-header,
       body.tc-lite-mode .apple-solar-pill,
@@ -86,7 +86,7 @@
         -webkit-backdrop-filter: none !important;
       }
 
-      /* 3. Crisp lightweight shadows */
+      /* 3. Lightweight shadows */
       body.tc-lite-mode .apple-card,
       body.tc-lite-mode .tc-combined-pill,
       body.tc-lite-mode .tc-clock-pill,
@@ -94,7 +94,7 @@
         box-shadow: 0 1px 6px rgba(0, 0, 0, 0.07) !important;
       }
 
-      /* 4. Pause decorative CSS animations & snowflakes (keeps UI & ad videos smooth!) */
+      /* 4. Pause decorative CSS animations & snowflakes */
       body.tc-lite-mode .flash-ticker-track,
       body.tc-lite-mode .beacon-ring-outer,
       body.tc-lite-mode .live-dot,
@@ -118,7 +118,7 @@
         animation: none !important;
       }
 
-      /* 5. Skip off-screen layout/paint work on long feeds (safe containment) */
+      /* 5. Skip off-screen layout/paint work on long feeds */
       body.tc-lite-mode #news-feed-container > div,
       body.tc-lite-mode #job-listings-container > div,
       body.tc-lite-mode #wanted-directory-container > div,
@@ -206,6 +206,23 @@
     });
   }
 
+  function syncFestivalToggleUI() {
+    const lite = isLiteModeOn();
+    const festBox = document.getElementById('tc-set-fest-toggle');
+    const festRow = document.getElementById('tc-set-fest-row');
+    const festDesc = document.getElementById('tc-set-fest-desc');
+    if (festBox) {
+      festBox.disabled = lite;
+      festBox.checked = !lite && isFestivalOn();
+    }
+    if (festRow) festRow.style.opacity = lite ? '0.6' : '1';
+    if (festDesc) {
+      festDesc.textContent = lite
+        ? 'Disabled automatically while Lite Mode is ON'
+        : 'Show seasonal decorations in top header';
+    }
+  }
+
   function updateLiteIndicators() {
     const lite = isLiteModeOn();
     const gearBtn = document.querySelector('button[onclick*="openNotificationPreferences"]');
@@ -247,6 +264,7 @@
     document.body.classList.toggle('tc-lite-mode', isLiteModeOn());
     document.documentElement.classList.toggle('tc-text-large', getTextSizePref() === 'large');
     applyFestivalToggle();
+    syncFestivalToggleUI();
     updateLiteIndicators();
     syncThemePillsUI();
   }
@@ -271,7 +289,10 @@
     if (saveWrap) saveWrap.classList.toggle('hidden', activeSettingsTab !== 'alerts');
     if (doneWrap) doneWrap.classList.toggle('hidden', activeSettingsTab === 'alerts');
 
-    if (activeSettingsTab === 'display') syncThemePillsUI();
+    if (activeSettingsTab === 'display') {
+      syncThemePillsUI();
+      syncFestivalToggleUI();
+    }
     if (activeSettingsTab === 'app') refreshAppStatusBadges();
   };
 
@@ -285,6 +306,10 @@
   };
 
   window.tcToggleFestivalMode = function (checked) {
+    if (isLiteModeOn()) {
+      syncFestivalToggleUI();
+      return;
+    }
     localStorage.setItem(PREF_FESTIVAL_KEY, checked ? 'true' : 'false');
     applyFestivalToggle();
   };
@@ -392,9 +417,8 @@
         setTimeout(() => {
           refreshAppStatusBadges();
           const liteBox = document.getElementById('tc-set-lite-toggle');
-          const festBox = document.getElementById('tc-set-fest-toggle');
           if (liteBox) liteBox.checked = isLiteModeOn();
-          if (festBox) festBox.checked = isFestivalOn();
+          syncFestivalToggleUI();
           window.tcSetTextSize(getTextSizePref());
           syncThemePillsUI();
           window.tcSwitchSettingsTab(activeSettingsTab);
@@ -430,7 +454,6 @@
     const scrollBody = modal.querySelector('.space-y-2\\.5');
     if (!card || !headerRow || !scrollBody) return;
 
-    // 1. Insert Segmented 3-Tab Switcher right below modal header
     headerRow.classList.remove('mb-4');
     headerRow.classList.add('mb-3');
     headerRow.insertAdjacentHTML('afterend', `
@@ -447,14 +470,12 @@
       </div>
     `);
 
-    // 2. Wrap existing Alerts controls into Tab 1 Panel
     const alertsPanel = document.createElement('div');
     alertsPanel.id = 'tc-stab-panel-alerts';
     scrollBody.parentNode.insertBefore(alertsPanel, selectAllBox || scrollBody);
     if (selectAllBox) alertsPanel.appendChild(selectAllBox);
     alertsPanel.appendChild(scrollBody);
 
-    // 3. Insert Tab 2 (Display) and Tab 3 (App) Panels + Done Footer
     alertsPanel.insertAdjacentHTML('afterend', `
       <!-- TAB 2: DISPLAY & LITE MODE -->
       <div id="tc-stab-panel-display" class="hidden space-y-2.5 max-h-[58vh] overflow-y-auto pr-1">
@@ -463,7 +484,7 @@
             <div class="flex items-center gap-3 min-w-0">
               <div class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-xs shadow-md flex-shrink-0"><i class="fa-solid fa-gauge-high"></i></div>
               <div class="min-w-0">
-                <h5 class="text-xs font-bold" style="color: var(--text-main);">Lite Mode (60FPS)</h5>
+                <h5 class="text-xs font-bold" style="color: var(--text-main);">Lite Mode</h5>
                 <p class="text-[10px]" style="color: var(--text-sub);">Solid header &amp; no blur/animations (keeps videos playing)</p>
               </div>
             </div>
@@ -484,12 +505,12 @@
             </div>
           </div>
 
-          <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-black/5 dark:border-white/5">
+          <div id="tc-set-fest-row" class="flex items-center justify-between gap-2 pt-2.5 border-t border-black/5 dark:border-white/5 transition-opacity">
             <div class="flex items-center gap-3 min-w-0">
               <div class="w-8 h-8 rounded-xl bg-rose-500 text-white flex items-center justify-center text-xs shadow-md flex-shrink-0"><i class="fa-solid fa-snowflake"></i></div>
               <div class="min-w-0">
                 <h5 class="text-xs font-bold" style="color: var(--text-main);">Festival Header Theme</h5>
-                <p class="text-[10px]" style="color: var(--text-sub);">Show seasonal decorations in top header</p>
+                <p id="tc-set-fest-desc" class="text-[10px]" style="color: var(--text-sub);">Show seasonal decorations in top header</p>
               </div>
             </div>
             <label class="apple-switch"><input type="checkbox" id="tc-set-fest-toggle" checked onchange="tcToggleFestivalMode(this.checked)"><span class="apple-slider"></span></label>
@@ -555,10 +576,10 @@
 
     refreshAppStatusBadges();
     const liteBox = document.getElementById('tc-set-lite-toggle');
-    const festBox = document.getElementById('tc-set-fest-toggle');
     if (liteBox) liteBox.checked = isLiteModeOn();
-    if (festBox) festBox.checked = isFestivalOn();
+    syncFestivalToggleUI();
     window.tcSetTextSize(getTextSizePref());
+    syncThemePillsUI();
     window.tcSwitchSettingsTab(activeSettingsTab);
   }
 
