@@ -381,16 +381,19 @@
         flex-shrink: 0;
       }
       .tc-pill-fixed {
+        width: auto !important;
+        max-width: 165px !important;
         overflow: hidden !important;
         flex-shrink: 0 !important;
-        justify-content: space-between !important;
+        justify-content: flex-start !important;
       }
       .tc-pill-fixed .tc-tick-slot {
-        flex: 1 1 auto;
+        flex: 0 1 auto;
         min-width: 0;
         overflow: hidden;
-        justify-content: center;
+        justify-content: flex-start;
       }
+      
       .tc-pill-scroll-wrap {
         flex: 1 1 auto;
         min-width: 0;
@@ -638,12 +641,11 @@
     updateEl.classList.add('tc-tick-bound');
     if (updateEl.hasAttribute('onclick')) updateEl.removeAttribute('onclick');
 
-    const lockedWidth = Math.max(144, Math.ceil(updateEl.getBoundingClientRect().width) + 24);
     updateEl.classList.add('tc-pill-fixed');
-    updateEl.style.width = `${lockedWidth}px`;
-    updateEl.style.minWidth = `${lockedWidth}px`;
-    updateEl.style.maxWidth = `${lockedWidth}px`;
-
+    updateEl.style.width = 'auto';
+    updateEl.style.minWidth = '0';
+    updateEl.style.maxWidth = '165px';
+    
     const nativeSlot = document.createElement('span');
     nativeSlot.className = 'tc-tick-slot active tc-anim-slidex';
     while (updateEl.firstChild) nativeSlot.appendChild(updateEl.firstChild);
