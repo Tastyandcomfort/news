@@ -1,4 +1,4 @@
-/* settings-hub.js — Unified Settings Hub (Notifications + Data-Saver & Display + App Cache & Updates) */
+/* settings-hub.js — Unified Settings Hub + Zero-Width Lite Indicator + True 60FPS Lite Mode */
 (function () {
   const PREF_LITE_KEY = 'tc_pref_data_saver';
   const PREF_FESTIVAL_KEY = 'tc_pref_festival';
@@ -9,7 +9,7 @@
     const style = document.createElement('style');
     style.id = 'tc-settings-styles';
     style.textContent = `
-      /* Large Reading Text Mode (scales content cards without distorting top header) */
+      /* Large Reading Text Mode */
       html.tc-text-large #news-feed-container,
       html.tc-text-large #job-listings-container,
       html.tc-text-large #wanted-directory-container,
@@ -30,20 +30,93 @@
         line-height: 1.45 !important;
       }
 
-      /* Data-Saver / Lite Mode (pauses decorative animations & auto-playing ad videos) */
+      /* =====================================================================
+         LITE MODE — TRUE 60FPS PERFORMANCE (Ad Videos Remain 100% Playable!)
+         ===================================================================== */
+      body.tc-lite-mode {
+        --bg-card: #ffffff;
+        --header-bg: #ffffff;
+        --solar-pill-bg: #ffffff;
+        --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+      }
+      html.dark body.tc-lite-mode {
+        --bg-card: #18181b;
+        --header-bg: #121214;
+        --solar-pill-bg: #1e1e22;
+        --card-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+      }
+
+      /* 1. Disable expensive GPU backdrop-blur across all cards, header, capsules & modals */
+      body.tc-lite-mode .apple-card,
+      body.tc-lite-mode .apple-header,
+      body.tc-lite-mode .apple-solar-pill,
+      body.tc-lite-mode .tc-glass-capsule,
+      body.tc-lite-mode .tc-combined-pill,
+      body.tc-lite-mode .tc-clock-pill,
+      body.tc-lite-mode .tc-sos-pill,
+      body.tc-lite-mode .tc-ride-bar,
+      body.tc-lite-mode .leaflet-apple-legend,
+      body.tc-lite-mode .apple-btn,
+      body.tc-lite-mode .backdrop-blur-md,
+      body.tc-lite-mode .backdrop-blur-sm,
+      body.tc-lite-mode header,
+      body.tc-lite-mode [style*="backdrop-filter"] {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+
+      /* 2. Crisp lightweight shadows instead of wide heavy blurs */
+      body.tc-lite-mode .apple-card,
+      body.tc-lite-mode .tc-combined-pill,
+      body.tc-lite-mode .tc-clock-pill,
+      body.tc-lite-mode .tc-roll-pill {
+        box-shadow: 0 1px 6px rgba(0, 0, 0, 0.07) !important;
+      }
+
+      /* 3. Pause continuous decorative CSS animations & snowflakes (keeps UI & ad videos smooth!) */
       body.tc-lite-mode .flash-ticker-track,
       body.tc-lite-mode .beacon-ring-outer,
       body.tc-lite-mode .live-dot,
       body.tc-lite-mode .live-dot-red,
       body.tc-lite-mode .live-dot-blue,
-      body.tc-lite-mode .tc-sos-dot {
+      body.tc-lite-mode .tc-sos-dot,
+      body.tc-lite-mode .tc-roll-seam,
+      body.tc-lite-mode .tc-silver-shine,
+      body.tc-lite-mode .tc-badge-glow-rgb,
+      body.tc-lite-mode .tc-clock-sec {
         animation: none !important;
       }
-      body.tc-lite-mode .tc-vid-loader {
-        display: none !important;
+      body.tc-lite-mode .tc-silver-shine {
+        background-image: none !important;
+        -webkit-text-fill-color: var(--text-main, #0f172a) !important;
+        color: var(--text-main, #0f172a) !important;
       }
-      body.tc-lite-mode .tc-vid-poster {
-        opacity: 1 !important;
+      body.tc-lite-mode [class*="snow"],
+      body.tc-lite-mode [id*="snow"] {
+        display: none !important;
+        animation: none !important;
+      }
+
+      /* 4. Skip off-screen layout/paint work on long feeds for instant 60FPS scrolling */
+      body.tc-lite-mode #news-feed-container > div,
+      body.tc-lite-mode #job-listings-container > div,
+      body.tc-lite-mode #wanted-directory-container > div,
+      body.tc-lite-mode #press-feed-container > div {
+        content-visibility: auto;
+        contain-intrinsic-size: 120px;
+      }
+
+      /* Zero-width Gear Button Dot for Lite Mode */
+      .tc-lite-gear-dot {
+        position: absolute;
+        top: 3px;
+        right: 3px;
+        width: 5.5px;
+        height: 5.5px;
+        border-radius: 9999px;
+        background: #10b981;
+        box-shadow: 0 0 6px rgba(16, 185, 129, 0.9);
+        pointer-events: none;
       }
 
       .tc-settings-sec-title {
@@ -66,22 +139,21 @@
   }
 
   function isFestivalOn() {
-    return localStorage.getItem(PREF_FESTIVAL_KEY) !== 'false'; // On by default
+    return localStorage.getItem(PREF_FESTIVAL_KEY) !== 'false';
   }
 
   function getTextSizePref() {
     return localStorage.getItem(PREF_TEXT_KEY) === 'large' ? 'large' : 'normal';
   }
 
-  /* ---------- Apply Display & Data-Saver Preferences Live ---------- */
-  function pauseAllAdVideosForLite() {
-    if (!isLiteModeOn()) return;
-    document.querySelectorAll('video.tc-ad-video').forEach(v => {
-      try {
-        v.preload = 'none';
-        v.pause();
-      } catch {}
-    });
+  function showLiteToast(msg) {
+    document.getElementById('tc-settings-toast')?.remove();
+    const toast = document.createElement('div');
+    toast.id = 'tc-settings-toast';
+    toast.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:160;max-width:92vw;padding:9px 15px;border-radius:14px;background:rgba(15,23,42,0.95);color:#fff;font-size:11.5px;font-weight:700;border:1px solid rgba(16,185,129,0.45);box-shadow:0 8px 20px rgba(0,0,0,0.3);text-align:center;';
+    toast.textContent = msg;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 2200);
   }
 
   function applyFestivalToggle() {
@@ -93,28 +165,47 @@
     });
   }
 
-  function applyDisplayPrefs() {
+  function updateLiteIndicators() {
     const lite = isLiteModeOn();
-    document.body.classList.toggle('tc-lite-mode', lite);
-    if (lite) pauseAllAdVideosForLite();
+    const gearBtn = document.querySelector('button[onclick*="openNotificationPreferences"]');
+    if (gearBtn) {
+      gearBtn.style.position = 'relative';
+      const icon = gearBtn.querySelector('i');
+      if (icon) {
+        icon.className = `fa-solid fa-gear text-xs ${lite ? 'text-emerald-500' : 'text-blue-500'}`;
+      }
+      gearBtn.title = lite ? 'Settings (Lite Mode ON)' : 'Settings & Preferences';
+      let dot = gearBtn.querySelector('.tc-lite-gear-dot');
+      if (lite && !dot) {
+        dot = document.createElement('span');
+        dot.className = 'tc-lite-gear-dot';
+        gearBtn.appendChild(dot);
+      } else if (!lite && dot) {
+        dot.remove();
+      }
+    }
 
-    document.documentElement.classList.toggle('tc-text-large', getTextSizePref() === 'large');
-    applyFestivalToggle();
+    const modalPill = document.getElementById('tc-settings-lite-pill');
+    if (modalPill) modalPill.classList.toggle('hidden', !lite);
+
+    const statusBadge = document.getElementById('tc-set-lite-status-chip');
+    if (statusBadge) statusBadge.classList.toggle('hidden', !lite);
   }
 
-  function startLiteVideoGuard() {
-    if (window._tcLiteObs || typeof MutationObserver === 'undefined') return;
-    const obs = new MutationObserver(() => {
-      if (isLiteModeOn()) pauseAllAdVideosForLite();
-    });
-    obs.observe(document.body, { childList: true, subtree: true });
-    window._tcLiteObs = obs;
+  function applyDisplayPrefs() {
+    document.body.classList.toggle('tc-lite-mode', isLiteModeOn());
+    document.documentElement.classList.toggle('tc-text-large', getTextSizePref() === 'large');
+    applyFestivalToggle();
+    updateLiteIndicators();
   }
 
   /* ---------- Global Handlers for Section 2 & 3 ---------- */
   window.tcToggleLiteMode = function (checked) {
     localStorage.setItem(PREF_LITE_KEY, checked ? 'true' : 'false');
     applyDisplayPrefs();
+    showLiteToast(checked
+      ? '⚡ Lite Mode ON — Blur & heavy animations disabled for max smoothness'
+      : 'Full Visual Mode restored');
   };
 
   window.tcToggleFestivalMode = function (checked) {
@@ -176,7 +267,7 @@
       if (statusEl) statusEl.textContent = 'Cache cleared (ICE contacts kept safe). Reloading...';
       setTimeout(() => window.location.reload(), 650);
     } catch {
-      if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = '<i class="fa-solid fa-broom mr-1"></i> Clear App Cache'; }
+      if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = '<i class="fa-solid fa-broom mr-1"></i> Clear Cache'; }
     }
   };
 
@@ -201,6 +292,7 @@
       } catch {}
       iceEl.textContent = `${count}/3 ICE Saved`;
     }
+    updateLiteIndicators();
   }
 
   /* ---------- Swap Bell Icon -> Gear & Upgrade Modal ---------- */
@@ -208,11 +300,6 @@
     const bellBtn = document.querySelector('button[onclick*="openNotificationPreferences"]');
     if (bellBtn && !bellBtn.dataset.tcSettingsReady) {
       bellBtn.dataset.tcSettingsReady = '1';
-      bellBtn.title = 'Settings & Preferences';
-      const icon = bellBtn.querySelector('i');
-      if (icon) {
-        icon.className = 'fa-solid fa-gear text-xs text-blue-500';
-      }
       bellBtn.addEventListener('click', () => {
         setTimeout(() => {
           refreshAppStatusBadges();
@@ -229,18 +316,18 @@
     if (!modal || modal.dataset.tcUnifiedSettings) return;
     modal.dataset.tcUnifiedSettings = '1';
 
-    // Update Modal Header (Bell -> Settings Gear)
     const headerTitle = modal.querySelector('h3');
     const headerSub = headerTitle?.nextElementSibling;
     const headerIconWrap = modal.querySelector('.w-8.h-8');
-    if (headerTitle) headerTitle.textContent = 'Settings';
-    if (headerSub) headerSub.textContent = 'Notifications • Display & Data-Saver • App & Cache';
+    if (headerTitle) {
+      headerTitle.innerHTML = `Settings <span id="tc-settings-lite-pill" class="${isLiteModeOn() ? '' : 'hidden'} ml-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 text-[9.5px] font-black align-middle">⚡ Lite Mode ON</span>`;
+    }
+    if (headerSub) headerSub.textContent = 'Notifications • Display & Lite Mode • App & Cache';
     if (headerIconWrap) {
       headerIconWrap.className = 'w-8 h-8 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center text-sm font-bold shadow-sm';
       headerIconWrap.innerHTML = '<i class="fa-solid fa-gear"></i>';
     }
 
-    // Update Save Button Text
     const saveBtn = document.getElementById('btn-save-prefs');
     if (saveBtn) {
       saveBtn.innerHTML = '<i class="fa-solid fa-check text-xs"></i> Save Settings';
@@ -251,18 +338,16 @@
     scrollBody.classList.remove('max-h-[58vh]');
     scrollBody.classList.add('max-h-[62vh]');
 
-    // Add Section 1 Label above Notifications
     scrollBody.insertAdjacentHTML('afterbegin', `
       <div class="tc-settings-sec-title text-amber-500">
         <i class="fa-solid fa-bell"></i><span>1. Notifications &amp; Alerts</span>
       </div>
     `);
 
-    // Append Section 2 (Display & Data-Saver) & Section 3 (App, Updates & Storage)
     scrollBody.insertAdjacentHTML('beforeend', `
-      <!-- SECTION 2: DISPLAY & DATA-SAVER -->
+      <!-- SECTION 2: DISPLAY & LITE MODE -->
       <div class="tc-settings-sec-title text-blue-500 pt-2">
-        <i class="fa-solid fa-sliders"></i><span>2. Display &amp; Data-Saver</span>
+        <i class="fa-solid fa-sliders"></i><span>2. Display &amp; Lite Mode</span>
       </div>
 
       <div class="p-3.5 rounded-2xl border space-y-3" style="background-color: var(--bg-sub); border-color: var(--border-color);">
@@ -270,8 +355,8 @@
           <div class="flex items-center gap-3 min-w-0">
             <div class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-xs shadow-md flex-shrink-0"><i class="fa-solid fa-gauge-high"></i></div>
             <div class="min-w-0">
-              <h5 class="text-xs font-bold" style="color: var(--text-main);">Data-Saver / Lite Mode</h5>
-              <p class="text-[10px]" style="color: var(--text-sub);">Skips auto-playing video ads &amp; pauses decorative animations</p>
+              <h5 class="text-xs font-bold" style="color: var(--text-main);">Lite Mode (Ultra-Smooth 60FPS)</h5>
+              <p class="text-[10px]" style="color: var(--text-sub);">Turns off heavy blur &amp; background animations (keeps videos playing)</p>
             </div>
           </div>
           <label class="apple-switch"><input type="checkbox" id="tc-set-lite-toggle" onchange="tcToggleLiteMode(this.checked)"><span class="apple-slider"></span></label>
@@ -313,6 +398,7 @@
           <span id="tc-set-mode-badge" class="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-500 border border-blue-500/25">Web Browser</span>
           <span id="tc-set-net-badge" class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 border border-emerald-500/25">Online</span>
           <span id="tc-set-ice-badge" class="px-2 py-0.5 rounded-full bg-red-500/15 text-red-500 border border-red-500/25">0/3 ICE Saved</span>
+          <span id="tc-set-lite-status-chip" class="${isLiteModeOn() ? '' : 'hidden'} px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">⚡ Lite Mode ON</span>
         </div>
 
         <div class="grid grid-cols-2 gap-2">
@@ -346,9 +432,8 @@
 
   function init() {
     injectSettingsStyles();
-    applyDisplayPrefs();
-    startLiteVideoGuard();
     upgradeBellToSettings();
+    applyDisplayPrefs();
     setTimeout(applyFestivalToggle, 500);
   }
 
