@@ -1,4 +1,4 @@
-/* ticker-hub.js — Instant 0ms Just In Reader + Multi-Section Routing + Unread Badge */
+/* ticker-hub.js — Instant 0ms Just In Reader + Real Per-Slide Badges + Clean Clear on Open */
 (function () {
   const ENABLE_AUTO_GREETING = true;
 
@@ -73,7 +73,7 @@
   let hubCapsuleTimer = null;
   let pillNotifyState = null;
   let pillNotifyTimer = null;
-  let extraUnreadBump = 0;
+  let currentPillSlideType = 'update'; // 'update' | 'justin' | 'jobs' | 'ad' | 'notify'
 
   let spotIdx = 0;
   let spotHoverPaused = false;
@@ -123,17 +123,19 @@
     if (hubCache && Array.isArray(hubCache.justIn)) {
       hubCache.justIn.forEach((it) => { if (it.title) seen.add('ji:' + normKey(it.title)); });
     }
+    liveJustInQueue.forEach((it) => {
+      if (it.title) seen.add('ji:' + normKey(it.title));
+    });
     getActiveAnnouncements().forEach((a) => {
       if (a.title) seen.add('ann:' + normKey(a.title));
     });
-    extraUnreadBump = 0;
     try {
-      localStorage.setItem(SEEN_HUB_KEY, JSON.stringify(Array.from(seen).slice(-140)));
+      localStorage.setItem(SEEN_HUB_KEY, JSON.stringify(Array.from(seen).slice(-160)));
     } catch {}
     updateHubUnreadBadge();
   }
 
-  function computeUnreadHubCount() {
+  function computeUnreadJustInCount() {
     const seen = getSeenHubSet();
     let count = 0;
     if (hubCache && Array.isArray(hubCache.justIn)) {
@@ -141,18 +143,34 @@
         if (it.title && !seen.has('ji:' + normKey(it.title))) count += 1;
       });
     }
+    return count;
+  }
+
+  function computeUnreadAnnCount() {
+    const seen = getSeenHubSet();
+    let count = 0;
     getActiveAnnouncements().forEach((a) => {
       if (a.title && !seen.has('ann:' + normKey(a.title))) count += 1;
     });
-    return Math.max(count, extraUnreadBump);
+    return count;
   }
 
   function updateHubUnreadBadge() {
     const badge = document.getElementById('tc-hub-unread-badge');
     if (!badge) return;
-    const total = computeUnreadHubCount();
-    if (total > 0) {
-      badge.textContent = total > 9 ? '9+' : String(total);
+
+    let count = 0;
+    if (currentPillSlideType === 'justin') {
+      count = computeUnreadJustInCount();
+    } else if (currentPillSlideType === 'update') {
+      count = computeUnreadAnnCount();
+    } else {
+      // 'jobs', 'ad', 'notify' -> never show cross-category red badge
+      count = 0;
+    }
+
+    if (count > 0) {
+      badge.textContent = count > 9 ? '9+' : String(count);
       badge.classList.remove('hidden');
     } else {
       badge.classList.add('hidden');
@@ -193,14 +211,17 @@
         }
       });
       hubCache.justIn = uniq.sort((a, b) => (b.timeMs || 0) - (a.timeMs || 0)).slice(0, 3);
-      if (activeModalKind === 'hub' && !selectedJustInStory) renderTickerModalBody();
+      if (activeModalKind === 'hub') {
+        markAllHubItemsSeen();
+        if (!selectedJustInStory) renderTickerModalBody();
+      }
     }
     updateHubUnreadBadge();
   };
 
-  window.tcBumpHubUnread = function (delta = 1) {
-    extraUnreadBump = Math.min(9, extraUnreadBump + Math.max(1, Number(delta) || 1));
-    updateHubUnreadBadge();
+  window.tcBumpHubUnread = function () {
+    if (activeModalKind === 'hub') markAllHubItemsSeen();
+    else updateHubUnreadBadge();
     fetchHubPulse();
   };
 
@@ -393,7 +414,6 @@
         overflow: hidden;
         justify-content: flex-start;
       }
-      
       .tc-pill-scroll-wrap {
         flex: 1 1 auto;
         min-width: 0;
@@ -548,10 +568,12 @@
     pillNotifyState = null;
     if (!hubCapsuleReg) return;
     const { nativeSlot, altSlot } = hubCapsuleReg;
+    currentPillSlideType = 'update';
     altSlot.classList.remove('active');
     nativeSlot.classList.remove('active');
     void nativeSlot.offsetWidth;
     nativeSlot.classList.add('active');
+    updateHubUnreadBadge();
   }
 
   window.tcDynamicPillNotify = function (opts = {}) {
@@ -560,6 +582,7 @@
     if (pillNotifyTimer) clearTimeout(pillNotifyTimer);
 
     pillNotifyState = opts;
+    currentPillSlideType = 'notify';
     nativeSlot.classList.remove('active');
     altSlot.innerHTML = `
       <i class="${esc(opts.iconClass || 'fa-solid fa-bolt text-blue-500')} text-[11px] flex-shrink-0"></i>
@@ -568,6 +591,7 @@
     altSlot.classList.remove('active');
     void altSlot.offsetWidth;
     altSlot.classList.add('active');
+    updateHubUnreadBadge();
 
     const wrap = altSlot.querySelector('.tc-pill-scroll-wrap');
     const txt = altSlot.querySelector('.tc-pill-scroll-txt');
@@ -645,7 +669,7 @@
     updateEl.style.width = 'auto';
     updateEl.style.minWidth = '0';
     updateEl.style.maxWidth = '165px';
-    
+
     const nativeSlot = document.createElement('span');
     nativeSlot.className = 'tc-tick-slot active tc-anim-slidex';
     while (updateEl.firstChild) nativeSlot.appendChild(updateEl.firstChild);
@@ -675,6 +699,7 @@
     }, true);
 
     hubCapsuleReg = { updateEl, nativeSlot, altSlot, idx: 0, isPaused: () => paused };
+    currentPillSlideType = 'update';
     updateHubUnreadBadge();
 
     clearInterval(hubCapsuleTimer);
@@ -682,20 +707,34 @@
       const modalOpen = !document.getElementById('tc-ticker-modal')?.classList.contains('hidden');
       if (pillNotifyState || modalOpen || document.hidden || hubCapsuleReg.isPaused()) return;
 
-      const frames = [{ type: 'native' }];
+      const frames = [{ type: 'native', slideType: 'update' }];
       if (hubCache) {
         if (hubCache.justIn.length > 0) {
-          frames.push({ type: 'alt', html: `<i class="fa-solid fa-bolt text-amber-500 text-[11px] flex-shrink-0"></i><span class="tc-pill-scroll-wrap"><span class="tc-pill-scroll-txt">Just In (${hubCache.justIn.length})</span></span>` });
+          frames.push({
+            type: 'alt',
+            slideType: 'justin',
+            html: `<i class="fa-solid fa-bolt text-amber-500 text-[11px] flex-shrink-0"></i><span class="tc-pill-scroll-wrap"><span class="tc-pill-scroll-txt">Just In</span></span>`
+          });
         }
-        frames.push({ type: 'alt', html: `<i class="fa-solid fa-briefcase text-emerald-600 text-[11px] flex-shrink-0"></i><span class="tc-pill-scroll-wrap"><span class="tc-pill-scroll-txt">${hubCache.activeJobs.length} Jobs Active</span></span>` });
+        frames.push({
+          type: 'alt',
+          slideType: 'jobs',
+          html: `<i class="fa-solid fa-briefcase text-emerald-600 text-[11px] flex-shrink-0"></i><span class="tc-pill-scroll-wrap"><span class="tc-pill-scroll-txt">${hubCache.activeJobs.length} Jobs Active</span></span>`
+        });
       }
       if (TC_AD_PROMO.enabled && TC_AD_PROMO.pillLabel) {
-        frames.push({ type: 'alt', html: `<i class="fa-solid fa-rectangle-ad text-indigo-500 text-[11px] flex-shrink-0"></i><span class="tc-pill-scroll-wrap"><span class="tc-pill-scroll-txt">${esc(TC_AD_PROMO.pillLabel)}</span></span>` });
+        frames.push({
+          type: 'alt',
+          slideType: 'ad',
+          html: `<i class="fa-solid fa-rectangle-ad text-indigo-500 text-[11px] flex-shrink-0"></i><span class="tc-pill-scroll-wrap"><span class="tc-pill-scroll-txt">${esc(TC_AD_PROMO.pillLabel)}</span></span>`
+        });
       }
       if (frames.length <= 1) return;
 
       hubCapsuleReg.idx = (hubCapsuleReg.idx + 1) % frames.length;
       const f = frames[hubCapsuleReg.idx];
+      currentPillSlideType = f.slideType;
+
       if (f.type === 'native') {
         altSlot.classList.remove('active');
         nativeSlot.classList.remove('active');
@@ -720,6 +759,7 @@
           });
         }
       }
+      updateHubUnreadBadge();
     }, 9500);
   }
 
@@ -1354,8 +1394,12 @@
 
       const justIn = uniq.slice(0, 3);
       hubCache = { activeJobs, justIn };
-      updateHubUnreadBadge();
-      if (activeModalKind === 'hub' && !selectedJustInStory) renderTickerModalBody();
+      if (activeModalKind === 'hub') {
+        markAllHubItemsSeen();
+        if (!selectedJustInStory) renderTickerModalBody();
+      } else {
+        updateHubUnreadBadge();
+      }
     } catch {}
   }
 
@@ -1503,7 +1547,6 @@
     }
 
     if (activeModalKind === 'hub') {
-      // Instant 0ms Story Reader inside your site (when clicked from Just In)
       if (selectedJustInStory) {
         const s = selectedJustInStory;
         iconEl.className = 'w-8 h-8 rounded-xl bg-red-500/15 text-red-500 flex items-center justify-center text-sm font-bold border border-red-500/25';
@@ -1700,7 +1743,7 @@
             </div>
           </div>
 
-          <!-- 4TH SECTION: ADVERTISE (Stays Same — Opens Only When Clicked Here) -->
+          <!-- 4TH SECTION: ADVERTISE -->
           ${TC_AD_PROMO.enabled ? `
             <div class="p-3 rounded-2xl border border-indigo-500/35 bg-indigo-500/5">
               <div class="flex items-center justify-between gap-2 mb-2">
@@ -1764,7 +1807,6 @@
     }
   }
 
-  // Instant 0ms Router: opens immediately in-site (zero 5s waiting, zero external redirects)
   window.jumpToJustInStory = function (idx) {
     const story = (hubCache && hubCache.justIn && hubCache.justIn[idx]) || null;
     if (!story) return;
@@ -1787,7 +1829,6 @@
       return;
     }
 
-    // Check if the card is ALREADY on screen right now -> open natively in 0ms!
     const existingCards = targetTab === 'press'
       ? Array.from(document.querySelectorAll('#press-feed-container h4'))
       : Array.from(document.querySelectorAll('#news-feed-container h4, #pinned-world-news span.line-clamp-2'));
@@ -1802,7 +1843,6 @@
       return;
     }
 
-    // Otherwise switch tab/scope silently in background AND show the story instantaneously (0ms) inside the modal!
     if (typeof window.switchMainTab === 'function') window.switchMainTab(targetTab);
     if (targetTab === 'news' && story.scope && typeof window.setNewsScope === 'function') {
       const activeBtn = document.querySelector('.scope-btn.active-scope');
@@ -1955,6 +1995,7 @@
   };
 
   window.closeTickerModal = function () {
+    if (activeModalKind === 'hub') markAllHubItemsSeen();
     activeModalKind = '';
     selectedAnnouncementIdx = null;
     selectedJustInStory = null;
