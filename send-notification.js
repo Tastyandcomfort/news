@@ -24,11 +24,11 @@ function getDynamicTitle() {
   const istTime = new Date(now.getTime() + (5.5 * 60 * 60 * 1000));
   const hours = istTime.getUTCHours();
 
-  if (hours >= 0 && hours < 5) return "T&C News • Early Morning";
+  if (hours >= 3 && hours < 5) return "T&C News • Early Morning";
   if (hours >= 5 && hours < 11) return "T&C News • Morning Briefing ☀️";
   if (hours >= 11 && hours < 15) return "T&C News • Afternoon Express ⚡";
-  if (hours >= 15 && hours < 18) return "T&C News • Evening Digest";
-  if (hours >= 18 && hours < 21) return "T&C News • Night Bulletin 🌙";
+  if (hours >= 15 && hours < 19) return "T&C News • Evening Digest";
+  if (hours >= 19 && hours < 21) return "T&C News • Night Bulletin 🌙";
   return "T&C News • Midnight Wrap-Up";
 }
 
@@ -219,8 +219,8 @@ async function runNotificationTask() {
         notification: {
           title: dynamicTitle,
           body: story.title,
-          icon: "https://tastyandcomfort.github.io/news/icon-v2-192.png",
-          badge: "https://tastyandcomfort.github.io/news/icon-v2-192.png",
+          icon: "https://tastyandcomfort.github.io/news/icon-v1-192.png",
+          badge: "https://tastyandcomfort.github.io/news/icon-v1-192.png",
           tag: "tc-daily-news",
           renotify: true,
           requireInteraction: true,
