@@ -1,10 +1,31 @@
-/* mobile-header-test.js — Standalone Non-Destructive Apple-Style Mobile Header Test (Desktop Untouched) */
+/* mobile-header-test.js — Mobile [SOS | ☰] Quick Menu + Spacious Solar/Update Pill (Desktop Untouched) */
 (function () {
+  const LANGS = [
+    { code: 'en', label: 'EN' },
+    { code: 'te', label: 'TE' },
+    { code: 'hi', label: 'HI' },
+    { code: 'kn', label: 'KN' },
+    { code: 'ta', label: 'TA' },
+    { code: 'ml', label: 'ML' }
+  ];
+
   function injectMobileHeaderStyles() {
     if (document.getElementById('tc-mobile-header-test-css')) return;
     const style = document.createElement('style');
     style.id = 'tc-mobile-header-test-css';
     style.textContent = `
+      @keyframes tcSolarAutoScroll {
+        0%, 18%   { transform: translateX(0); }
+        82%, 100% { transform: translateX(var(--tc-solar-scroll, 0px)); }
+      }
+
+      /* Hide mobile burger & menu completely on Desktop */
+      #tc-mh-burger-btn,
+      .tc-mh-burger-div,
+      #tc-mh-menu {
+        display: none;
+      }
+
       @media (max-width: 767px) {
         header.tc-mh-header {
           padding-left: 10px !important;
@@ -20,7 +41,7 @@
           width: 100% !important;
         }
 
-        /* ROW 1: T&C NEWS HUB (Top-Left) + Full Date & Time (Top-Right) */
+        /* ROW 1: T&C NEWS HUB (Top-Left) + Date & Time (Top-Right) */
         .tc-mh-row1 {
           display: flex !important;
           flex-direction: row !important;
@@ -48,8 +69,13 @@
           flex-shrink: 0 !important;
           white-space: nowrap !important;
         }
+        .tc-mh-clock .tc-clock-sec {
+          display: inline !important;
+          visibility: visible !important;
+          opacity: 1 !important;
+        }
 
-        /* ROW 2: Breathing Gap + Non-Congested Left & Right Pills */
+        /* ROW 2: Spacious [Update | Solar] Pill (Left) + [SOS | ☰] (Right) */
         .tc-mh-row2 {
           display: flex !important;
           flex-direction: row !important;
@@ -57,106 +83,131 @@
           align-items: center !important;
           justify-content: space-between !important;
           width: 100% !important;
-          gap: 6px !important;
+          gap: 8px !important;
         }
 
         #tc-combined-hub-solar {
           flex: 1 1 0% !important;
           min-width: 0 !important;
-          height: 30px !important;
-          padding: 0 3px !important;
+          height: 32px !important;
+          padding: 0 4px !important;
           justify-content: flex-start !important;
           overflow: hidden !important;
         }
         #tc-combined-hub-solar #tc-hub-capsule.tc-pill-fixed,
         #tc-combined-hub-solar [data-tc-tick-key="update"].tc-pill-fixed {
-          width: 74px !important;
-          min-width: 70px !important;
-          max-width: 78px !important;
-          flex: 0 0 74px !important;
-          height: 28px !important;
-          padding: 0 4px !important;
-          font-size: 9.5px !important;
-          gap: 3px !important;
+          width: 96px !important;
+          min-width: 88px !important;
+          max-width: 106px !important;
+          flex: 0 0 96px !important;
+          height: 30px !important;
+          padding: 0 6px !important;
+          font-size: 10.5px !important;
+          gap: 4px !important;
         }
         #tc-combined-hub-solar #apple-solar-pill {
           flex: 1 1 0% !important;
           min-width: 0 !important;
-          height: 28px !important;
-          padding: 0 5px !important;
-          gap: 4px !important;
+          height: 30px !important;
+          padding: 0 8px !important;
+          gap: 5px !important;
           overflow: hidden !important;
           justify-content: center !important;
         }
         #tc-combined-hub-solar #apple-solar-pill .tc-solar-slot.active {
-          max-width: 100% !important;
-          overflow: hidden !important;
-          gap: 3px !important;
+          display: inline-flex !important;
+          white-space: nowrap !important;
+          gap: 5px !important;
+          will-change: transform;
+        }
+        #tc-combined-hub-solar #apple-solar-pill .tc-solar-slot.active.tc-solar-is-marquee {
+          animation: tcSolarAutoScroll 4.4s linear infinite alternate !important;
         }
         #tc-combined-hub-solar #apple-solar-pill .solar-time,
         #tc-combined-hub-solar #apple-solar-pill span {
-          font-size: 9.5px !important;
-          overflow: hidden !important;
-          text-overflow: ellipsis !important;
-        }
-        #tc-combined-hub-solar #apple-solar-pill .solar-item {
-          gap: 3px !important;
-        }
-        #tc-combined-hub-solar #apple-solar-pill .solar-divider {
-          height: 9px !important;
+          font-size: 10.5px !important;
         }
         #tc-combined-hub-solar #apple-solar-pill .sf-solar-icon {
-          width: 12px !important;
-          height: 12px !important;
-        }
-        #tc-combined-hub-solar .tc-combined-div {
-          height: 11px !important;
+          width: 13px !important;
+          height: 13px !important;
         }
 
-        /* Fallback before ticker-hub wraps #apple-solar-pill */
         .tc-mh-row2 > #apple-solar-pill {
-          height: 30px !important;
-          padding: 0 8px !important;
-          gap: 5px !important;
+          height: 32px !important;
+          padding: 0 10px !important;
           min-width: 0 !important;
           flex: 1 1 0% !important;
-        }
-        .tc-mh-row2 > #apple-solar-pill .solar-time {
-          font-size: 9.5px !important;
+          overflow: hidden !important;
         }
 
-        /* Controls Pill (SOS | Speed | EN | Gear | Moon) */
+        /* Controls Capsule: Keep SOS outside + collapse Speed/EN/Gear/Moon into [☰] */
         .tc-mh-controls {
           flex-shrink: 0 !important;
-          height: 30px !important;
-          padding: 2px 4px !important;
-          gap: 2px !important;
+          height: 32px !important;
+          padding: 2px 6px !important;
+          gap: 5px !important;
           flex-wrap: nowrap !important;
+          align-items: center !important;
         }
-        .tc-mh-controls .h-3\\.5 {
-          height: 10px !important;
-        }
-        .tc-mh-controls button,
-        .tc-mh-controls a {
-          padding-left: 3px !important;
-          padding-right: 3px !important;
-          font-size: 9.5px !important;
-          gap: 2.5px !important;
-        }
-        .tc-mh-controls #net-speed-label,
-        .tc-mh-controls #current-lang-code {
-          font-size: 9.5px !important;
-        }
+        .tc-mh-controls #global-refresh-btn,
+        .tc-mh-controls #lang-menu-wrapper,
         .tc-mh-controls button[onclick*="openNotificationPreferences"],
-        .tc-mh-controls button[onclick*="toggleAppleTheme"] {
-          width: 20px !important;
-          height: 20px !important;
-          padding: 0 !important;
+        .tc-mh-controls button[onclick*="toggleAppleTheme"],
+        .tc-mh-controls .h-3\\.5 {
+          display: none !important;
         }
-        .tc-mh-controls .tc-sos-pill,
-        .tc-mh-controls [onclick*="openSos"] {
-          padding: 2px 4px !important;
-          font-size: 9.5px !important;
+
+        .tc-mh-burger-div {
+          display: inline-block !important;
+          width: 1px !important;
+          height: 12px !important;
+          background: var(--border-color, rgba(148,163,184,0.4)) !important;
+          flex-shrink: 0 !important;
+        }
+
+        #tc-mh-burger-btn {
+          position: relative !important;
+          display: inline-flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          width: 26px !important;
+          height: 26px !important;
+          border-radius: 9999px !important;
+          color: var(--text-main) !important;
+          font-size: 12.5px !important;
+          cursor: pointer !important;
+          flex-shrink: 0 !important;
+          transition: transform 0.15s ease !important;
+        }
+        #tc-mh-burger-btn:active {
+          transform: scale(0.9);
+        }
+        .tc-mh-burger-dot {
+          position: absolute;
+          top: 3px;
+          right: 2px;
+          width: 5px;
+          height: 5px;
+          border-radius: 9999px;
+          background: #0071e3;
+          box-shadow: 0 0 0 1px var(--bg-sub);
+          pointer-events: none;
+        }
+
+        /* Mobile Quick-Tools Popover */
+        #tc-mh-menu {
+          display: block;
+          position: fixed;
+          z-index: 99995;
+          width: min(268px, calc(100vw - 20px));
+          right: 10px;
+          padding: 10px;
+          border-radius: 18px;
+          box-shadow: 0 18px 48px rgba(0, 0, 0, 0.32);
+          transition: opacity 0.18s ease, transform 0.18s ease;
+        }
+        #tc-mh-menu.tc-mh-menu-hidden {
+          display: none !important;
         }
 
         /* ROW 3: Nav Bar Spacing */
@@ -169,6 +220,177 @@
       }
     `;
     document.head.appendChild(style);
+  }
+
+  function ensureMobileMenuPopover() {
+    if (document.getElementById('tc-mh-menu')) return;
+    document.body.insertAdjacentHTML('beforeend', `
+      <div id="tc-mh-menu" class="tc-mh-menu-hidden apple-card border" style="background-color: var(--bg-card); border-color: var(--border-color);">
+        <div class="space-y-2 text-xs">
+          <!-- 1. Speed & Refresh -->
+          <button type="button" id="tc-mh-menu-refresh" class="w-full p-2.5 rounded-xl border flex items-center justify-between gap-2 text-left transition-all active:scale-[0.98]" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
+            <span class="flex items-center gap-2 font-bold">
+              <i id="tc-mh-menu-refresh-icon" class="fa-solid fa-arrows-rotate text-blue-500"></i>
+              <span>Refresh &amp; Network</span>
+            </span>
+            <span id="tc-mh-menu-net" class="text-[10.5px] font-extrabold text-blue-500">Syncing</span>
+          </button>
+
+          <!-- 2. Language Selector -->
+          <div class="p-2.5 rounded-xl border space-y-1.5" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+            <div class="flex items-center justify-between text-[10.5px] font-bold" style="color: var(--text-sub);">
+              <span><i class="fa-solid fa-globe text-blue-500 mr-1.5"></i>Language</span>
+              <span id="tc-mh-menu-lang-cur" class="font-extrabold text-blue-500">EN</span>
+            </div>
+            <div id="tc-mh-menu-langs" class="grid grid-cols-6 gap-1">
+              ${LANGS.map((l) => `
+                <button type="button" data-mh-lang="${l.code}" class="py-1.5 rounded-lg text-[10.5px] font-bold border text-center transition-all" style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);">${l.label}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- 3. Settings & Theme -->
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="tc-mh-menu-settings" class="p-2.5 rounded-xl border flex items-center justify-center gap-1.5 font-bold transition-all active:scale-95" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
+              <i class="fa-solid fa-gear text-blue-500"></i>
+              <span>Settings</span>
+            </button>
+            <button type="button" id="tc-mh-menu-theme" class="p-2.5 rounded-xl border flex items-center justify-center gap-1.5 font-bold transition-all active:scale-95" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
+              <i id="tc-mh-menu-theme-icon" class="fa-solid fa-moon text-blue-500"></i>
+              <span id="tc-mh-menu-theme-lbl">Dark</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    `);
+
+    const menu = document.getElementById('tc-mh-menu');
+    document.getElementById('tc-mh-menu-refresh')?.addEventListener('click', async () => {
+      const ic = document.getElementById('tc-mh-menu-refresh-icon');
+      if (ic) ic.classList.add('fa-spin');
+      if (typeof window.manualHubRefresh === 'function') await window.manualHubRefresh();
+      if (ic) ic.classList.remove('fa-spin');
+      syncMobileMenuState();
+    });
+
+    document.getElementById('tc-mh-menu-langs')?.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-mh-lang]');
+      if (!b) return;
+      const code = b.getAttribute('data-mh-lang');
+      if (typeof window.changeLanguage === 'function') window.changeLanguage(code);
+      syncMobileMenuState();
+      closeMobileMenu();
+    });
+
+    document.getElementById('tc-mh-menu-settings')?.addEventListener('click', () => {
+      closeMobileMenu();
+      if (typeof window.openNotificationPreferences === 'function') window.openNotificationPreferences();
+    });
+
+    document.getElementById('tc-mh-menu-theme')?.addEventListener('click', () => {
+      if (typeof window.toggleAppleTheme === 'function') window.toggleAppleTheme();
+      syncMobileMenuState();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!menu || menu.classList.contains('tc-mh-menu-hidden')) return;
+      if (menu.contains(e.target) || e.target.closest('#tc-mh-burger-btn')) return;
+      closeMobileMenu();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeMobileMenu();
+    });
+  }
+
+  function syncMobileMenuState() {
+    const netEl = document.getElementById('tc-mh-menu-net');
+    const srcNet = document.getElementById('net-speed-label');
+    if (netEl && srcNet) {
+      netEl.textContent = srcNet.textContent || 'Online';
+      netEl.className = `text-[10.5px] font-extrabold ${srcNet.className.match(/text-[a-z]+-\d+/)?.[0] || 'text-blue-500'}`;
+    }
+
+    const curLang = (document.getElementById('current-lang-code')?.textContent || 'EN').trim().toLowerCase();
+    const curLangLbl = document.getElementById('tc-mh-menu-lang-cur');
+    if (curLangLbl) curLangLbl.textContent = curLang.toUpperCase();
+    document.querySelectorAll('#tc-mh-menu-langs [data-mh-lang]').forEach((b) => {
+      const active = b.getAttribute('data-mh-lang') === curLang;
+      b.style.backgroundColor = active ? '#0071e3' : 'var(--bg-card)';
+      b.style.borderColor = active ? '#0071e3' : 'var(--border-color)';
+      b.style.color = active ? '#ffffff' : 'var(--text-main)';
+    });
+
+    const isDark = document.documentElement.classList.contains('dark');
+    const tIcon = document.getElementById('tc-mh-menu-theme-icon');
+    const tLbl = document.getElementById('tc-mh-menu-theme-lbl');
+    if (tIcon) tIcon.className = isDark ? 'fa-solid fa-sun text-amber-400' : 'fa-solid fa-moon text-blue-500';
+    if (tLbl) tLbl.textContent = isDark ? 'Light' : 'Dark';
+
+    /* Sync status dot on [☰] button */
+    const dot = document.querySelector('#tc-mh-burger-btn .tc-mh-burger-dot');
+    if (dot) {
+      const bodyCls = document.body.className;
+      if (bodyCls.includes('net-offline')) dot.style.background = '#ef4444';
+      else if (bodyCls.includes('net-slow')) dot.style.background = '#f59e0b';
+      else if (bodyCls.includes('tc-lite-mode')) dot.style.background = '#10b981';
+      else dot.style.background = '#0071e3';
+    }
+  }
+
+  function closeMobileMenu() {
+    document.getElementById('tc-mh-menu')?.classList.add('tc-mh-menu-hidden');
+  }
+
+  function toggleMobileMenu(e) {
+    if (e) e.stopPropagation();
+    ensureMobileMenuPopover();
+    const menu = document.getElementById('tc-mh-menu');
+    const btn = document.getElementById('tc-mh-burger-btn');
+    if (!menu || !btn) return;
+
+    const isOpen = !menu.classList.contains('tc-mh-menu-hidden');
+    if (isOpen) {
+      closeMobileMenu();
+      return;
+    }
+
+    syncMobileMenuState();
+    const rect = btn.getBoundingClientRect();
+    menu.style.top = `${Math.round(rect.bottom + 8)}px`;
+    menu.classList.remove('tc-mh-menu-hidden');
+  }
+
+  function updateSolarPillScroll() {
+    if (window.innerWidth >= 768) return;
+    const solarPill = document.getElementById('apple-solar-pill');
+    if (!solarPill) return;
+    const activeSlot = solarPill.querySelector('.tc-solar-slot.active');
+    if (!activeSlot) return;
+
+    activeSlot.classList.remove('tc-solar-is-marquee');
+    activeSlot.style.removeProperty('--tc-solar-scroll');
+
+    requestAnimationFrame(() => {
+      const overflow = activeSlot.scrollWidth - solarPill.clientWidth;
+      if (overflow > 3) {
+        activeSlot.style.setProperty('--tc-solar-scroll', `-${overflow + 8}px`);
+        activeSlot.classList.add('tc-solar-is-marquee');
+      }
+    });
+  }
+
+  function fixOrphanClockColon(clockEl) {
+    if (!clockEl || window.innerWidth >= 768) return;
+    const secEl = clockEl.querySelector('.tc-clock-sec');
+    if (secEl && (secEl.textContent || '').trim()) return;
+    const walker = document.createTreeWalker(clockEl, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (/:\s*$/.test(node.nodeValue || '') && /AM|PM/i.test(clockEl.textContent || '')) {
+        node.nodeValue = node.nodeValue.replace(/:\s*$/, ' ');
+      }
+    }
   }
 
   function tagMobileHeaderElements() {
@@ -190,32 +412,73 @@
       if (brand) brand.classList.add('tc-mh-brand');
       const clock = row1.querySelector('.tc-clock-pill') ||
         Array.from(row1.children).find((el) => el !== brand && el.id !== 'dynamic-island-wrapper' && /\d{1,2}:\d{2}/.test(el.textContent || ''));
-      if (clock) clock.classList.add('tc-mh-clock');
+      if (clock) {
+        clock.classList.add('tc-mh-clock');
+        fixOrphanClockColon(clock);
+      }
     }
 
     if (row2) {
       row2.classList.add('tc-mh-row2');
       const refreshBtn = document.getElementById('global-refresh-btn');
-      const controlsBar = refreshBtn ? refreshBtn.parentElement : null;
-      if (controlsBar && controlsBar !== row2) {
-        controlsBar.classList.add('tc-mh-controls');
+      const controlsPill = refreshBtn
+        ? Array.from(row2.children).find((ch) => ch === refreshBtn || ch.contains(refreshBtn))
+        : null;
+
+      if (controlsPill) {
+        controlsPill.classList.add('tc-mh-controls');
+        const innerContainer = refreshBtn.parentElement;
+        if (innerContainer && !document.getElementById('tc-mh-burger-btn')) {
+          const div = document.createElement('span');
+          div.className = 'tc-mh-burger-div';
+          div.setAttribute('aria-hidden', 'true');
+
+          const burger = document.createElement('button');
+          burger.type = 'button';
+          burger.id = 'tc-mh-burger-btn';
+          burger.title = 'Menu: Speed, Language, Settings & Theme';
+          burger.innerHTML = '<i class="fa-solid fa-bars"></i><span class="tc-mh-burger-dot"></span>';
+          burger.addEventListener('click', toggleMobileMenu);
+
+          innerContainer.appendChild(div);
+          innerContainer.appendChild(burger);
+        }
       }
     }
+
+    syncMobileMenuState();
+    updateSolarPillScroll();
   }
 
   function init() {
     injectMobileHeaderStyles();
+    ensureMobileMenuPopover();
     tagMobileHeaderElements();
 
     const header = document.querySelector('header.apple-header');
     if (header && typeof MutationObserver !== 'undefined') {
-      new MutationObserver(() => tagMobileHeaderElements()).observe(header, {
+      let t = null;
+      new MutationObserver(() => {
+        if (t) clearTimeout(t);
+        t = setTimeout(tagMobileHeaderElements, 40);
+      }).observe(header, {
         childList: true,
         subtree: true
       });
     }
 
+    if (typeof MutationObserver !== 'undefined') {
+      new MutationObserver(syncMobileMenuState).observe(document.body, {
+        attributes: true,
+        attributeFilter: ['class']
+      });
+    }
+
     [250, 700, 1200].forEach((ms) => setTimeout(tagMobileHeaderElements, ms));
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 768) closeMobileMenu();
+      updateSolarPillScroll();
+    });
   }
 
   if (document.readyState === 'loading') {
