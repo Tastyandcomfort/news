@@ -1,4 +1,8 @@
-/* ================= NEW YEAR 2027 — GOOGLE AURA & CRACKERS (festival.css ONLY) ================= */
+/* ==========================================================================
+   T&C NEWS HUB — NEW YEAR 2027 FESTIVAL THEME (festival.css — LATEST)
+   Single complete CSS file: Light & Dark mode, mobile side-coverage,
+   2027 aura/core styling, 4-color Google-inspired accents, and canvas slot.
+   ========================================================================== */
 
 :root {
   --tc-g-blue: #4285f4;
@@ -11,11 +15,13 @@
   --tc-aura-gold: rgba(251, 188, 5, 0.20);
   --tc-aura-dark: rgba(66, 133, 244, 0.26);
   --tc-aura-dark-gold: rgba(251, 188, 5, 0.16);
+  --tc-header-pad-top: 66px;
 }
 
+/* Base header surface + soft radial aura behind 2027 */
 header.apple-header {
   position: relative;
-  padding-top: 62px !important;
+  padding-top: var(--tc-header-pad-top) !important;
   overflow: hidden;
   isolation: isolate;
   background:
@@ -24,23 +30,35 @@ header.apple-header {
     linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(248, 250, 255, 0.97) 100%) !important;
   backdrop-filter: blur(18px) saturate(155%) !important;
   -webkit-backdrop-filter: blur(18px) saturate(155%) !important;
-  border-bottom: none !important;
+  border-bottom: 1px solid rgba(60, 64, 67, 0.12) !important;
   box-shadow: 0 6px 24px rgba(15, 23, 42, 0.08);
 }
 
+/* Dark mode surface */
 html.dark header.apple-header {
   background:
     radial-gradient(ellipse 38% 75% at 50% 42%, var(--tc-aura-dark-gold) 0%, transparent 72%),
     radial-gradient(ellipse 65% 98% at 50% 50%, var(--tc-aura-dark) 0%, transparent 82%),
     linear-gradient(180deg, rgba(16, 20, 30, 0.96) 0%, rgba(8, 12, 22, 0.99) 100%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
   box-shadow: 0 10px 34px rgba(0, 0, 0, 0.58);
 }
 
-header.apple-header > :not(.tc-festival-canvas) { position: relative; z-index: 4; }
-header.apple-header > div:first-child { z-index: 10; }
-header.apple-header > div:nth-child(2) { z-index: 5; }
+/* Keep navigation and controls above canvas & decorative layers */
+header.apple-header > :not(.tc-festival-canvas) {
+  position: relative;
+  z-index: 4;
+}
 
-/* Optional canvas slot (if JS injects <canvas class="tc-festival-canvas">) */
+header.apple-header > div:first-child {
+  z-index: 10;
+}
+
+header.apple-header > div:nth-child(2) {
+  z-index: 5;
+}
+
+/* Full-bleed canvas layer (matches mobile & desktop left/right edges) */
 header.apple-header > canvas.tc-festival-canvas {
   position: absolute;
   inset: 0;
@@ -51,7 +69,7 @@ header.apple-header > canvas.tc-festival-canvas {
   display: block;
 }
 
-/* CSS-only 2027 pill + left/right cracker spark clusters */
+/* Subtle SVG side bursts & 2027 pill fallback (no laggy rings or lightning bolts) */
 header.apple-header::before {
   content: "";
   position: absolute;
@@ -83,20 +101,34 @@ header.apple-header::before {
   100% { background-position: 50% 9px, left 16px center, right 16px center, 24px 18px; }
 }
 
+/* Bottom 4-color Google-style festival accent stripe */
 header.apple-header::after {
   content: "";
   position: absolute;
-  left: 0; right: 0; bottom: 0; height: 3px; z-index: 12; pointer-events: none;
-  background: linear-gradient(90deg, var(--tc-g-blue), var(--tc-g-red), var(--tc-g-yellow), var(--tc-g-green), var(--tc-g-blue));
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  z-index: 12;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    var(--tc-g-blue) 0%,
+    var(--tc-g-red) 25%,
+    var(--tc-g-yellow) 50%,
+    var(--tc-g-green) 75%,
+    var(--tc-g-blue) 100%
+  );
   background-size: 200% 100%;
-  animation: tcNyLine 6.5s linear infinite;
+  animation: tcFestivalStripe 6.5s linear infinite;
 }
 
-@keyframes tcNyLine {
+@keyframes tcFestivalStripe {
   0% { background-position: 0% 50%; }
   100% { background-position: 200% 50%; }
 }
 
+/* Optional 2027 badge/core pulse if you apply .tc-2027-core in markup */
 .tc-2027-core {
   position: relative;
   z-index: 6;
@@ -122,16 +154,47 @@ html.dark .tc-2027-core {
   50% { transform: scale(1.03); }
 }
 
+/* Subtle hover glow on header pills/buttons */
+header.apple-header a:hover,
+header.apple-header button:hover {
+  box-shadow: 0 2px 10px rgba(66, 133, 244, 0.22);
+}
+
+/* Network beacon ring aligned to Google blue */
+body.net-normal .beacon-ring-outer,
+body.net-fast .beacon-ring-outer {
+  border-color: var(--tc-g-blue) !important;
+}
+
+/* Mobile responsiveness: keep side bursts anchored on both edges */
 @media (max-width: 640px) {
-  header.apple-header { padding-top: 56px !important; min-height: 112px; }
+  :root {
+    --tc-header-pad-top: 56px;
+  }
+
+  header.apple-header {
+    min-height: 112px;
+  }
+
   header.apple-header::before {
-    background-position: 50% 6px, left -20px center, right -20px center, 0 0;
-    background-size: 200px 36px, 94px 100%, 94px 100%, 180px 100px;
+    background-position:
+      50% 6px,
+      left -20px center,
+      right -20px center,
+      0 0;
+    background-size:
+      200px 36px,
+      94px 100%,
+      94px 100%,
+      180px 100px;
   }
 }
 
-body.net-normal .beacon-ring-outer, body.net-fast .beacon-ring-outer { border-color: var(--tc-g-blue) !important; }
-
+/* Respect reduced motion preferences */
 @media (prefers-reduced-motion: reduce) {
-  header.apple-header::before, header.apple-header::after, .tc-2027-core { animation: none; }
+  .tc-2027-core,
+  header.apple-header::before,
+  header.apple-header::after {
+    animation: none;
+  }
 }
