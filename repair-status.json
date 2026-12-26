@@ -1,5 +1,5 @@
 {
-  "lastRunIst": "2026-12-26 21:28:55 IST",
+  "lastRunIst": "2026-12-26 21:59:31 IST",
   "endpoints": {
     "GitHub Pages": {
       "ok": true,
@@ -24,17 +24,17 @@
     "Main Website (GitHub Pages)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 181
+      "latencyMs": 112
     },
     "News Server (Vercel)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2132
+      "latencyMs": 3100
     },
     "Backup News Server (tc-news)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2310
+      "latencyMs": 2492
     }
   },
   "history": {
@@ -185,8 +185,8 @@
     {
       "name": "ABN Live News",
       "kind": "YT",
-      "id": "uKl5XCnTEzs",
-      "url": "https://www.youtube.com/watch?v=uKl5XCnTEzs",
+      "id": "6IZW6xMBp8I",
+      "url": "https://www.youtube.com/watch?v=6IZW6xMBp8I",
       "state": "UNVERIFIED",
       "message": "Queued for Browser Check"
     },
@@ -831,6 +831,10 @@
     "Wild Africa Live": {
       "authorUrl": "https://www.youtube.com/@NatGeoAnimals",
       "authorName": "Wild Africa Live"
+    },
+    "6IZW6xMBp8I": {
+      "authorUrl": "https://www.youtube.com/@abntelugutv",
+      "authorName": "ABN Live News"
     }
   },
   "metrics": {
@@ -847,10 +851,10 @@
       "samples": 48
     },
     "2026-12-26": {
-      "checks": 53,
-      "okChecks": 53,
-      "totalLatencyMs": 77761,
-      "samples": 53
+      "checks": 54,
+      "okChecks": 54,
+      "totalLatencyMs": 79662,
+      "samples": 54
     }
   }
 }
