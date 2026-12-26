@@ -1036,7 +1036,7 @@
       const cacheKey = `${targetLang}:${text}`;
       if (translationCache[cacheKey]) return translationCache[cacheKey];
       try {
-        const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=${targetLang}&dt=t&q=${encodeURIComponent(text)}`);
+        const res = await fetch(`https://news-lemon-two.vercel.app/api/translate?sl=en&tl=${encodeURIComponent(targetLang)}&q=${encodeURIComponent(text)}`);
         const data = await res.json();
         if (data && data[0]) { const translated = data[0].map(s => s[0]).join(''); translationCache[cacheKey] = translated; return translated; }
       } catch (e) {}
