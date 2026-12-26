@@ -1,156 +1,110 @@
-/* ================= NEW YEAR 2027 — SURGING POWER EDITION (festival.css) ================= */
+/* ================= NEW YEAR 2027 — CRACKERS & AURA (festival.css) ================= */
 
 :root {
-  --pw-blue: #4285f4;
-  --pw-cyan: #00e5ff;
-  --pw-red: #ea4335;
-  --pw-gold: #fbbc05;
-  --pw-gold-hi: #fff1b8;
-  --pw-green: #34a853;
+  --tc-g-blue: #4285f4;
+  --tc-g-red: #ea4335;
+  --tc-g-yellow: #fbbc05;
+  --tc-g-green: #34a853;
+  --tc-aura-light: rgba(66, 133, 244, 0.16);
+  --tc-aura-gold: rgba(251, 188, 5, 0.18);
+  --tc-aura-dark: rgba(66, 133, 244, 0.24);
+  --tc-aura-dark-gold: rgba(251, 188, 5, 0.14);
 }
 
-/* ---------- LIGHT MODE HEADER (Crisp Glass + Surging Core) ---------- */
+/* Header container & radial aura behind 2027 */
 header.apple-header {
   position: relative;
-  padding-top: 74px !important;
   overflow: hidden;
+  isolation: isolate;
   background:
-    radial-gradient(ellipse 62% 85% at 50% 50%, rgba(0, 229, 255, 0.16) 0%, rgba(251, 188, 5, 0.12) 42%, transparent 72%),
-    radial-gradient(circle at 0% 50%, rgba(66, 133, 244, 0.24) 0%, transparent 45%),
-    radial-gradient(circle at 100% 50%, rgba(234, 67, 53, 0.22) 0%, transparent 45%),
-    linear-gradient(180deg, rgba(238, 246, 255, 0.96) 0%, rgba(255, 255, 255, 0.94) 100%) !important;
-  backdrop-filter: blur(20px) saturate(165%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(165%) !important;
-  border-bottom: none !important;
-  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.12), inset 0 0 28px rgba(0, 229, 255, 0.10);
+    radial-gradient(ellipse 36% 70% at 50% 42%, var(--tc-aura-gold) 0%, transparent 72%),
+    radial-gradient(ellipse 55% 85% at 50% 50%, var(--tc-aura-light) 0%, transparent 78%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(248, 250, 255, 0.96) 100%) !important;
+  backdrop-filter: blur(18px) saturate(155%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(155%) !important;
+  border-bottom: 1px solid rgba(60, 64, 67, 0.1) !important;
 }
 
-/* ---------- DARK MODE HEADER (Deep Reactor Core + High-Voltage Sparks) ---------- */
 html.dark header.apple-header {
   background:
-    radial-gradient(ellipse 65% 90% at 50% 50%, rgba(0, 229, 255, 0.26) 0%, rgba(66, 133, 244, 0.16) 45%, transparent 75%),
-    radial-gradient(circle at 0% 50%, rgba(66, 133, 244, 0.34) 0%, transparent 48%),
-    radial-gradient(circle at 100% 50%, rgba(234, 67, 53, 0.28) 0%, transparent 48%),
-    linear-gradient(180deg, rgba(4, 11, 26, 0.98) 0%, rgba(9, 24, 54, 0.98) 100%) !important;
-  box-shadow: 0 12px 38px rgba(0, 0, 0, 0.72), inset 0 0 36px rgba(0, 229, 255, 0.16);
+    radial-gradient(ellipse 36% 70% at 50% 42%, var(--tc-aura-dark-gold) 0%, transparent 72%),
+    radial-gradient(ellipse 58% 90% at 50% 50%, var(--tc-aura-dark) 0%, transparent 80%),
+    linear-gradient(180deg, rgba(16, 20, 30, 0.96) 0%, rgba(10, 14, 24, 0.98) 100%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
 
-header.apple-header > div:first-child { position: relative; z-index: 10; }
-header.apple-header > div:nth-child(2) { position: relative; z-index: 5; }
+/* Keep header controls & navigation above the canvas */
+header.apple-header > :not(.tc-festival-canvas) {
+  position: relative;
+  z-index: 4;
+}
 
-/* ---------- LAYER 1 (::before): 2027 CORE, LEFT/RIGHT CRACKERS & ELECTRIC WAVES ---------- */
-header.apple-header::before {
-  content: "";
+/* GPU-friendly canvas covering full header width & height (including mobile sides) */
+header.apple-header > canvas.tc-festival-canvas {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   z-index: 1;
   pointer-events: none;
-  background-repeat: no-repeat, no-repeat, no-repeat, repeat-x;
-  background-position:
-    50% 4px,
-    left 8px center,
-    right 8px center,
-    0px center;
-  background-size:
-    380px 66px,
-    185px 100%,
-    185px 100%,
-    540px 100%;
-  background-image:
-    /* Centerpiece: Superpower 2027 Core + Converging Arcs */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 380 66'><defs><linearGradient id='g27' x1='0%' y1='0%' x2='100%' y2='0%'><stop offset='0%' stop-color='%234285f4'/><stop offset='35%' stop-color='%2300e5ff'/><stop offset='68%' stop-color='%23fff1b8'/><stop offset='100%' stop-color='%23ea4335'/></linearGradient><filter id='cg' x='-35%' y='-35%' width='170%' height='170%'><feGaussianBlur stdDeviation='3.2' result='b'/><feMerge><feMergeNode in='b'/><feMergeNode in='SourceGraphic'/></feMerge></filter></defs><g filter='url(%23cg)'><ellipse cx='190' cy='33' rx='118' ry='25' fill='none' stroke='%2300e5ff' stroke-width='1.8' stroke-dasharray='18 9' opacity='0.85'/><ellipse cx='190' cy='33' rx='92' ry='21' fill='none' stroke='%23fbbc05' stroke-width='1.6' opacity='0.75'/><path d='M12,33 L82,22 L72,33 L112,31' fill='none' stroke='%2300e5ff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/><path d='M368,33 L298,22 L308,33 L268,31' fill='none' stroke='%23fff1b8' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/><polygon points='118,33 134,11 246,11 262,33 246,55 134,55' fill='%23071936' stroke='url(%23g27)' stroke-width='2.8'/><text x='190' y='42' text-anchor='middle' font-family='Arial Black,Impact,sans-serif' font-size='26' font-weight='900' letter-spacing='5' fill='url(%23g27)'>2027</text></g></svg>"),
-    /* Left Side: Full-Height Crackers + Inward Lightning */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 185 120' preserveAspectRatio='none'><defs><filter id='lg'><feGaussianBlur stdDeviation='2' result='b'/><feMerge><feMergeNode in='b'/><feMergeNode in='SourceGraphic'/></feMerge></filter></defs><g filter='url(%23lg)' stroke-linecap='round' fill='none'><g transform='translate(44,44)' stroke-width='2.5'><line x1='0' y1='0' x2='0' y2='-30' stroke='%2300e5ff'/><line x1='0' y1='0' x2='22' y2='-22' stroke='%23fff1b8'/><line x1='0' y1='0' x2='32' y2='0' stroke='%234285f4'/><line x1='0' y1='0' x2='22' y2='22' stroke='%23ea4335'/><line x1='0' y1='0' x2='0' y2='30' stroke='%2334a853'/><line x1='0' y1='0' x2='-22' y2='22' stroke='%23fbbc05'/><line x1='0' y1='0' x2='-32' y2='0' stroke='%2300e5ff'/><line x1='0' y1='0' x2='-22' y2='-22' stroke='%23ea4335'/></g><circle cx='44' cy='44' r='4.5' fill='%23ffffff'/><g transform='translate(116,88)' stroke-width='2.1'><line x1='0' y1='0' x2='0' y2='-20' stroke='%23fbbc05'/><line x1='0' y1='0' x2='15' y2='-15' stroke='%2334a853'/><line x1='0' y1='0' x2='22' y2='0' stroke='%2300e5ff'/><line x1='0' y1='0' x2='15' y2='15' stroke='%23ea4335'/><line x1='0' y1='0' x2='-15' y2='15' stroke='%234285f4'/><line x1='0' y1='0' x2='-15' y2='-15' stroke='%23fff1b8'/></g><path d='M8,64 L68,52 L56,70 L138,60' stroke='%2300e5ff' stroke-width='2.2' opacity='0.85'/></g></svg>"),
-    /* Right Side: Full-Height Crackers + Inward Lightning */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 185 120' preserveAspectRatio='none'><defs><filter id='rg'><feGaussianBlur stdDeviation='2' result='b'/><feMerge><feMergeNode in='b'/><feMergeNode in='SourceGraphic'/></feMerge></filter></defs><g filter='url(%23rg)' stroke-linecap='round' fill='none'><g transform='translate(141,44)' stroke-width='2.5'><line x1='0' y1='0' x2='0' y2='-30' stroke='%23ea4335'/><line x1='0' y1='0' x2='22' y2='-22' stroke='%23fbbc05'/><line x1='0' y1='0' x2='32' y2='0' stroke='%2334a853'/><line x1='0' y1='0' x2='22' y2='22' stroke='%2300e5ff'/><line x1='0' y1='0' x2='0' y2='30' stroke='%234285f4'/><line x1='0' y1='0' x2='-22' y2='22' stroke='%23fff1b8'/><line x1='0' y1='0' x2='-32' y2='0' stroke='%23ea4335'/><line x1='0' y1='0' x2='-22' y2='-22' stroke='%2334a853'/></g><circle cx='141' cy='44' r='4.5' fill='%23ffffff'/><g transform='translate(69,88)' stroke-width='2.1'><line x1='0' y1='0' x2='0' y2='-20' stroke='%2300e5ff'/><line x1='0' y1='0' x2='15' y2='-15' stroke='%23ea4335'/><line x1='0' y1='0' x2='22' y2='0' stroke='%23fbbc05'/><line x1='0' y1='0' x2='15' y2='15' stroke='%2334a853'/><line x1='0' y1='0' x2='-15' y2='15' stroke='%234285f4'/><line x1='0' y1='0' x2='-15' y2='-15' stroke='%23fff1b8'/></g><path d='M177,64 L117,52 L129,70 L47,60' stroke='%23fbbc05' stroke-width='2.2' opacity='0.85'/></g></svg>"),
-    /* Continuous Electric Plasma Waves */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 540 120' preserveAspectRatio='none'><path d='M0,60 Q45,18 90,60 T180,60 T270,60 T360,60 T450,60 T540,60' fill='none' stroke='%2300e5ff' stroke-width='2.2' opacity='0.34'/><path d='M0,60 Q67,102 135,60 T270,60 T405,60 T540,60' fill='none' stroke='%234285f4' stroke-width='2' opacity='0.30'/><path d='M0,36 L54,48 L92,24 L146,52 L198,30 L254,50 L306,22 L362,48 L418,28 L474,50 L540,36' fill='none' stroke='%23fbbc05' stroke-width='1.4' opacity='0.34'/></svg>");
-  animation: tcWaveSurge 7s linear infinite, tcSideSparkPulse 2.4s ease-in-out infinite alternate;
+  display: block;
 }
 
-html.dark header.apple-header::before {
-  filter: drop-shadow(0 0 8px rgba(0, 229, 255, 0.55));
+/* Soft breathing glow on the 2027 badge/element if you add .tc-2027-core */
+.tc-2027-core {
+  position: relative;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 24px rgba(251, 188, 5, 0.35), 0 0 10px rgba(66, 133, 244, 0.22);
+  animation: tcCorePulse 3.2s ease-in-out infinite;
 }
 
-@keyframes tcWaveSurge {
-  0%   { background-position: 50% 4px, left 8px center, right 8px center, 0px center; }
-  100% { background-position: 50% 4px, left 8px center, right 8px center, 540px center; }
+html.dark .tc-2027-core {
+  background: rgba(15, 23, 42, 0.82);
+  box-shadow: 0 0 28px rgba(251, 188, 5, 0.42), 0 0 14px rgba(66, 133, 244, 0.35);
 }
 
-@keyframes tcSideSparkPulse {
-  0%   { opacity: 0.84; }
-  50%  { opacity: 1; }
-  100% { opacity: 0.90; }
+@keyframes tcCorePulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
 }
 
-/* ---------- LAYER 2 (::after): INWARD POWER CONVERGENCE + BOTTOM VOLTAGE BAR ---------- */
+/* Bottom 4-color Google-style accent line */
 header.apple-header::after {
   content: "";
   position: absolute;
-  inset: 0;
-  z-index: 12;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  z-index: 6;
   pointer-events: none;
-  background:
-    /* Top-to-bottom / edge-to-center energy pulse */
-    radial-gradient(ellipse 75% 70% at 50% 50%, transparent 48%, rgba(0, 229, 255, 0.16) 82%, transparent 100%),
-    /* Bottom high-voltage bar */
-    linear-gradient(90deg, #4285f4 0%, #00e5ff 20%, #fbbc05 40%, #ea4335 60%, #34a853 80%, #4285f4 100%);
-  background-size: 100% 100%, 200% 4px;
-  background-position: center center, 0% 100%;
-  background-repeat: no-repeat, no-repeat;
-  box-shadow: 0 -2px 14px rgba(0, 229, 255, 0.45);
-  animation: tcCoreCharge 2.8s ease-in-out infinite, tcVoltageBar 3s linear infinite;
+  background: linear-gradient(90deg, #4285f4, #ea4335, #fbbc05, #34a853, #4285f4);
+  background-size: 200% 100%;
+  animation: tcFestivalBar 7s linear infinite;
 }
 
-@keyframes tcCoreCharge {
-  0%, 100% { opacity: 0.72; transform: scale(1); }
-  50%      { opacity: 1;    transform: scale(1.015); }
+@keyframes tcFestivalBar {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
 }
 
-@keyframes tcVoltageBar {
-  0%   { background-position: center center, 0% 100%; }
-  100% { background-position: center center, 200% 100%; }
-}
-
-/* ---------- MOBILE FIX: SIDE CRACKERS & FULL-HEIGHT ELECTRIC WAVES ---------- */
-@media (max-width: 768px) {
+/* Mobile spacing & side-burst safety */
+@media (max-width: 640px) {
   header.apple-header {
-    padding-top: 66px !important;
+    min-height: 112px;
   }
-  header.apple-header::before {
-    background-position:
-      50% 4px,
-      left -14px center,
-      right -14px center,
-      0px center;
-    background-size:
-      235px 46px,
-      112px 100%,
-      112px 100%,
-      360px 100%;
-    animation: tcWaveSurgeMobile 5.5s linear infinite, tcSideSparkPulse 2s ease-in-out infinite alternate;
-  }
-}
-
-@keyframes tcWaveSurgeMobile {
-  0%   { background-position: 50% 4px, left -14px center, right -14px center, 0px center; }
-  100% { background-position: 50% 4px, left -6px center, right -6px center, 360px center; }
-}
-
-/* ---------- INTERACTIVE HOVER & BEACON ---------- */
-header.apple-header a:hover,
-header.apple-header button:hover {
-  box-shadow: 0 0 0 1px rgba(0, 229, 255, 0.75), 0 0 16px rgba(0, 229, 255, 0.35);
-}
-
-body.net-normal .beacon-ring-outer,
-body.net-fast .beacon-ring-outer {
-  border-color: #00e5ff !important;
-  box-shadow: 0 0 10px rgba(0, 229, 255, 0.75);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  header.apple-header::before,
+  .tc-2027-core,
   header.apple-header::after {
     animation: none;
   }
