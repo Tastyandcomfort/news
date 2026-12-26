@@ -1,158 +1,163 @@
-/* ================= T&C NEWS HUB — NEW YEAR 2027 ICON-MATCH THEME (festival.css) ================= */
+/* ================= NEW YEAR 2027 SUPERPOWER EDITION (festival.css) ================= */
 
 :root {
-  --tc-ny-navy: #071936;
-  --tc-ny-navy-deep: #040f24;
-  --tc-ny-gold: #e6be6a;
-  --tc-ny-gold-bright: #f7dc94;
-  --tc-ny-blue: #4285f4;
-  --tc-ny-red: #ea4335;
-  --tc-ny-yellow: #fbbc05;
-  --tc-ny-green: #34a853;
+  --sp-blue: #4285f4;
+  --sp-cyan: #00e5ff;
+  --sp-red: #ea4335;
+  --sp-gold: #fbbc05;
+  --sp-gold-bright: #ffe082;
+  --sp-green: #34a853;
+  --sp-navy: #071936;
 }
 
-/* Header surface matched to the icon's deep navy & glowing celebration aura */
+/* ---------- LIGHT MODE HEADER ---------- */
 header.apple-header {
   position: relative;
-  padding-top: 64px !important;
+  padding-top: 72px !important;
   overflow: hidden;
   background:
-    radial-gradient(circle at 12% 18%, rgba(66, 133, 244, 0.24), transparent 36%),
-    radial-gradient(circle at 88% 18%, rgba(52, 168, 83, 0.20), transparent 38%),
-    radial-gradient(circle at 50% 0%, rgba(230, 190, 106, 0.20), transparent 55%),
-    linear-gradient(180deg, rgba(10, 29, 61, 0.96) 0%, rgba(5, 17, 38, 0.98) 100%) !important;
-  backdrop-filter: blur(20px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
-  border-bottom: 1px solid rgba(230, 190, 106, 0.28) !important;
-  box-shadow: 0 8px 28px rgba(3, 10, 24, 0.45);
-  color: #f8fafc;
+    radial-gradient(circle at 50% 22%, rgba(251, 188, 5, 0.22) 0%, transparent 45%),
+    radial-gradient(circle at 12% 30%, rgba(66, 133, 244, 0.18) 0%, transparent 40%),
+    radial-gradient(circle at 88% 30%, rgba(52, 168, 83, 0.16) 0%, transparent 40%),
+    linear-gradient(180deg, rgba(240, 246, 255, 0.96) 0%, rgba(255, 255, 255, 0.94) 100%) !important;
+  backdrop-filter: blur(20px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(165%) !important;
+  border-bottom: none !important;
+  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
+/* ---------- DARK MODE HEADER ---------- */
 html.dark header.apple-header {
   background:
-    radial-gradient(circle at 12% 18%, rgba(66, 133, 244, 0.28), transparent 38%),
-    radial-gradient(circle at 88% 18%, rgba(234, 67, 53, 0.18), transparent 40%),
-    radial-gradient(circle at 50% 0%, rgba(247, 220, 148, 0.16), transparent 55%),
-    linear-gradient(180deg, rgba(6, 16, 35, 0.98) 0%, rgba(3, 9, 21, 0.99) 100%) !important;
-  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.65);
+    radial-gradient(circle at 50% 18%, rgba(0, 229, 255, 0.22) 0%, transparent 42%),
+    radial-gradient(circle at 14% 28%, rgba(66, 133, 244, 0.28) 0%, transparent 42%),
+    radial-gradient(circle at 86% 28%, rgba(234, 67, 53, 0.22) 0%, transparent 42%),
+    linear-gradient(180deg, rgba(5, 13, 30, 0.98) 0%, rgba(9, 22, 48, 0.98) 100%) !important;
+  box-shadow: 0 10px 36px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(0, 229, 255, 0.18);
 }
 
-/* Keep header controls & nav rows crisp above the SVG celebration layer */
+/* Keep navigation and buttons crisp on top */
 header.apple-header > div:first-child {
   position: relative;
   z-index: 10;
 }
-
 header.apple-header > div:nth-child(2) {
   position: relative;
   z-index: 5;
 }
 
-/* Keep text & pills readable on the dark celebratory header */
-header.apple-header a,
-header.apple-header button {
-  position: relative;
-}
-
-/* Glowing wreath arc, fireworks bursts, confetti & 2027 ribbon matching the app icon */
+/* ---------- MAIN STAGE: SUPERPOWER 2027, CRACKERS & ELECTRIC WAVES ---------- */
 header.apple-header::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  opacity: 0.96;
   background-repeat: no-repeat, no-repeat, no-repeat, repeat-x;
   background-position:
-    50% 5px,
-    left 14px top 4px,
-    right 14px top 4px,
-    center 0;
+    50% 4px,
+    left 10px top 2px,
+    right 10px top 2px,
+    0px 2px;
   background-size:
-    340px 56px,
-    170px 72px,
-    170px 72px,
-    420px 22px;
+    380px 66px,
+    220px 84px,
+    220px 84px,
+    600px 68px;
   background-image:
-    /* Centerpiece: Gold & Navy 2027 Ribbon Pill echoing the icon badge */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 56'><defs><linearGradient id='goldGrad' x1='0%' y1='0%' x2='100%' y2='0%'><stop offset='0%' stop-color='%23b88933'/><stop offset='50%' stop-color='%23f7dc94'/><stop offset='100%' stop-color='%23b88933'/></linearGradient></defs><path d='M24,34 Q170,12 316,34' fill='none' stroke='url(%23goldGrad)' stroke-width='2.4' stroke-dasharray='7 5' opacity='0.85'/><polygon points='78,22 104,17 104,41 78,36 86,29' fill='%23b88933'/><polygon points='262,22 236,17 236,41 262,36 254,29' fill='%23b88933'/><rect x='98' y='11' width='144' height='36' rx='18' fill='%23091f44' stroke='url(%23goldGrad)' stroke-width='2.2'/><text x='170' y='35' text-anchor='middle' font-family='Arial,Helvetica,sans-serif' font-size='17' font-weight='800' letter-spacing='3' fill='%23f7dc94'>2027</text><circle cx='54' cy='24' r='3.5' fill='%234285f4'/><circle cx='286' cy='24' r='3.5' fill='%2334a853'/></svg>"),
-    /* Left: Multi-color Fireworks & Sparkler Trails */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 72'><g stroke-linecap='round' stroke-width='2.2' fill='none'><line x1='42' y1='34' x2='42' y2='10' stroke='%234285f4'/><line x1='42' y1='34' x2='24' y2='18' stroke='%23f7dc94'/><line x1='42' y1='34' x2='60' y2='18' stroke='%23ea4335'/><line x1='42' y1='34' x2='20' y2='36' stroke='%2334a853'/><line x1='42' y1='34' x2='64' y2='36' stroke='%23fbbc05'/><line x1='42' y1='34' x2='27' y2='53' stroke='%234285f4'/><line x1='42' y1='34' x2='57' y2='53' stroke='%23ffffff' opacity='0.8'/></g><circle cx='42' cy='34' r='4' fill='%23f7dc94'/><g stroke-linecap='round' stroke-width='1.8' fill='none'><line x1='124' y1='26' x2='124' y2='10' stroke='%2334a853'/><line x1='124' y1='26' x2='111' y2='15' stroke='%23fbbc05'/><line x1='124' y1='26' x2='137' y2='15' stroke='%234285f4'/><line x1='124' y1='26' x2='110' y2='30' stroke='%23ea4335'/><line x1='124' y1='26' x2='138' y2='30' stroke='%23ffffff' opacity='0.75'/></g><circle cx='124' cy='26' r='3' fill='%23ffffff'/></svg>"),
-    /* Right: Matching Fireworks & Golden Light Sparks */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 72'><g stroke-linecap='round' stroke-width='2.2' fill='none'><line x1='128' y1='34' x2='128' y2='10' stroke='%2334a853'/><line x1='128' y1='34' x2='110' y2='18' stroke='%23ea4335'/><line x1='128' y1='34' x2='146' y2='18' stroke='%23f7dc94'/><line x1='128' y1='34' x2='106' y2='36' stroke='%23fbbc05'/><line x1='128' y1='34' x2='150' y2='36' stroke='%234285f4'/><line x1='128' y1='34' x2='113' y2='53' stroke='%23ffffff' opacity='0.8'/><line x1='128' y1='34' x2='143' y2='53' stroke='%2334a853'/></g><circle cx='128' cy='34' r='4' fill='%23fbbc05'/><g stroke-linecap='round' stroke-width='1.8' fill='none'><line x1='46' y1='26' x2='46' y2='10' stroke='%23ea4335'/><line x1='46' y1='26' x2='33' y2='15' stroke='%234285f4'/><line x1='46' y1='26' x2='59' y2='15' stroke='%2334a853'/><line x1='46' y1='26' x2='32' y2='30' stroke='%23f7dc94'/><line x1='46' y1='26' x2='60' y2='30' stroke='%23ffffff' opacity='0.75'/></g><circle cx='46' cy='26' r='3' fill='%23f7dc94'/></svg>"),
-    /* Top Edge: Light-Wreath Bulbs & Confetti Dots */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 22'><circle cx='24' cy='9' r='3' fill='%23f7dc94'/><circle cx='68' cy='14' r='2.6' fill='%234285f4'/><circle cx='112' cy='8' r='3' fill='%2334a853'/><circle cx='156' cy='14' r='2.6' fill='%23ea4335'/><circle cx='200' cy='8' r='3' fill='%23fbbc05'/><circle cx='244' cy='14' r='2.6' fill='%23ffffff' opacity='0.9'/><circle cx='288' cy='8' r='3' fill='%234285f4'/><circle cx='332' cy='14' r='2.6' fill='%2334a853'/><circle cx='376' cy='8' r='3' fill='%23f7dc94'/></svg>");
-  animation: tcIconStageShift 9s ease-in-out infinite alternate;
+    /* Layer 1: SUPERPOWER 2027 Core with Energy Rings & Lightning Bolts */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 380 66'><defs><linearGradient id='g27' x1='0%' y1='0%' x2='100%' y2='0%'><stop offset='0%' stop-color='%234285f4'/><stop offset='35%' stop-color='%2300e5ff'/><stop offset='65%' stop-color='%23ffe082'/><stop offset='100%' stop-color='%23ea4335'/></linearGradient><linearGradient id='bolt' x1='0%' y1='0%' x2='0%' y2='100%'><stop offset='0%' stop-color='%23ffffff'/><stop offset='100%' stop-color='%2300e5ff'/></linearGradient><filter id='glow' x='-30%' y='-30%' width='160%' height='160%'><feGaussianBlur stdDeviation='3' result='b'/><feMerge><feMergeNode in='b'/><feMergeNode in='SourceGraphic'/></feMerge></filter></defs><g filter='url(%23glow)'><ellipse cx='190' cy='33' rx='106' ry='22' fill='none' stroke='%2300e5ff' stroke-width='1.5' stroke-dasharray='14 8' opacity='0.7'/><ellipse cx='190' cy='33' rx='84' ry='19' fill='none' stroke='%23fbbc05' stroke-width='1.6' opacity='0.75'/><path d='M36,33 L92,24 L82,33 L114,31' fill='none' stroke='url(%23bolt)' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/><path d='M344,33 L288,24 L298,33 L266,31' fill='none' stroke='url(%23bolt)' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/><polygon points='118,33 132,12 248,12 262,33 248,54 132,54' fill='%23071936' stroke='url(%23g27)' stroke-width='2.6'/><text x='190' y='41' text-anchor='middle' font-family='Arial Black,Impact,sans-serif' font-size='26' font-weight='900' letter-spacing='5' fill='url(%23g27)'>2027</text></g><circle cx='28' cy='33' r='3' fill='%23ffe082'/><circle cx='352' cy='33' r='3' fill='%2300e5ff'/></svg>"),
+    /* Layer 2: Left Heavy Bursting Crackers (Fireworks) */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 84'><defs><filter id='fg'><feGaussianBlur stdDeviation='1.8' result='b'/><feMerge><feMergeNode in='b'/><feMergeNode in='SourceGraphic'/></feMerge></filter></defs><g filter='url(%23fg)' stroke-linecap='round' fill='none'><g transform='translate(52,38)' stroke-width='2.4'><line x1='0' y1='0' x2='0' y2='-28' stroke='%2300e5ff'/><line x1='0' y1='0' x2='18' y2='-22' stroke='%23ffe082'/><line x1='0' y1='0' x2='28' y2='-4' stroke='%234285f4'/><line x1='0' y1='0' x2='22' y2='18' stroke='%23ea4335'/><line x1='0' y1='0' x2='4' y2='28' stroke='%2334a853'/><line x1='0' y1='0' x2='-18' y2='22' stroke='%23fbbc05'/><line x1='0' y1='0' x2='-28' y2='2' stroke='%2300e5ff'/><line x1='0' y1='0' x2='-20' y2='-20' stroke='%23ea4335'/></g><circle cx='52' cy='38' r='4.5' fill='%23ffffff'/><g transform='translate(142,26)' stroke-width='2'><line x1='0' y1='0' x2='0' y2='-18' stroke='%23fbbc05'/><line x1='0' y1='0' x2='14' y2='-12' stroke='%2334a853'/><line x1='0' y1='0' x2='18' y2='2' stroke='%23ffffff'/><line x1='0' y1='0' x2='12' y2='15' stroke='%234285f4'/><line x1='0' y1='0' x2='-12' y2='14' stroke='%23ea4335'/><line x1='0' y1='0' x2='-18' y2='-2' stroke='%2300e5ff'/><line x1='0' y1='0' x2='-12' y2='-14' stroke='%23ffe082'/></g><circle cx='142' cy='26' r='3.2' fill='%23ffe082'/><circle cx='98' cy='58' r='2.5' fill='%23ea4335'/><circle cx='186' cy='52' r='2.5' fill='%2300e5ff'/></g></svg>"),
+    /* Layer 3: Right Heavy Bursting Crackers (Fireworks) */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 84'><defs><filter id='fg2'><feGaussianBlur stdDeviation='1.8' result='b'/><feMerge><feMergeNode in='b'/><feMergeNode in='SourceGraphic'/></feMerge></filter></defs><g filter='url(%23fg2)' stroke-linecap='round' fill='none'><g transform='translate(168,38)' stroke-width='2.4'><line x1='0' y1='0' x2='0' y2='-28' stroke='%23ea4335'/><line x1='0' y1='0' x2='19' y2='-21' stroke='%23fbbc05'/><line x1='0' y1='0' x2='28' y2='0' stroke='%2334a853'/><line x1='0' y1='0' x2='20' y2='20' stroke='%2300e5ff'/><line x1='0' y1='0' x2='-2' y2='28' stroke='%234285f4'/><line x1='0' y1='0' x2='-21' y2='19' stroke='%23ffe082'/><line x1='0' y1='0' x2='-28' y2='-3' stroke='%23ea4335'/><line x1='0' y1='0' x2='-18' y2='-22' stroke='%2334a853'/></g><circle cx='168' cy='38' r='4.5' fill='%23ffffff'/><g transform='translate(78,28)' stroke-width='2'><line x1='0' y1='0' x2='0' y2='-18' stroke='%2300e5ff'/><line x1='0' y1='0' x2='13' y2='-13' stroke='%23ea4335'/><line x1='0' y1='0' x2='18' y2='4' stroke='%23fbbc05'/><line x1='0' y1='0' x2='10' y2='16' stroke='%2334a853'/><line x1='0' y1='0' x2='-13' y2='14' stroke='%234285f4'/><line x1='0' y1='0' x2='-18' y2='-4' stroke='%23ffe082'/><line x1='0' y1='0' x2='-12' y2='-14' stroke='%23ffffff'/></g><circle cx='78' cy='28' r='3.2' fill='%2300e5ff'/><circle cx='122' cy='58' r='2.5' fill='%23fbbc05'/><circle cx='34' cy='52' r='2.5' fill='%2334a853'/></g></svg>"),
+    /* Layer 4: Continuous Flowing Electric Plasma Waves */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 68'><path d='M0,34 Q35,8 75,34 T150,34 T225,34 T300,34 T375,34 T450,34 T525,34 T600,34' fill='none' stroke='%234285f4' stroke-width='2' opacity='0.38'/><path d='M0,34 Q50,58 100,34 T200,34 T300,34 T400,34 T500,34 T600,34' fill='none' stroke='%2300e5ff' stroke-width='1.8' opacity='0.45'/><path d='M0,22 L40,28 L65,12 L105,30 L140,18 L185,26 L220,10 L260,26 L300,22 L340,28 L375,14 L415,28 L460,16 L500,28 L545,12 L600,22' fill='none' stroke='%23fbbc05' stroke-width='1.2' opacity='0.42'/></svg>");
+  animation: tcSuperPowerStage 8s linear infinite, tcCrackerPulse 3.6s ease-in-out infinite alternate;
 }
 
-@keyframes tcIconStageShift {
+/* Boost neon intensity on dark mode */
+html.dark header.apple-header::before {
+  filter: drop-shadow(0 0 6px rgba(0, 229, 255, 0.45));
+}
+
+@keyframes tcSuperPowerStage {
   0% {
     background-position:
       50% 4px,
-      left 14px top 4px,
-      right 14px top 4px,
-      0px 0px;
+      left 10px top 2px,
+      right 10px top 2px,
+      0px 2px;
   }
   100% {
     background-position:
-      50% 8px,
-      left 20px top 9px,
-      right 20px top 9px,
-      48px 0px;
+      50% 4px,
+      left 10px top 2px,
+      right 10px top 2px,
+      600px 2px;
   }
 }
 
-/* Bottom glowing wreath & Google-accent border */
+@keyframes tcCrackerPulse {
+  0% { opacity: 0.88; }
+  50% { opacity: 1; }
+  100% { opacity: 0.92; }
+}
+
+/* ---------- BOTTOM ELECTRIC ENERGY BAR ---------- */
 header.apple-header::after {
   content: "";
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 3px;
+  height: 3.5px;
   z-index: 12;
   pointer-events: none;
   background: linear-gradient(
     90deg,
-    #e6be6a 0%,
-    #4285f4 22%,
-    #34a853 46%,
-    #f7dc94 68%,
-    #ea4335 86%,
-    #e6be6a 100%
+    #4285f4 0%,
+    #00e5ff 20%,
+    #fbbc05 40%,
+    #ea4335 60%,
+    #34a853 80%,
+    #4285f4 100%
   );
   background-size: 200% 100%;
-  animation: tcIconStripe 7s linear infinite;
+  box-shadow: 0 0 12px rgba(0, 229, 255, 0.65);
+  animation: tcElectricBar 3.2s linear infinite;
 }
 
-@keyframes tcIconStripe {
+@keyframes tcElectricBar {
   0% { background-position: 0% 50%; }
   100% { background-position: 200% 50%; }
 }
 
-/* Subtle gold/blue focus & hover accents on header controls */
+/* ---------- ELECTRIC HOVER GLOW ON HEADER BUTTONS ---------- */
 header.apple-header a:hover,
 header.apple-header button:hover {
-  box-shadow: 0 0 0 1px rgba(230, 190, 106, 0.55), 0 4px 12px rgba(66, 133, 244, 0.22);
+  box-shadow: 0 0 0 1px rgba(0, 229, 255, 0.65), 0 0 14px rgba(66, 133, 244, 0.35);
 }
 
-/* Network beacon ring tuned to icon gold */
+/* Live network beacon matches electric cyan */
 body.net-normal .beacon-ring-outer,
 body.net-fast .beacon-ring-outer {
-  border-color: #e6be6a !important;
+  border-color: #00e5ff !important;
+  box-shadow: 0 0 8px rgba(0, 229, 255, 0.6);
 }
 
+/* ---------- MOBILE RESPONSIVE ---------- */
 @media (max-width: 768px) {
   header.apple-header {
-    padding-top: 58px !important;
+    padding-top: 60px !important;
   }
   header.apple-header::before {
-    background-size: 230px 44px, 98px 52px, 98px 52px, 320px 18px;
+    background-size: 250px 48px, 118px 58px, 118px 58px, 420px 54px;
     background-position:
-      center 4px,
-      left 6px top 6px,
-      right 6px top 6px,
-      center 0;
+      50% 4px,
+      left 2px top 2px,
+      right 2px top 2px,
+      0px 4px;
   }
 }
 
