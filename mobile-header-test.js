@@ -1,4 +1,4 @@
-/* mobile-header-test.js — Mobile [SOS | ☰] Quick Menu + Equal 50/50 [Update | Solar] Glass Pill (Desktop Untouched) */
+/* mobile-header-test.js — Unified 32px Glass Pills Across Row 1 & Row 2 + Equal 50/50 [Update | Solar] + [SOS | ☰] (Desktop Untouched) */
 (function () {
   const LANGS = [
     { code: 'en', label: 'EN' },
@@ -41,31 +41,70 @@
           width: 100% !important;
         }
 
-        /* ROW 1: T&C NEWS HUB (Top-Left) + Date & Time (Top-Right) */
+        /* Shared Apple-Glass Capsule Style for ALL Row 1 & Row 2 Pills */
+        .tc-mh-brand,
+        .tc-mh-clock,
+        #tc-combined-hub-solar,
+        .tc-mh-controls {
+          height: 32px !important;
+          border-radius: 9999px !important;
+          background: var(--bg-card, rgba(255, 255, 255, 0.85)) !important;
+          backdrop-filter: blur(18px) !important;
+          -webkit-backdrop-filter: blur(18px) !important;
+          border: 1px solid var(--border-color, rgba(148, 163, 184, 0.35)) !important;
+          box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08) !important;
+          box-sizing: border-box !important;
+        }
+
+        /* ROW 1: T&C NEWS HUB (Top-Left) + Date & Time (Top-Right) — Same 32px Height & Font */
         .tc-mh-row1 {
           display: flex !important;
           flex-direction: row !important;
           align-items: center !important;
           justify-content: space-between !important;
           width: 100% !important;
-          gap: 6px !important;
+          gap: 8px !important;
           flex-wrap: nowrap !important;
         }
         .tc-mh-brand {
-          gap: 5px !important;
+          display: inline-flex !important;
+          align-items: center !important;
+          padding: 2px !important;
+          gap: 0 !important;
           flex-shrink: 0 !important;
+          overflow: hidden !important;
+        }
+        .tc-mh-brand > div:first-child {
+          height: 26px !important;
+          padding: 0 9px !important;
+          border-radius: 9999px !important;
+          display: inline-flex !important;
+          align-items: center !important;
+          justify-content: center !important;
         }
         .tc-mh-brand > div:last-child {
-          padding: 4px 8px !important;
+          height: 26px !important;
+          padding: 0 9px 0 7px !important;
+          border-radius: 9999px !important;
+          background: transparent !important;
+          background-image: none !important;
+          border: none !important;
+          box-shadow: none !important;
+          display: inline-flex !important;
+          align-items: center !important;
         }
         .tc-mh-brand span {
           font-size: 10.5px !important;
+          line-height: 1 !important;
+          white-space: nowrap !important;
         }
         .tc-mh-clock {
           margin-left: auto !important;
-          height: 30px !important;
-          padding: 0 9px !important;
-          font-size: 10px !important;
+          padding: 0 10px !important;
+          font-size: 10.5px !important;
+          font-weight: 700 !important;
+          display: inline-flex !important;
+          align-items: center !important;
           flex-shrink: 0 !important;
           white-space: nowrap !important;
         }
@@ -86,18 +125,9 @@
           gap: 8px !important;
         }
 
-        /* Unified Apple-Glass Surface for BOTH Row 2 Capsules */
         #tc-combined-hub-solar,
         .tc-mh-controls {
-          height: 32px !important;
           padding: 0 4px !important;
-          border-radius: 9999px !important;
-          background: var(--bg-card, rgba(255, 255, 255, 0.85)) !important;
-          backdrop-filter: blur(18px) !important;
-          -webkit-backdrop-filter: blur(18px) !important;
-          border: 1px solid var(--border-color, rgba(148, 163, 184, 0.35)) !important;
-          box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08) !important;
-          box-sizing: border-box !important;
         }
 
         #tc-combined-hub-solar {
@@ -415,7 +445,15 @@
   function fixOrphanClockColon(clockEl) {
     if (!clockEl || window.innerWidth >= 768) return;
     const secEl = clockEl.querySelector('.tc-clock-sec');
-    if (secEl && (secEl.textContent || '').trim()) return;
+    if (secEl) {
+      const secTxt = (secEl.textContent || '').trim();
+      if (secEl.textContent !== secTxt) secEl.textContent = secTxt;
+      const prev = secEl.previousSibling;
+      if (prev && prev.nodeType === 3 && /:\s+$/.test(prev.nodeValue || '')) {
+        prev.nodeValue = prev.nodeValue.replace(/:\s+$/, ':');
+      }
+      if (secTxt) return;
+    }
     const walker = document.createTreeWalker(clockEl, NodeFilter.SHOW_TEXT);
     let node;
     while ((node = walker.nextNode())) {
