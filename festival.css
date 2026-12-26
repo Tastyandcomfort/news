@@ -1,109 +1,159 @@
-/* ================= GOOGLE DOODLE FESTIVAL THEME: NEW YEAR 2027 ================= */
+/* ================= T&C NEWS HUB — NEW YEAR 2027 ICON-MATCH THEME (festival.css) ================= */
 
+:root {
+  --tc-ny-navy: #071936;
+  --tc-ny-navy-deep: #040f24;
+  --tc-ny-gold: #e6be6a;
+  --tc-ny-gold-bright: #f7dc94;
+  --tc-ny-blue: #4285f4;
+  --tc-ny-red: #ea4335;
+  --tc-ny-yellow: #fbbc05;
+  --tc-ny-green: #34a853;
+}
+
+/* Header surface matched to the icon's deep navy & glowing celebration aura */
 header.apple-header {
   position: relative;
   padding-top: 64px !important;
   overflow: hidden;
   background:
-    radial-gradient(circle at 15% 20%, rgba(66, 133, 244, 0.12) 0%, transparent 45%),
-    radial-gradient(circle at 85% 20%, rgba(251, 188, 5, 0.15) 0%, transparent 45%),
-    linear-gradient(180deg, #ffffff 0%, #f8fafd 100%) !important;
+    radial-gradient(circle at 12% 18%, rgba(66, 133, 244, 0.24), transparent 36%),
+    radial-gradient(circle at 88% 18%, rgba(52, 168, 83, 0.20), transparent 38%),
+    radial-gradient(circle at 50% 0%, rgba(230, 190, 106, 0.20), transparent 55%),
+    linear-gradient(180deg, rgba(10, 29, 61, 0.96) 0%, rgba(5, 17, 38, 0.98) 100%) !important;
   backdrop-filter: blur(20px) saturate(160%) !important;
   -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
-  border-bottom: none !important;
-  box-shadow: 0 4px 20px rgba(60, 64, 67, 0.08), 0 1px 3px rgba(60, 64, 67, 0.05);
+  border-bottom: 1px solid rgba(230, 190, 106, 0.28) !important;
+  box-shadow: 0 8px 28px rgba(3, 10, 24, 0.45);
+  color: #f8fafc;
 }
 
 html.dark header.apple-header {
   background:
-    radial-gradient(circle at 15% 20%, rgba(66, 133, 244, 0.22) 0%, transparent 50%),
-    radial-gradient(circle at 85% 20%, rgba(234, 67, 53, 0.18) 0%, transparent 50%),
-    linear-gradient(180deg, #1e1f22 0%, #131416 100%) !important;
-  box-shadow: 0 6px 28px rgba(0, 0, 0, 0.45);
+    radial-gradient(circle at 12% 18%, rgba(66, 133, 244, 0.28), transparent 38%),
+    radial-gradient(circle at 88% 18%, rgba(234, 67, 53, 0.18), transparent 40%),
+    radial-gradient(circle at 50% 0%, rgba(247, 220, 148, 0.16), transparent 55%),
+    linear-gradient(180deg, rgba(6, 16, 35, 0.98) 0%, rgba(3, 9, 21, 0.99) 100%) !important;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.65);
 }
 
-header.apple-header > div:first-child { position: relative; z-index: 10; }
-header.apple-header > div:nth-child(2) { position: relative; z-index: 5; }
+/* Keep header controls & nav rows crisp above the SVG celebration layer */
+header.apple-header > div:first-child {
+  position: relative;
+  z-index: 10;
+}
 
-/* Google Festival Canvas Layer */
+header.apple-header > div:nth-child(2) {
+  position: relative;
+  z-index: 5;
+}
+
+/* Keep text & pills readable on the dark celebratory header */
+header.apple-header a,
+header.apple-header button {
+  position: relative;
+}
+
+/* Glowing wreath arc, fireworks bursts, confetti & 2027 ribbon matching the app icon */
 header.apple-header::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat;
+  opacity: 0.96;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat-x;
   background-position:
-    50% 6px,                /* Centerpiece: 2027 Doodle */
-    16px 6px,               /* Left: Fireworks & Party Popper */
-    calc(100% - 16px) 6px,  /* Right: Balloons & Starburst */
-    center 0px;             /* Top: Falling Confetti Strands */
+    50% 5px,
+    left 14px top 4px,
+    right 14px top 4px,
+    center 0;
   background-size:
-    360px 58px,
-    180px 72px,
-    190px 72px,
-    100% 50px;
+    340px 56px,
+    170px 72px,
+    170px 72px,
+    420px 22px;
   background-image:
-    /* 1. Google 2027 Centerpiece Doodle */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 60'><path d='M30,42 Q180,8 330,42' fill='none' stroke='%23e8eaed' stroke-width='2.5' stroke-dasharray='6 6'/><g transform='translate(108,6)'><rect x='0' y='3' width='144' height='42' rx='21' fill='%23ffffff' stroke='%23dadceo' stroke-width='1.8' filter='drop-shadow(0 2px 4px rgba(60,64,67,0.1))'/><circle cx='24' cy='24' r='14' fill='%234285F4'/><text x='24' y='30' text-anchor='middle' font-family='sans-serif' font-size='18' font-weight='900' fill='%23ffffff'>2</text><circle cx='56' cy='24' r='14' fill='%23EA4335'/><text x='56' y='30' text-anchor='middle' font-family='sans-serif' font-size='18' font-weight='900' fill='%23ffffff'>0</text><circle cx='88' cy='24' r='14' fill='%23FBBC05'/><text x='88' y='30' text-anchor='middle' font-family='sans-serif' font-size='18' font-weight='900' fill='%23ffffff'>2</text><circle cx='120' cy='24' r='14' fill='%2334A853'/><text x='120' y='30' text-anchor='middle' font-family='sans-serif' font-size='18' font-weight='900' fill='%23ffffff'>7</text></g><path d='M44,22 L72,12 L64,24 L74,32 Z' fill='%234285F4' opacity='0.9'/><path d='M316,22 L288,12 L296,24 L286,32 Z' fill='%23EA4335' opacity='0.9'/><circle cx='100' cy='22' r='3.5' fill='%2334A853'/><circle cx='260' cy='20' r='3.5' fill='%23FBBC05'/></svg>"),
-    /* 2. Left Side: Fireworks & Party Popper */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 72'><polygon points='12,60 42,20 54,48' fill='%23FBBC05' stroke='%23F29900' stroke-width='1.5'/><path d='M48,34 Q82,8 116,18' fill='none' stroke='%234285F4' stroke-width='3' stroke-linecap='round'/><path d='M52,42 Q92,32 130,50' fill='none' stroke='%23EA4335' stroke-width='2.5' stroke-linecap='round'/><g transform='translate(124,24)'><circle cx='0' cy='0' r='4' fill='%2334A853'/><line x1='0' y1='-16' x2='0' y2='-6' stroke='%234285F4' stroke-width='3' stroke-linecap='round'/><line x1='14' y1='-8' x2='6' y2='-3' stroke='%23EA4335' stroke-width='3' stroke-linecap='round'/><line x1='14' y1='8' x2='6' y2='3' stroke='%23FBBC05' stroke-width='3' stroke-linecap='round'/><line x1='0' y1='16' x2='0' y2='6' stroke='%2334A853' stroke-width='3' stroke-linecap='round'/><line x1='-14' y1='8' x2='-6' y2='3' stroke='%234285F4' stroke-width='3' stroke-linecap='round'/><line x1='-14' y1='-8' x2='-6' y2='-3' stroke='%23EA4335' stroke-width='3' stroke-linecap='round'/></g><circle cx='24' cy='14' r='3' fill='%234285F4'/><circle cx='82' cy='46' r='3.5' fill='%2334A853'/></svg>"),
-    /* 3. Right Side: Glossy 4-Color Celebration Balloons */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 190 72'><path d='M34,44 Q30,62 38,72' fill='none' stroke='%239AA0A6' stroke-width='1.5'/><path d='M72,38 Q70,60 64,72' fill='none' stroke='%239AA0A6' stroke-width='1.5'/><path d='M110,42 Q112,62 104,72' fill='none' stroke='%239AA0A6' stroke-width='1.5'/><path d='M146,46 Q148,64 142,72' fill='none' stroke='%239AA0A6' stroke-width='1.5'/><ellipse cx='34' cy='26' rx='14' ry='18' fill='%234285F4'/><ellipse cx='72' cy='20' rx='15' ry='19' fill='%23EA4335'/><ellipse cx='110' cy='25' rx='14' ry='18' fill='%23FBBC05'/><ellipse cx='146' cy='30' rx='13' ry='16' fill='%2334A853'/><circle cx='29' cy='20' r='3.5' fill='%23FFFFFF' opacity='0.5'/><circle cx='66' cy='13' r='3.5' fill='%23FFFFFF' opacity='0.5'/><circle cx='105' cy='18' r='3.5' fill='%23FFFFFF' opacity='0.5'/><circle cx='141' cy='24' r='3' fill='%23FFFFFF' opacity='0.5'/></svg>"),
-    /* 4. Falling Confetti Strands */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 30'><circle cx='20' cy='8' r='3.5' fill='%234285F4'/><circle cx='65' cy='14' r='3' fill='%23EA4335'/><circle cx='110' cy='6' r='3.5' fill='%23FBBC05'/><circle cx='155' cy='12' r='3' fill='%2334A853'/><circle cx='200' cy='7' r='3.5' fill='%234285F4'/><circle cx='245' cy='14' r='3' fill='%23EA4335'/><circle cx='290' cy='6' r='3.5' fill='%23FBBC05'/><circle cx='335' cy='12' r='3' fill='%2334A853'/><circle cx='380' cy='8' r='3.5' fill='%234285F4'/></svg>");
-  animation: googleDoodleFloat 6s ease-in-out infinite alternate;
+    /* Centerpiece: Gold & Navy 2027 Ribbon Pill echoing the icon badge */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 56'><defs><linearGradient id='goldGrad' x1='0%' y1='0%' x2='100%' y2='0%'><stop offset='0%' stop-color='%23b88933'/><stop offset='50%' stop-color='%23f7dc94'/><stop offset='100%' stop-color='%23b88933'/></linearGradient></defs><path d='M24,34 Q170,12 316,34' fill='none' stroke='url(%23goldGrad)' stroke-width='2.4' stroke-dasharray='7 5' opacity='0.85'/><polygon points='78,22 104,17 104,41 78,36 86,29' fill='%23b88933'/><polygon points='262,22 236,17 236,41 262,36 254,29' fill='%23b88933'/><rect x='98' y='11' width='144' height='36' rx='18' fill='%23091f44' stroke='url(%23goldGrad)' stroke-width='2.2'/><text x='170' y='35' text-anchor='middle' font-family='Arial,Helvetica,sans-serif' font-size='17' font-weight='800' letter-spacing='3' fill='%23f7dc94'>2027</text><circle cx='54' cy='24' r='3.5' fill='%234285f4'/><circle cx='286' cy='24' r='3.5' fill='%2334a853'/></svg>"),
+    /* Left: Multi-color Fireworks & Sparkler Trails */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 72'><g stroke-linecap='round' stroke-width='2.2' fill='none'><line x1='42' y1='34' x2='42' y2='10' stroke='%234285f4'/><line x1='42' y1='34' x2='24' y2='18' stroke='%23f7dc94'/><line x1='42' y1='34' x2='60' y2='18' stroke='%23ea4335'/><line x1='42' y1='34' x2='20' y2='36' stroke='%2334a853'/><line x1='42' y1='34' x2='64' y2='36' stroke='%23fbbc05'/><line x1='42' y1='34' x2='27' y2='53' stroke='%234285f4'/><line x1='42' y1='34' x2='57' y2='53' stroke='%23ffffff' opacity='0.8'/></g><circle cx='42' cy='34' r='4' fill='%23f7dc94'/><g stroke-linecap='round' stroke-width='1.8' fill='none'><line x1='124' y1='26' x2='124' y2='10' stroke='%2334a853'/><line x1='124' y1='26' x2='111' y2='15' stroke='%23fbbc05'/><line x1='124' y1='26' x2='137' y2='15' stroke='%234285f4'/><line x1='124' y1='26' x2='110' y2='30' stroke='%23ea4335'/><line x1='124' y1='26' x2='138' y2='30' stroke='%23ffffff' opacity='0.75'/></g><circle cx='124' cy='26' r='3' fill='%23ffffff'/></svg>"),
+    /* Right: Matching Fireworks & Golden Light Sparks */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 72'><g stroke-linecap='round' stroke-width='2.2' fill='none'><line x1='128' y1='34' x2='128' y2='10' stroke='%2334a853'/><line x1='128' y1='34' x2='110' y2='18' stroke='%23ea4335'/><line x1='128' y1='34' x2='146' y2='18' stroke='%23f7dc94'/><line x1='128' y1='34' x2='106' y2='36' stroke='%23fbbc05'/><line x1='128' y1='34' x2='150' y2='36' stroke='%234285f4'/><line x1='128' y1='34' x2='113' y2='53' stroke='%23ffffff' opacity='0.8'/><line x1='128' y1='34' x2='143' y2='53' stroke='%2334a853'/></g><circle cx='128' cy='34' r='4' fill='%23fbbc05'/><g stroke-linecap='round' stroke-width='1.8' fill='none'><line x1='46' y1='26' x2='46' y2='10' stroke='%23ea4335'/><line x1='46' y1='26' x2='33' y2='15' stroke='%234285f4'/><line x1='46' y1='26' x2='59' y2='15' stroke='%2334a853'/><line x1='46' y1='26' x2='32' y2='30' stroke='%23f7dc94'/><line x1='46' y1='26' x2='60' y2='30' stroke='%23ffffff' opacity='0.75'/></g><circle cx='46' cy='26' r='3' fill='%23f7dc94'/></svg>"),
+    /* Top Edge: Light-Wreath Bulbs & Confetti Dots */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 22'><circle cx='24' cy='9' r='3' fill='%23f7dc94'/><circle cx='68' cy='14' r='2.6' fill='%234285f4'/><circle cx='112' cy='8' r='3' fill='%2334a853'/><circle cx='156' cy='14' r='2.6' fill='%23ea4335'/><circle cx='200' cy='8' r='3' fill='%23fbbc05'/><circle cx='244' cy='14' r='2.6' fill='%23ffffff' opacity='0.9'/><circle cx='288' cy='8' r='3' fill='%234285f4'/><circle cx='332' cy='14' r='2.6' fill='%2334a853'/><circle cx='376' cy='8' r='3' fill='%23f7dc94'/></svg>");
+  animation: tcIconStageShift 9s ease-in-out infinite alternate;
 }
 
-@keyframes googleDoodleFloat {
+@keyframes tcIconStageShift {
   0% {
     background-position:
       50% 4px,
-      16px 4px,
-      calc(100% - 16px) 8px,
-      center 0px;
+      left 14px top 4px,
+      right 14px top 4px,
+      0px 0px;
   }
   100% {
     background-position:
-      50% 9px,
-      22px 10px,
-      calc(100% - 22px) 3px,
-      center 2px;
+      50% 8px,
+      left 20px top 9px,
+      right 20px top 9px,
+      48px 0px;
   }
 }
 
-@media (max-width: 860px) {
-  header.apple-header { padding-top: 58px !important; }
-  header.apple-header::before {
-    background-position: center 3px, left 4px top 6px, right 4px top 6px, center 0;
-    background-size: 240px 42px, 100px 52px, 105px 52px, 100% 16px;
-  }
-}
-
-/* Iconic Google 4-Color Running Bottom Bar */
+/* Bottom glowing wreath & Google-accent border */
 header.apple-header::after {
   content: "";
   position: absolute;
-  left: 0; right: 0; bottom: 0; height: 3px; z-index: 12; pointer-events: none;
-  background: linear-gradient(90deg, #4285F4, #EA4335, #FBBC05, #34A853, #4285F4);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  z-index: 12;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    #e6be6a 0%,
+    #4285f4 22%,
+    #34a853 46%,
+    #f7dc94 68%,
+    #ea4335 86%,
+    #e6be6a 100%
+  );
   background-size: 200% 100%;
-  animation: googleAccentBar 5s linear infinite;
+  animation: tcIconStripe 7s linear infinite;
 }
 
-@keyframes googleAccentBar {
+@keyframes tcIconStripe {
   0% { background-position: 0% 50%; }
   100% { background-position: 200% 50%; }
 }
 
-/* Subtle Hover glow effect on header pills */
+/* Subtle gold/blue focus & hover accents on header controls */
 header.apple-header a:hover,
 header.apple-header button:hover {
-  box-shadow: 0 2px 8px rgba(66, 133, 244, 0.16);
+  box-shadow: 0 0 0 1px rgba(230, 190, 106, 0.55), 0 4px 12px rgba(66, 133, 244, 0.22);
 }
 
+/* Network beacon ring tuned to icon gold */
 body.net-normal .beacon-ring-outer,
 body.net-fast .beacon-ring-outer {
-  border-color: #4285F4 !important;
+  border-color: #e6be6a !important;
+}
+
+@media (max-width: 768px) {
+  header.apple-header {
+    padding-top: 58px !important;
+  }
+  header.apple-header::before {
+    background-size: 230px 44px, 98px 52px, 98px 52px, 320px 18px;
+    background-position:
+      center 4px,
+      left 6px top 6px,
+      right 6px top 6px,
+      center 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
