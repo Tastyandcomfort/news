@@ -1,4 +1,4 @@
-/* mobile-header-test.js — Mobile [SOS | ☰] Quick Menu + Spacious Solar/Update Pill (Desktop Untouched) */
+/* mobile-header-test.js — Mobile [SOS | ☰] Quick Menu + Equal 50/50 [Update | Solar] Glass Pill (Desktop Untouched) */
 (function () {
   const LANGS = [
     { code: 'en', label: 'EN' },
@@ -75,7 +75,7 @@
           opacity: 1 !important;
         }
 
-        /* ROW 2: Spacious [Update | Solar] Pill (Left) + [SOS | ☰] (Right) */
+        /* ROW 2: Equal 50/50 [Update | Solar] Pill (Left) + Matching [SOS | ☰] Pill (Right) */
         .tc-mh-row2 {
           display: flex !important;
           flex-direction: row !important;
@@ -86,34 +86,51 @@
           gap: 8px !important;
         }
 
+        /* Unified Apple-Glass Surface for BOTH Row 2 Capsules */
+        #tc-combined-hub-solar,
+        .tc-mh-controls {
+          height: 32px !important;
+          padding: 0 4px !important;
+          border-radius: 9999px !important;
+          background: var(--bg-card, rgba(255, 255, 255, 0.85)) !important;
+          backdrop-filter: blur(18px) !important;
+          -webkit-backdrop-filter: blur(18px) !important;
+          border: 1px solid var(--border-color, rgba(148, 163, 184, 0.35)) !important;
+          box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08) !important;
+          box-sizing: border-box !important;
+        }
+
         #tc-combined-hub-solar {
           flex: 1 1 0% !important;
           min-width: 0 !important;
-          height: 32px !important;
-          padding: 0 4px !important;
-          justify-content: flex-start !important;
+          justify-content: space-between !important;
           overflow: hidden !important;
         }
+
+        /* 50/50 Equal Split inside Combined Pill */
         #tc-combined-hub-solar #tc-hub-capsule.tc-pill-fixed,
         #tc-combined-hub-solar [data-tc-tick-key="update"].tc-pill-fixed {
-          width: 96px !important;
-          min-width: 88px !important;
-          max-width: 106px !important;
-          flex: 0 0 96px !important;
+          flex: 1 1 0% !important;
+          width: auto !important;
+          min-width: 0 !important;
+          max-width: none !important;
           height: 30px !important;
           padding: 0 6px !important;
           font-size: 10.5px !important;
           gap: 4px !important;
+          justify-content: center !important;
         }
+
         #tc-combined-hub-solar #apple-solar-pill {
           flex: 1 1 0% !important;
           min-width: 0 !important;
           height: 30px !important;
-          padding: 0 8px !important;
+          padding: 0 6px !important;
           gap: 5px !important;
           overflow: hidden !important;
           justify-content: center !important;
         }
+
         #tc-combined-hub-solar #apple-solar-pill .tc-solar-slot.active {
           display: inline-flex !important;
           white-space: nowrap !important;
@@ -140,15 +157,30 @@
           overflow: hidden !important;
         }
 
-        /* Controls Capsule: Keep SOS outside + collapse Speed/EN/Gear/Moon into [☰] */
+        /* Controls Capsule: Matching [SOS | ☰] */
         .tc-mh-controls {
-          flex-shrink: 0 !important;
-          height: 32px !important;
-          padding: 2px 6px !important;
-          gap: 5px !important;
+          flex: 0 0 auto !important;
+          gap: 2px !important;
           flex-wrap: nowrap !important;
           align-items: center !important;
         }
+
+        .tc-mh-controls .tc-mh-sos-btn {
+          height: 30px !important;
+          padding: 0 8px !important;
+          border-radius: 9999px !important;
+          background: transparent !important;
+          border: none !important;
+          box-shadow: none !important;
+          font-size: 10.5px !important;
+          display: inline-flex !important;
+          align-items: center !important;
+          gap: 4px !important;
+          flex-shrink: 0 !important;
+        }
+
+        /* Hide all other native controls & duplicate dividers */
+        .tc-mh-hide-native,
         .tc-mh-controls #global-refresh-btn,
         .tc-mh-controls #lang-menu-wrapper,
         .tc-mh-controls button[onclick*="openNotificationPreferences"],
@@ -160,8 +192,8 @@
         .tc-mh-burger-div {
           display: inline-block !important;
           width: 1px !important;
-          height: 12px !important;
-          background: var(--border-color, rgba(148,163,184,0.4)) !important;
+          height: 14px !important;
+          background: var(--border-color, rgba(148, 163, 184, 0.4)) !important;
           flex-shrink: 0 !important;
         }
 
@@ -170,8 +202,8 @@
           display: inline-flex !important;
           align-items: center !important;
           justify-content: center !important;
-          width: 26px !important;
-          height: 26px !important;
+          width: 28px !important;
+          height: 28px !important;
           border-radius: 9999px !important;
           color: var(--text-main) !important;
           font-size: 12.5px !important;
@@ -184,13 +216,13 @@
         }
         .tc-mh-burger-dot {
           position: absolute;
-          top: 3px;
-          right: 2px;
+          top: 4px;
+          right: 3px;
           width: 5px;
           height: 5px;
           border-radius: 9999px;
           background: #0071e3;
-          box-shadow: 0 0 0 1px var(--bg-sub);
+          box-shadow: 0 0 0 1px var(--bg-card, #ffffff);
           pointer-events: none;
         }
 
@@ -428,20 +460,32 @@
       if (controlsPill) {
         controlsPill.classList.add('tc-mh-controls');
         const innerContainer = refreshBtn.parentElement;
-        if (innerContainer && !document.getElementById('tc-mh-burger-btn')) {
-          const div = document.createElement('span');
-          div.className = 'tc-mh-burger-div';
-          div.setAttribute('aria-hidden', 'true');
+        if (innerContainer) {
+          Array.from(innerContainer.children).forEach((ch) => {
+            if (ch.id === 'tc-mh-burger-btn' || ch.classList.contains('tc-mh-burger-div')) return;
+            const isSos = /sos/i.test((ch.textContent || '') + ' ' + ch.id + ' ' + (ch.getAttribute('onclick') || ''));
+            if (isSos) {
+              ch.classList.add('tc-mh-sos-btn');
+            } else {
+              ch.classList.add('tc-mh-hide-native');
+            }
+          });
 
-          const burger = document.createElement('button');
-          burger.type = 'button';
-          burger.id = 'tc-mh-burger-btn';
-          burger.title = 'Menu: Speed, Language, Settings & Theme';
-          burger.innerHTML = '<i class="fa-solid fa-bars"></i><span class="tc-mh-burger-dot"></span>';
-          burger.addEventListener('click', toggleMobileMenu);
+          if (!document.getElementById('tc-mh-burger-btn')) {
+            const div = document.createElement('span');
+            div.className = 'tc-mh-burger-div';
+            div.setAttribute('aria-hidden', 'true');
 
-          innerContainer.appendChild(div);
-          innerContainer.appendChild(burger);
+            const burger = document.createElement('button');
+            burger.type = 'button';
+            burger.id = 'tc-mh-burger-btn';
+            burger.title = 'Menu: Speed, Language, Settings & Theme';
+            burger.innerHTML = '<i class="fa-solid fa-bars"></i><span class="tc-mh-burger-dot"></span>';
+            burger.addEventListener('click', toggleMobileMenu);
+
+            innerContainer.appendChild(div);
+            innerContainer.appendChild(burger);
+          }
         }
       }
     }
