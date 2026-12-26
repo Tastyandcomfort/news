@@ -1,5 +1,5 @@
 {
-  "lastRunIst": "2026-12-26 19:54:02 IST",
+  "lastRunIst": "2026-12-26 21:28:55 IST",
   "endpoints": {
     "GitHub Pages": {
       "ok": true,
@@ -24,17 +24,17 @@
     "Main Website (GitHub Pages)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 214
+      "latencyMs": 181
     },
     "News Server (Vercel)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2356
+      "latencyMs": 2132
     },
     "Backup News Server (tc-news)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 1681
+      "latencyMs": 2310
     }
   },
   "history": {
@@ -137,6 +137,22 @@
         "target": "epaper/2026-12-26.json",
         "issue": "Today E-Paper was missing",
         "resolution": "Generated today E-Paper automatically",
+        "result": "RESOLVED"
+      },
+      {
+        "timeIst": "21:29:02",
+        "type": "GitHub Action Retry",
+        "target": "🛰️ T&C Space - ISS Flyover Alerts",
+        "issue": "Job #968 failed",
+        "resolution": "Automatically restarted the failed job",
+        "result": "RESOLVED"
+      },
+      {
+        "timeIst": "21:29:03",
+        "type": "GitHub Action Retry",
+        "target": "🛰️ T&C Space - ISS Flyover Alerts",
+        "issue": "Job #967 failed",
+        "resolution": "Automatically restarted the failed job",
         "result": "RESOLVED"
       }
     ]
@@ -831,10 +847,10 @@
       "samples": 48
     },
     "2026-12-26": {
-      "checks": 52,
-      "okChecks": 52,
-      "totalLatencyMs": 76220,
-      "samples": 52
+      "checks": 53,
+      "okChecks": 53,
+      "totalLatencyMs": 77761,
+      "samples": 53
     }
   }
 }
