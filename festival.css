@@ -1,1 +1,75 @@
 
+/* ================= NEW YEAR 2027 THEME (festival.css ONLY) ================= */
+
+header.apple-header {
+  position: relative;
+  padding-top: 56px !important;
+  background: linear-gradient(135deg, rgba(255, 251, 235, 0.90), rgba(248, 250, 252, 0.90)) !important;
+  backdrop-filter: blur(22px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+  border-bottom: none !important;
+  box-shadow: 0 6px 24px rgba(180, 83, 9, 0.08);
+}
+
+html.dark header.apple-header {
+  background: linear-gradient(135deg, rgba(10, 12, 26, 0.92), rgba(28, 18, 12, 0.92)) !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+}
+
+header.apple-header > div:first-child { position: relative; z-index: 10; }
+header.apple-header > div:nth-child(2) { position: relative; z-index: 5; }
+
+header.apple-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.82;
+  background-repeat: no-repeat, repeat, no-repeat, no-repeat;
+  background-size: 205px 56px, 240px 140px, 120px 72px, 112px 74px;
+  background-image:
+    /* Layer 1: Soaring Golden Firework Rocket + 2027 Streamer */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 60'><line x1='8' y1='32' x2='118' y2='32' stroke='%23f59e0b' stroke-width='2' stroke-dasharray='6 4'/><rect x='22' y='16' width='92' height='28' rx='14' fill='%231e293b' stroke='%23fbbf24' stroke-width='2'/><text x='68' y='35' text-anchor='middle' font-family='Arial,sans-serif' font-size='15' font-weight='bold' fill='%23fde047'>2027</text><circle cx='34' cy='30' r='3' fill='%23ef4444'/><circle cx='102' cy='30' r='3' fill='%2338bdf8'/><path d='M120,32 L148,22 L148,42 Z' fill='%23ef4444'/><rect x='146' y='23' width='34' height='18' rx='3' fill='%23dc2626' stroke='%23fbbf24' stroke-width='1.5'/><polygon points='180,18 202,32 180,46' fill='%23fbbf24'/><circle cx='16' cy='24' r='3' fill='%23fde047'/><circle cx='12' cy='39' r='2.5' fill='%23f43f5e'/></svg>"),
+    /* Layer 2: Falling Confetti & Golden Stars */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 140'><rect x='24' y='18' width='6' height='10' rx='2' transform='rotate(25 27 23)' fill='%23f59e0b'/><rect x='110' y='48' width='6' height='10' rx='2' transform='rotate(-20 113 53)' fill='%23ef4444'/><rect x='190' y='24' width='6' height='10' rx='2' transform='rotate(35 193 29)' fill='%2338bdf8'/><rect x='64' y='98' width='6' height='10' rx='2' transform='rotate(-30 67 103)' fill='%2322c55e'/><circle cx='155' cy='105' r='3.5' fill='%23fde047'/><circle cx='215' cy='88' r='3' fill='%23ec4899'/><circle cx='40' cy='68' r='3' fill='%23fbbf24'/></svg>"),
+    /* Layer 3: Fireworks Over City Skyline */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72'><rect x='10' y='40' width='18' height='30' fill='%231e293b'/><rect x='32' y='30' width='22' height='40' fill='%23334155'/><rect x='58' y='44' width='16' height='26' fill='%231e293b'/><rect x='78' y='34' width='24' height='36' fill='%23334155'/><rect x='37' y='36' width='4' height='5' fill='%23fde047'/><rect x='45' y='44' width='4' height='5' fill='%23fde047'/><rect x='84' y='40' width='4' height='5' fill='%23fde047'/><g stroke='%23fbbf24' stroke-width='1.8' stroke-linecap='round'><line x1='35' y1='16' x2='35' y2='4'/><line x1='35' y1='16' x2='24' y2='8'/><line x1='35' y1='16' x2='46' y2='8'/><line x1='35' y1='16' x2='23' y2='20'/><line x1='35' y1='16' x2='47' y2='20'/></g><g stroke='%23f43f5e' stroke-width='1.8' stroke-linecap='round'><line x1='86' y1='18' x2='86' y2='6'/><line x1='86' y1='18' x2='76' y2='11'/><line x1='86' y1='18' x2='96' y2='11'/><line x1='86' y1='18' x2='76' y2='25'/><line x1='86' y1='18' x2='96' y2='25'/></g></svg>"),
+    /* Layer 4: Balloons & Starburst */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 74'><path d='M32,42 Q30,58 38,68' fill='none' stroke='%2394a3b8' stroke-width='1.2'/><path d='M58,38 Q56,56 50,68' fill='none' stroke='%2394a3b8' stroke-width='1.2'/><path d='M82,44 Q78,60 72,68' fill='none' stroke='%2394a3b8' stroke-width='1.2'/><ellipse cx='32' cy='26' rx='13' ry='16' fill='%23f59e0b' stroke='%23fef08a' stroke-width='1.2'/><ellipse cx='58' cy='20' rx='14' ry='17' fill='%23dc2626' stroke='%23fca5a5' stroke-width='1.2'/><ellipse cx='82' cy='28' rx='12' ry='15' fill='%230284c7' stroke='%23bae6fd' stroke-width='1.2'/><polygon points='58,12 60,18 66,18 61,22 63,28 58,24 53,28 55,22 50,18 56,18' fill='%23fde047'/></svg>");
+  animation: tcNewYearStage 18s linear infinite;
+}
+
+html.dark header.apple-header::before { opacity: 0.90; }
+
+@keyframes tcNewYearStage {
+  0% { background-position: -210px 4px, 0px 0px, 10px bottom, calc(100% - 10px) bottom; }
+  100% { background-position: calc(100% + 210px) 4px, 30px 140px, 10px bottom, calc(100% - 10px) bottom; }
+}
+
+@media (max-width: 640px) {
+  header.apple-header { padding-top: 52px !important; }
+  header.apple-header::before {
+    opacity: 0.90;
+    background-size: 145px 44px, 180px 100px, 68px 44px, 64px 46px;
+    animation: tcNewYearMobile 13s linear infinite;
+  }
+}
+
+@keyframes tcNewYearMobile {
+  0% { background-position: -150px 4px, 0px 0px, 6px 52px, calc(100% - 6px) 52px; }
+  100% { background-position: calc(100% + 150px) 4px, 24px 100px, 6px 52px, calc(100% - 6px) 52px; }
+}
+
+header.apple-header::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0; height: 2px; z-index: 12; pointer-events: none;
+  background: linear-gradient(90deg, transparent, #fbbf24, #ef4444, #38bdf8, #fbbf24, transparent);
+  background-size: 200% 100%;
+  animation: tcNyLine 7s linear infinite;
+}
+
+@keyframes tcNyLine { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+body.net-normal .beacon-ring-outer, body.net-fast .beacon-ring-outer { border-color: #f59e0b !important; }
+@media (prefers-reduced-motion: reduce) { header.apple-header::before, header.apple-header::after { animation: none; } }
