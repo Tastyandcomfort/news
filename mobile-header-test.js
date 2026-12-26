@@ -1,4 +1,4 @@
-/* mobile-header-test.js — Unified 32px Glass Pills Across Row 1 & Row 2 + Equal 50/50 [Update | Solar] + [SOS | ☰] (Desktop Untouched) */
+/* mobile-header-test.js — Centered Brand Pill (Cycles Brand -> Date -> Time) + Equal 50/50 [Update | Solar] + [SOS | ☰] (Desktop Untouched) */
 (function () {
   const LANGS = [
     { code: 'en', label: 'EN' },
@@ -9,6 +9,9 @@
     { code: 'ml', label: 'ML' }
   ];
 
+  let brandCycleTimer = null;
+  let brandPhase = 0; // 0 = native (NEWS HUB / SPACE HUB / FARMER), 1 = date, 2 = time
+
   function injectMobileHeaderStyles() {
     if (document.getElementById('tc-mobile-header-test-css')) return;
     const style = document.createElement('style');
@@ -18,11 +21,16 @@
         0%, 18%   { transform: translateX(0); }
         82%, 100% { transform: translateX(var(--tc-solar-scroll, 0px)); }
       }
+      @keyframes tcBrandSlotIn {
+        0%   { opacity: 0; transform: translateY(5px); }
+        100% { opacity: 1; transform: translateY(0); }
+      }
 
-      /* Hide mobile burger & menu completely on Desktop */
+      /* Hide mobile-only elements completely on Desktop */
       #tc-mh-burger-btn,
       .tc-mh-burger-div,
-      #tc-mh-menu {
+      #tc-mh-menu,
+      #tc-mh-brand-alt {
         display: none;
       }
 
@@ -41,9 +49,8 @@
           width: 100% !important;
         }
 
-        /* Shared Apple-Glass Capsule Style for ALL Row 1 & Row 2 Pills */
+        /* Shared Apple-Glass Capsule Style for Row 1 & Row 2 Pills */
         .tc-mh-brand,
-        .tc-mh-clock,
         #tc-combined-hub-solar,
         .tc-mh-controls {
           height: 32px !important;
@@ -56,19 +63,23 @@
           box-sizing: border-box !important;
         }
 
-        /* ROW 1: T&C NEWS HUB (Top-Left) + Date & Time (Top-Right) — Same 32px Height & Font */
+        /* ROW 1: Centered [T&C | NEWS HUB / Date / Time] Pill (Clock pill hidden on small screens) */
         .tc-mh-row1 {
           display: flex !important;
           flex-direction: row !important;
           align-items: center !important;
-          justify-content: space-between !important;
+          justify-content: center !important;
           width: 100% !important;
-          gap: 8px !important;
+          gap: 0 !important;
           flex-wrap: nowrap !important;
+        }
+        .tc-mh-clock {
+          display: none !important;
         }
         .tc-mh-brand {
           display: inline-flex !important;
           align-items: center !important;
+          margin: 0 auto !important;
           padding: 2px !important;
           gap: 0 !important;
           flex-shrink: 0 !important;
@@ -76,7 +87,7 @@
         }
         .tc-mh-brand > div:first-child {
           height: 26px !important;
-          padding: 0 9px !important;
+          padding: 0 10px !important;
           border-radius: 9999px !important;
           display: inline-flex !important;
           align-items: center !important;
@@ -84,7 +95,7 @@
         }
         .tc-mh-brand > div:last-child {
           height: 26px !important;
-          padding: 0 9px 0 7px !important;
+          padding: 0 11px 0 8px !important;
           border-radius: 9999px !important;
           background: transparent !important;
           background-image: none !important;
@@ -92,26 +103,31 @@
           box-shadow: none !important;
           display: inline-flex !important;
           align-items: center !important;
+          justify-content: center !important;
+          min-width: 78px !important;
         }
         .tc-mh-brand span {
           font-size: 10.5px !important;
           line-height: 1 !important;
           white-space: nowrap !important;
         }
-        .tc-mh-clock {
-          margin-left: auto !important;
-          padding: 0 10px !important;
-          font-size: 10.5px !important;
-          font-weight: 700 !important;
+        .tc-mh-brand-slot-hidden {
+          display: none !important;
+        }
+        #tc-mh-brand-alt {
+          display: none;
+          font-weight: 800 !important;
+          letter-spacing: 0.25px !important;
+          color: var(--text-main, #0f172a) !important;
+          animation: tcBrandSlotIn 0.28s ease both;
+        }
+        #tc-mh-brand-alt.active {
           display: inline-flex !important;
           align-items: center !important;
-          flex-shrink: 0 !important;
-          white-space: nowrap !important;
+          gap: 4px !important;
         }
-        .tc-mh-clock .tc-clock-sec {
-          display: inline !important;
-          visibility: visible !important;
-          opacity: 1 !important;
+        .tc-mh-brand-native-anim {
+          animation: tcBrandSlotIn 0.28s ease both;
         }
 
         /* ROW 2: Equal 50/50 [Update | Solar] Pill (Left) + Matching [SOS | ☰] Pill (Right) */
@@ -284,6 +300,75 @@
     document.head.appendChild(style);
   }
 
+  function readFormattedDateAndTime() {
+    const clockEl = document.querySelector('.tc-mh-clock');
+    const raw = (clockEl?.textContent || '').replace(/\s+/g, ' ').trim();
+
+    const dateMatch = raw.match(/([A-Za-z]{3},\s*\d{1,2}\s+[A-Za-z]{3})/);
+    const timeMatch = raw.match(/(\d{1,2}:\d{2})(?:\s*:\s*\d{2})?\s*(AM|PM)/i);
+
+    const now = new Date();
+    const dateStr = dateMatch
+      ? dateMatch[1]
+      : now.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short' });
+    const timeStr = timeMatch
+      ? `${timeMatch[1]} ${timeMatch[2].toUpperCase()}`
+      : now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+
+    return { dateStr, timeStr };
+  }
+
+  function applyBrandPhase() {
+    const brandRight = document.querySelector('.tc-mh-brand > div:last-child');
+    const altEl = document.getElementById('tc-mh-brand-alt');
+    if (!brandRight || !altEl) return;
+
+    const nativeChildren = Array.from(brandRight.children).filter((ch) => ch !== altEl);
+
+    if (window.innerWidth >= 768 || brandPhase === 0) {
+      altEl.classList.remove('active');
+      nativeChildren.forEach((ch) => {
+        ch.classList.remove('tc-mh-brand-slot-hidden');
+        if (window.innerWidth < 768) {
+          ch.classList.remove('tc-mh-brand-native-anim');
+          void ch.offsetWidth;
+          ch.classList.add('tc-mh-brand-native-anim');
+        }
+      });
+      return;
+    }
+
+    const { dateStr, timeStr } = readFormattedDateAndTime();
+    nativeChildren.forEach((ch) => ch.classList.add('tc-mh-brand-slot-hidden'));
+
+    altEl.classList.remove('active');
+    void altEl.offsetWidth;
+    if (brandPhase === 1) {
+      altEl.innerHTML = `<i class="fa-regular fa-calendar text-blue-500 text-[9.5px]"></i><span>${dateStr}</span>`;
+    } else {
+      altEl.innerHTML = `<i class="fa-regular fa-clock text-blue-500 text-[9.5px]"></i><span>${timeStr}</span>`;
+    }
+    altEl.classList.add('active');
+  }
+
+  function scheduleBrandCycle() {
+    if (brandCycleTimer) clearTimeout(brandCycleTimer);
+
+    const step = () => {
+      if (!document.hidden && window.innerWidth < 768) {
+        brandPhase = (brandPhase + 1) % 3; // 0 (Brand) -> 1 (Date) -> 2 (Time)
+        applyBrandPhase();
+      } else if (window.innerWidth >= 768 && brandPhase !== 0) {
+        brandPhase = 0;
+        applyBrandPhase();
+      }
+      const nextDelay = brandPhase === 0 ? 6000 : 3000;
+      brandCycleTimer = setTimeout(step, nextDelay);
+    };
+
+    brandCycleTimer = setTimeout(step, 6000);
+  }
+
   function ensureMobileMenuPopover() {
     if (document.getElementById('tc-mh-menu')) return;
     document.body.insertAdjacentHTML('beforeend', `
@@ -442,27 +527,6 @@
     });
   }
 
-  function fixOrphanClockColon(clockEl) {
-    if (!clockEl || window.innerWidth >= 768) return;
-    const secEl = clockEl.querySelector('.tc-clock-sec');
-    if (secEl) {
-      const secTxt = (secEl.textContent || '').trim();
-      if (secEl.textContent !== secTxt) secEl.textContent = secTxt;
-      const prev = secEl.previousSibling;
-      if (prev && prev.nodeType === 3 && /:\s+$/.test(prev.nodeValue || '')) {
-        prev.nodeValue = prev.nodeValue.replace(/:\s+$/, ':');
-      }
-      if (secTxt) return;
-    }
-    const walker = document.createTreeWalker(clockEl, NodeFilter.SHOW_TEXT);
-    let node;
-    while ((node = walker.nextNode())) {
-      if (/:\s*$/.test(node.nodeValue || '') && /AM|PM/i.test(clockEl.textContent || '')) {
-        node.nodeValue = node.nodeValue.replace(/:\s*$/, ' ');
-      }
-    }
-  }
-
   function tagMobileHeaderElements() {
     const header = document.querySelector('header.apple-header');
     if (!header) return;
@@ -479,13 +543,18 @@
     if (row1) {
       row1.classList.add('tc-mh-row1');
       const brand = row1.querySelector('[onclick*="switchMainTab"]');
-      if (brand) brand.classList.add('tc-mh-brand');
+      if (brand) {
+        brand.classList.add('tc-mh-brand');
+        const brandRight = brand.querySelector('div:last-child');
+        if (brandRight && !document.getElementById('tc-mh-brand-alt')) {
+          const altSpan = document.createElement('span');
+          altSpan.id = 'tc-mh-brand-alt';
+          brandRight.appendChild(altSpan);
+        }
+      }
       const clock = row1.querySelector('.tc-clock-pill') ||
         Array.from(row1.children).find((el) => el !== brand && el.id !== 'dynamic-island-wrapper' && /\d{1,2}:\d{2}/.test(el.textContent || ''));
-      if (clock) {
-        clock.classList.add('tc-mh-clock');
-        fixOrphanClockColon(clock);
-      }
+      if (clock) clock.classList.add('tc-mh-clock');
     }
 
     if (row2) {
@@ -536,6 +605,7 @@
     injectMobileHeaderStyles();
     ensureMobileMenuPopover();
     tagMobileHeaderElements();
+    scheduleBrandCycle();
 
     const header = document.querySelector('header.apple-header');
     if (header && typeof MutationObserver !== 'undefined') {
@@ -558,7 +628,11 @@
 
     [250, 700, 1200].forEach((ms) => setTimeout(tagMobileHeaderElements, ms));
     window.addEventListener('resize', () => {
-      if (window.innerWidth >= 768) closeMobileMenu();
+      if (window.innerWidth >= 768) {
+        closeMobileMenu();
+        brandPhase = 0;
+        applyBrandPhase();
+      }
       updateSolarPillScroll();
     });
   }
