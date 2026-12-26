@@ -1,4 +1,4 @@
-/* sos.js — Offline-Ready India & Telangana Emergency Hub + GPS + 3 ICE + Quick Tools + Live-Preview ICE Wallpaper */
+/* sos.js — Offline-Ready India & Telangana Emergency Hub + GPS + 3 ICE + Quick Tools + Interactive Live-Preview ICE Wallpaper */
 (function () {
   const ICE_STORAGE_KEY = 'tc_ice_contacts_v1';
   const RIDE_STORAGE_KEY = 'tc_active_ride_v1';
@@ -313,6 +313,23 @@
         border: 1px solid rgba(255, 255, 255, 0.25);
         box-shadow: 0 12px 30px rgba(185, 28, 28, 0.4);
       }
+      .tc-wp-opt-pill {
+        padding: 3px 8px;
+        border-radius: 9999px;
+        font-size: 10px;
+        font-weight: 800;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: rgba(255, 255, 255, 0.10);
+        color: #e2e8f0;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .tc-wp-opt-pill:hover { background: rgba(255, 255, 255, 0.22); }
+      .tc-wp-opt-pill.active {
+        background: #2563eb;
+        border-color: #60a5fa;
+        color: #ffffff;
+      }
       @keyframes tcSosPulse {
         0%, 100% { transform: scale(1); opacity: 1; }
         50% { transform: scale(1.3); opacity: 0.65; }
@@ -624,7 +641,7 @@
             <div class="flex items-center gap-2 flex-wrap text-[10.5px]">
               <label class="flex items-center gap-1 font-bold" style="color: var(--text-sub);">
                 Position:
-                <select onchange="saveWpSetting('tc_wp_pos_v1', this.value)" class="px-2 py-0.5 rounded-lg border font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
+                <select id="tc-wp-pos-select" onchange="setLiveWpPosition(this.value)" class="px-2 py-0.5 rounded-lg border font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
                   <option value="low" ${(localStorage.getItem('tc_wp_pos_v1') || 'low') === 'low' ? 'selected' : ''}>Bottom (Show Photo)</option>
                   <option value="mid" ${localStorage.getItem('tc_wp_pos_v1') === 'mid' ? 'selected' : ''}>Middle</option>
                   <option value="high" ${localStorage.getItem('tc_wp_pos_v1') === 'high' ? 'selected' : ''}>Top (Below Clock)</option>
@@ -632,7 +649,7 @@
               </label>
               <label class="flex items-center gap-1 font-bold" style="color: var(--text-sub);">
                 Card Glass:
-                <select onchange="saveWpSetting('tc_wp_alpha_v1', this.value)" class="px-2 py-0.5 rounded-lg border font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
+                <select id="tc-wp-alpha-select" onchange="setLiveWpAlpha(this.value)" class="px-2 py-0.5 rounded-lg border font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
                   <option value="0.20" ${localStorage.getItem('tc_wp_alpha_v1') === '0.20' ? 'selected' : ''}>20% (More Photo)</option>
                   <option value="0.50" ${localStorage.getItem('tc_wp_alpha_v1') === '0.50' ? 'selected' : ''}>50% (More Photo)</option>
                   <option value="0.74" ${(localStorage.getItem('tc_wp_alpha_v1') || '0.74') === '0.74' ? 'selected' : ''}>74% (Balanced)</option>
@@ -658,8 +675,53 @@
     }
   }
 
-  window.saveWpSetting = function (key, val) {
-    safeStorageSet(key, val);
+  function applyLivePreviewLayout(wpPos, cardAlpha) {
+    const posWrap = document.getElementById('tc-ice-pos-wrap');
+    const cardEl = document.getElementById('tc-ice-glass-card');
+    if (posWrap) {
+      const justifyCls = wpPos === 'high'
+        ? 'justify-start pt-1 pb-14'
+        : (wpPos === 'mid' ? 'justify-center py-6' : 'justify-end pt-14 pb-1');
+      posWrap.className = `flex-1 flex flex-col ${justifyCls}`;
+    }
+
+    const alphaNum = Math.min(0.96, Math.max(0.20, parseFloat(cardAlpha) || 0.74));
+    const innerAlpha = Math.min(0.94, Math.max(0.78, alphaNum + 0.14));
+    if (cardEl) {
+      cardEl.style.background = `rgba(255, 255, 255, ${alphaNum})`;
+      cardEl.querySelectorAll('[data-ice-inner]').forEach((el) => {
+        const tone = el.getAttribute('data-ice-inner');
+        if (tone === 'trip') el.style.background = `rgba(254, 242, 242, ${innerAlpha})`;
+        else if (tone === 'med') el.style.background = `rgba(255, 241, 242, ${innerAlpha})`;
+        else el.style.background = `rgba(248, 250, 252, ${innerAlpha})`;
+      });
+    }
+
+    document.querySelectorAll('[data-wp-pos]').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-wp-pos') === wpPos);
+    });
+    document.querySelectorAll('[data-wp-alpha]').forEach((btn) => {
+      btn.classList.toggle('active', Number(btn.getAttribute('data-wp-alpha')) === alphaNum);
+    });
+  }
+
+  window.setLiveWpPosition = function (val) {
+    const clean = (val === 'high' || val === 'mid' || val === 'low') ? val : 'low';
+    safeStorageSet('tc_wp_pos_v1', clean);
+    const sel = document.getElementById('tc-wp-pos-select');
+    if (sel) sel.value = clean;
+    const alpha = localStorage.getItem('tc_wp_alpha_v1') || '0.74';
+    applyLivePreviewLayout(clean, alpha);
+  };
+
+  window.setLiveWpAlpha = function (val) {
+    const num = Math.min(0.96, Math.max(0.20, parseFloat(val) || 0.74));
+    const str = num.toFixed(2);
+    safeStorageSet('tc_wp_alpha_v1', str);
+    const sel = document.getElementById('tc-wp-alpha-select');
+    if (sel) sel.value = str;
+    const pos = localStorage.getItem('tc_wp_pos_v1') || 'low';
+    applyLivePreviewLayout(pos, str);
   };
 
   window.openNearbyMaps = function (query, btnEl) {
@@ -776,7 +838,7 @@
     }, 180);
   };
 
-  /* ---------- Sticky "Ride Active" Bar + Mandatory Share Ride + Live-Photo ICE Card & Wallpaper ---------- */
+  /* ---------- Sticky "Ride Active" Bar + Mandatory Share Ride + Interactive Live-Photo ICE Card & Wallpaper ---------- */
   function loadActiveRide() {
     try {
       const raw = JSON.parse(localStorage.getItem(RIDE_STORAGE_KEY) || 'null');
@@ -989,84 +1051,101 @@
       if (defImg) activeBgUrl = DEFAULT_WALLPAPER_URL;
     }
 
-    const posPad = wpPos === 'high' ? 'pt-2 pb-16' : (wpPos === 'mid' ? 'py-10' : 'pt-14 pb-2');
-
     body.style.background = activeBgUrl
-      ? `linear-gradient(180deg, rgba(2,6,23,0.45) 0%, rgba(2,6,23,0.12) 45%, rgba(2,6,23,0.28) 100%), url("${activeBgUrl.replace(/"/g, '\\"')}") center / cover no-repeat`
+      ? `linear-gradient(180deg, rgba(2,6,23,0.45) 0%, rgba(2,6,23,0.10) 45%, rgba(2,6,23,0.32) 100%), url("${activeBgUrl.replace(/"/g, '\\"')}") center / cover no-repeat`
       : 'linear-gradient(180deg, #0f172a 0%, #1e293b 35%, #cbd5e1 100%)';
 
     body.innerHTML = `
-      <div class="p-3.5 sm:p-5 flex flex-col justify-between min-h-[520px]">
+      <div class="p-3 sm:p-4 flex flex-col justify-between min-h-[600px]">
         <!-- Top Preview Photo Bar -->
-        <div class="flex items-center justify-between gap-2 mb-3">
-          <span class="px-2.5 py-1 rounded-full bg-red-600/95 text-white text-[10px] font-black tracking-wide shadow">ICE LOCK-SCREEN PREVIEW</span>
+        <div class="flex items-center justify-between gap-2 mb-2 flex-shrink-0">
+          <span class="px-2.5 py-1 rounded-full bg-red-600/95 text-white text-[10px] font-black tracking-wide shadow">ICE LOCK-SCREEN</span>
           <div class="flex items-center gap-1.5">
-            <label class="px-2.5 py-1 rounded-full bg-black/55 hover:bg-black/75 text-white text-[10.5px] font-bold cursor-pointer inline-flex items-center gap-1 backdrop-blur-md border border-white/25" title="Change background photo">
+            <label class="px-2.5 py-1 rounded-full bg-black/60 hover:bg-black/80 text-white text-[10.5px] font-bold cursor-pointer inline-flex items-center gap-1 backdrop-blur-md border border-white/25" title="Change background photo">
               <i class="fa-solid fa-camera text-[10px]"></i> Photo
               <input type="file" accept="image/*" class="hidden" onchange="handleIceBgUpload(this)">
             </label>
             ${customSrc ? `
-              <button type="button" onclick="clearCustomIceBg()" class="px-2.5 py-1 rounded-full bg-black/55 hover:bg-black/75 text-amber-300 text-[10.5px] font-bold backdrop-blur-md border border-white/25" title="Reset to default background">Default</button>
+              <button type="button" onclick="clearCustomIceBg()" class="px-2.5 py-1 rounded-full bg-black/60 hover:bg-black/80 text-amber-300 text-[10.5px] font-bold backdrop-blur-md border border-white/25" title="Reset to default background">Default</button>
             ` : ''}
-            <button type="button" onclick="closeFullScreenIceCard()" class="w-7 h-7 rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center text-xs backdrop-blur-md border border-white/25"><i class="fa-solid fa-xmark"></i></button>
+            <button type="button" onclick="closeFullScreenIceCard()" class="w-7 h-7 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center text-xs backdrop-blur-md border border-white/25"><i class="fa-solid fa-xmark"></i></button>
           </div>
         </div>
 
-        <!-- Frosted Glass ICE Card -->
-        <div class="${posPad}">
-          <div class="rounded-3xl p-4 sm:p-5 text-slate-900 shadow-2xl"
+        <!-- Dynamic Position Preview Stage -->
+        <div id="tc-ice-pos-wrap" class="flex-1 flex flex-col">
+          <div id="tc-ice-glass-card" class="rounded-3xl p-3.5 sm:p-4 text-slate-900 shadow-2xl transition-all duration-200"
                style="background: rgba(255, 255, 255, ${cardAlpha}); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1.5px solid rgba(255, 255, 255, 0.78);">
-            <div class="rounded-2xl bg-red-600/95 text-white px-3.5 py-2.5 mb-3">
+            <div class="rounded-2xl bg-red-600/95 text-white px-3 py-2 mb-2.5">
               <div class="text-xs font-black tracking-wide">IN CASE OF EMERGENCY (ICE)</div>
-              <div class="text-[9.5px] text-red-100 font-bold">T&amp;C NEWS HUB • TRAVEL &amp; MEDICAL SAFETY</div>
+              <div class="text-[9px] text-red-100 font-bold">T&amp;C NEWS HUB • TRAVEL &amp; MEDICAL SAFETY</div>
             </div>
 
             ${ride ? `
-              <div class="p-3 rounded-2xl border-2 border-red-400/75 mb-3 space-y-1 text-slate-900" style="background: rgba(254, 242, 242, ${innerAlpha});">
-                <div class="text-[10.5px] font-black uppercase tracking-wider text-red-700">Trip Started: ${esc(startedStr)}</div>
-                <div class="text-xs font-extrabold">From: <span class="font-bold">${esc(ride.from || 'N/A')}</span></div>
-                <div class="text-xs font-extrabold">To: <span class="font-bold">${esc(ride.dest || 'N/A')}</span></div>
-                <div class="text-sm font-black text-red-700">Cab / Auto: ${esc(ride.vehicle)}</div>
-                ${(ride.lat && ride.lng) ? `<div class="text-[11px] font-bold text-slate-700">GPS: ${esc(ride.lat)}, ${esc(ride.lng)}</div>` : ''}
+              <div data-ice-inner="trip" class="p-2.5 rounded-2xl border-2 border-red-400/75 mb-2.5 space-y-0.5 text-slate-900" style="background: rgba(254, 242, 242, ${innerAlpha});">
+                <div class="text-[10px] font-black uppercase tracking-wider text-red-700">Trip Started: ${esc(startedStr)}</div>
+                <div class="text-[11.5px] font-extrabold">From: <span class="font-bold">${esc(ride.from || 'N/A')}</span></div>
+                <div class="text-[11.5px] font-extrabold">To: <span class="font-bold">${esc(ride.dest || 'N/A')}</span></div>
+                <div class="text-xs font-black text-red-700">Cab / Auto: ${esc(ride.vehicle)}</div>
+                ${(ride.lat && ride.lng) ? `<div class="text-[10.5px] font-bold text-slate-700">GPS: ${esc(ride.lat)}, ${esc(ride.lng)}</div>` : ''}
               </div>
             ` : ''}
 
             ${(ice.bloodGroup || ice.medicalNote) ? `
-              <div class="p-2.5 rounded-2xl border border-rose-300/80 mb-3 space-y-1" style="background: rgba(255, 241, 242, ${innerAlpha});">
+              <div data-ice-inner="med" class="p-2 rounded-2xl border border-rose-300/80 mb-2.5 space-y-0.5" style="background: rgba(255, 241, 242, ${innerAlpha});">
                 ${ice.bloodGroup ? `<div class="text-xs font-black text-rose-700">Blood Group: ${esc(ice.bloodGroup)}</div>` : ''}
-                ${ice.medicalNote ? `<div class="text-xs text-slate-900"><b>Medical Note:</b> ${esc(ice.medicalNote)}</div>` : ''}
+                ${ice.medicalNote ? `<div class="text-[11.5px] text-slate-900"><b>Medical Note:</b> ${esc(ice.medicalNote)}</div>` : ''}
               </div>
             ` : ''}
 
-            <div class="space-y-1.5 mb-3">
-              <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-700">Emergency Contacts</div>
+            <div class="space-y-1.5 mb-2.5">
+              <div class="text-[9.5px] font-extrabold uppercase tracking-wider text-slate-700">Emergency Contacts</div>
               ${ice.contacts.length > 0 ? ice.contacts.map(c => {
                 const tel = String(c.phone).replace(/[^\d+]/g, '');
                 return `
-                  <a href="tel:${esc(tel)}" class="p-2.5 rounded-2xl border border-slate-300/85 flex items-center justify-between gap-2 text-slate-900 hover:brightness-95" style="background: rgba(248, 250, 252, ${innerAlpha});">
+                  <a data-ice-inner="contact" href="tel:${esc(tel)}" class="p-2 rounded-2xl border border-slate-300/85 flex items-center justify-between gap-2 text-slate-900 hover:brightness-95" style="background: rgba(248, 250, 252, ${innerAlpha});">
                     <div class="min-w-0">
-                      <div class="text-[11px] font-bold text-slate-600 truncate">${esc(c.name)}</div>
-                      <div class="text-sm font-black">${esc(c.phone)}</div>
+                      <div class="text-[10.5px] font-bold text-slate-600 truncate">${esc(c.name)}</div>
+                      <div class="text-xs font-black">${esc(c.phone)}</div>
                     </div>
-                    <span class="px-3 py-1.5 rounded-xl bg-red-600 text-white text-xs font-black flex-shrink-0"><i class="fa-solid fa-phone mr-1"></i> Call</span>
+                    <span class="px-2.5 py-1 rounded-xl bg-red-600 text-white text-[11px] font-black flex-shrink-0"><i class="fa-solid fa-phone mr-1"></i>Call</span>
                   </a>
                 `;
-              }).join('') : `<div class="text-xs text-slate-700 p-2 rounded-xl" style="background: rgba(248, 250, 252, ${innerAlpha});">No ICE contacts saved yet. Add them in SOS → Family ICE.</div>`}
+              }).join('') : `<div data-ice-inner="contact" class="text-[11px] text-slate-700 p-2 rounded-xl" style="background: rgba(248, 250, 252, ${innerAlpha});">No ICE contacts saved yet. Add them in SOS → Family ICE.</div>`}
             </div>
 
-            <div class="grid grid-cols-2 gap-2 mb-2.5">
-              <a href="tel:112" class="py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-black text-center">Call 112 (Emergency)</a>
-              <a href="tel:181" class="py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black text-center">Call 181 (Women)</a>
+            <div class="grid grid-cols-2 gap-1.5">
+              <a href="tel:112" class="py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-[11px] font-black text-center">Call 112 (Emergency)</a>
+              <a href="tel:181" class="py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-black text-center">Call 181 (Women)</a>
             </div>
-
-            <button type="button" onclick="downloadTripWallpaper(this)" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow">
-              <i class="fa-solid fa-image"></i> Save to Lock-Screen
-            </button>
           </div>
+        </div>
+
+        <!-- Pinned Live Editor Controls Dock -->
+        <div class="mt-2.5 p-2.5 rounded-2xl bg-slate-950/75 backdrop-blur-md border border-white/20 space-y-2 flex-shrink-0">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-1">
+              <span class="text-[10px] font-extrabold text-slate-300 mr-0.5">Pos:</span>
+              <button type="button" data-wp-pos="high" onclick="setLiveWpPosition('high')" class="tc-wp-opt-pill">Top</button>
+              <button type="button" data-wp-pos="mid" onclick="setLiveWpPosition('mid')" class="tc-wp-opt-pill">Mid</button>
+              <button type="button" data-wp-pos="low" onclick="setLiveWpPosition('low')" class="tc-wp-opt-pill">Bottom</button>
+            </div>
+            <div class="flex items-center gap-1">
+              <span class="text-[10px] font-extrabold text-slate-300 mr-0.5">Glass:</span>
+              <button type="button" data-wp-alpha="0.20" onclick="setLiveWpAlpha('0.20')" class="tc-wp-opt-pill">20%</button>
+              <button type="button" data-wp-alpha="0.50" onclick="setLiveWpAlpha('0.50')" class="tc-wp-opt-pill">50%</button>
+              <button type="button" data-wp-alpha="0.74" onclick="setLiveWpAlpha('0.74')" class="tc-wp-opt-pill">74%</button>
+              <button type="button" data-wp-alpha="0.92" onclick="setLiveWpAlpha('0.92')" class="tc-wp-opt-pill">92%</button>
+            </div>
+          </div>
+          <button type="button" onclick="downloadTripWallpaper(this)" class="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow">
+            <i class="fa-solid fa-image"></i> Save to Lock-Screen
+          </button>
         </div>
       </div>
     `;
 
+    applyLivePreviewLayout(wpPos, cardAlpha);
     modal.classList.remove('hidden');
   };
 
@@ -1158,7 +1237,7 @@
         const previewOpen = !document.getElementById('tc-ice-fullscreen-modal')?.classList.contains('hidden');
         if (previewOpen) await window.openFullScreenIceCard();
 
-        showSosToast('Custom wallpaper photo saved! Tap Download to generate.');
+        showSosToast('Custom wallpaper photo saved! Tap Save to Lock-Screen to download.');
       } catch {
         showSosToast('Could not save photo (try a smaller image).');
       } finally {
