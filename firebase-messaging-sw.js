@@ -13,7 +13,7 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const messaging = firebase.messaging();
 
-const CACHE_NAME = 'tc-news-cache-v6';
+const CACHE_NAME = 'tc-news-cache-v7';
 const CORE_ASSETS = [
   '/news/',
   '/news/index.html',
@@ -64,10 +64,19 @@ messaging.onBackgroundMessage((payload) => {
     payload.fcmOptions?.link ||
     "https://tastyandcomfort.github.io/news/";
 
+  const storyImage = (
+    payload.data?.image ||
+    payload.notification?.image ||
+    payload.data?.photo ||
+    payload.data?.thumbnail ||
+    ""
+  ).trim();
+
   const notificationOptions = {
     body: payload.notification?.body || payload.data?.body || "New breaking story available.",
     icon: "https://tastyandcomfort.github.io/news/android-chrome.v1-192x192.png?v=5",
     badge: "https://tastyandcomfort.github.io/news/android-chrome.v1-192x192.png?v=5",
+    ...( /^https:\/\//i.test(storyImage) ? { image: storyImage } : {} ),
     tag: payload.notification?.tag || payload.data?.tag || "tc-alert",
     renotify: true,
     requireInteraction: true,
