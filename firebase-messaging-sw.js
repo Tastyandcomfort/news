@@ -66,8 +66,8 @@ messaging.onBackgroundMessage((payload) => {
 
   const notificationOptions = {
     body: payload.notification?.body || payload.data?.body || "New breaking story available.",
-    icon: "https://tastyandcomfort.github.io/news/icon-v2-192.png",
-    badge: "https://tastyandcomfort.github.io/news/icon-v2-192.png",
+    icon: "https://tastyandcomfort.github.io/news/icon-v1-192.png",
+    badge: "https://tastyandcomfort.github.io/news/icon-v1-192.png",
     tag: payload.notification?.tag || payload.data?.tag || "tc-alert",
     renotify: true,
     requireInteraction: true,
