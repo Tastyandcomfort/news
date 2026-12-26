@@ -1,18 +1,18 @@
-/* ================= NEW YEAR 2027 THEME (festival.css ONLY) ================= */
+/* ================= GOOGLE-STYLE NEW YEAR 2027 THEME (festival.css ONLY) ================= */
 
 header.apple-header {
   position: relative;
   padding-top: 56px !important;
-  background: linear-gradient(135deg, rgba(255, 251, 235, 0.90), rgba(248, 250, 252, 0.90)) !important;
-  backdrop-filter: blur(22px) saturate(165%) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(18px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
   border-bottom: none !important;
-  box-shadow: 0 6px 24px rgba(180, 83, 9, 0.08);
+  box-shadow: 0 2px 12px rgba(60, 64, 67, 0.08), 0 1px 3px rgba(60, 64, 67, 0.06);
 }
 
 html.dark header.apple-header {
-  background: linear-gradient(135deg, rgba(10, 12, 26, 0.92), rgba(28, 18, 12, 0.92)) !important;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+  background: rgba(32, 33, 36, 0.94) !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.38);
 }
 
 header.apple-header > div:first-child { position: relative; z-index: 10; }
@@ -24,51 +24,66 @@ header.apple-header::before {
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  opacity: 0.82;
+  opacity: 0.92;
   background-repeat: no-repeat, repeat, no-repeat, no-repeat;
-  background-size: 205px 56px, 240px 140px, 120px 72px, 112px 74px;
+  background-size: 210px 56px, 240px 140px, 128px 72px, 114px 74px;
   background-image:
-    /* Layer 1: Soaring Golden Firework Rocket + 2027 Streamer */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 60'><line x1='8' y1='32' x2='118' y2='32' stroke='%23f59e0b' stroke-width='2' stroke-dasharray='6 4'/><rect x='22' y='16' width='92' height='28' rx='14' fill='%231e293b' stroke='%23fbbf24' stroke-width='2'/><text x='68' y='35' text-anchor='middle' font-family='Arial,sans-serif' font-size='15' font-weight='bold' fill='%23fde047'>2027</text><circle cx='34' cy='30' r='3' fill='%23ef4444'/><circle cx='102' cy='30' r='3' fill='%2338bdf8'/><path d='M120,32 L148,22 L148,42 Z' fill='%23ef4444'/><rect x='146' y='23' width='34' height='18' rx='3' fill='%23dc2626' stroke='%23fbbf24' stroke-width='1.5'/><polygon points='180,18 202,32 180,46' fill='%23fbbf24'/><circle cx='16' cy='24' r='3' fill='%23fde047'/><circle cx='12' cy='39' r='2.5' fill='%23f43f5e'/></svg>"),
-    /* Layer 2: Falling Confetti & Golden Stars */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 140'><rect x='24' y='18' width='6' height='10' rx='2' transform='rotate(25 27 23)' fill='%23f59e0b'/><rect x='110' y='48' width='6' height='10' rx='2' transform='rotate(-20 113 53)' fill='%23ef4444'/><rect x='190' y='24' width='6' height='10' rx='2' transform='rotate(35 193 29)' fill='%2338bdf8'/><rect x='64' y='98' width='6' height='10' rx='2' transform='rotate(-30 67 103)' fill='%2322c55e'/><circle cx='155' cy='105' r='3.5' fill='%23fde047'/><circle cx='215' cy='88' r='3' fill='%23ec4899'/><circle cx='40' cy='68' r='3' fill='%23fbbf24'/></svg>"),
-    /* Layer 3: Fireworks Over City Skyline */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 72'><rect x='10' y='40' width='18' height='30' fill='%231e293b'/><rect x='32' y='30' width='22' height='40' fill='%23334155'/><rect x='58' y='44' width='16' height='26' fill='%231e293b'/><rect x='78' y='34' width='24' height='36' fill='%23334155'/><rect x='37' y='36' width='4' height='5' fill='%23fde047'/><rect x='45' y='44' width='4' height='5' fill='%23fde047'/><rect x='84' y='40' width='4' height='5' fill='%23fde047'/><g stroke='%23fbbf24' stroke-width='1.8' stroke-linecap='round'><line x1='35' y1='16' x2='35' y2='4'/><line x1='35' y1='16' x2='24' y2='8'/><line x1='35' y1='16' x2='46' y2='8'/><line x1='35' y1='16' x2='23' y2='20'/><line x1='35' y1='16' x2='47' y2='20'/></g><g stroke='%23f43f5e' stroke-width='1.8' stroke-linecap='round'><line x1='86' y1='18' x2='86' y2='6'/><line x1='86' y1='18' x2='76' y2='11'/><line x1='86' y1='18' x2='96' y2='11'/><line x1='86' y1='18' x2='76' y2='25'/><line x1='86' y1='18' x2='96' y2='25'/></g></svg>"),
-    /* Layer 4: Balloons & Starburst */
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 74'><path d='M32,42 Q30,58 38,68' fill='none' stroke='%2394a3b8' stroke-width='1.2'/><path d='M58,38 Q56,56 50,68' fill='none' stroke='%2394a3b8' stroke-width='1.2'/><path d='M82,44 Q78,60 72,68' fill='none' stroke='%2394a3b8' stroke-width='1.2'/><ellipse cx='32' cy='26' rx='13' ry='16' fill='%23f59e0b' stroke='%23fef08a' stroke-width='1.2'/><ellipse cx='58' cy='20' rx='14' ry='17' fill='%23dc2626' stroke='%23fca5a5' stroke-width='1.2'/><ellipse cx='82' cy='28' rx='12' ry='15' fill='%230284c7' stroke='%23bae6fd' stroke-width='1.2'/><polygon points='58,12 60,18 66,18 61,22 63,28 58,24 53,28 55,22 50,18 56,18' fill='%23fde047'/></svg>");
-  animation: tcNewYearStage 18s linear infinite;
+    /* Layer 1: Google Doodle-Style Floating 2027 Pill & Paper Plane */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 60'><line x1='10' y1='30' x2='52' y2='30' stroke='%234285F4' stroke-width='2.5' stroke-dasharray='5 5' stroke-linecap='round'/><rect x='54' y='13' width='96' height='34' rx='17' fill='%23FFFFFF' stroke='%23DADCE0' stroke-width='1.5'/><text x='78' y='36' text-anchor='middle' font-family='Arial,Helvetica,sans-serif' font-size='18' font-weight='700' fill='%234285F4'>2</text><text x='94' y='36' text-anchor='middle' font-family='Arial,Helvetica,sans-serif' font-size='18' font-weight='700' fill='%23EA4335'>0</text><text x='110' y='36' text-anchor='middle' font-family='Arial,Helvetica,sans-serif' font-size='18' font-weight='700' fill='%23FBBC05'>2</text><text x='126' y='36' text-anchor='middle' font-family='Arial,Helvetica,sans-serif' font-size='18' font-weight='700' fill='%2334A853'>7</text><circle cx='28' cy='21' r='3' fill='%23FBBC05'/><circle cx='18' cy='38' r='2.5' fill='%23EA4335'/><path d='M160,30 L196,17 L186,30 L196,43 Z' fill='%234285F4'/><path d='M160,30 L186,30 L192,36 Z' fill='%231967D2'/></svg>"),
+    /* Layer 2: Crisp Google-Palette Geometric Confetti */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 140'><rect x='22' y='16' width='7' height='7' rx='3.5' fill='%234285F4'/><rect x='112' y='44' width='10' height='5' rx='2.5' transform='rotate(-22 117 46)' fill='%23EA4335'/><circle cx='192' cy='24' r='4' fill='%23FBBC05'/><rect x='64' y='96' width='9' height='5' rx='2.5' transform='rotate(28 68 98)' fill='%2334A853'/><path d='M152,102 L159,112 L145,112 Z' fill='%234285F4' opacity='0.85'/><circle cx='216' cy='88' r='3.5' fill='%23EA4335' opacity='0.9'/><rect x='38' y='66' width='6' height='6' rx='1.5' transform='rotate(45 41 69)' fill='%23FBBC05'/></svg>"),
+    /* Layer 3: Playful Minimalist Fireworks (Left) */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 72'><g stroke-linecap='round' stroke-width='2.4'><line x1='34' y1='26' x2='34' y2='10' stroke='%234285F4'/><line x1='34' y1='26' x2='20' y2='16' stroke='%23EA4335'/><line x1='34' y1='26' x2='48' y2='16' stroke='%23FBBC05'/><line x1='34' y1='26' x2='21' y2='36' stroke='%2334A853'/><line x1='34' y1='26' x2='47' y2='36' stroke='%234285F4'/></g><circle cx='34' cy='26' r='3.5' fill='%23FBBC05'/><g stroke-linecap='round' stroke-width='2'><line x1='88' y1='34' x2='88' y2='20' stroke='%2334A853'/><line x1='88' y1='34' x2='76' y2='27' stroke='%234285F4'/><line x1='88' y1='34' x2='100' y2='27' stroke='%23EA4335'/><line x1='88' y1='34' x2='77' y2='44' stroke='%23FBBC05'/><line x1='88' y1='34' x2='99' y2='44' stroke='%2334A853'/></g><circle cx='88' cy='34' r='3' fill='%23EA4335'/><path d='M8,72 Q26,56 44,72 T80,72 T116,72' fill='%234285F4' opacity='0.14'/></svg>"),
+    /* Layer 4: Material-Style 4-Color Balloons (Right) */
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 114 74'><path d='M26,42 Q24,58 32,70' fill='none' stroke='%239AA0A6' stroke-width='1.4' stroke-linecap='round'/><path d='M52,36 Q50,56 46,70' fill='none' stroke='%239AA0A6' stroke-width='1.4' stroke-linecap='round'/><path d='M78,40 Q76,58 68,70' fill='none' stroke='%239AA0A6' stroke-width='1.4' stroke-linecap='round'/><path d='M98,46 Q94,60 88,70' fill='none' stroke='%239AA0A6' stroke-width='1.4' stroke-linecap='round'/><ellipse cx='26' cy='26' rx='11' ry='14' fill='%234285F4'/><ellipse cx='52' cy='20' rx='12' ry='15' fill='%23EA4335'/><ellipse cx='78' cy='24' rx='11' ry='14' fill='%23FBBC05'/><ellipse cx='98' cy='32' rx='9' ry='12' fill='%2334A853'/><circle cx='22' cy='21' r='2.5' fill='%23FFFFFF' opacity='0.45'/><circle cx='48' cy='14' r='2.5' fill='%23FFFFFF' opacity='0.45'/><circle cx='74' cy='19' r='2.2' fill='%23FFFFFF' opacity='0.45'/></svg>");
+  animation: tcGoogleStage 20s linear infinite;
 }
 
-html.dark header.apple-header::before { opacity: 0.90; }
+html.dark header.apple-header::before {
+  opacity: 0.95;
+}
 
-@keyframes tcNewYearStage {
-  0% { background-position: -210px 4px, 0px 0px, 10px bottom, calc(100% - 10px) bottom; }
-  100% { background-position: calc(100% + 210px) 4px, 30px 140px, 10px bottom, calc(100% - 10px) bottom; }
+@keyframes tcGoogleStage {
+  0% { background-position: -220px 2px, 0px 0px, 12px bottom, calc(100% - 12px) bottom; }
+  100% { background-position: calc(100% + 220px) 2px, 32px 140px, 12px bottom, calc(100% - 12px) bottom; }
 }
 
 @media (max-width: 640px) {
   header.apple-header { padding-top: 52px !important; }
   header.apple-header::before {
-    opacity: 0.90;
-    background-size: 145px 44px, 180px 100px, 68px 44px, 64px 46px;
-    animation: tcNewYearMobile 13s linear infinite;
+    background-size: 152px 44px, 180px 100px, 76px 46px, 68px 46px;
+    animation: tcGoogleMobile 14s linear infinite;
   }
 }
 
-@keyframes tcNewYearMobile {
-  0% { background-position: -150px 4px, 0px 0px, 6px 52px, calc(100% - 6px) 52px; }
-  100% { background-position: calc(100% + 150px) 4px, 24px 100px, 6px 52px, calc(100% - 6px) 52px; }
+@keyframes tcGoogleMobile {
+  0% { background-position: -160px 4px, 0px 0px, 6px 52px, calc(100% - 6px) 52px; }
+  100% { background-position: calc(100% + 160px) 4px, 24px 100px, 6px 52px, calc(100% - 6px) 52px; }
 }
 
+/* Signature Google 4-Color Sliding Accent Bar */
 header.apple-header::after {
   content: "";
   position: absolute;
-  left: 0; right: 0; bottom: 0; height: 2px; z-index: 12; pointer-events: none;
-  background: linear-gradient(90deg, transparent, #fbbf24, #ef4444, #38bdf8, #fbbf24, transparent);
+  left: 0; right: 0; bottom: 0; height: 3px; z-index: 12; pointer-events: none;
+  background: linear-gradient(90deg, #4285F4 0%, #EA4335 25%, #FBBC05 50%, #34A853 75%, #4285F4 100%);
   background-size: 200% 100%;
-  animation: tcNyLine 7s linear infinite;
+  animation: tcGoogleLine 6s linear infinite;
 }
 
-@keyframes tcNyLine { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
-body.net-normal .beacon-ring-outer, body.net-fast .beacon-ring-outer { border-color: #f59e0b !important; }
-@media (prefers-reduced-motion: reduce) { header.apple-header::before, header.apple-header::after { animation: none; } }
+@keyframes tcGoogleLine {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+body.net-normal .beacon-ring-outer,
+body.net-fast .beacon-ring-outer {
+  border-color: #4285F4 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  header.apple-header::before,
+  header.apple-header::after {
+    animation: none;
+  }
+}
