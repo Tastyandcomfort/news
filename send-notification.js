@@ -19,6 +19,8 @@ if (!admin.apps.length) {
 
 const db = admin.firestore();
 
+const ICON_URL = 'https://tastyandcomfort.github.io/news/android-chrome.v1-192x192.png?v=5';
+
 function getDynamicTitle() {
   const now = new Date();
   const istTime = new Date(now.getTime() + (5.5 * 60 * 60 * 1000));
@@ -53,6 +55,16 @@ function encodeStoryToken(obj) {
   return Buffer.from(JSON.stringify(obj), 'utf8').toString('base64url');
 }
 
+function normalizeImageUrl(raw) {
+  let url = decodeHtml(raw).trim();
+  if (!url) return '';
+  if (url.startsWith('//')) url = 'https:' + url;
+  if (/^http:\/\//i.test(url)) url = url.replace(/^http:\/\//i, 'https://');
+  if (!/^https:\/\//i.test(url)) return '';
+  if (/\.(svg|mp3|mp4|wav|m4a)(\?|$)/i.test(url)) return '';
+  return url;
+}
+
 async function fetchTopLiveStory() {
   const scopes = ['local', 'national', 'world'];
   const allArticles = [];
@@ -78,14 +90,14 @@ async function fetchTopLiveStory() {
         const cleanDesc = stripTags(descRaw);
         const cleanSource = stripTags(sourceRaw) || 'T&C News Hub';
 
+        const decodedDesc = decodeHtml(descRaw);
         const imgMatch =
           item.match(/<media:content[^>]+url=["']([^"']+)["']/i)?.[1] ||
           item.match(/<media:thumbnail[^>]+url=["']([^"']+)["']/i)?.[1] ||
-          descRaw.match(/<img[^>]+src=["']([^"']+)["']/i)?.[1] ||
+          item.match(/<enclosure[^>]+url=["']([^"']+)["']/i)?.[1] ||
+          decodedDesc.match(/<img[^>]+src=["']([^"']+)["']/i)?.[1] ||
           '';
-        const image = imgMatch && /^https?:\/\//i.test(decodeHtml(imgMatch))
-          ? decodeHtml(imgMatch).replace(/^http:\/\//i, 'https://')
-          : '';
+        const image = normalizeImageUrl(imgMatch);
 
         let pubTime = 0;
         if (dateRaw) {
@@ -116,7 +128,8 @@ async function fetchTopLiveStory() {
   if (allArticles.length === 0) {
     return {
       title: "Check out the latest breaking news and live updates!",
-      targetUrl: "https://tastyandcomfort.github.io/news/"
+      targetUrl: "https://tastyandcomfort.github.io/news/",
+      image: ""
     };
   }
 
@@ -170,7 +183,8 @@ async function fetchTopLiveStory() {
 
   return {
     title: chosen.title,
-    targetUrl: `https://tastyandcomfort.github.io/news/?story=${token}`
+    targetUrl: `https://tastyandcomfort.github.io/news/?story=${token}`,
+    image: chosen.image || ''
   };
 }
 
@@ -204,6 +218,7 @@ async function runNotificationTask() {
     console.log(`[${dynamicTitle}] Broadcasting to ${uniqueTokens.length} device(s)...`);
     console.log(`Headline: "${story.title}"`);
     console.log(`Target URL: ${story.targetUrl}`);
+    if (story.image) console.log(`Image: ${story.image}`);
 
     const response = await admin.messaging().sendEachForMulticast({
       tokens: uniqueTokens,
@@ -211,7 +226,8 @@ async function runNotificationTask() {
         title: dynamicTitle,
         body: story.title,
         tag: "tc-daily-news",
-        url: story.targetUrl
+        url: story.targetUrl,
+        ...(story.image ? { image: story.image } : {})
       },
       android: { priority: "high" },
       webpush: {
@@ -219,8 +235,9 @@ async function runNotificationTask() {
         notification: {
           title: dynamicTitle,
           body: story.title,
-          icon: "https://tastyandcomfort.github.io/news/icon-v1-192.png",
-          badge: "https://tastyandcomfort.github.io/news/icon-v1-192.png",
+          icon: ICON_URL,
+          badge: ICON_URL,
+          ...(story.image ? { image: story.image } : {}),
           tag: "tc-daily-news",
           renotify: true,
           requireInteraction: true,
