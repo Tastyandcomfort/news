@@ -5,6 +5,8 @@
   const TRIP_WP_FLAG_KEY = 'tc_trip_wp_used_v1';
   const DEFAULT_WALLPAPER_URL = './ice-bg.jpg'; // Upload your default photo to GitHub repo with this name
   const CUSTOM_WP_BG_KEY = 'tc_ice_custom_bg_v1';
+  const WP_DB_NAME = 'tc_sos_media_db';
+  const WP_STORE_NAME = 'wallpapers';
   const MAX_ICE_CONTACTS = 3;
 
   const HELPLINES = [
@@ -85,12 +87,123 @@
   let activeFirstAidTab = 'cpr';
   let cachedCoords = null;
   let cachedAreaName = '';
+  let cachedCustomBg = null;
 
   let whistleCtx = null;
   let whistleTimer = null;
   let isWhistleOn = false;
   let strobeTimer = null;
   let isStrobeOn = false;
+
+  /* ---------- IndexedDB & Safe Storage Helpers ---------- */
+  function openWpDb() {
+    return new Promise((resolve, reject) => {
+      if (typeof indexedDB === 'undefined') { reject(new Error('IndexedDB unavailable')); return; }
+      const req = indexedDB.open(WP_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains(WP_STORE_NAME)) {
+          req.result.createObjectStore(WP_STORE_NAME);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function idbGetCustomBg() {
+    if (cachedCustomBg) return cachedCustomBg;
+    try {
+      const db = await openWpDb();
+      return await new Promise((resolve) => {
+        const tx = db.transaction(WP_STORE_NAME, 'readonly');
+        const req = tx.objectStore(WP_STORE_NAME).get(CUSTOM_WP_BG_KEY);
+        req.onsuccess = () => {
+          cachedCustomBg = req.result || null;
+          resolve(cachedCustomBg);
+        };
+        req.onerror = () => resolve(null);
+      });
+    } catch {
+      return null;
+    }
+  }
+
+  async function idbSetCustomBg(dataUrl) {
+    cachedCustomBg = dataUrl;
+    const db = await openWpDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(WP_STORE_NAME, 'readwrite');
+      tx.objectStore(WP_STORE_NAME).put(dataUrl, CUSTOM_WP_BG_KEY);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function idbClearCustomBg() {
+    cachedCustomBg = null;
+    try { localStorage.removeItem(CUSTOM_WP_BG_KEY); } catch {}
+    try {
+      const db = await openWpDb();
+      await new Promise((resolve) => {
+        const tx = db.transaction(WP_STORE_NAME, 'readwrite');
+        tx.objectStore(WP_STORE_NAME).delete(CUSTOM_WP_BG_KEY);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    } catch {}
+  }
+
+  async function migrateLegacyCustomBg() {
+    try {
+      const legacy = localStorage.getItem(CUSTOM_WP_BG_KEY);
+      if (legacy) {
+        await idbSetCustomBg(legacy);
+        localStorage.removeItem(CUSTOM_WP_BG_KEY);
+      } else {
+        await idbGetCustomBg();
+      }
+    } catch {
+      try { localStorage.removeItem(CUSTOM_WP_BG_KEY); } catch {}
+    }
+    document.getElementById('tc-ice-bg-clear')?.classList.toggle('hidden', !cachedCustomBg);
+  }
+
+  function safeStorageSet(key, value) {
+    try {
+      localStorage.setItem(key, value);
+      return true;
+    } catch {
+      // 1) Migrate & free legacy custom wallpaper from localStorage if present
+      try {
+        const legacyBg = localStorage.getItem(CUSTOM_WP_BG_KEY);
+        if (legacyBg) {
+          idbSetCustomBg(legacyBg).catch(() => {});
+          localStorage.removeItem(CUSTOM_WP_BG_KEY);
+          localStorage.setItem(key, value);
+          return true;
+        }
+      } catch {}
+
+      // 2) Safely prune bulky (>40 KB) non-essential cache keys if quota is still full
+      try {
+        const protectedKeys = new Set([ICE_STORAGE_KEY, RIDE_STORAGE_KEY, TRIP_WP_FLAG_KEY, key]);
+        const bulky = Object.keys(localStorage)
+          .filter((k) => !protectedKeys.has(k))
+          .map((k) => ({ k, len: (localStorage.getItem(k) || '').length }))
+          .filter((x) => x.len > 40000)
+          .sort((a, b) => b.len - a.len);
+
+        for (const item of bulky) {
+          localStorage.removeItem(item.k);
+          try {
+            localStorage.setItem(key, value);
+            return true;
+          } catch {}
+        }
+      } catch {}
+      return false;
+    }
+  }
 
   function esc(str) {
     return String(str ?? '')
@@ -310,7 +423,6 @@
                 <button type="button" data-tool="firstaid" onclick="toggleSosQuickTool('firstaid')" class="tc-quick-pill"><i class="fa-solid fa-kit-medical text-emerald-500"></i><span>First Aid / SOS</span></button>
                 <button type="button" data-tool="nearby" onclick="toggleSosQuickTool('nearby')" class="tc-quick-pill"><i class="fa-solid fa-hospital text-rose-500"></i><span>Nearby GPS</span></button>
                 <button type="button" data-tool="lost" onclick="toggleSosQuickTool('lost')" class="tc-quick-pill"><i class="fa-solid fa-mobile-screen-button text-blue-500"></i><span>Lost / UPI</span></button>
-                
               </div>
               <div id="tc-sos-tool-panel" class="hidden mt-2 p-3 rounded-2xl border" style="background-color: var(--bg-sub); border-color: var(--border-color);"></div>
             </div>
@@ -475,6 +587,7 @@
       const savedRide = loadActiveRide();
       const iceCount = loadIceData().contacts.length;
       const defaultFrom = savedRide?.from || cachedAreaName || '';
+      const hasCustomBg = Boolean(cachedCustomBg);
       panel.innerHTML = `
         ${closeHeader('Travel & Women Safety Ride Check-In', 'fa-solid fa-car-side text-purple-500')}
         <div class="space-y-2 text-xs">
@@ -490,13 +603,13 @@
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <span class="text-[10.5px]" style="color: var(--text-sub);">${iceCount > 0 ? 'All 3 fields required • ICE ready.' : 'All 3 fields required.'}</span>
             <div class="flex items-center gap-1.5 flex-wrap">
-              <button type="button" onclick="saveRideOnly(this)" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold flex items-center gap-1"><i class="fa-solid fa-bookmark"></i> ${savedRide ? 'Update Trip' : 'Save Trip'}</button>
+              <button type="button" id="tc-ride-save-btn" onclick="saveRideOnly(this)" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold flex items-center gap-1"><i class="fa-solid fa-bookmark"></i> ${savedRide ? 'Update Trip' : 'Save Trip'}</button>
               <button type="button" onclick="sendRideCheckIn('whatsapp', this)" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
               <button type="button" onclick="sendRideCheckIn('sms', this)" class="px-2.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-[11px] font-bold flex items-center gap-1"><i class="fa-solid fa-comment-sms"></i> SMS</button>
             </div>
           </div>
 
-         <div id="tc-ride-wp-prompt" class="${savedRide ? '' : 'hidden'} p-2.5 rounded-xl border border-blue-500/30 bg-blue-500/10 space-y-2">
+          <div id="tc-ride-wp-prompt" class="${savedRide ? '' : 'hidden'} p-2.5 rounded-xl border border-blue-500/30 bg-blue-500/10 space-y-2">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <div class="text-[11px]" style="color: var(--text-main);">
                 <b>Trip ICE Card:</b> Includes Time, From, To, Cab &amp; ICE contacts.
@@ -505,7 +618,7 @@
                 <label class="px-2.5 py-1 rounded-lg border text-[10.5px] font-bold cursor-pointer inline-flex items-center gap-1" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);" title="Pick your own background photo">
                   <i class="fa-solid fa-camera text-[10px]"></i> Pick a Photo<input type="file" accept="image/*" class="hidden" onchange="handleIceBgUpload(this)">
                 </label>
-                <button type="button" onclick="clearCustomIceBg()" id="tc-ice-bg-clear" class="${localStorage.getItem(CUSTOM_WP_BG_KEY) ? '' : 'hidden'} px-2 py-1 rounded-lg bg-red-500/15 text-red-500 text-[10.5px] font-bold" title="Reset to default background">✕</button>
+                <button type="button" onclick="clearCustomIceBg()" id="tc-ice-bg-clear" class="${hasCustomBg ? '' : 'hidden'} px-2 py-1 rounded-lg bg-red-500/15 text-red-500 text-[10.5px] font-bold" title="Reset to default background">✕</button>
                 <button type="button" onclick="downloadTripWallpaper(this)" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10.5px] font-bold">Download</button>
                 <button type="button" onclick="openFullScreenIceCard()" class="px-2.5 py-1 rounded-lg border text-[10.5px] font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">View Card</button>
               </div>
@@ -513,7 +626,7 @@
             <div class="flex items-center gap-2 flex-wrap text-[10.5px]">
               <label class="flex items-center gap-1 font-bold" style="color: var(--text-sub);">
                 Position:
-                <select onchange="localStorage.setItem('tc_wp_pos_v1', this.value)" class="px-2 py-0.5 rounded-lg border font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
+                <select onchange="saveWpSetting('tc_wp_pos_v1', this.value)" class="px-2 py-0.5 rounded-lg border font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
                   <option value="low" ${(localStorage.getItem('tc_wp_pos_v1') || 'low') === 'low' ? 'selected' : ''}>Bottom (Show Photo)</option>
                   <option value="mid" ${localStorage.getItem('tc_wp_pos_v1') === 'mid' ? 'selected' : ''}>Middle</option>
                   <option value="high" ${localStorage.getItem('tc_wp_pos_v1') === 'high' ? 'selected' : ''}>Top (Below Clock)</option>
@@ -521,7 +634,7 @@
               </label>
               <label class="flex items-center gap-1 font-bold" style="color: var(--text-sub);">
                 Card Glass:
-                <select onchange="localStorage.setItem('tc_wp_alpha_v1', this.value)" class="px-2 py-0.5 rounded-lg border font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
+                <select onchange="saveWpSetting('tc_wp_alpha_v1', this.value)" class="px-2 py-0.5 rounded-lg border font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
                   <option value="0.20" ${localStorage.getItem('tc_wp_alpha_v1') === '0.20' ? 'selected' : ''}>20% (More Photo)</option>
                   <option value="0.50" ${localStorage.getItem('tc_wp_alpha_v1') === '0.50' ? 'selected' : ''}>50% (More Photo)</option>
                   <option value="0.74" ${(localStorage.getItem('tc_wp_alpha_v1') || '0.74') === '0.74' ? 'selected' : ''}>74% (Balanced)</option>
@@ -540,9 +653,16 @@
           </div>
         </div>
       `;
+
+      idbGetCustomBg().then((bg) => {
+        document.getElementById('tc-ice-bg-clear')?.classList.toggle('hidden', !bg);
+      });
     }
   }
-  
+
+  window.saveWpSetting = function (key, val) {
+    safeStorageSet(key, val);
+  };
 
   window.openNearbyMaps = function (query, btnEl) {
     if (cachedCoords) {
@@ -735,6 +855,8 @@
       if (el) el.value = '';
     });
     document.getElementById('tc-ride-wp-prompt')?.classList.add('hidden');
+    const saveBtn = document.getElementById('tc-ride-save-btn');
+    if (saveBtn) saveBtn.innerHTML = '<i class="fa-solid fa-bookmark"></i> Save Trip';
 
     if (localStorage.getItem(TRIP_WP_FLAG_KEY) === '1') {
       localStorage.removeItem(TRIP_WP_FLAG_KEY);
@@ -776,10 +898,25 @@
         lat: coords ? Number(coords.latitude.toFixed(6)) : (isSameRide ? existing.lat : null),
         lng: coords ? Number(coords.longitude.toFixed(6)) : (isSameRide ? existing.lng : null)
       };
-      localStorage.setItem(RIDE_STORAGE_KEY, JSON.stringify(rideObj));
+
+      const savedOk = safeStorageSet(RIDE_STORAGE_KEY, JSON.stringify(rideObj));
+      if (!savedOk) {
+        if (errEl) {
+          errEl.textContent = 'Browser storage is full — clear site data in Settings to save.';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
       renderActiveRideBar();
-      document.getElementById('tc-ride-wp-prompt')?.classList.remove('hidden');
+      const wpPrompt = document.getElementById('tc-ride-wp-prompt');
+      if (wpPrompt) {
+        wpPrompt.classList.remove('hidden');
+        wpPrompt.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
       document.getElementById('tc-ride-save-hint')?.classList.add('hidden');
+      const saveBtn = document.getElementById('tc-ride-save-btn');
+      if (saveBtn) saveBtn.innerHTML = '<i class="fa-solid fa-bookmark"></i> Update Trip';
       if (typeof callback === 'function') callback(rideObj);
     };
 
@@ -968,7 +1105,7 @@
     if (!file) return;
     const objUrl = URL.createObjectURL(file);
     const img = new Image();
-    img.onload = () => {
+    img.onload = async () => {
       try {
         const off = document.createElement('canvas');
         off.width = 1080;
@@ -976,9 +1113,10 @@
         const octx = off.getContext('2d');
         drawImageCover(octx, img, 0, 0, 1080, 2400);
         const compressed = off.toDataURL('image/jpeg', 0.84);
-        localStorage.setItem(CUSTOM_WP_BG_KEY, compressed);
+        await idbSetCustomBg(compressed);
+        try { localStorage.removeItem(CUSTOM_WP_BG_KEY); } catch {}
         document.getElementById('tc-ice-bg-clear')?.classList.remove('hidden');
-        showSosToast('Custom wallpaper photo saved! Tap Download PNG to generate.');
+        showSosToast('Custom wallpaper photo saved! Tap Download to generate.');
       } catch {
         showSosToast('Could not save photo (try a smaller image).');
       } finally {
@@ -990,8 +1128,8 @@
     img.src = objUrl;
   };
 
-  window.clearCustomIceBg = function () {
-    localStorage.removeItem(CUSTOM_WP_BG_KEY);
+  window.clearCustomIceBg = async function () {
+    await idbClearCustomBg();
     document.getElementById('tc-ice-bg-clear')?.classList.add('hidden');
     showSosToast('Wallpaper background reset to default.');
   };
@@ -1017,10 +1155,10 @@
     const gpsLng = ride?.lng || (cachedCoords ? Number(cachedCoords.longitude.toFixed(6)) : null);
 
     const wpPos = localStorage.getItem('tc_wp_pos_v1') || 'low';
-    const cardAlpha = Math.min(0.96, Math.max(0.50, parseFloat(localStorage.getItem('tc_wp_alpha_v1')) || 0.74));
+    const cardAlpha = Math.min(0.96, Math.max(0.20, parseFloat(localStorage.getItem('tc_wp_alpha_v1')) || 0.74));
     const innerAlpha = Math.min(0.92, cardAlpha + 0.06);
 
-    const customSrc = localStorage.getItem(CUSTOM_WP_BG_KEY);
+    const customSrc = (await idbGetCustomBg()) || localStorage.getItem(CUSTOM_WP_BG_KEY);
     const bgImg = (customSrc ? await loadImageSafe(customSrc, 1500) : null) || await loadImageSafe(DEFAULT_WALLPAPER_URL, 2500);
 
     const canvas = document.createElement('canvas');
@@ -1049,31 +1187,28 @@
       ctx.fillRect(0, 740, 1080, 1660);
     }
 
-    // Calculate compact card height dynamically so extra blank space doesn't hide your photo
     const hasTrip = Boolean(vehicle || fromLoc || dest);
     const tripBoxH = hasTrip ? ((gpsLat && gpsLng) ? 316 : 272) : 0;
     const hasMed = Boolean(ice.bloodGroup || ice.medicalNote);
     const contactCount = Math.max(1, Math.min(3, ice.contacts.length));
 
-    let calcH = 122 + 28; // Header + top padding
+    let calcH = 122 + 28;
     if (hasTrip) calcH += tripBoxH + 26;
     if (hasMed) {
       calcH += 76;
       if (ice.medicalNote) calcH += 82;
     }
-    calcH += 44 + contactCount * 108 + 104; // Contacts title + rows + footer
+    calcH += 44 + contactCount * 108 + 104;
 
     const cardX = 52;
     const cardW = 976;
     const cardH = Math.min(1560, calcH);
 
-    // Position: high (below clock), mid, or low (above bottom lock icons)
     let cardY = 2230 - cardH;
     if (wpPos === 'high') cardY = 640;
     else if (wpPos === 'mid') cardY = Math.round((2240 - cardH) / 2);
     cardY = Math.max(580, Math.min(2240 - cardH, cardY));
 
-    // Frosted glass blur behind card when a photo is present
     if (bgImg) {
       ctx.save();
       drawRoundRect(ctx, cardX, cardY, cardW, cardH, 40);
@@ -1083,7 +1218,6 @@
       ctx.restore();
     }
 
-    // Semi-transparent white glass card
     ctx.save();
     ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
     ctx.shadowBlur = 32;
@@ -1098,7 +1232,6 @@
     drawRoundRect(ctx, cardX, cardY, cardW, cardH, 40);
     ctx.stroke();
 
-    // Crimson Header Bar
     ctx.fillStyle = 'rgba(220, 38, 38, 0.90)';
     drawRoundRect(ctx, cardX, cardY, cardW, 122, 40);
     ctx.fill();
@@ -1206,7 +1339,7 @@
     ctx.font = '800 24px system-ui, -apple-system, sans-serif';
     ctx.fillText('EMERGENCY: 112   •   AMBULANCE: 108   •   WOMEN: 181', cardX + 114, cardY + cardH - 48);
 
-    if (hasTrip) localStorage.setItem(TRIP_WP_FLAG_KEY, '1');
+    if (hasTrip) safeStorageSet(TRIP_WP_FLAG_KEY, '1');
 
     canvas.toBlob(async (blob) => {
       if (btnEl) {
@@ -1236,7 +1369,7 @@
       setTimeout(() => URL.revokeObjectURL(url), 10000);
     }, 'image/png');
   };
-  
+
   /* ---------- Location Readout Helpers ---------- */
   function renderLocationBox(errorMsg) {
     const box = document.getElementById('tc-sos-loc-box');
@@ -1352,7 +1485,7 @@
   }
 
   function saveIceData(data) {
-    localStorage.setItem(ICE_STORAGE_KEY, JSON.stringify({
+    safeStorageSet(ICE_STORAGE_KEY, JSON.stringify({
       bloodGroup: data.bloodGroup || '',
       medicalNote: data.medicalNote || '',
       contacts: (data.contacts || []).slice(0, MAX_ICE_CONTACTS)
@@ -1614,6 +1747,7 @@
   function init() {
     injectSosStyles();
     injectSosButtonAndModal();
+    migrateLegacyCustomBg();
     renderActiveRideBar();
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
