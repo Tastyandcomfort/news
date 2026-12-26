@@ -216,7 +216,7 @@
       "tag": "Watch Ad",
       "mediaType": "youtube",
       "aspect": "landscape",
-      "media": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      "media": "https://youtube.com/shorts/MglRTHyHtkc?si=Atrkt-uXAjY6UiwX",
       "title": "YouTube Video / Shorts Ad",
       "text": "Paste any youtube.com/watch, youtu.be, or youtube.com/shorts link in media.",
       "backText": "Full details shown on the flipped side of the card.",
@@ -232,7 +232,7 @@
       "slideSeconds": 15,
       "showSeconds": 0,
       "repeatEverySeconds": 0,
-      "active": false
+      "active": true
     },
     {
       "id": "house-advertise-here",
