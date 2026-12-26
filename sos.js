@@ -1,4 +1,4 @@
-/* sos.js — Offline-Ready India & Telangana Emergency Hub + GPS + 3 ICE + Quick Tools + Daylight Trip ICE Wallpaper */
+/* sos.js — Offline-Ready India & Telangana Emergency Hub + GPS + 3 ICE + Quick Tools + Live-Preview ICE Wallpaper */
 (function () {
   const ICE_STORAGE_KEY = 'tc_ice_contacts_v1';
   const RIDE_STORAGE_KEY = 'tc_active_ride_v1';
@@ -173,7 +173,6 @@
       localStorage.setItem(key, value);
       return true;
     } catch {
-      // 1) Migrate & free legacy custom wallpaper from localStorage if present
       try {
         const legacyBg = localStorage.getItem(CUSTOM_WP_BG_KEY);
         if (legacyBg) {
@@ -184,7 +183,6 @@
         }
       } catch {}
 
-      // 2) Safely prune bulky (>40 KB) non-essential cache keys if quota is still full
       try {
         const protectedKeys = new Set([ICE_STORAGE_KEY, RIDE_STORAGE_KEY, TRIP_WP_FLAG_KEY, key]);
         const bulky = Object.keys(localStorage)
@@ -449,8 +447,8 @@
 
     if (!document.getElementById('tc-ice-fullscreen-modal')) {
       document.body.insertAdjacentHTML('beforeend', `
-        <div id="tc-ice-fullscreen-modal" class="hidden fixed inset-0 z-[142] flex items-center justify-center p-3 sm:p-5 bg-slate-900/90 backdrop-blur-md overflow-y-auto" onclick="if(event.target===this) closeFullScreenIceCard()">
-          <div id="tc-ice-fullscreen-body" class="max-w-md w-full rounded-3xl border-2 border-red-600 bg-white text-slate-900 p-5 sm:p-6 shadow-2xl my-auto"></div>
+        <div id="tc-ice-fullscreen-modal" class="hidden fixed inset-0 z-[142] flex items-center justify-center p-2.5 sm:p-4 bg-slate-950/90 backdrop-blur-md overflow-y-auto" onclick="if(event.target===this) closeFullScreenIceCard()">
+          <div id="tc-ice-fullscreen-body" class="max-w-md w-full rounded-3xl border-2 border-red-600/80 shadow-2xl my-auto overflow-hidden relative max-h-[94vh] overflow-y-auto"></div>
         </div>
       `);
     }
@@ -778,7 +776,7 @@
     }, 180);
   };
 
-  /* ---------- Sticky "Ride Active" Bar + Mandatory Share Ride + Daylight Full-Screen ICE & Wallpaper ---------- */
+  /* ---------- Sticky "Ride Active" Bar + Mandatory Share Ride + Live-Photo ICE Card & Wallpaper ---------- */
   function loadActiveRide() {
     try {
       const raw = JSON.parse(localStorage.getItem(RIDE_STORAGE_KEY) || 'null');
@@ -971,7 +969,7 @@
     });
   };
 
-  window.openFullScreenIceCard = function () {
+  window.openFullScreenIceCard = async function () {
     const body = document.getElementById('tc-ice-fullscreen-body');
     const modal = document.getElementById('tc-ice-fullscreen-modal');
     if (!body || !modal) return;
@@ -980,53 +978,93 @@
     const ride = loadActiveRide();
     const startedStr = ride?.startedAt ? formatTripTimestamp(ride.startedAt) : '';
 
+    const wpPos = localStorage.getItem('tc_wp_pos_v1') || 'low';
+    const cardAlpha = Math.min(0.96, Math.max(0.20, parseFloat(localStorage.getItem('tc_wp_alpha_v1')) || 0.74));
+    const innerAlpha = Math.min(0.94, Math.max(0.78, cardAlpha + 0.14));
+
+    const customSrc = (await idbGetCustomBg()) || localStorage.getItem(CUSTOM_WP_BG_KEY);
+    let activeBgUrl = customSrc || '';
+    if (!activeBgUrl) {
+      const defImg = await loadImageSafe(DEFAULT_WALLPAPER_URL, 1500);
+      if (defImg) activeBgUrl = DEFAULT_WALLPAPER_URL;
+    }
+
+    const posPad = wpPos === 'high' ? 'pt-2 pb-16' : (wpPos === 'mid' ? 'py-10' : 'pt-14 pb-2');
+
+    body.style.background = activeBgUrl
+      ? `linear-gradient(180deg, rgba(2,6,23,0.45) 0%, rgba(2,6,23,0.12) 45%, rgba(2,6,23,0.28) 100%), url("${activeBgUrl.replace(/"/g, '\\"')}") center / cover no-repeat`
+      : 'linear-gradient(180deg, #0f172a 0%, #1e293b 35%, #cbd5e1 100%)';
+
     body.innerHTML = `
-      <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-200">
-        <span class="px-3 py-1 rounded-full bg-red-600 text-white text-[11px] font-black tracking-wide">EMERGENCY CARD - LOCK-SCREEN WALLPAPER</span>
-        <button type="button" onclick="closeFullScreenIceCard()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-xs"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-
-      ${ride ? `
-        <div class="p-3.5 rounded-2xl bg-red-50 border-2 border-red-200 mb-3 space-y-1 text-slate-900">
-          <div class="text-[10.5px] font-black uppercase tracking-wider text-red-700">Trip Started: ${esc(startedStr)}</div>
-          <div class="text-xs font-extrabold">From: <span class="font-bold">${esc(ride.from || 'N/A')}</span></div>
-          <div class="text-xs font-extrabold">To: <span class="font-bold">${esc(ride.dest || 'N/A')}</span></div>
-          <div class="text-sm font-black text-red-700">Cab / Auto: ${esc(ride.vehicle)}</div>
-          ${(ride.lat && ride.lng) ? `<div class="text-[11px] font-bold text-slate-600">GPS: ${esc(ride.lat)}, ${esc(ride.lng)}</div>` : ''}
+      <div class="p-3.5 sm:p-5 flex flex-col justify-between min-h-[520px]">
+        <!-- Top Preview Photo Bar -->
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <span class="px-2.5 py-1 rounded-full bg-red-600/95 text-white text-[10px] font-black tracking-wide shadow">ICE LOCK-SCREEN PREVIEW</span>
+          <div class="flex items-center gap-1.5">
+            <label class="px-2.5 py-1 rounded-full bg-black/55 hover:bg-black/75 text-white text-[10.5px] font-bold cursor-pointer inline-flex items-center gap-1 backdrop-blur-md border border-white/25" title="Change background photo">
+              <i class="fa-solid fa-camera text-[10px]"></i> Photo
+              <input type="file" accept="image/*" class="hidden" onchange="handleIceBgUpload(this)">
+            </label>
+            ${customSrc ? `
+              <button type="button" onclick="clearCustomIceBg()" class="px-2.5 py-1 rounded-full bg-black/55 hover:bg-black/75 text-amber-300 text-[10.5px] font-bold backdrop-blur-md border border-white/25" title="Reset to default background">Default</button>
+            ` : ''}
+            <button type="button" onclick="closeFullScreenIceCard()" class="w-7 h-7 rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center text-xs backdrop-blur-md border border-white/25"><i class="fa-solid fa-xmark"></i></button>
+          </div>
         </div>
-      ` : ''}
 
-      ${(ice.bloodGroup || ice.medicalNote) ? `
-        <div class="p-3 rounded-2xl bg-rose-50 border border-rose-200 mb-3 space-y-1">
-          ${ice.bloodGroup ? `<div class="text-sm font-black text-rose-700">Blood Group: ${esc(ice.bloodGroup)}</div>` : ''}
-          ${ice.medicalNote ? `<div class="text-xs text-slate-800"><b>Medical Note:</b> ${esc(ice.medicalNote)}</div>` : ''}
-        </div>
-      ` : ''}
+        <!-- Frosted Glass ICE Card -->
+        <div class="${posPad}">
+          <div class="rounded-3xl p-4 sm:p-5 text-slate-900 shadow-2xl"
+               style="background: rgba(255, 255, 255, ${cardAlpha}); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1.5px solid rgba(255, 255, 255, 0.78);">
+            <div class="rounded-2xl bg-red-600/95 text-white px-3.5 py-2.5 mb-3">
+              <div class="text-xs font-black tracking-wide">IN CASE OF EMERGENCY (ICE)</div>
+              <div class="text-[9.5px] text-red-100 font-bold">T&amp;C NEWS HUB • TRAVEL &amp; MEDICAL SAFETY</div>
+            </div>
 
-      <div class="space-y-2 mb-4">
-        <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">Emergency Contacts</div>
-        ${ice.contacts.length > 0 ? ice.contacts.map(c => {
-          const tel = String(c.phone).replace(/[^\d+]/g, '');
-          return `
-            <a href="tel:${esc(tel)}" class="p-3 rounded-2xl bg-slate-100 hover:bg-slate-200 border border-slate-300 flex items-center justify-between gap-2 text-slate-900">
-              <div>
-                <div class="text-xs font-bold text-slate-600">${esc(c.name)}</div>
-                <div class="text-sm font-black">${esc(c.phone)}</div>
+            ${ride ? `
+              <div class="p-3 rounded-2xl border-2 border-red-400/75 mb-3 space-y-1 text-slate-900" style="background: rgba(254, 242, 242, ${innerAlpha});">
+                <div class="text-[10.5px] font-black uppercase tracking-wider text-red-700">Trip Started: ${esc(startedStr)}</div>
+                <div class="text-xs font-extrabold">From: <span class="font-bold">${esc(ride.from || 'N/A')}</span></div>
+                <div class="text-xs font-extrabold">To: <span class="font-bold">${esc(ride.dest || 'N/A')}</span></div>
+                <div class="text-sm font-black text-red-700">Cab / Auto: ${esc(ride.vehicle)}</div>
+                ${(ride.lat && ride.lng) ? `<div class="text-[11px] font-bold text-slate-700">GPS: ${esc(ride.lat)}, ${esc(ride.lng)}</div>` : ''}
               </div>
-              <span class="px-3 py-1.5 rounded-xl bg-red-600 text-white text-xs font-black"><i class="fa-solid fa-phone mr-1"></i> Call</span>
-            </a>
-          `;
-        }).join('') : `<div class="text-xs text-slate-500 p-2 rounded-xl bg-slate-100">No ICE contacts saved yet. Add them in SOS → Family ICE.</div>`}
-      </div>
+            ` : ''}
 
-      <div class="grid grid-cols-2 gap-2 mb-3">
-        <a href="tel:112" class="py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-black text-center">Call 112 (Emergency)</a>
-        <a href="tel:181" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black text-center">Call 181 (Women)</a>
-      </div>
+            ${(ice.bloodGroup || ice.medicalNote) ? `
+              <div class="p-2.5 rounded-2xl border border-rose-300/80 mb-3 space-y-1" style="background: rgba(255, 241, 242, ${innerAlpha});">
+                ${ice.bloodGroup ? `<div class="text-xs font-black text-rose-700">Blood Group: ${esc(ice.bloodGroup)}</div>` : ''}
+                ${ice.medicalNote ? `<div class="text-xs text-slate-900"><b>Medical Note:</b> ${esc(ice.medicalNote)}</div>` : ''}
+              </div>
+            ` : ''}
 
-      <button type="button" onclick="downloadTripWallpaper(this)" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5">
-        <i class="fa-solid fa-image"></i> Save to Lock-Screen
-      </button>
+            <div class="space-y-1.5 mb-3">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-700">Emergency Contacts</div>
+              ${ice.contacts.length > 0 ? ice.contacts.map(c => {
+                const tel = String(c.phone).replace(/[^\d+]/g, '');
+                return `
+                  <a href="tel:${esc(tel)}" class="p-2.5 rounded-2xl border border-slate-300/85 flex items-center justify-between gap-2 text-slate-900 hover:brightness-95" style="background: rgba(248, 250, 252, ${innerAlpha});">
+                    <div class="min-w-0">
+                      <div class="text-[11px] font-bold text-slate-600 truncate">${esc(c.name)}</div>
+                      <div class="text-sm font-black">${esc(c.phone)}</div>
+                    </div>
+                    <span class="px-3 py-1.5 rounded-xl bg-red-600 text-white text-xs font-black flex-shrink-0"><i class="fa-solid fa-phone mr-1"></i> Call</span>
+                  </a>
+                `;
+              }).join('') : `<div class="text-xs text-slate-700 p-2 rounded-xl" style="background: rgba(248, 250, 252, ${innerAlpha});">No ICE contacts saved yet. Add them in SOS → Family ICE.</div>`}
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 mb-2.5">
+              <a href="tel:112" class="py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-black text-center">Call 112 (Emergency)</a>
+              <a href="tel:181" class="py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black text-center">Call 181 (Women)</a>
+            </div>
+
+            <button type="button" onclick="downloadTripWallpaper(this)" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow">
+              <i class="fa-solid fa-image"></i> Save to Lock-Screen
+            </button>
+          </div>
+        </div>
+      </div>
     `;
 
     modal.classList.remove('hidden');
@@ -1116,6 +1154,10 @@
         await idbSetCustomBg(compressed);
         try { localStorage.removeItem(CUSTOM_WP_BG_KEY); } catch {}
         document.getElementById('tc-ice-bg-clear')?.classList.remove('hidden');
+
+        const previewOpen = !document.getElementById('tc-ice-fullscreen-modal')?.classList.contains('hidden');
+        if (previewOpen) await window.openFullScreenIceCard();
+
         showSosToast('Custom wallpaper photo saved! Tap Download to generate.');
       } catch {
         showSosToast('Could not save photo (try a smaller image).');
@@ -1131,6 +1173,8 @@
   window.clearCustomIceBg = async function () {
     await idbClearCustomBg();
     document.getElementById('tc-ice-bg-clear')?.classList.add('hidden');
+    const previewOpen = !document.getElementById('tc-ice-fullscreen-modal')?.classList.contains('hidden');
+    if (previewOpen) await window.openFullScreenIceCard();
     showSosToast('Wallpaper background reset to default.');
   };
 
@@ -1156,7 +1200,7 @@
 
     const wpPos = localStorage.getItem('tc_wp_pos_v1') || 'low';
     const cardAlpha = Math.min(0.96, Math.max(0.20, parseFloat(localStorage.getItem('tc_wp_alpha_v1')) || 0.74));
-    const innerAlpha = Math.min(0.92, cardAlpha + 0.06);
+    const innerAlpha = Math.min(0.94, Math.max(0.78, cardAlpha + 0.14));
 
     const customSrc = (await idbGetCustomBg()) || localStorage.getItem(CUSTOM_WP_BG_KEY);
     const bgImg = (customSrc ? await loadImageSafe(customSrc, 1500) : null) || await loadImageSafe(DEFAULT_WALLPAPER_URL, 2500);
