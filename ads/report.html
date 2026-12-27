@@ -15,7 +15,7 @@
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
     :root {
       --bg-main: #f5f5f7;
-      --bg-card: rgba(255, 255, 255, 0.9);
+      --bg-card: rgba(255, 255, 255, 0.92);
       --bg-sub: #ebebef;
       --text-main: #1d1d1f;
       --text-sub: #6e6e73;
@@ -23,11 +23,14 @@
     }
     .dark {
       --bg-main: #000000;
-      --bg-card: rgba(28, 28, 30, 0.88);
+      --bg-card: rgba(28, 28, 30, 0.9);
       --bg-sub: #1c1c1e;
       --text-main: #f5f5f7;
       --text-sub: #a1a1a6;
       --border-color: rgba(255, 255, 255, 0.12);
+    }
+    * {
+      box-sizing: border-box;
     }
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
@@ -35,6 +38,7 @@
       color: var(--text-main);
       margin: 0;
       min-height: 100dvh;
+      overflow-x: hidden;
     }
     .apple-card {
       background-color: var(--bg-card);
@@ -45,9 +49,9 @@
       box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
     }
     .filter-pill {
-      padding: 6px 13px;
+      padding: 6px 12px;
       border-radius: 9999px;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
       border: 1px solid var(--border-color);
       background-color: var(--bg-sub);
@@ -55,11 +59,19 @@
       cursor: pointer;
       white-space: nowrap;
       transition: all 0.2s;
+      flex-shrink: 0;
     }
     .filter-pill.active {
       background-color: #0071e3;
       border-color: #0071e3;
       color: #ffffff;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
     }
     .field-input {
       width: 100%;
@@ -74,6 +86,19 @@
     .field-input:focus {
       border-color: #0071e3;
     }
+    .hdr-btn {
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
 
     /* Clean Executive Report Sheet (Always crisp white paper for clients & PDF) */
     .report-sheet {
@@ -83,6 +108,17 @@
       border-radius: 16px;
       overflow: hidden;
       box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+    }
+    .report-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (min-width: 640px) {
+      .report-kpi-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
     }
 
     @media print {
@@ -122,14 +158,17 @@
         box-shadow: none !important;
         border: 1px solid #cbd5e1 !important;
       }
+      .report-kpi-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+      }
     }
   </style>
 </head>
-<body class="p-3 sm:p-6">
+<body class="p-2.5 sm:p-5 lg:p-6">
 
   <!-- TWO-STEP VERIFIED NAME + MANDATORY LOCATION + PER-ADMIN PASSWORD LOCK GATE -->
   <div id="lock-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4" style="background-color: var(--bg-main);">
-    <div class="apple-card max-w-sm w-full p-6 text-center space-y-4">
+    <div class="apple-card max-w-sm w-full p-5 sm:p-6 text-center space-y-4">
       <div class="w-12 h-12 rounded-2xl bg-blue-600/15 text-blue-500 border border-blue-500/30 flex items-center justify-center text-xl mx-auto">
         <i class="fa-solid fa-shield-halved"></i>
       </div>
@@ -233,10 +272,10 @@
   </div>
 
   <!-- MAIN DASHBOARD -->
-  <div id="dashboard-root" class="hidden max-w-6xl mx-auto space-y-5">
+  <div id="dashboard-root" class="hidden max-w-6xl mx-auto space-y-3.5 sm:space-y-4">
 
     <!-- DEMO PREVIEW BANNER -->
-    <div id="demo-banner" class="hidden apple-card p-3.5 border border-blue-500/45 bg-blue-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+    <div id="demo-banner" class="hidden apple-card p-3 sm:p-3.5 border border-blue-500/45 bg-blue-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
       <div class="flex items-center gap-2.5 text-xs">
         <span class="px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-black tracking-wide uppercase flex-shrink-0">DEMO PREVIEW</span>
         <span class="font-semibold">Showing sample campaign &amp; traffic data for client demonstration. Live metrics are completely isolated.</span>
@@ -246,73 +285,78 @@
       </button>
     </div>
 
-    <!-- ADMIN SECURITY INCIDENT BANNER -->
-    <div id="admin-intrusion-banner" class="hidden apple-card p-3.5 border border-red-500/45 bg-red-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
-      <div class="flex items-start gap-2.5">
-        <i class="fa-solid fa-shield-exclamation text-red-500 mt-0.5"></i>
-        <div id="admin-intrusion-text" class="leading-relaxed"></div>
-      </div>
-      <div class="flex items-center gap-2 flex-shrink-0">
-        <button type="button" onclick="sendWhatsAppSecurityNotice()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold inline-flex items-center gap-1.5">
-          <i class="fa-brands fa-whatsapp"></i> Send WhatsApp Copy
-        </button>
-        <button type="button" onclick="dismissIntrusionBanner()" class="px-2.5 py-1.5 rounded-xl border text-[11px] font-bold" style="background-color: var(--bg-sub); border-color: var(--border-color);">Dismiss</button>
-      </div>
-    </div>
-
-    <!-- Top Header -->
-    <header class="apple-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center text-base font-black shadow-sm">
-          <i class="fa-solid fa-chart-line"></i>
+    <!-- Top Header (Clean Single-Row on Desktop, Neat Compact Toolbar on Mobile) -->
+    <header class="apple-card p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="flex items-center justify-between gap-3 min-w-0">
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center text-sm sm:text-base font-black shadow-sm flex-shrink-0">
+            <i class="fa-solid fa-chart-line"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-sm sm:text-base font-extrabold truncate">T&amp;C Ad &amp; Traffic Center</h1>
+              <span id="header-demo-pill" class="hidden px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-500 border border-blue-500/30 text-[10px] font-black uppercase">Sample</span>
+              <span id="header-admin-pill" class="hidden px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 text-[10px] font-black truncate max-w-[200px] sm:max-w-none"></span>
+            </div>
+            <p id="last-updated-label" class="text-[10.5px] sm:text-[11px] truncate" style="color: var(--text-sub);">Syncing ads.json &amp; Firestore stats...</p>
+          </div>
         </div>
-        <div>
-          <h1 class="text-sm sm:text-base font-extrabold flex items-center gap-2 flex-wrap">
-            <span>T&amp;C News Hub — Ad &amp; Traffic Center</span>
-            <span id="header-demo-pill" class="hidden px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-500 border border-blue-500/30 text-[10px] font-black uppercase">Sample Data</span>
-            <span id="header-admin-pill" class="hidden px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 text-[10px] font-black"></span>
-          </h1>
-          <p id="last-updated-label" class="text-[11px]" style="color: var(--text-sub);">Syncing ads.json &amp; Firestore stats...</p>
+
+        <!-- Mobile Quick Lock + Theme -->
+        <div class="flex lg:hidden items-center gap-1.5 flex-shrink-0">
+          <button type="button" onclick="toggleTheme()" class="w-8 h-8 rounded-xl border flex items-center justify-center text-xs" style="background-color: var(--bg-sub); border-color: var(--border-color);" title="Toggle Theme">
+            <i class="theme-icon-el fa-solid fa-moon text-blue-500"></i>
+          </button>
+          <button type="button" onclick="exitToLockScreen('Logged out safely.')" class="w-8 h-8 rounded-xl border flex items-center justify-center text-xs text-red-500" style="background-color: var(--bg-sub); border-color: var(--border-color);" title="Lock / Exit">
+            <i class="fa-solid fa-lock"></i>
+          </button>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 flex-wrap">
-        <span id="session-timer-pill" class="px-2.5 py-1.5 rounded-xl border text-[11px] font-mono font-bold inline-flex items-center gap-1.5" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-sub);" title="Auto-logout inactivity timer">
+      <!-- Action Toolbar -->
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap lg:flex-nowrap justify-start lg:justify-end">
+        <span id="session-timer-pill" class="hdr-btn border font-mono" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-sub);" title="Auto-logout inactivity timer">
           <i class="fa-regular fa-clock text-blue-500 text-[10px]"></i>
           <span id="session-timer-text">05:00</span>
         </span>
-        <button id="btn-security-modal" type="button" onclick="openSecurityModal()" class="px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);" title="Security & Password Management">
-          <i class="fa-solid fa-key text-blue-500 text-[10px]"></i> Security
+        <button id="btn-security-modal" type="button" onclick="openSecurityModal()" class="hdr-btn border" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);" title="Security & Password Management">
+          <i class="fa-solid fa-key text-blue-500 text-[10px]"></i>
+          <span>Security</span>
         </button>
-        <button id="btn-create-ad" type="button" onclick="openAdBuilderModal()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm">
-          <i class="fa-solid fa-plus text-[11px]"></i> Create New Ad
+        <button id="btn-create-ad" type="button" onclick="openAdBuilderModal()" class="hdr-btn bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm">
+          <i class="fa-solid fa-plus text-[10px]"></i>
+          <span>New Ad</span>
         </button>
-        <a href="../index.html" class="px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
-          <i class="fa-solid fa-arrow-left text-[10px]"></i> SITE
+        <a href="../index.html" class="hdr-btn border" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
+          <i class="fa-solid fa-globe text-blue-500 text-[10px]"></i>
+          <span>Site</span>
         </a>
-        <a id="btn-monitor-link" href="https://tastyandcomfort.github.io/news/status.html" class="px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
-          <i class="fa-solid fa-arrow-left text-[10px]"></i> MONITOR
+        <a id="btn-monitor-link" href="https://tastyandcomfort.github.io/news/status.html" class="hdr-btn border" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
+          <i class="fa-solid fa-heart-pulse text-emerald-500 text-[10px]"></i>
+          <span>Monitor</span>
         </a>
-        <button id="btn-refresh-data" type="button" onclick="loadReportData()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm">
-          <i id="sync-icon" class="fa-solid fa-arrows-rotate text-[11px]"></i> Refresh
+        <button id="btn-refresh-data" type="button" onclick="loadReportData()" class="hdr-btn bg-blue-600 hover:bg-blue-500 text-white shadow-sm">
+          <i id="sync-icon" class="fa-solid fa-arrows-rotate text-[10px]"></i>
+          <span>Refresh</span>
         </button>
-        <button type="button" onclick="toggleTheme()" class="w-8 h-8 rounded-xl border flex items-center justify-center text-xs" style="background-color: var(--bg-sub); border-color: var(--border-color);" title="Toggle Theme">
-          <i id="theme-icon" class="fa-solid fa-moon text-blue-500"></i>
+        <button type="button" onclick="toggleTheme()" class="hidden lg:inline-flex w-8 h-8 rounded-xl border items-center justify-center text-xs flex-shrink-0" style="background-color: var(--bg-sub); border-color: var(--border-color);" title="Toggle Theme">
+          <i id="theme-icon" class="theme-icon-el fa-solid fa-moon text-blue-500"></i>
         </button>
-        <button id="btn-lock-dashboard" type="button" onclick="exitToLockScreen('Logged out safely.')" class="px-3 py-1.5 rounded-xl border text-xs font-bold text-red-500" style="background-color: var(--bg-sub); border-color: var(--border-color);" title="Lock Report">
-          <i class="fa-solid fa-lock text-[10px] mr-1"></i> <span id="lock-btn-label">Lock</span>
+        <button id="btn-lock-dashboard" type="button" onclick="exitToLockScreen('Logged out safely.')" class="hidden lg:inline-flex hdr-btn border text-red-500" style="background-color: var(--bg-sub); border-color: var(--border-color);" title="Lock Report">
+          <i class="fa-solid fa-lock text-[10px]"></i>
+          <span id="lock-btn-label">Lock</span>
         </button>
       </div>
     </header>
 
     <!-- Expiring Soon Alert Banner -->
-    <div id="renewal-alert" class="hidden apple-card p-3.5 border border-amber-500/45 bg-amber-500/10 text-xs flex items-start gap-2.5">
+    <div id="renewal-alert" class="hidden apple-card p-3 sm:p-3.5 border border-amber-500/45 bg-amber-500/10 text-xs flex items-start gap-2.5">
       <i class="fa-solid fa-clock-rotate-left text-amber-500 mt-0.5"></i>
       <div id="renewal-alert-text" class="leading-relaxed"></div>
     </div>
 
     <!-- Firestore / Fetch Notice Banner -->
-    <div id="status-alert" class="hidden apple-card p-3.5 border border-red-500/35 text-xs flex items-start gap-2.5">
+    <div id="status-alert" class="hidden apple-card p-3 sm:p-3.5 border border-red-500/35 text-xs flex items-start gap-2.5">
       <i class="fa-solid fa-triangle-exclamation text-red-500 mt-0.5"></i>
       <div id="status-alert-text" class="leading-relaxed"></div>
     </div>
@@ -326,53 +370,53 @@
         </span>
         <span class="text-[10px]" style="color: var(--text-sub);">IST (Last 7 Days)</span>
       </div>
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-        <div class="p-3 rounded-xl border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
-          <p class="text-[10px] font-bold uppercase" style="color: var(--text-sub);">Online Now</p>
-          <p id="traffic-online" class="text-lg font-black text-emerald-500 mt-0.5">—</p>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5">
+        <div class="p-2.5 sm:p-3 rounded-xl border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+          <p class="text-[10px] font-bold uppercase truncate" style="color: var(--text-sub);">Online Now</p>
+          <p id="traffic-online" class="text-base sm:text-lg font-black text-emerald-500 mt-0.5">—</p>
         </div>
-        <div class="p-3 rounded-xl border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
-          <p class="text-[10px] font-bold uppercase" style="color: var(--text-sub);">Today's Visits / Views</p>
-          <p id="traffic-today" class="text-lg font-black text-blue-500 mt-0.5">—</p>
+        <div class="p-2.5 sm:p-3 rounded-xl border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+          <p class="text-[10px] font-bold uppercase truncate" style="color: var(--text-sub);">Today Visits / Views</p>
+          <p id="traffic-today" class="text-base sm:text-lg font-black text-blue-500 mt-0.5">—</p>
         </div>
-        <div class="p-3 rounded-xl border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
-          <p class="text-[10px] font-bold uppercase" style="color: var(--text-sub);">7-Day Readers</p>
-          <p id="traffic-7d-visits" class="text-lg font-black mt-0.5">—</p>
+        <div class="p-2.5 sm:p-3 rounded-xl border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+          <p class="text-[10px] font-bold uppercase truncate" style="color: var(--text-sub);">7-Day Readers</p>
+          <p id="traffic-7d-visits" class="text-base sm:text-lg font-black mt-0.5">—</p>
         </div>
-        <div class="p-3 rounded-xl border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
-          <p class="text-[10px] font-bold uppercase" style="color: var(--text-sub);">7-Day Pageviews</p>
-          <p id="traffic-7d-views" class="text-lg font-black text-amber-500 mt-0.5">—</p>
+        <div class="p-2.5 sm:p-3 rounded-xl border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+          <p class="text-[10px] font-bold uppercase truncate" style="color: var(--text-sub);">7-Day Pageviews</p>
+          <p id="traffic-7d-views" class="text-base sm:text-lg font-black text-amber-500 mt-0.5">—</p>
         </div>
       </div>
     </section>
 
     <!-- AD KPI SUMMARY ROW -->
-    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-      <div class="apple-card p-4">
-        <p class="text-[10.5px] font-bold uppercase tracking-wider" style="color: var(--text-sub);">Live Campaigns</p>
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
+      <div class="apple-card p-3.5 sm:p-4">
+        <p class="text-[10px] sm:text-[10.5px] font-bold uppercase tracking-wider truncate" style="color: var(--text-sub);">Live Campaigns</p>
         <p id="kpi-active" class="text-xl sm:text-2xl font-black text-emerald-500 mt-1">-</p>
-        <p id="kpi-total-sub" class="text-[10.5px] mt-0.5" style="color: var(--text-sub);">of 0 total entries</p>
+        <p id="kpi-total-sub" class="text-[10px] sm:text-[10.5px] mt-0.5 truncate" style="color: var(--text-sub);">of 0 total entries</p>
       </div>
-      <div class="apple-card p-4">
-        <p class="text-[10.5px] font-bold uppercase tracking-wider" style="color: var(--text-sub);">Total Ad Views</p>
+      <div class="apple-card p-3.5 sm:p-4">
+        <p class="text-[10px] sm:text-[10.5px] font-bold uppercase tracking-wider truncate" style="color: var(--text-sub);">Total Ad Views</p>
         <p id="kpi-views" class="text-xl sm:text-2xl font-black text-blue-500 mt-1">0</p>
-        <p class="text-[10.5px] mt-0.5" style="color: var(--text-sub);">Unique session impressions</p>
+        <p class="text-[10px] sm:text-[10.5px] mt-0.5 truncate" style="color: var(--text-sub);">Unique impressions</p>
       </div>
-      <div class="apple-card p-4">
-        <p class="text-[10.5px] font-bold uppercase tracking-wider" style="color: var(--text-sub);">Total Ad Clicks</p>
+      <div class="apple-card p-3.5 sm:p-4">
+        <p class="text-[10px] sm:text-[10.5px] font-bold uppercase tracking-wider truncate" style="color: var(--text-sub);">Total Ad Clicks</p>
         <p id="kpi-clicks" class="text-xl sm:text-2xl font-black text-amber-500 mt-1">0</p>
-        <p class="text-[10.5px] mt-0.5" style="color: var(--text-sub);">CTA &amp; Call taps</p>
+        <p class="text-[10px] sm:text-[10.5px] mt-0.5 truncate" style="color: var(--text-sub);">CTA &amp; Call taps</p>
       </div>
-      <div class="apple-card p-4">
-        <p class="text-[10.5px] font-bold uppercase tracking-wider" style="color: var(--text-sub);">Average CTR</p>
+      <div class="apple-card p-3.5 sm:p-4">
+        <p class="text-[10px] sm:text-[10.5px] font-bold uppercase tracking-wider truncate" style="color: var(--text-sub);">Average CTR</p>
         <p id="kpi-ctr" class="text-xl sm:text-2xl font-black mt-1" style="color: var(--text-main);">—</p>
-        <p class="text-[10.5px] mt-0.5" style="color: var(--text-sub);">Clicks ÷ Views × 100</p>
+        <p class="text-[10px] sm:text-[10.5px] mt-0.5 truncate" style="color: var(--text-sub);">Clicks ÷ Views × 100</p>
       </div>
     </section>
 
     <!-- Filter & Search Controls -->
-    <section class="apple-card p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0" id="filter-bar">
+    <section class="apple-card p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="filter-bar">
         <button type="button" onclick="setStatusFilter('all', this)" class="filter-pill active">All</button>
         <button type="button" onclick="setStatusFilter('live', this)" class="filter-pill">Live</button>
         <button type="button" onclick="setStatusFilter('expiring', this)" class="filter-pill">Expiring Soon</button>
@@ -381,14 +425,14 @@
         <button type="button" onclick="setStatusFilter('expired', this)" class="filter-pill">Expired</button>
         <button type="button" onclick="setStatusFilter('house', this)" class="filter-pill">House Ads</button>
       </div>
-      <div class="flex items-center gap-2 px-3 py-2 rounded-xl sm:w-64" style="background-color: var(--bg-sub); border: 1px solid var(--border-color);">
+      <div class="flex items-center gap-2 px-3 py-2 rounded-xl w-full sm:w-64 flex-shrink-0" style="background-color: var(--bg-sub); border: 1px solid var(--border-color);">
         <i class="fa-solid fa-magnifying-glass text-xs" style="color: var(--text-sub);"></i>
         <input type="text" id="search-input" oninput="renderCards()" placeholder="Search brand or ad ID..." class="bg-transparent text-xs w-full focus:outline-none">
       </div>
     </section>
 
     <!-- Campaigns List -->
-    <section id="campaigns-container" class="space-y-3.5">
+    <section id="campaigns-container" class="space-y-3 sm:space-y-3.5">
       <div class="apple-card p-8 text-center text-xs" style="color: var(--text-sub);">
         <i class="fa-solid fa-spinner fa-spin mr-2"></i> Loading report...
       </div>
@@ -398,7 +442,7 @@
 
   <!-- ADMIN SECURITY MODAL (Current Password Gate + Per-Admin Name & Password Generator) -->
   <div id="security-modal" class="hidden fixed inset-0 z-[85] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" onclick="if(event.target===this) closeSecurityModal()">
-    <div class="apple-card max-w-lg w-full p-5 shadow-2xl space-y-4 my-auto max-h-[92dvh] overflow-y-auto">
+    <div class="apple-card max-w-lg w-full p-4 sm:p-5 shadow-2xl space-y-4 my-auto max-h-[92dvh] overflow-y-auto">
       <div class="flex items-center justify-between pb-2.5 border-b" style="border-color: var(--border-color);">
         <div class="flex items-center gap-2">
           <div class="w-8 h-8 rounded-xl bg-blue-600/15 text-blue-500 flex items-center justify-center text-xs">
@@ -486,11 +530,10 @@
 
         <!-- 2. Add New Admin (Name + Dedicated Password) -->
         <div class="p-3.5 rounded-xl border space-y-2.5" style="background-color: var(--bg-sub); border-color: var(--border-color);">
-          <div class="font-extrabold text-emerald-500 uppercase text-[10.5px] tracking-wider">2. Add New Admin (Name & Password)</div>
+          <div class="font-extrabold text-emerald-500 uppercase text-[10.5px] tracking-wider">2. Add New Admin (Name &amp; Password)</div>
 
           <div>
             <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">New Admin Name *</label>
-            
             <input
               id="sec-new-name"
               type="text"
@@ -548,29 +591,34 @@
   </div>
 
   <!-- PROFESSIONAL CLIENT PERFORMANCE REPORT MODAL -->
-  <div id="client-report-modal" class="hidden fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-5 bg-black/65 backdrop-blur-md overflow-y-auto" onclick="if(event.target===this) closeClientReportModal()">
-    <div id="client-report-modal-card" class="apple-card max-w-2xl w-full p-4 sm:p-5 shadow-2xl my-auto max-h-[94dvh] overflow-y-auto space-y-3.5">
-      <div class="no-print flex flex-wrap items-center justify-between gap-2 pb-3 border-b" style="border-color: var(--border-color);">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-xl bg-blue-600/15 text-blue-500 flex items-center justify-center text-xs font-bold">
-            <i class="fa-solid fa-file-invoice"></i>
+  <div id="client-report-modal" class="hidden fixed inset-0 z-[80] flex items-center justify-center p-2.5 sm:p-5 bg-black/65 backdrop-blur-md overflow-y-auto" onclick="if(event.target===this) closeClientReportModal()">
+    <div id="client-report-modal-card" class="apple-card max-w-2xl w-full p-3.5 sm:p-5 shadow-2xl my-auto max-h-[94dvh] overflow-y-auto space-y-3.5">
+      <div class="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b" style="border-color: var(--border-color);">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-xl bg-blue-600/15 text-blue-500 flex items-center justify-center text-xs font-bold flex-shrink-0">
+              <i class="fa-solid fa-file-invoice"></i>
+            </div>
+            <div>
+              <h2 class="text-xs sm:text-sm font-extrabold">Client Performance Report</h2>
+              <p class="text-[10px] sm:text-[10.5px]" style="color: var(--text-sub);">Export PNG, Save PDF, or Copy Summary</p>
+            </div>
           </div>
-          <div>
-            <h2 class="text-xs sm:text-sm font-extrabold">Client Performance Report</h2>
-            <p class="text-[10.5px]" style="color: var(--text-sub);">Export as PNG Image for WhatsApp, Save as PDF, or Copy Summary</p>
-          </div>
+          <button type="button" onclick="closeClientReportModal()" class="sm:hidden w-7 h-7 rounded-full flex items-center justify-center text-xs" style="background-color: var(--bg-sub); color: var(--text-sub);">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
         </div>
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <button type="button" onclick="downloadReportPng(this)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold inline-flex items-center gap-1.5 shadow-sm">
-            <i class="fa-solid fa-image"></i> PNG Image
+        <div class="grid grid-cols-3 sm:flex items-center gap-1.5">
+          <button type="button" onclick="downloadReportPng(this)" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1.5 shadow-sm">
+            <i class="fa-solid fa-image"></i> <span>PNG</span>
           </button>
-          <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold inline-flex items-center gap-1.5 shadow-sm">
-            <i class="fa-solid fa-file-pdf"></i> Save PDF
+          <button type="button" onclick="window.print()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1.5 shadow-sm">
+            <i class="fa-solid fa-file-pdf"></i> <span>PDF</span>
           </button>
-          <button type="button" onclick="copyExecutiveSummary(this)" class="px-3 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
-            <i class="fa-regular fa-copy text-blue-500"></i> Copy Text
+          <button type="button" onclick="copyExecutiveSummary(this)" class="px-2.5 sm:px-3 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center justify-center gap-1.5" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
+            <i class="fa-regular fa-copy text-blue-500"></i> <span>Copy</span>
           </button>
-          <button type="button" onclick="closeClientReportModal()" class="w-7 h-7 rounded-full flex items-center justify-center text-xs ml-1" style="background-color: var(--bg-sub); color: var(--text-sub);">
+          <button type="button" onclick="closeClientReportModal()" class="hidden sm:flex w-7 h-7 rounded-full items-center justify-center text-xs ml-1" style="background-color: var(--bg-sub); color: var(--text-sub);">
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
@@ -582,7 +630,7 @@
 
   <!-- CREATE NEW AD (JSON GENERATOR) MODAL -->
   <div id="ad-builder-modal" class="hidden fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-md overflow-y-auto">
-    <div class="apple-card max-w-2xl w-full p-5 sm:p-6 shadow-2xl relative border border-emerald-500/30 my-auto max-h-[92dvh] overflow-y-auto space-y-4">
+    <div class="apple-card max-w-2xl w-full p-4 sm:p-6 shadow-2xl relative border border-emerald-500/30 my-auto max-h-[92dvh] overflow-y-auto space-y-4">
       <div class="flex items-center justify-between pb-3 border-b" style="border-color: var(--border-color);">
         <div>
           <h2 class="text-sm sm:text-base font-extrabold">Create New Ad</h2>
@@ -722,15 +770,11 @@
     // Add Admins or delete Admins anytime (generated via Security -> Add New Admin)
     const AUTHORIZED_ADMINS = [
       { label: 'Murali', nameHash: '3bbed2548efb20dd33dd492ae84fb72544025ed71c961ef3d614db9ea08f477f', passHash: '0b628832bf674f8994a7ab744628fe48d29c0eb0dfb5885113d8a2a164e7f108' },
-    
     ];
 
-    
-    
     /* Alert Destinations (Never shown on public Lock Screen) */
     const ADMIN_ALERT_EMAIL = 'muralimanohar.in@gmail.com';
     const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${encodeURIComponent(ADMIN_ALERT_EMAIL)}`;
-    const ADMIN_WHATSAPP_NUMBER = '919553904524';
     const TELEGRAM_RELAY_URL = ''; // Optional Cloudflare Worker URL
 
     const MAX_FAILED_ATTEMPTS = 2;
@@ -741,7 +785,6 @@
     const FAIL_COUNT_KEY = 'tc_report_fail_count';
     const ATTEMPT_LOG_KEY = 'tc_report_attempt_log';
     const LOCK_UNTIL_KEY = 'tc_report_lock_until';
-    const INTRUSION_LOG_KEY = 'tc_report_intrusion_log';
     const SESS_ADMIN_KEY = 'tc_report_unlocked';
     const SESS_ADMIN_NAME_KEY = 'tc_report_admin_name';
     const SESS_ADMIN_PASS_HASH_KEY = 'tc_report_admin_ph';
@@ -964,7 +1007,7 @@
 
       return null;
     }
-    
+
     /* ---------- Failed Attempt Recorder + 2-Strike Lockout ---------- */
     async function recordFailedLoginAttempt({ enteredName, enteredPassword, reason, gpsLocation }) {
       let attemptLog = [];
@@ -1013,13 +1056,6 @@
           telegramNote: `2 wrong attempts (${shortNames})`
         });
 
-        localStorage.setItem(INTRUSION_LOG_KEY, JSON.stringify({
-          attemptsSummary: shortNames,
-          gpsText,
-          mapsUrl: gpsLocation?.mapsUrl || '',
-          timeIST: getIstNowFormatted()
-        }));
-
         updateLockoutUI();
       } else {
         const left = MAX_FAILED_ATTEMPTS - nextFails;
@@ -1030,7 +1066,7 @@
       }
     }
 
-    /* ---------- Two-Step Login UI (Name + Mandatory Location + Admin Check -> Password) ---------- */
+    /* ---------- Two-Step Login UI ---------- */
     window.proceedToPasswordStep = async function () {
       if (isLockoutActive()) {
         updateLockoutUI();
@@ -1276,43 +1312,6 @@
       if (isLockoutActive()) {
         lockoutTickInterval = setInterval(tick, 1000);
       }
-    }
-
-    window.sendWhatsAppSecurityNotice = function () {
-      let info = null;
-      try { info = JSON.parse(localStorage.getItem(INTRUSION_LOG_KEY) || 'null'); } catch {}
-      const msg = [
-        `🚨 *T&C Report Center — Security Alert*`,
-        `Event: Detected force login or wrong key entries`,
-        `Attempts: ${info?.attemptsSummary || '2 failed attempts'}`,
-        `GPS: ${info?.gpsText || 'N/A'}`,
-        info?.mapsUrl ? `Map: ${info.mapsUrl}` : null,
-        `Time (IST): ${info?.timeIST || getIstNowFormatted()}`
-      ].filter(Boolean).join('\n');
-      window.open(`https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
-    };
-
-    window.dismissIntrusionBanner = function () {
-      localStorage.removeItem(INTRUSION_LOG_KEY);
-      document.getElementById('admin-intrusion-banner')?.classList.add('hidden');
-    };
-
-    function checkAdminIntrusionBanner() {
-      const banner = document.getElementById('admin-intrusion-banner');
-      const txt = document.getElementById('admin-intrusion-text');
-      if (isDemoMode || !banner || !txt) {
-        banner?.classList.add('hidden');
-        return;
-      }
-      try {
-        const info = JSON.parse(localStorage.getItem(INTRUSION_LOG_KEY) || 'null');
-        if (info && info.timeIST) {
-          txt.innerHTML = `<b>Security Notice:</b> Failed login attempts detected (${esc(info.attemptsSummary || '2 strikes')}) on <b>${esc(info.timeIST)} IST</b> (${esc(info.gpsText || 'GPS logged')}).`;
-          banner.classList.remove('hidden');
-          return;
-        }
-      } catch {}
-      banner.classList.add('hidden');
     }
 
     /* ---------- Auto Session End & Inactivity Logout ---------- */
@@ -1729,12 +1728,16 @@
       return '';
     }
 
+    function syncThemeIcons(isDark) {
+      document.querySelectorAll('.theme-icon-el').forEach((el) => {
+        el.className = `theme-icon-el ${isDark ? 'fa-solid fa-sun text-amber-400' : 'fa-solid fa-moon text-blue-500'}`;
+      });
+    }
+
     function toggleTheme() {
       const isDark = document.documentElement.classList.toggle('dark');
       localStorage.setItem('tc_report_theme', isDark ? 'dark' : 'light');
-      document.getElementById('theme-icon').className = isDark
-        ? 'fa-solid fa-sun text-amber-400'
-        : 'fa-solid fa-moon text-blue-500';
+      syncThemeIcons(isDark);
     }
 
     function applyDashboardModeUI() {
@@ -1745,8 +1748,8 @@
       const adminPill = document.getElementById('header-admin-pill');
       if (!isDemoMode && activeAdminName) {
         adminPill.textContent = activeAdminLocation?.area
-          ? `Admin: ${activeAdminName} • ${activeAdminLocation.area.split(',')[0]}`
-          : `Admin: ${activeAdminName}`;
+          ? `${activeAdminName} • ${activeAdminLocation.area.split(',')[0]}`
+          : activeAdminName;
         adminPill.classList.remove('hidden');
       } else {
         adminPill.classList.add('hidden');
@@ -1798,7 +1801,6 @@
       document.getElementById('lock-screen').classList.add('hidden');
       document.getElementById('dashboard-root').classList.remove('hidden');
       applyDashboardModeUI();
-      checkAdminIntrusionBanner();
       startSessionWatchdog();
       loadReportData();
     }
@@ -1825,7 +1827,6 @@
       document.getElementById('lock-screen').classList.add('hidden');
       document.getElementById('dashboard-root').classList.remove('hidden');
       applyDashboardModeUI();
-      checkAdminIntrusionBanner();
       startSessionWatchdog();
       loadDemoReportData();
     }
@@ -1942,7 +1943,7 @@
       document.getElementById('traffic-7d-views').textContent = demo.traffic.views7d.toLocaleString('en-IN');
 
       const nowStr = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
-      document.getElementById('last-updated-label').textContent = `Demo Preview Mode • ${nowStr} IST • ${allAds.length} sample campaigns`;
+      document.getElementById('last-updated-label').textContent = `Demo Preview • ${nowStr} IST • ${allAds.length} sample campaigns`;
 
       updateKpis();
       renderCards();
@@ -2047,7 +2048,7 @@
       }
 
       const nowStr = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
-      document.getElementById('last-updated-label').textContent = `Last synced at ${nowStr} IST • ${allAds.length} campaigns in ads.json`;
+      document.getElementById('last-updated-label').textContent = `Synced ${nowStr} IST • ${allAds.length} campaigns`;
 
       if (icon) icon.classList.remove('fa-spin');
       updateKpis();
@@ -2136,17 +2137,17 @@
       }[r.status];
 
       document.getElementById('client-report-sheet').innerHTML = `
-        <div style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 65%, #0071e3 100%); color: #ffffff; padding: 20px 22px;">
+        <div style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 65%, #0071e3 100%); color: #ffffff; padding: 18px 20px;">
           <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap;">
             <div>
-              <div style="display:inline-flex; align-items:center; gap:8px;">
+              <div style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap;">
                 <span style="background:#ffffff; color:#005bb5; font-weight:900; font-size:11px; padding:3px 8px; border-radius:6px; letter-spacing:0.5px;">T&amp;C NEWS HUB</span>
                 ${r.isDemo ? `<span style="background:#f59e0b; color:#0f172a; font-weight:900; font-size:10px; padding:3px 8px; border-radius:999px; letter-spacing:0.5px;">SAMPLE / DEMO REPORT</span>` : ''}
               </div>
-              <h3 style="font-size:18px; font-weight:900; margin:10px 0 2px; line-height:1.25;">${esc(r.title)}</h3>
+              <h3 style="font-size:17px; font-weight:900; margin:10px 0 2px; line-height:1.25;">${esc(r.title)}</h3>
               <p style="font-size:11.5px; color:rgba(255,255,255,0.82); margin:0;">Campaign Performance &amp; Audience Delivery Report</p>
             </div>
-            <div style="text-align:right; font-size:11px; color:rgba(255,255,255,0.88); line-height:1.5;">
+            <div style="font-size:11px; color:rgba(255,255,255,0.88); line-height:1.5;">
               <div><b>Ref:</b> ${esc(r.reportRef)}</div>
               <div><b>Generated:</b> ${esc(r.generatedAt)} IST</div>
               <div style="margin-top:4px;"><span style="${statusStyle} padding:2px 9px; border-radius:999px; font-size:10px; font-weight:800;">${esc(r.statusLabel)} • ${esc(r.daysLeft)}</span></div>
@@ -2154,57 +2155,57 @@
           </div>
         </div>
 
-        <div style="padding: 20px 22px;">
-          <div style="display:grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap:10px; margin-bottom:18px;">
-            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:12px; text-align:center;">
+        <div style="padding: 16px 18px;">
+          <div class="report-kpi-grid">
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:11px; text-align:center;">
               <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">Ad Views</div>
-              <div style="font-size:20px; font-weight:900; color:#0071e3; margin-top:4px;">${r.views.toLocaleString('en-IN')}</div>
+              <div style="font-size:19px; font-weight:900; color:#0071e3; margin-top:4px;">${r.views.toLocaleString('en-IN')}</div>
               <div style="font-size:9.5px; color:#64748b; margin-top:2px;">Impressions</div>
             </div>
-            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:12px; text-align:center;">
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:11px; text-align:center;">
               <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">Ad Clicks</div>
-              <div style="font-size:20px; font-weight:900; color:#d97706; margin-top:4px;">${r.clicks.toLocaleString('en-IN')}</div>
+              <div style="font-size:19px; font-weight:900; color:#d97706; margin-top:4px;">${r.clicks.toLocaleString('en-IN')}</div>
               <div style="font-size:9.5px; color:#64748b; margin-top:2px;">CTA &amp; Call Taps</div>
             </div>
-            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:12px; text-align:center;">
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:11px; text-align:center;">
               <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">CTR Rate</div>
-              <div style="font-size:20px; font-weight:900; color:#059669; margin-top:4px;">${esc(r.ctr)}</div>
+              <div style="font-size:19px; font-weight:900; color:#059669; margin-top:4px;">${esc(r.ctr)}</div>
               <div style="font-size:9.5px; color:#64748b; margin-top:2px;">Engagement</div>
             </div>
-            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:12px; text-align:center;">
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:11px; text-align:center;">
               <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">Placements</div>
-              <div style="font-size:20px; font-weight:900; color:#0f172a; margin-top:4px;">${r.slots.length}</div>
+              <div style="font-size:19px; font-weight:900; color:#0f172a; margin-top:4px;">${r.slots.length}</div>
               <div style="font-size:9.5px; color:#64748b; margin-top:2px;">Active Slots</div>
             </div>
           </div>
 
-          <div style="border:1px solid #e2e8f0; border-radius:12px; overflow:hidden; margin-bottom:16px;">
-            <div style="background:#f1f5f9; padding:8px 14px; font-size:10.5px; font-weight:800; color:#334155; text-transform:uppercase; letter-spacing:0.5px; border-bottom:1px solid #e2e8f0;">
+          <div style="border:1px solid #e2e8f0; border-radius:12px; overflow:hidden; margin-bottom:14px;">
+            <div style="background:#f1f5f9; padding:8px 12px; font-size:10.5px; font-weight:800; color:#334155; text-transform:uppercase; letter-spacing:0.5px; border-bottom:1px solid #e2e8f0;">
               Campaign Details &amp; Delivery Summary
             </div>
-            <table style="width:100%; border-collapse:collapse; font-size:12px;">
+            <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
               <tbody>
                 <tr style="border-bottom:1px solid #f1f5f9;">
-                  <td style="padding:9px 14px; color:#64748b; font-weight:600; width:38%;">Campaign ID</td>
-                  <td style="padding:9px 14px; color:#0f172a; font-weight:700; font-family:monospace;">${esc(r.id)}</td>
+                  <td style="padding:8px 12px; color:#64748b; font-weight:600; width:36%;">Campaign ID</td>
+                  <td style="padding:8px 12px; color:#0f172a; font-weight:700; font-family:monospace; word-break:break-word;">${esc(r.id)}</td>
                 </tr>
                 <tr style="border-bottom:1px solid #f1f5f9;">
-                  <td style="padding:9px 14px; color:#64748b; font-weight:600;">Campaign Period</td>
-                  <td style="padding:9px 14px; color:#0f172a; font-weight:700;">${esc(r.startsAt)} → ${esc(r.expiresAt)} (${esc(r.daysLeft)})</td>
+                  <td style="padding:8px 12px; color:#64748b; font-weight:600;">Campaign Period</td>
+                  <td style="padding:8px 12px; color:#0f172a; font-weight:700;">${esc(r.startsAt)} → ${esc(r.expiresAt)} (${esc(r.daysLeft)})</td>
                 </tr>
                 <tr style="border-bottom:1px solid #f1f5f9;">
-                  <td style="padding:9px 14px; color:#64748b; font-weight:600;">Ad Format &amp; Action</td>
-                  <td style="padding:9px 14px; color:#0f172a; font-weight:700;">${esc(r.mediaType)} • Button: “${esc(r.cta)}”${r.promoCode ? ` • Promo: ${esc(r.promoCode)}` : ''}</td>
+                  <td style="padding:8px 12px; color:#64748b; font-weight:600;">Format &amp; CTA</td>
+                  <td style="padding:8px 12px; color:#0f172a; font-weight:700;">${esc(r.mediaType)} • “${esc(r.cta)}”${r.promoCode ? ` • Promo: ${esc(r.promoCode)}` : ''}</td>
                 </tr>
                 <tr style="border-bottom:1px solid #f1f5f9;">
-                  <td style="padding:9px 14px; color:#64748b; font-weight:600;">Recent Activity</td>
-                  <td style="padding:9px 14px; color:#0f172a; font-weight:600;">Last View: ${esc(r.lastView)} • Last Click: ${esc(r.lastClick)}</td>
+                  <td style="padding:8px 12px; color:#64748b; font-weight:600;">Recent Activity</td>
+                  <td style="padding:8px 12px; color:#0f172a; font-weight:600;">View: ${esc(r.lastView)} • Click: ${esc(r.lastClick)}</td>
                 </tr>
                 <tr>
-                  <td style="padding:9px 14px; color:#64748b; font-weight:600; vertical-align:top;">Published Placements</td>
-                  <td style="padding:9px 14px;">
+                  <td style="padding:8px 12px; color:#64748b; font-weight:600; vertical-align:top;">Placements</td>
+                  <td style="padding:8px 12px;">
                     <div style="display:flex; flex-wrap:wrap; gap:5px;">
-                      ${r.slots.map(s => `<span style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; padding:2px 8px; border-radius:6px; font-size:10.5px; font-weight:700;">${esc(s)}</span>`).join('')}
+                      ${r.slots.map(s => `<span style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; padding:2px 7px; border-radius:6px; font-size:10px; font-weight:700;">${esc(s)}</span>`).join('')}
                     </div>
                   </td>
                 </tr>
@@ -2394,7 +2395,7 @@
 
       if (btnEl) {
         const old = btnEl.innerHTML;
-        btnEl.innerHTML = '<i class="fa-solid fa-check"></i> Saved PNG!';
+        btnEl.innerHTML = '<i class="fa-solid fa-check"></i> Saved!';
         setTimeout(() => { btnEl.innerHTML = old; }, 1800);
       }
     };
@@ -2461,7 +2462,7 @@
         await navigator.clipboard.writeText(msg);
         if (btnEl) {
           const old = btnEl.innerHTML;
-          btnEl.innerHTML = '<i class="fa-solid fa-check text-emerald-500"></i> Reminder Copied!';
+          btnEl.innerHTML = '<i class="fa-solid fa-check text-emerald-500"></i> Copied!';
           setTimeout(() => { btnEl.innerHTML = old; }, 1800);
         }
       } catch {
@@ -2517,15 +2518,15 @@
         const daysLeft = getDaysLeftText(ad, status);
 
         const thumbHtml = thumb
-          ? `<img src="${esc(thumb)}" alt="" onerror="this.style.display='none'" class="w-20 h-20 rounded-xl object-cover border flex-shrink-0" style="border-color: var(--border-color); background:#000;">`
-          : `<div class="w-20 h-20 rounded-xl border flex items-center justify-center flex-shrink-0 text-blue-500 text-xl" style="background-color: var(--bg-sub); border-color: var(--border-color);"><i class="fa-solid ${typeLabel === 'VIDEO' ? 'fa-film' : 'fa-rectangle-ad'}"></i></div>`;
+          ? `<img src="${esc(thumb)}" alt="" onerror="this.style.display='none'" class="w-14 h-14 sm:w-20 sm:h-20 rounded-xl object-cover border flex-shrink-0" style="border-color: var(--border-color); background:#000;">`
+          : `<div class="w-14 h-14 sm:w-20 sm:h-20 rounded-xl border flex items-center justify-center flex-shrink-0 text-blue-500 text-lg sm:text-xl" style="background-color: var(--bg-sub); border-color: var(--border-color);"><i class="fa-solid ${typeLabel === 'VIDEO' ? 'fa-film' : 'fa-rectangle-ad'}"></i></div>`;
 
         return `
-          <div class="apple-card p-4 space-y-3 ${expiring ? 'border-amber-500/50' : ''}">
-            <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
-              <div class="flex items-start gap-3.5 min-w-0">
+          <div class="apple-card p-3.5 sm:p-4 space-y-3 ${expiring ? 'border-amber-500/50' : ''}">
+            <div class="flex flex-col md:flex-row md:items-start justify-between gap-3 sm:gap-4">
+              <div class="flex items-start gap-3 sm:gap-3.5 min-w-0">
                 ${thumbHtml}
-                <div class="min-w-0 space-y-1">
+                <div class="min-w-0 flex-1 space-y-1">
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase border ${statusBadges[status]}">${status}</span>
                     ${isDemoMode ? `<span class="px-2 py-0.5 rounded-full text-[9.5px] font-black bg-blue-500/15 text-blue-500 border border-blue-500/30">DEMO</span>` : ''}
@@ -2535,7 +2536,7 @@
                     <span class="text-[10.5px] font-semibold" style="color: var(--text-sub);">${esc(daysLeft)}</span>
                   </div>
                   <h3 class="text-sm font-extrabold truncate">${esc(ad.title)}</h3>
-                  <p class="text-[11px]" style="color: var(--text-sub);">
+                  <p class="text-[10.5px] sm:text-[11px] break-words" style="color: var(--text-sub);">
                     ID: <code class="font-mono">${esc(id)}</code> • ${esc(ad.startsAt || 'Anytime')} → ${esc(ad.expiresAt || 'Ongoing')}
                   </p>
                   <div class="flex items-center gap-1 flex-wrap pt-0.5">
@@ -2544,38 +2545,38 @@
                 </div>
               </div>
 
-              <div class="grid grid-cols-3 gap-2 sm:w-72 flex-shrink-0">
-                <div class="p-2.5 rounded-xl text-center border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
-                  <p class="text-[9.5px] font-bold uppercase" style="color: var(--text-sub);">Views</p>
-                  <p class="text-sm font-black text-blue-500 mt-0.5">${views.toLocaleString('en-IN')}</p>
+              <div class="grid grid-cols-3 gap-2 w-full md:w-72 flex-shrink-0">
+                <div class="p-2 sm:p-2.5 rounded-xl text-center border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+                  <p class="text-[9px] sm:text-[9.5px] font-bold uppercase" style="color: var(--text-sub);">Views</p>
+                  <p class="text-xs sm:text-sm font-black text-blue-500 mt-0.5">${views.toLocaleString('en-IN')}</p>
                 </div>
-                <div class="p-2.5 rounded-xl text-center border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
-                  <p class="text-[9.5px] font-bold uppercase" style="color: var(--text-sub);">Clicks</p>
-                  <p class="text-sm font-black text-amber-500 mt-0.5">${clicks.toLocaleString('en-IN')}</p>
+                <div class="p-2 sm:p-2.5 rounded-xl text-center border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+                  <p class="text-[9px] sm:text-[9.5px] font-bold uppercase" style="color: var(--text-sub);">Clicks</p>
+                  <p class="text-xs sm:text-sm font-black text-amber-500 mt-0.5">${clicks.toLocaleString('en-IN')}</p>
                 </div>
-                <div class="p-2.5 rounded-xl text-center border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
-                  <p class="text-[9.5px] font-bold uppercase" style="color: var(--text-sub);">CTR</p>
-                  <p class="text-sm font-black text-emerald-500 mt-0.5">${ctr}</p>
+                <div class="p-2 sm:p-2.5 rounded-xl text-center border" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+                  <p class="text-[9px] sm:text-[9.5px] font-bold uppercase" style="color: var(--text-sub);">CTR</p>
+                  <p class="text-xs sm:text-sm font-black text-emerald-500 mt-0.5">${ctr}</p>
                 </div>
               </div>
             </div>
 
-            <div class="pt-2.5 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px]" style="border-color: var(--border-color);">
+            <div class="pt-2.5 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-[11px]" style="border-color: var(--border-color);">
               <div class="flex items-center gap-3 flex-wrap" style="color: var(--text-sub);">
                 <span><i class="fa-regular fa-eye mr-1 text-blue-500"></i>Last View: ${esc(formatTs(st.lastViewedAt))}</span>
                 <span><i class="fa-solid fa-arrow-pointer mr-1 text-amber-500"></i>Last Click: ${esc(formatTs(st.lastClickedAt))}</span>
               </div>
               <div class="flex items-center gap-2 flex-wrap">
                 ${(expiring || status === 'expired') && ad.house !== true ? `
-                  <button type="button" onclick="sendRenewalReminder(${idx}, this)" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold inline-flex items-center gap-1.5">
-                    <i class="fa-brands fa-whatsapp"></i> Renewal Reminder
+                  <button type="button" onclick="sendRenewalReminder(${idx}, this)" class="flex-1 sm:flex-none px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1.5">
+                    <i class="fa-brands fa-whatsapp"></i> Renewal
                   </button>
                 ` : ''}
-                <button type="button" onclick="openClientReportModal(${idx})" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold inline-flex items-center gap-1.5 shadow-sm">
+                <button type="button" onclick="openClientReportModal(${idx})" class="flex-1 sm:flex-none px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1.5 shadow-sm">
                   <i class="fa-solid fa-file-invoice"></i> View / Export Report
                 </button>
                 ${!isDemoMode && ad.url && /^https?:\/\//i.test(ad.url) ? `
-                  <a href="${esc(ad.url)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
+                  <a href="${esc(ad.url)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center justify-center gap-1" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
                     Ad URL <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
                   </a>
                 ` : ''}
@@ -2715,9 +2716,11 @@
     });
 
     (function init() {
+      localStorage.removeItem('tc_report_intrusion_log');
+
       if (localStorage.getItem('tc_report_theme') === 'dark') {
         document.documentElement.classList.add('dark');
-        document.getElementById('theme-icon').className = 'fa-solid fa-sun text-amber-400';
+        syncThemeIcons(true);
       }
 
       hardenLockInputs();
