@@ -1,4 +1,4 @@
-/* epaper-hub.js — Auto-Adaptive Responsive Nav + Swipe-to-Switch Tabs + T&C Broadsheet E-Paper */
+/* epaper-hub.js — Auto-Adaptive Responsive Nav + Swipe-to-Switch Tabs + T&C Broadsheet E-Paper + PDF Sponsor Ad */
 (function () {
   const NEWS_API = 'https://news-lemon-two.vercel.app/api/news';
   const BASE_URL = 'https://tastyandcomfort.github.io/news/';
@@ -151,7 +151,7 @@
   function hideDynamicAddonViews(exceptKey = '') {
     getDynamicViewSections().forEach((el) => {
       if (exceptKey && el.id && el.id.toLowerCase().includes(exceptKey)) return;
-      el.style.display = ''; // Clear any inline display:block without trapping with display:none
+      el.style.display = '';
       el.classList.add('hidden');
       el.classList.remove('flex');
     });
@@ -627,7 +627,7 @@
   }
 
   /* =========================================================================
-     ASTRONOMICAL SUN & MOON ALMANAC
+     ASTRONOMICAL SUN & MOON ALMANAC (FIXED EDITION CITY: HYDERABAD, TELANGANA)
      ========================================================================= */
   function getLunarInfo(dateStr) {
     const [y, m, d] = dateStr.split('-').map(Number);
@@ -680,19 +680,17 @@
   }
 
   async function fetchSunWeatherForDate(dateStr) {
-    const gpsLat = parseFloat(localStorage.getItem('tc_gps_lat'));
-    const gpsLon = parseFloat(localStorage.getItem('tc_gps_lon'));
-    const hasGps = Number.isFinite(gpsLat) && Number.isFinite(gpsLon);
-    const lat = hasGps ? gpsLat : 17.3850;
-    const lon = hasGps ? gpsLon : 78.4867;
-    const city = hasGps ? 'Your Location' : 'Hyderabad';
+    // Always use Edition City (Hyderabad, Telangana) instead of user's private GPS
+    const lat = 17.3850;
+    const lon = 78.4867;
+    const city = 'Hyderabad';
     const moon = getLunarInfo(dateStr);
 
     const todayStr = getTodayIstStr();
     const diffDays = Math.round((new Date(todayStr) - new Date(dateStr)) / 86400000);
     const endpoint = diffDays > 5
-      ? `https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min,weathercode&start_date=${dateStr}&end_date=${dateStr}&timezone=auto`
-      : `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min,weathercode,uv_index_max&current=temperature_2m,weathercode,windspeed_10m&start_date=${dateStr}&end_date=${dateStr}&timezone=auto`;
+      ? `https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min,weathercode&start_date=${dateStr}&end_date=${dateStr}&timezone=Asia%2FKolkata`
+      : `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min,weathercode,uv_index_max&current=temperature_2m,weathercode,windspeed_10m&start_date=${dateStr}&end_date=${dateStr}&timezone=Asia%2FKolkata`;
 
     let sun = {
       city,
@@ -708,7 +706,7 @@
     };
 
     try {
-      const res = await fetch(endpoint, { signal: AbortSignal.timeout(5000) });
+      const res = await fetch(endpoint, { signal: AbortSignal.timeout(7000) });
       if (res.ok) {
         const d = await res.json();
         const srIso = d?.daily?.sunrise?.[0];
@@ -731,6 +729,131 @@
     } catch {}
 
     return { sun, moon };
+  }
+
+  /* =========================================================================
+     SPONSOR AD RESOLVER FOR E-PAPER PDF (Syncs with ads-hub.js & ads.json)
+     ========================================================================= */
+  function resolveSafeAdMedia(raw) {
+    const s = String(raw || '').trim();
+    if (!s || /^(javascript|data|vbscript):/i.test(s)) return '';
+    if (/^\.?\/?ads-media\//i.test(s)) return `./ads/${s.replace(/^\.?\/?/, '')}`;
+    if (/^ads\//i.test(s)) return `./${s}`;
+    if (/^(https?:\/\/|\.\/|\/)/i.test(s)) return s;
+    if (/^[a-z0-9_.\-\/]+\.(jpg|jpeg|png|webp|gif|mp4|webm|mov|m4v)$/i.test(s)) {
+      return `./ads/ads-media/${s}`;
+    }
+    return '';
+  }
+
+  function isAdEligibleNow(ad) {
+    if (!ad || ad.active !== true || !ad.title) return false;
+    const nowIst = new Date(Date.now() + 5.5 * 3600 * 1000);
+    const todayIst = nowIst.toISOString().slice(0, 10);
+    const hourIst = nowIst.getUTCHours();
+    if (ad.startsAt && String(ad.startsAt) > todayIst) return false;
+    if (ad.expiresAt && String(ad.expiresAt) < todayIst) return false;
+    if (typeof ad.startHour === 'number' && hourIst < ad.startHour) return false;
+    if (typeof ad.endHour === 'number' && hourIst > ad.endHour) return false;
+    return true;
+  }
+
+  async function resolveActiveEpaperSponsorAd() {
+    let candidates = [];
+
+    if (typeof window.tcGetAdsForSlot === 'function') {
+      try {
+        const list = window.tcGetAdsForSlot('epaper');
+        if (Array.isArray(list) && list.length > 0) candidates = list;
+      } catch {}
+    }
+
+    if (candidates.length === 0) {
+      try {
+        const res = await fetch(`./ads/ads.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) {
+          const raw = await res.json();
+          const list = Array.isArray(raw) ? raw : (Array.isArray(raw?.ads) ? raw.ads : []);
+          const matching = list.filter((ad) => {
+            if (!isAdEligibleNow(ad)) return false;
+            const slots = Array.isArray(ad.slots) ? ad.slots.map((s) => String(s).toLowerCase()) : [String(ad.slot || '').toLowerCase()];
+            return slots.includes('epaper');
+          });
+          const paid = matching.filter((a) => a.house !== true);
+          candidates = paid.length > 0 ? paid : matching;
+        }
+      } catch {}
+    }
+
+    if (candidates.length === 0) return null;
+
+    // If multiple ads exist for 'epaper', match currently shown slot or rotate consistently
+    const domSlot = document.getElementById('tc-ad-slot-epaper');
+    const domAdId = domSlot?.dataset?.tcAdId;
+    let chosen = (domAdId && candidates.find((a) => String(a.id || a.title) === domAdId)) || null;
+    if (!chosen) {
+      const rotSec = Math.max(5, Number(candidates[0].rotateSeconds || 20));
+      const idx = Math.floor(Date.now() / (rotSec * 1000)) % candidates.length;
+      chosen = candidates[idx];
+    }
+
+    const mediaUrl = chosen.resolvedPosterUrl || (chosen.resolvedMediaType === 'image' ? chosen.resolvedMediaUrl : '') || resolveSafeAdMedia(chosen.poster || chosen.image || chosen.media || '');
+    const isVideoFile = /\.(mp4|webm|mov|m4v)(\?|$)/i.test(mediaUrl);
+
+    return {
+      title: chosen.title || '',
+      text: chosen.text || chosen.backText || '',
+      badge: chosen.badge || 'Sponsored',
+      tag: chosen.tag || 'T&C apply',
+      cta: chosen.cta || 'Know More',
+      url: chosen.resolvedUrl && chosen.resolvedUrl !== '#' ? chosen.resolvedUrl : (chosen.url || ''),
+      secondaryUrl: chosen.resolvedSecondaryUrl && chosen.resolvedSecondaryUrl !== '#' ? chosen.resolvedSecondaryUrl : (chosen.secondaryUrl || ''),
+      phone: chosen.phone || '',
+      promoCode: chosen.promoCode || '',
+      imageUrl: isVideoFile ? '' : mediaUrl
+    };
+  }
+
+  function loadAdImageDataUrl(url, timeoutMs = 2800) {
+    return new Promise((resolve) => {
+      if (!url) { resolve(null); return; }
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      let done = false;
+      const finish = (val) => { if (!done) { done = true; resolve(val); } };
+      const timer = setTimeout(() => finish(null), timeoutMs);
+
+      img.onload = () => {
+        clearTimeout(timer);
+        try {
+          const w = 360;
+          const h = 210;
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+
+          const imgRatio = img.naturalWidth / img.naturalHeight;
+          const targetRatio = w / h;
+          let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+          if (imgRatio > targetRatio) {
+            sw = img.naturalHeight * targetRatio;
+            sx = (img.naturalWidth - sw) / 2;
+          } else {
+            sh = img.naturalWidth / targetRatio;
+            sy = (img.naturalHeight - sh) / 2;
+          }
+          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+          finish(canvas.toDataURL('image/jpeg', 0.86));
+        } catch {
+          finish(null);
+        }
+      };
+      img.onerror = () => { clearTimeout(timer); finish(null); };
+      img.src = url;
+    });
   }
 
   /* =========================================================================
@@ -836,6 +959,7 @@
           const arch = await archRes.json();
           if (arch && (arch.local?.length || arch.national?.length || arch.world?.length)) {
             if (!arch.almanac) arch.almanac = await fetchSunWeatherForDate(dateStr);
+            if (arch.almanac?.sun) arch.almanac.sun.city = 'Hyderabad';
             arch.sourceMode = 'Archived Repo Edition';
             currentEditionData = arch;
             return arch;
@@ -848,6 +972,7 @@
         if (cachedRaw) {
           const cached = JSON.parse(cachedRaw);
           if (!cached.almanac) cached.almanac = await fetchSunWeatherForDate(dateStr);
+          if (cached.almanac?.sun) cached.almanac.sun.city = 'Hyderabad';
           cached.sourceMode = 'Device Saved Edition';
           currentEditionData = cached;
           return cached;
@@ -1142,7 +1267,7 @@
           <div class="p-3.5 rounded-lg border tc-epaper-rule">
             <h4 class="text-[11px] font-black uppercase tracking-wider mb-2 text-blue-600"><i class="fa-solid fa-sun mr-1"></i> Weather, Sun &amp; Moon</h4>
             <div class="space-y-1.5 text-[11px]">
-              <div class="flex justify-between"><span>Location:</span><b>${esc(sun.city)}</b></div>
+              <div class="flex justify-between"><span>Location:</span><b>${esc(sun.city)}, Telangana</b></div>
               <div class="flex justify-between"><span>High / Low:</span><b>${esc(sun.tempMax)} / ${esc(sun.tempMin)}</b></div>
               <div class="flex justify-between"><span>Sunrise / Sunset:</span><b>${esc(sun.sunrise)} / ${esc(sun.sunset)}</b></div>
               <div class="flex justify-between"><span>Daylight Span:</span><b>${esc(sun.daylight)}</b></div>
@@ -1174,7 +1299,7 @@
             <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center text-sm font-bold shadow-sm"><i class="fa-solid fa-newspaper"></i></div>
             <div>
               <h2 class="text-sm sm:text-base font-extrabold" style="color: var(--text-main);">T&amp;C News E-Paper</h2>
-              <p class="text-[10.5px]" style="color: var(--text-sub);">Daily E-Paper • Local | National | World & More</p>
+              <p class="text-[10.5px]" style="color: var(--text-sub);">Daily E-Paper • Local | National | World &amp; More</p>
             </div>
           </div>
 
@@ -1214,7 +1339,7 @@
   }
 
   /* =========================================================================
-     ACTIONS: DATE, ZOOM, IN-APP READER, SHARE, 3-COLUMN BROADSHEET PDF
+     ACTIONS: DATE, ZOOM, IN-APP READER, SHARE, 3-COLUMN BROADSHEET PDF + SPONSOR
      ========================================================================= */
   window.selectEpaperDate = async function (dateStr) {
     if (!dateStr) return;
@@ -1391,7 +1516,12 @@
     const filename = `TC-News-Epaper-${ed.date}.pdf`;
 
     try {
-      const jsPDF = await ensureJsPdfLoaded();
+      const [jsPDF, sponsorAd] = await Promise.all([
+        ensureJsPdfLoaded(),
+        resolveActiveEpaperSponsorAd()
+      ]);
+      const sponsorImgData = sponsorAd?.imageUrl ? await loadAdImageDataUrl(sponsorAd.imageUrl) : null;
+
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const pageW = doc.internal.pageSize.getWidth();
       const pageH = doc.internal.pageSize.getHeight();
@@ -1442,8 +1572,11 @@
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(7.2);
       doc.setTextColor(35, 35, 35);
+      const tempSpan = sun.currentTemp && sun.currentTemp !== '--'
+        ? `${sun.currentTemp} (${sun.tempMax || '--'}/${sun.tempMin || '--'})`
+        : `${sun.tempMax || '--'}/${sun.tempMin || '--'}`;
       const ribbonTxt = pdfSafeText(
-        `Sunrise: ${sun.sunrise || '--'}   |   Sunset: ${sun.sunset || '--'}   |   Daylight: ${sun.daylight || '--'}   |   Temp: ${sun.tempMax || '--'}/${sun.tempMin || '--'} (${sun.condition || 'Fair'})   |   Moon: ${moon.phaseName} (${moon.illumination}%)`
+        `Sunrise: ${sun.sunrise || '--'}   |   Sunset: ${sun.sunset || '--'}   |   Daylight: ${sun.daylight || '--'}   |   Hyderabad: ${tempSpan} (${sun.condition || 'Fair'})   |   Moon: ${moon.phaseName} (${moon.illumination}%)`
       );
       doc.text(ribbonTxt, pageW / 2, y + 4.3, { align: 'center' });
       y += 8;
@@ -1456,7 +1589,7 @@
       y += 5;
 
       const zoneTop = y;
-      const zoneBottom = 148;
+      const zoneBottom = sponsorAd ? 142 : 148;
       const leadW = 122;
       const sideX = M + leadW + 6;
       const sideW = W - leadW - 6;
@@ -1554,7 +1687,7 @@
       doc.setFontSize(7.5);
       doc.setTextColor(30, 30, 30);
       const almanacLines = [
-        `Region: ${pdfSafeText(sun.city || 'Hyderabad')}, Telangana`,
+        'Region: Hyderabad, Telangana',
         `High / Low: ${pdfSafeText(sun.tempMax || '--')} / ${pdfSafeText(sun.tempMin || '--')}`,
         `Sunrise: ${pdfSafeText(sun.sunrise || '--')} | Sunset: ${pdfSafeText(sun.sunset || '--')}`,
         `Daylight: ${pdfSafeText(sun.daylight || '--')}`,
@@ -1595,14 +1728,81 @@
         sy += 2.2;
       });
 
-      doc.setDrawColor(22, 22, 22);
-      doc.setLineWidth(0.5);
-      doc.line(M, zoneBottom + 2, pageW - M, zoneBottom + 2);
+      /* ---------- PAGE 1 SPONSORED PARTNER STRIP ---------- */
+      let colTop = zoneBottom + 7;
+      if (sponsorAd) {
+        const adY = zoneBottom + 3;
+        const adH = 20;
+
+        doc.setFillColor(255, 249, 235);
+        doc.setDrawColor(217, 119, 6);
+        doc.setLineWidth(0.45);
+        doc.rect(M, adY, W, adH, 'FD');
+
+        let textX = M + 4;
+        const btnW = 34;
+        const btnX = M + W - btnW - 4;
+
+        if (sponsorImgData) {
+          try {
+            const imgW = 28;
+            const imgH = 16;
+            doc.addImage(sponsorImgData, 'JPEG', M + 2.5, adY + 2, imgW, imgH);
+            textX = M + imgW + 6;
+          } catch {}
+        }
+
+        const textW = Math.max(40, btnX - textX - 4);
+        const badgeText = pdfSafeText(`${(sponsorAd.badge || 'SPONSORED').toUpperCase()}  |  ${sponsorAd.tag || 'T&C APPLY'}`);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(6.5);
+        doc.setTextColor(180, 83, 9);
+        doc.text(badgeText, textX, adY + 4.8);
+
+        doc.setFont('times', 'bold');
+        doc.setFontSize(11.5);
+        doc.setTextColor(15, 23, 42);
+        const adTitle = doc.splitTextToSize(pdfSafeText(sponsorAd.title), textW)[0];
+        doc.text(adTitle, textX, adY + 9.8);
+
+        const subParts = [sponsorAd.text];
+        if (sponsorAd.phone) subParts.push(`Ph: ${sponsorAd.phone}`);
+        if (sponsorAd.promoCode) subParts.push(`Code: ${sponsorAd.promoCode}`);
+        const subText = pdfSafeText(subParts.filter(Boolean).join('  |  '));
+        if (subText) {
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(7.6);
+          doc.setTextColor(55, 65, 81);
+          const subLines = doc.splitTextToSize(subText, textW).slice(0, 2);
+          doc.text(subLines, textX, adY + 14.2);
+        }
+
+        doc.setFillColor(0, 113, 227);
+        doc.roundedRect(btnX, adY + 5.5, btnW, 9, 2, 2, 'F');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.5);
+        doc.setTextColor(255, 255, 255);
+        const ctaLabel = pdfSafeText(sponsorAd.cta || 'Know More');
+        doc.text(ctaLabel, btnX + btnW / 2, adY + 11.1, { align: 'center' });
+
+        const linkTarget = sponsorAd.url || sponsorAd.secondaryUrl || BASE_URL;
+        if (/^https?:\/\//i.test(linkTarget)) {
+          doc.link(M, adY, W, adH, { url: linkTarget });
+        }
+
+        doc.setDrawColor(22, 22, 22);
+        doc.setLineWidth(0.5);
+        doc.line(M, adY + adH + 2.5, pageW - M, adY + adH + 2.5);
+        colTop = adY + adH + 6.5;
+      } else {
+        doc.setDrawColor(22, 22, 22);
+        doc.setLineWidth(0.5);
+        doc.line(M, zoneBottom + 2, pageW - M, zoneBottom + 2);
+      }
 
       const colGap = 5;
       const colW = (W - colGap * 2) / 3;
       let colIdx = 0;
-      let colTop = zoneBottom + 7;
       let colY = colTop;
       const maxColY = pageH - 14;
 
