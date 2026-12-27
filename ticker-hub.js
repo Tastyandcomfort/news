@@ -1598,7 +1598,7 @@
               <i class="fa-solid fa-rectangle-ad mr-1.5"></i> ${esc(TC_AD_PROMO.title)}
             </div>
             <p class="leading-relaxed" style="color: var(--text-main);">
-              Reach Telangana &amp; India readers across our clean Apple-style cards with real-time click count proof.
+              Reach your new customer from T&amp;C NEWS HUB with real-time click count proof.
             </p>
             <div class="p-3 rounded-2xl border space-y-1.5 text-[11px]" style="background-color: var(--bg-sub); border-color: var(--border-color);">
               <div class="font-extrabold mb-1" style="color: var(--text-main);">Available Ad Spaces:</div>
@@ -1609,10 +1609,10 @@
             </div>
             <div class="flex flex-col sm:flex-row gap-2">
   <a href="${esc(TC_AD_PROMO.whatsappUrl)}" target="_blank" rel="noopener" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
-    <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp to Post Ad
+    <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp Us
   </a>
   <a href="mailto:${esc(TC_AD_PROMO.email)}?subject=${mailSub}&body=${mailBody}" class="flex-1 py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
-    <i class="fa-solid fa-envelope"></i> Email Us
+    <i class="fa-solid fa-envelope"></i> Mail Us
   </a>
   <a href="https://tastyandcomfort.github.io/news/ads/advertise.html" target="_blank" rel="noopener" class="flex-1 py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
     <i class="fa-solid fa-eye"></i> Preview Your Ad
@@ -1684,7 +1684,7 @@
         : [{ idx: null, title: 'T&C Hub Live', preview: 'Live News, Radar, Jobs & Offline SOS active.', date: '', tone: 'blue', clickable: false }];
 
       body.innerHTML = `
-        <div class="space-y-2 text-xs">
+        <div class="space-y-3 text-xs">
           <!-- 1ST SECTION: JUST IN (Latest Across All Sections) -->
           <div class="p-3 rounded-2xl border border-red-500/30 bg-red-500/5">
             <div class="flex items-center justify-between gap-2 mb-2">
