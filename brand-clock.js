@@ -1,11 +1,13 @@
 /* brand-clock.js — Straight-On Rolled-Newspaper Brand with Glowing "/" RGB Status Seam + Animated Time & Date */
 (function () {
   const CHANNELS = [
-    { name: 'NEWS HUB',  holdMs: 10000 },
-    { name: 'CAFE',      holdMs: 2800 },
-    { name: 'FARMER',    holdMs: 2800 },
-    { name: 'SPACE HUB', holdMs: 2800 },
-    { name: 'LIFE LINE', holdMs: 2800 }
+    { type: 'text', name: 'NEWS HUB',  holdMs: 6500 },
+    { type: 'text', name: 'SPACE HUB', holdMs: 2600 },
+    { type: 'text', name: 'CAFE',      holdMs: 2600 },
+    { type: 'text', name: 'FARMER',    holdMs: 2600 },
+    { type: 'text', name: 'LIFE LINE', holdMs: 2600 },
+    { type: 'date',                    holdMs: 2800 },
+    { type: 'time',                    holdMs: 3200 }
   ];
 
   // Verified 2026–2027 Telangana & India Public/Bank Holidays
@@ -39,7 +41,6 @@
   let channelIdx = 0;
   let channelTimer = null;
   let clockTimer = null;
-  let lastBrandRefresh = 0;
 
   function esc(str) {
     return String(str ?? '')
@@ -157,11 +158,12 @@
         justify-content: center;
         margin-left: -11px;
         padding: 0 18px 0 18px;
-        min-width: 112px;
+        min-width: 126px;
         background: linear-gradient(180deg, #e7e5dc 0%, #fffefb 28%, #f8f7f2 62%, #e2dfd5 88%, #cbc7bb 100%);
         color: #0f172a;
         font-size: 12.5px;
         font-weight: 800;
+        font-variant-numeric: tabular-nums;
         letter-spacing: 0.45px;
         line-height: 1;
         z-index: 1;
@@ -227,10 +229,22 @@
       .tc-roll-channel {
         position: relative;
         z-index: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
         white-space: nowrap;
       }
       .tc-roll-channel.anim {
         animation: tcBrandChannelIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      .tc-roll-icon {
+        color: #0071e3;
+        font-size: 11px;
+        flex-shrink: 0;
+      }
+      .dark .tc-roll-icon {
+        color: #60a5fa;
       }
 
       /* Animated Time + Date Capsule */
@@ -360,23 +374,50 @@
     return { bankOpen, bankReason, nseOpen, nseReason, upcoming };
   }
 
+  function renderRollChannelContent(slot, animate = true) {
+    const el = document.getElementById('tc-roll-channel');
+    if (!el || !slot) return;
+
+    const p = getIstParts();
+    if (slot.type === 'date') {
+      el.innerHTML = `<i class="fa-regular fa-calendar tc-roll-icon"></i><span>${esc(p.weekday)}, ${String(p.dateNum).padStart(2, '0')} ${esc(p.month)}</span>`;
+    } else if (slot.type === 'time') {
+      el.innerHTML = `<i class="fa-regular fa-clock tc-roll-icon"></i><span id="tc-roll-live-time">${p.h12}:${p.mm}:${p.ss} ${p.ampm}</span>`;
+    } else {
+      el.textContent = slot.name;
+    }
+
+    if (animate) {
+      el.classList.remove('anim');
+      void el.offsetWidth;
+      el.classList.add('anim');
+    }
+  }
+
   function renderClockCapsuleTick() {
+    const p = getIstParts();
+
     const dateEl = document.getElementById('tc-clock-date');
     const hmEl = document.getElementById('tc-clock-hm');
     const secEl = document.getElementById('tc-clock-sec');
     const apEl = document.getElementById('tc-clock-ap');
-    if (!dateEl || !hmEl || !secEl || !apEl) return;
+    if (dateEl && hmEl && secEl && apEl) {
+      dateEl.textContent = `${p.weekday}, ${String(p.dateNum).padStart(2, '0')} ${p.month}`;
+      hmEl.textContent = `${p.h12}:${p.mm}:`;
+      apEl.textContent = p.ampm;
 
-    const p = getIstParts();
-    dateEl.textContent = `${p.weekday}, ${String(p.dateNum).padStart(2, '0')} ${p.month}`;
-    hmEl.textContent = `${p.h12}:${p.mm}:`;
-    apEl.textContent = p.ampm;
+      if (secEl.textContent !== p.ss) {
+        secEl.textContent = p.ss;
+        secEl.classList.remove('tc-clock-sec');
+        void secEl.offsetWidth;
+        secEl.classList.add('tc-clock-sec');
+      }
+    }
 
-    if (secEl.textContent !== p.ss) {
-      secEl.textContent = p.ss;
-      secEl.classList.remove('tc-clock-sec');
-      void secEl.offsetWidth;
-      secEl.classList.add('tc-clock-sec');
+    // Live-tick seconds inside the brand capsule whenever the Time slot is visible
+    if (CHANNELS[channelIdx]?.type === 'time') {
+      const rollTime = document.getElementById('tc-roll-live-time');
+      if (rollTime) rollTime.textContent = `${p.h12}:${p.mm}:${p.ss} ${p.ampm}`;
     }
 
     const modalTime = document.getElementById('tc-today-live-clock');
@@ -463,20 +504,14 @@
     document.getElementById('tc-clock-modal')?.classList.add('hidden');
   };
 
-  /* ---------- Weighted Channel Rotation ---------- */
+  /* ---------- Weighted Channel Rotation (Channels + Date + Time) ---------- */
   function scheduleNextChannelStep() {
     clearTimeout(channelTimer);
-    const hold = CHANNELS[channelIdx]?.holdMs || 3000;
+    const hold = CHANNELS[channelIdx]?.holdMs || 2800;
     channelTimer = setTimeout(() => {
       if (!document.hidden) {
-        const el = document.getElementById('tc-roll-channel');
-        if (el) {
-          channelIdx = (channelIdx + 1) % CHANNELS.length;
-          el.textContent = CHANNELS[channelIdx].name;
-          el.classList.remove('anim');
-          void el.offsetWidth;
-          el.classList.add('anim');
-        }
+        channelIdx = (channelIdx + 1) % CHANNELS.length;
+        renderRollChannelContent(CHANNELS[channelIdx], true);
       }
       scheduleNextChannelStep();
     }, hold);
@@ -491,7 +526,7 @@
     const oldBrandBox = beacon.nextElementSibling;
     if (oldBrandBox) {
       oldBrandBox.outerHTML = `
-        <div id="tc-brand-roll" class="tc-roll-pill" title="Click to refresh"/" = Live Status)">
+        <div id="tc-brand-roll" class="tc-roll-pill" title="Click for full page refresh">
           <span class="tc-roll-left">T&amp;C</span>
           <span class="tc-roll-seam-wrap" aria-hidden="true"><span class="tc-roll-seam"></span></span>
           <span class="tc-roll-right"><span id="tc-roll-channel" class="tc-roll-channel">${esc(CHANNELS[0].name)}</span></span>
@@ -503,7 +538,6 @@
     brandWrapper.classList.remove('gap-3');
     const rollPill = document.getElementById('tc-brand-roll');
     if (rollPill) {
-      rollPill.title = 'Click for full page refresh';
       rollPill.addEventListener('click', (e) => {
         e.stopPropagation();
         if (window.location.search || window.location.hash) {
@@ -513,7 +547,8 @@
         }
       });
     }
-    
+
+    renderRollChannelContent(CHANNELS[0], false);
     scheduleNextChannelStep();
 
     const leftCluster = brandWrapper.parentElement;
@@ -539,6 +574,14 @@
     injectBrandClockStyles();
     injectClockModal();
     setupBrandAndClock();
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        renderRollChannelContent(CHANNELS[channelIdx], false);
+        renderClockCapsuleTick();
+      }
+    });
+
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') window.closeClockModal();
     });
