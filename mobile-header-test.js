@@ -468,14 +468,19 @@
     const header = document.querySelector('header.apple-header');
     if (header && typeof MutationObserver !== 'undefined') {
       let t = null;
-      new MutationObserver(() => {
+      new MutationObserver((mutations) => {
+        const onlyClockOrBrand = mutations.every((m) =>
+          m.target?.closest?.('#tc-clock-capsule, #tc-brand-roll')
+        );
+        if (onlyClockOrBrand) return;
         if (t) clearTimeout(t);
-        t = setTimeout(tagMobileHeaderElements, 40);
+        t = setTimeout(tagMobileHeaderElements, 80);
       }).observe(header, {
         childList: true,
         subtree: true
       });
     }
+    
 
     if (typeof MutationObserver !== 'undefined') {
       new MutationObserver(syncMobileMenuState).observe(document.body, {
