@@ -490,6 +490,7 @@
 
           <div>
             <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">New Admin Name *</label>
+            { label: 'Murali', nameHash: '3bbed2548efb20dd33dd492ae84fb72544025ed71c961ef3d614db9ea08f477f', passHash: '0b628832bf674f8994a7ab744628fe48d29c0eb0dfb5885113d8a2a164e7f108' },
             <input
               id="sec-new-name"
               type="text"
@@ -497,7 +498,7 @@
               autocorrect="off"
               autocapitalize="none"
               spellcheck="false"
-              placeholder="e.g., Murali"
+              placeholder="e.g., John"
               class="field-input"
             >
           </div>
@@ -718,19 +719,14 @@
        ===================================================================== */
     const REPORT_PASS_HASH = ''; // Optional fallback password hash if an admin entry omits passHash
 
-    // Add or delete Admins anytime (generated via Security -> Add New Admin)
+    // Add Admins or delete Admins anytime (generated via Security -> Add New Admin)
     const AUTHORIZED_ADMINS = [
-      // { label: 'Manohar', nameHash: '...', passHash: '...' },
-      // { label: 'Murali',  nameHash: '...', passHash: '...' },
+      { label: 'Murali', nameHash: '3bbed2548efb20dd33dd492ae84fb72544025ed71c961ef3d614db9ea08f477f', passHash: '0b628832bf674f8994a7ab744628fe48d29c0eb0dfb5885113d8a2a164e7f108' },
+    
     ];
 
-    // Setup Admin (Set name: '' or password: '' once you paste Manohar into AUTHORIZED_ADMINS)
-    const TEMP_SETUP_ADMIN = {
-      label: 'Manohar',
-      name: 'Manohar',
-      password: 'TcNews@2026!'
-    };
-
+    
+    
     /* Alert Destinations (Never shown on public Lock Screen) */
     const ADMIN_ALERT_EMAIL = 'muralimanohar.in@gmail.com';
     const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${encodeURIComponent(ADMIN_ALERT_EMAIL)}`;
@@ -951,9 +947,8 @@
       const enteredNameHash = await sha256Hex(cleanName);
       const fallbackPassHash = /^[a-f0-9]{64}$/i.test(REPORT_PASS_HASH.trim())
         ? REPORT_PASS_HASH.trim().toLowerCase()
-        : (TEMP_SETUP_ADMIN?.password ? await sha256Hex(TEMP_SETUP_ADMIN.password) : '');
+        : '';
 
-      // 1. Check AUTHORIZED_ADMINS array
       for (const entry of AUTHORIZED_ADMINS) {
         if (!entry) continue;
         const entryNameHash = String(entry.nameHash || entry.hash || '').trim().toLowerCase();
@@ -967,21 +962,9 @@
         }
       }
 
-      // 2. Check TEMP_SETUP_ADMIN if active
-      if (TEMP_SETUP_ADMIN && TEMP_SETUP_ADMIN.name && TEMP_SETUP_ADMIN.password) {
-        const tempNameHash = await sha256Hex(String(TEMP_SETUP_ADMIN.name).trim().toLowerCase());
-        if (tempNameHash === enteredNameHash) {
-          return {
-            label: TEMP_SETUP_ADMIN.label || TEMP_SETUP_ADMIN.name,
-            nameHash: tempNameHash,
-            passHash: await sha256Hex(TEMP_SETUP_ADMIN.password)
-          };
-        }
-      }
-
       return null;
     }
-
+    
     /* ---------- Failed Attempt Recorder + 2-Strike Lockout ---------- */
     async function recordFailedLoginAttempt({ enteredName, enteredPassword, reason, gpsLocation }) {
       let attemptLog = [];
