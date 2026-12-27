@@ -8,19 +8,20 @@
   const API_BASE = 'https://news-lemon-two.vercel.app';
 
   const TC_SPOTLIGHT_MESSAGES = [
-    {
-      active: true,
-      badge: 'Advertise',
-      icon: 'fa-solid fa-rectangle-ad',
-      tone: 'rgb',
-      shine: true,
-      text: 'Post Your Ad or Business Notice » Tap to contact us «',
-      actionUrl: 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(WA_MESSAGE),
-      startHour: null,
-      endHour: null,
-      expiresAt: ''
-    }
-  ];
+  {
+    active: true,
+    badge: 'Advertise',
+    icon: 'fa-solid fa-rectangle-ad',
+    tone: 'rgb',
+    shine: true,
+    text: 'Post Your Ad or Business Notice » Preview & Book Live «',
+    url: 'https://tastyandcomfort.github.io/news/ads/advertise.html',
+    actionUrl: 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(WA_MESSAGE),
+    startHour: null,
+    endHour: null,
+    expiresAt: ''
+  }
+];
 
   const TC_ANNOUNCEMENTS = [
     {
@@ -1602,13 +1603,16 @@
               <div>• <b>Quick News &amp; Find Jobs</b> Featured Placements</div>
             </div>
             <div class="flex flex-col sm:flex-row gap-2">
-              <a href="${esc(TC_AD_PROMO.whatsappUrl)}" target="_blank" rel="noopener" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
-                <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp to Post Ad
-              </a>
-              <a href="mailto:${esc(TC_AD_PROMO.email)}?subject=${mailSub}&body=${mailBody}" class="flex-1 py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
-                <i class="fa-solid fa-envelope"></i> Email Us
-              </a>
-            </div>
+  <a href="${esc(TC_AD_PROMO.whatsappUrl)}" target="_blank" rel="noopener" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
+    <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp to Post Ad
+  </a>
+  <a href="mailto:${esc(TC_AD_PROMO.email)}?subject=${mailSub}&body=${mailBody}" class="flex-1 py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
+    <i class="fa-solid fa-envelope"></i> Email Us
+  </a>
+  <a href="https://tastyandcomfort.github.io/news/ads/advertise.html" target="_blank" rel="noopener" class="flex-1 py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
+    <i class="fa-solid fa-eye"></i> Preview Your Ad
+  </a>
+</div>
           </div>
         `;
         return;
