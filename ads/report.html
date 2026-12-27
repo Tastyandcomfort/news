@@ -127,7 +127,7 @@
 </head>
 <body class="p-3 sm:p-6">
 
-  <!-- TWO-STEP VERIFIED NAME + STRONG PASSWORD LOCK GATE -->
+  <!-- TWO-STEP VERIFIED NAME + MANDATORY LOCATION + STRONG PASSWORD LOCK GATE -->
   <div id="lock-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4" style="background-color: var(--bg-main);">
     <div class="apple-card max-w-sm w-full p-6 text-center space-y-4">
       <div class="w-12 h-12 rounded-2xl bg-blue-600/15 text-blue-500 border border-blue-500/30 flex items-center justify-center text-xl mx-auto">
@@ -135,7 +135,7 @@
       </div>
       <div>
         <h1 class="text-base font-extrabold">T&amp;C Ad Report Center</h1>
-        <p class="text-xs mt-1" style="color: var(--text-sub);">Authorized Admin Access • Or launch Demo for client walkthroughs</p>
+        <p class="text-xs mt-1" style="color: var(--text-sub);">Authorized Admin Access • Location Permission Required</p>
       </div>
 
       <!-- Session Auto-Logout Notice -->
@@ -152,7 +152,7 @@
       </div>
 
       <form id="pin-form" autocomplete="off" class="space-y-3 text-left">
-        <!-- STEP 1: ENTER YOUR NAME -->
+        <!-- STEP 1: ENTER YOUR NAME + LOCATION CHECK -->
         <div id="step-name-wrap" class="space-y-2.5">
           <div>
             <label for="admin-name-input" class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Step 1 • Enter Your Name</label>
@@ -176,15 +176,16 @@
             >
           </div>
           <button id="continue-name-btn" type="button" onclick="proceedToPasswordStep()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed">
-            <span>Continue to Password</span> <i class="fa-solid fa-arrow-right ml-1.5 text-[11px]"></i>
+            <span>Allow Location &amp; Continue</span> <i class="fa-solid fa-location-dot ml-1.5 text-[11px]"></i>
           </button>
         </div>
 
-        <!-- STEP 2: ENTER PASSWORD (Revealed only after name is entered) -->
+        <!-- STEP 2: ENTER PASSWORD (Revealed only after Name + Location Allowed) -->
         <div id="step-pass-wrap" class="hidden space-y-2.5">
           <div class="flex items-center justify-between px-3 py-1.5 rounded-xl border text-[11px]" style="background-color: var(--bg-sub); border-color: var(--border-color);">
             <span class="font-semibold truncate" style="color: var(--text-sub);">
               <i class="fa-regular fa-user text-blue-500 mr-1.5"></i>Name: <b id="entered-name-badge" style="color: var(--text-main);">—</b>
+              <span class="ml-1.5 text-[10px] text-emerald-500 font-bold"><i class="fa-solid fa-location-dot"></i> Verified</span>
             </span>
             <button type="button" onclick="backToNameStep()" class="text-[10.5px] font-bold text-blue-500 hover:underline flex-shrink-0 ml-2">Change</button>
           </div>
@@ -218,7 +219,7 @@
           </button>
         </div>
 
-        <p id="pin-error" class="hidden text-xs font-bold text-red-500 text-center"></p>
+        <p id="pin-error" class="hidden text-xs font-bold text-red-500 text-center leading-relaxed"></p>
       </form>
 
       <div class="pt-2 border-t space-y-2.5" style="border-color: var(--border-color);">
@@ -468,7 +469,6 @@
             <p id="sec-strength-msg" class="text-[10.5px] mt-1 font-semibold" style="color: var(--text-sub);">Type a new password to preview &amp; generate its SHA-256 hash.</p>
           </div>
 
-          <!-- Visible New Password Display for Admin -->
           <div class="p-2.5 rounded-xl border" style="background-color: var(--bg-card); border-color: var(--border-color);">
             <div class="text-[10px] font-bold uppercase" style="color: var(--text-sub);">New Password (Admin Preview)</div>
             <div id="sec-new-pass-preview" class="font-mono text-xs font-extrabold text-emerald-500 mt-0.5 break-all">—</div>
@@ -702,9 +702,7 @@
     const ADMIN_ALERT_EMAIL = 'muralimanohar.in@gmail.com';
     const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${encodeURIComponent(ADMIN_ALERT_EMAIL)}`;
     const ADMIN_WHATSAPP_NUMBER = '919553904524';
-
-    // Paste your Cloudflare Worker / Apps Script Telegram Relay URL here (NO raw Bot Token in public HTML!)
-    const TELEGRAM_RELAY_URL = '';
+    const TELEGRAM_RELAY_URL = ''; // Optional Cloudflare Worker URL
 
     const MAX_FAILED_ATTEMPTS = 2;
     const LOCKOUT_MS = 5 * 60 * 1000;          // 5-minute lockout after 2 wrong entries
@@ -717,6 +715,7 @@
     const INTRUSION_LOG_KEY = 'tc_report_intrusion_log';
     const SESS_ADMIN_KEY = 'tc_report_unlocked';
     const SESS_ADMIN_NAME_KEY = 'tc_report_admin_name';
+    const SESS_ADMIN_LOC_KEY = 'tc_report_admin_loc';
     const SESS_DEMO_KEY = 'tc_report_demo';
     const SESS_LAST_ACTIVE_KEY = 'tc_report_last_active';
     const SESS_MAX_EXP_KEY = 'tc_report_max_expires';
@@ -741,7 +740,9 @@
 
     let isDemoMode = false;
     let activeAdminName = '';
+    let activeAdminLocation = null;
     let pendingLoginName = '';
+    let pendingUserLocation = null;
     let secFailCount = 0;
     let rawAdsFile = null;
     let allAds = [];
@@ -786,27 +787,87 @@
         .join('');
     }
 
-    async function fetchGeoSnapshot() {
+    /* Mandatory Browser GPS + Reverse Geocode (Blocks Login if Denied) */
+    function getPositionPromise(options) {
+      return new Promise((resolve, reject) => {
+        if (!('geolocation' in navigator)) {
+          reject({ code: 0, message: 'Geolocation not supported' });
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(resolve, reject, options);
+      });
+    }
+
+    async function reverseGeocodeCoords(lat, lng) {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 2200) : null;
       try {
-        const cached = JSON.parse(sessionStorage.getItem('tc_geo_cache') || 'null');
+        const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lng)}&localityLanguage=en`;
+        const res = await fetch(url, { signal: ctrl ? ctrl.signal : undefined });
+        if (!res.ok) return '';
+        const d = await res.json();
+        return [d.locality || d.city, d.principalSubdivision, d.countryName].filter(Boolean).join(', ');
+      } catch {
+        return '';
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
+    async function requestMandatoryLocation(enteredName) {
+      let pos;
+      try {
+        pos = await getPositionPromise({ enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
+      } catch (err) {
+        if (err && err.code === 1) throw err; // Permission Denied
+        pos = await getPositionPromise({ enableHighAccuracy: false, timeout: 9000, maximumAge: 120000 });
+      }
+
+      const lat = Number(pos.coords.latitude.toFixed(6));
+      const lng = Number(pos.coords.longitude.toFixed(6));
+      const accuracy = Math.round(pos.coords.accuracy || 0);
+      const area = await reverseGeocodeCoords(lat, lng);
+
+      return {
+        nameKey: String(enteredName || '').trim().toLowerCase(),
+        lat,
+        lng,
+        accuracy,
+        area: area || 'Coordinates Verified',
+        mapsUrl: `https://maps.google.com/?q=${lat},${lng}`,
+        capturedAtIST: getIstNowFormatted()
+      };
+    }
+
+    /* Network IPv4 + ISP Lookup (Secondary Context) */
+    async function fetchIpSnapshot() {
+      try {
+        const cached = JSON.parse(sessionStorage.getItem('tc_geo_cache_v2') || 'null');
         if (cached && cached.ip) return cached;
       } catch {}
 
       const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = ctrl ? setTimeout(() => ctrl.abort(), 2000) : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 2200) : null;
       try {
-        const res = await fetch('https://ipapi.co/json/', { signal: ctrl ? ctrl.signal : undefined });
-        if (!res.ok) throw new Error('geo');
+        const ipv4Res = await fetch('https://api4.ipify.org?format=json', { signal: ctrl ? ctrl.signal : undefined }).catch(() => null);
+        const ipv4Data = ipv4Res && ipv4Res.ok ? await ipv4Res.json().catch(() => null) : null;
+        const ipv4 = ipv4Data?.ip || '';
+
+        const lookupUrl = ipv4 ? `https://ipwho.is/${encodeURIComponent(ipv4)}` : 'https://ipwho.is/';
+        const res = await fetch(lookupUrl, { signal: ctrl ? ctrl.signal : undefined });
+        if (!res.ok) throw new Error('ipwho');
         const g = await res.json();
+        if (g.success === false) throw new Error('ipwho fail');
+
         const info = {
-          ip: g.ip || 'Unavailable',
-          location: [g.city, g.region, g.country_name].filter(Boolean).join(', ') || 'Unknown',
-          isp: g.org || ''
+          ip: ipv4 || g.ip || 'Unavailable',
+          location: [g.city, g.region, g.country].filter(Boolean).join(', ') || 'Unknown',
+          isp: g.connection?.isp || g.connection?.org || 'Unknown ISP'
         };
-        sessionStorage.setItem('tc_geo_cache', JSON.stringify(info));
+        sessionStorage.setItem('tc_geo_cache_v2', JSON.stringify(info));
         return info;
       } catch {
-        return { ip: 'Unavailable', location: 'Unknown', isp: '' };
+        return { ip: 'Unavailable', location: 'Unknown', isp: 'Unknown ISP' };
       } finally {
         if (timer) clearTimeout(timer);
       }
@@ -847,13 +908,14 @@
       }
     });
 
-    /* ---------- Two-Step Login UI ---------- */
-    window.proceedToPasswordStep = function () {
+    /* ---------- Two-Step Login UI (Name + Mandatory Location -> Password) ---------- */
+    window.proceedToPasswordStep = async function () {
       if (isLockoutActive()) {
         updateLockoutUI();
         return;
       }
       const nameInp = document.getElementById('admin-name-input');
+      const continueBtn = document.getElementById('continue-name-btn');
       const errEl = document.getElementById('pin-error');
       const rawName = (nameInp?.value || '').trim();
 
@@ -864,21 +926,46 @@
         return;
       }
 
-      pendingLoginName = rawName;
       errEl.classList.add('hidden');
-      document.getElementById('entered-name-badge').textContent = rawName;
-      document.getElementById('step-name-wrap').classList.add('hidden');
-      document.getElementById('step-pass-wrap').classList.remove('hidden');
+      const oldBtnHtml = continueBtn.innerHTML;
+      continueBtn.disabled = true;
+      continueBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Verifying Location...';
 
-      const passInp = document.getElementById('pin-input');
-      if (passInp) {
-        passInp.value = '';
-        passInp.focus();
+      try {
+        const loc = await requestMandatoryLocation(rawName);
+        pendingLoginName = rawName;
+        pendingUserLocation = loc;
+
+        // Store per-name location record locally for this user
+        try {
+          const map = JSON.parse(localStorage.getItem('tc_user_locations_v1') || '{}');
+          map[loc.nameKey] = loc;
+          localStorage.setItem('tc_user_locations_v1', JSON.stringify(map));
+        } catch {}
+
+        document.getElementById('entered-name-badge').textContent = rawName;
+        document.getElementById('step-name-wrap').classList.add('hidden');
+        document.getElementById('step-pass-wrap').classList.remove('hidden');
+
+        const passInp = document.getElementById('pin-input');
+        if (passInp) {
+          passInp.value = '';
+          passInp.focus();
+        }
+      } catch (err) {
+        pendingLoginName = '';
+        pendingUserLocation = null;
+        errEl.textContent = 'Sorry, location access is required. If no location — no entry. Please allow location in your browser and try again.';
+        errEl.classList.remove('hidden');
+      } finally {
+        continueBtn.disabled = false;
+        continueBtn.innerHTML = oldBtnHtml;
       }
     };
 
     window.backToNameStep = function () {
       pendingLoginName = '';
+      pendingUserLocation = null;
       document.getElementById('pin-error').classList.add('hidden');
       document.getElementById('step-pass-wrap').classList.add('hidden');
       document.getElementById('step-name-wrap').classList.remove('hidden');
@@ -935,11 +1022,16 @@
 
     /* ---------- Automatic A-Z Email + Short Telegram Dispatch (Never Fails) ---------- */
     async function dispatchSecurityAlert(eventType, details = {}) {
-      const geo = await fetchGeoSnapshot();
+      const geo = await fetchIpSnapshot();
+      const loc = details.gpsLocation || pendingUserLocation || activeAdminLocation;
       const timeIST = getIstNowFormatted();
       const device = navigator.userAgent.slice(0, 180);
 
-      // Full A-Z payload for Admin Email & Firestore
+      const gpsText = loc
+        ? `${loc.area} (${loc.lat}, ${loc.lng} • ±${loc.accuracy}m)`
+        : 'Not Captured';
+      const mapsLink = loc?.mapsUrl || 'N/A';
+
       const emailBody = {
         _subject: `[T&C Security] ${eventType} (${timeIST})`,
         _template: 'table',
@@ -947,8 +1039,11 @@
         Event: eventType,
         Admin_Or_Actor: details.actor || activeAdminName || 'Lock Screen User',
         Time_IST: timeIST,
-        IP_Address: geo.ip,
-        Location: geo.location,
+        GPS_Location: gpsText,
+        Google_Maps_Link: mapsLink,
+        IPv4_Address: geo.ip,
+        ISP_Network: geo.isp,
+        IP_Approx_City: geo.location,
         Summary: details.summary || '',
         Attempt_Log: details.attemptSummary || 'N/A',
         Entered_Name: details.enteredName || 'N/A',
@@ -961,18 +1056,18 @@
         Device: device
       };
 
-      // Short Telegram summary (strictly NO passwords!)
       const shortTelegramText = [
         `🛡️ T&C Report Center: ${eventType}`,
         `User/Admin: ${details.telegramUser || details.actor || details.enteredName || 'Unknown'}`,
         details.telegramNote ? `Info: ${details.telegramNote}` : null,
-        `IP: ${geo.ip} (${geo.location})`,
+        `GPS: ${gpsText}`,
+        mapsLink !== 'N/A' ? `Map: ${mapsLink}` : null,
+        `IP: ${geo.ip} (${geo.isp})`,
         `Time: ${timeIST} IST`
       ].filter(Boolean).join('\n');
 
       const tasks = [];
 
-      // 1. Firestore security_alerts (stores sanitized audit log without plain passwords)
       tasks.push(
         db.collection('security_alerts').add({
           event: eventType,
@@ -980,15 +1075,17 @@
           enteredName: emailBody.Entered_Name,
           newAdminName: emailBody.New_Admin_Name,
           summary: emailBody.Summary,
+          gpsLocation: gpsText,
+          mapsUrl: mapsLink,
           ip: geo.ip,
-          location: geo.location,
+          isp: geo.isp,
+          ipCity: geo.location,
           timestampIST: timeIST,
           timestampMs: Date.now(),
           createdAt: firebase.firestore.FieldValue.serverTimestamp()
         }).catch(() => null)
       );
 
-      // 2. Full A-Z Email via FormSubmit AJAX to muralimanohar.in@gmail.com
       tasks.push((async () => {
         const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
         const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
@@ -1003,7 +1100,6 @@
         finally { if (timer) clearTimeout(timer); }
       })());
 
-      // 3. Short Telegram Relay (if configured — strictly no passwords)
       if (TELEGRAM_RELAY_URL) {
         tasks.push((async () => {
           const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -1021,7 +1117,7 @@
       }
 
       await Promise.allSettled(tasks);
-      return { eventType, timeIST, geo, ...details };
+      return { eventType, timeIST, geo, loc, ...details };
     }
 
     /* ---------- 2-Strike Lockout UI ---------- */
@@ -1080,8 +1176,10 @@
         `🚨 *T&C Report Center — Security Alert*`,
         `Event: Detected force login or wrong key entries`,
         `Attempts: ${info?.attemptsSummary || '2 failed attempts'}`,
+        `GPS: ${info?.gpsText || 'N/A'}`,
+        info?.mapsUrl ? `Map: ${info.mapsUrl}` : null,
         `Time (IST): ${info?.timeIST || getIstNowFormatted()}`
-      ].join('\n');
+      ].filter(Boolean).join('\n');
       window.open(`https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
     };
 
@@ -1100,7 +1198,7 @@
       try {
         const info = JSON.parse(localStorage.getItem(INTRUSION_LOG_KEY) || 'null');
         if (info && info.timeIST) {
-          txt.innerHTML = `<b>Security Notice:</b> Failed login attempts detected (${esc(info.attemptsSummary || '2 strikes')}) on <b>${esc(info.timeIST)} IST</b>. Full A–Z report sent to your email.`;
+          txt.innerHTML = `<b>Security Notice:</b> Failed login attempts detected (${esc(info.attemptsSummary || '2 strikes')}) on <b>${esc(info.timeIST)} IST</b> (${esc(info.gpsText || 'GPS logged')}).`;
           banner.classList.remove('hidden');
           return;
         }
@@ -1161,7 +1259,7 @@
       window.addEventListener(evt, touchSessionActivity, { passive: true });
     });
 
-    /* ---------- Admin Security Modal (Auto-Alerts on Every Action) ---------- */
+    /* ---------- Admin Security Modal ---------- */
     window.openSecurityModal = function () {
       if (isDemoMode) return;
       secFailCount = 0;
@@ -1286,7 +1384,7 @@
           newPasswordHash: hashVal,
           summary: `Admin "${activeAdminName}" generated a new lock-screen password & hash.`,
           telegramUser: activeAdminName,
-          telegramNote: 'Generated new lock-screen password hash (check email for details)'
+          telegramNote: 'Generated new lock-screen password hash'
         });
 
         btnEl.innerHTML = '<i class="fa-solid fa-check mr-1"></i> Hash Copied &amp; Email Sent!';
@@ -1522,7 +1620,9 @@
 
       const adminPill = document.getElementById('header-admin-pill');
       if (!isDemoMode && activeAdminName) {
-        adminPill.textContent = `Admin: ${activeAdminName}`;
+        adminPill.textContent = activeAdminLocation?.area
+          ? `Admin: ${activeAdminName} • ${activeAdminLocation.area.split(',')[0]}`
+          : `Admin: ${activeAdminName}`;
         adminPill.classList.remove('hidden');
       } else {
         adminPill.classList.add('hidden');
@@ -1535,9 +1635,16 @@
       document.getElementById('lock-btn-label').textContent = isDemoMode ? 'Exit Demo' : 'Lock';
     }
 
-    function unlockDashboard(isResume = false, adminName = '') {
+    function unlockDashboard(isResume = false, adminName = '', userLoc = null) {
       isDemoMode = false;
       activeAdminName = adminName || sessionStorage.getItem(SESS_ADMIN_NAME_KEY) || 'Admin';
+      if (userLoc) {
+        activeAdminLocation = userLoc;
+        sessionStorage.setItem(SESS_ADMIN_LOC_KEY, JSON.stringify(userLoc));
+      } else {
+        try { activeAdminLocation = JSON.parse(sessionStorage.getItem(SESS_ADMIN_LOC_KEY) || 'null'); } catch {}
+      }
+
       localStorage.setItem(FAIL_COUNT_KEY, '0');
       localStorage.removeItem(ATTEMPT_LOG_KEY);
       localStorage.removeItem(LOCK_UNTIL_KEY);
@@ -1550,10 +1657,10 @@
         sessionStorage.setItem(SESS_LAST_ACTIVE_KEY, String(now));
         sessionStorage.setItem(SESS_MAX_EXP_KEY, String(now + MAX_SESSION_MS));
 
-        // Automatic login notification on fresh Admin login
         dispatchSecurityAlert('ADMIN_LOGIN_SUCCESS', {
           actor: activeAdminName,
           enteredName: activeAdminName,
+          gpsLocation: activeAdminLocation,
           summary: `Admin "${activeAdminName}" logged into Live Ad & Traffic Report Center.`,
           telegramUser: activeAdminName,
           telegramNote: 'Logged into Live Ad Report Center'
@@ -1573,8 +1680,10 @@
     function launchDemoMode(isResume = false) {
       isDemoMode = true;
       activeAdminName = '';
+      activeAdminLocation = null;
       sessionStorage.removeItem(SESS_ADMIN_KEY);
       sessionStorage.removeItem(SESS_ADMIN_NAME_KEY);
+      sessionStorage.removeItem(SESS_ADMIN_LOC_KEY);
       sessionStorage.setItem(SESS_DEMO_KEY, '1');
 
       if (!isResume) {
@@ -1597,13 +1706,16 @@
       clearInterval(sessionTickInterval);
       isDemoMode = false;
       activeAdminName = '';
+      activeAdminLocation = null;
       pendingLoginName = '';
+      pendingUserLocation = null;
       rawAdsFile = null;
       allAds = [];
       statsMap = {};
 
       sessionStorage.removeItem(SESS_ADMIN_KEY);
       sessionStorage.removeItem(SESS_ADMIN_NAME_KEY);
+      sessionStorage.removeItem(SESS_ADMIN_LOC_KEY);
       sessionStorage.removeItem(SESS_DEMO_KEY);
       sessionStorage.removeItem(SESS_LAST_ACTIVE_KEY);
       sessionStorage.removeItem(SESS_MAX_EXP_KEY);
@@ -1639,14 +1751,22 @@
       const enteredName = pendingLoginName || document.getElementById('admin-name-input').value.trim();
       const val = document.getElementById('pin-input').value.trim();
       const errEl = document.getElementById('pin-error');
-      if (!enteredName || !val) return;
+
+      // Enforce location presence for this entered name
+      if (!enteredName || !pendingUserLocation || pendingUserLocation.nameKey !== enteredName.toLowerCase()) {
+        backToNameStep();
+        errEl.textContent = 'Sorry, location access is required. If no location — no entry.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (!val) return;
 
       let check;
       try {
         check = await verifyCredentialsDetailed(enteredName, val);
         if (check.ok) {
           errEl.classList.add('hidden');
-          unlockDashboard(false, enteredName);
+          unlockDashboard(false, enteredName, pendingUserLocation);
           return;
         }
       } catch (err) {
@@ -1655,7 +1775,6 @@
         return;
       }
 
-      // Log each failed attempt in detail (Attempt 1 + Attempt 2)
       let attemptLog = [];
       try { attemptLog = JSON.parse(localStorage.getItem(ATTEMPT_LOG_KEY) || '[]'); } catch {}
       attemptLog.push({
@@ -1663,7 +1782,8 @@
         timeIST: getIstNowFormatted(),
         enteredName,
         enteredPassword: val,
-        reason: check.failureReason
+        reason: check.failureReason,
+        gps: `${pendingUserLocation.area} (${pendingUserLocation.lat}, ${pendingUserLocation.lng})`
       });
       localStorage.setItem(ATTEMPT_LOG_KEY, JSON.stringify(attemptLog));
 
@@ -1676,7 +1796,7 @@
         errEl.classList.add('hidden');
 
         const attemptSummary = attemptLog
-          .map((a) => `#${a.attempt} [${a.timeIST}] Name="${a.enteredName}" | Pass="${a.enteredPassword}" | Result=${a.reason}`)
+          .map((a) => `#${a.attempt} [${a.timeIST}] Name="${a.enteredName}" | Pass="${a.enteredPassword}" | Result=${a.reason} | GPS=${a.gps}`)
           .join('  ||  ');
 
         const shortNames = attemptLog.map((a) => `#${a.attempt}: ${a.enteredName} (${a.reason})`).join(', ');
@@ -1685,6 +1805,7 @@
           actor: 'Intruder / Failed Login',
           enteredName: attemptLog.map((a) => a.enteredName).join(', '),
           enteredPassword: attemptLog.map((a) => a.enteredPassword).join(', '),
+          gpsLocation: pendingUserLocation,
           attemptSummary,
           summary: `${nextFails} consecutive failed login attempts locked out for 5 mins.`,
           telegramUser: attemptLog.map((a) => a.enteredName).join(' / '),
@@ -1693,6 +1814,8 @@
 
         localStorage.setItem(INTRUSION_LOG_KEY, JSON.stringify({
           attemptsSummary: shortNames,
+          gpsText: `${pendingUserLocation.area} (${pendingUserLocation.lat}, ${pendingUserLocation.lng})`,
+          mapsUrl: pendingUserLocation.mapsUrl,
           timeIST: getIstNowFormatted()
         }));
 
