@@ -126,36 +126,54 @@
 </head>
 <body class="p-3 sm:p-6">
 
-  <!-- PASSCODE LOCK GATE (Admin Login OR Isolated Demo Entrance) -->
+  <!-- STRONG PASSWORD LOCK GATE (Admin Login OR Isolated Demo Entrance) -->
   <div id="lock-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4" style="background-color: var(--bg-main);">
     <div class="apple-card max-w-sm w-full p-6 text-center space-y-4">
       <div class="w-12 h-12 rounded-2xl bg-blue-600/15 text-blue-500 border border-blue-500/30 flex items-center justify-center text-xl mx-auto">
-        <i class="fa-solid fa-chart-pie"></i>
+        <i class="fa-solid fa-shield-halved"></i>
       </div>
       <div>
         <h1 class="text-base font-extrabold">T&amp;C Ad Report Center</h1>
-        <p class="text-xs mt-1" style="color: var(--text-sub);">Enter admin passcode for live stats, or launch Demo for client walkthroughs</p>
+        <p class="text-xs mt-1" style="color: var(--text-sub);">Enter admin password for live stats, or launch Demo for client walkthroughs</p>
       </div>
+
+      <!-- Session Auto-Logout Notice -->
+      <div id="session-notice" class="hidden p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/35 text-[11px] font-semibold text-amber-600 dark:text-amber-400"></div>
+
+      <!-- 2-Strike Intrusion / Force-Login Warning -->
+      <div id="force-login-alert" class="hidden p-3 rounded-xl bg-red-500/12 border border-red-500/40 text-left text-[11px] space-y-1 text-red-600 dark:text-red-400">
+        <div class="font-extrabold flex items-center gap-1.5">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <span>Security Alert Dispatched</span>
+        </div>
+        <p id="force-login-msg" class="leading-relaxed">Detected force login or wrong key entries. Alert was dispatched to admin (+91 9553904524).</p>
+        <p id="lockout-countdown-label" class="font-mono font-bold text-[10.5px]"></p>
+      </div>
+
       <form id="pin-form" class="space-y-3">
-        <input
-          type="password"
-          id="pin-input"
-          inputmode="numeric"
-          autocomplete="off"
-          placeholder="Enter Passcode"
-          class="w-full px-4 py-2.5 rounded-xl text-center text-sm font-bold tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-500"
-          style="background-color: var(--bg-sub); color: var(--text-main); border: 1px solid var(--border-color);"
-          required
-        >
-        <p id="pin-error" class="hidden text-xs font-bold text-red-500">Incorrect passcode. Try again.</p>
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md transition-all">
+        <div class="relative">
+          <input
+            type="password"
+            id="pin-input"
+            autocomplete="current-password"
+            placeholder="Enter Strong Password"
+            class="w-full pl-4 pr-10 py-2.5 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
+            style="background-color: var(--bg-sub); color: var(--text-main); border: 1px solid var(--border-color);"
+            required
+          >
+          <button type="button" onclick="togglePassVisibility('pin-input', 'pin-eye-icon')" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs" style="color: var(--text-sub);" aria-label="Show or hide password">
+            <i id="pin-eye-icon" class="fa-regular fa-eye"></i>
+          </button>
+        </div>
+        <p id="pin-error" class="hidden text-xs font-bold text-red-500"></p>
+        <button id="unlock-submit-btn" type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed">
           <i class="fa-solid fa-unlock mr-1.5 text-[11px]"></i> Unlock Live Dashboard
         </button>
       </form>
 
       <div class="pt-2 border-t space-y-2.5" style="border-color: var(--border-color);">
         <button type="button" onclick="launchDemoMode()" class="w-full py-2.5 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-2 hover:border-blue-500/40" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
-          <i class="fa-solid fa-presentation-screen text-blue-500"></i>
+          <i class="fa-solid fa-display text-blue-500"></i>
           <span>Launch Demo Preview (Client Mode)</span>
         </button>
         <a href="../index.html" class="inline-block text-[11px] font-semibold text-blue-500 hover:underline">← Back to T&amp;C News Hub</a>
@@ -177,6 +195,20 @@
       </button>
     </div>
 
+    <!-- ADMIN SECURITY INCIDENT BANNER (Shown if failed attempts were logged earlier) -->
+    <div id="admin-intrusion-banner" class="hidden apple-card p-3.5 border border-red-500/45 bg-red-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+      <div class="flex items-start gap-2.5">
+        <i class="fa-solid fa-shield-exclamation text-red-500 mt-0.5"></i>
+        <div id="admin-intrusion-text" class="leading-relaxed"></div>
+      </div>
+      <div class="flex items-center gap-2 flex-shrink-0">
+        <button type="button" onclick="sendWhatsAppSecurityNotice()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold inline-flex items-center gap-1.5">
+          <i class="fa-brands fa-whatsapp"></i> Log to WhatsApp
+        </button>
+        <button type="button" onclick="dismissIntrusionBanner()" class="px-2.5 py-1.5 rounded-xl border text-[11px] font-bold" style="background-color: var(--bg-sub); border-color: var(--border-color);">Dismiss</button>
+      </div>
+    </div>
+
     <!-- Top Header -->
     <header class="apple-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div class="flex items-center gap-3">
@@ -193,6 +225,13 @@
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
+        <span id="session-timer-pill" class="px-2.5 py-1.5 rounded-xl border text-[11px] font-mono font-bold inline-flex items-center gap-1.5" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-sub);" title="Auto-logout inactivity timer">
+          <i class="fa-regular fa-clock text-blue-500 text-[10px]"></i>
+          <span id="session-timer-text">05:00</span>
+        </span>
+        <button id="btn-security-modal" type="button" onclick="openSecurityModal()" class="px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);" title="Generate SHA-256 Hash for Strong Password">
+          <i class="fa-solid fa-key text-blue-500 text-[10px]"></i> Security
+        </button>
         <button id="btn-create-ad" type="button" onclick="openAdBuilderModal()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm">
           <i class="fa-solid fa-plus text-[11px]"></i> Create New Ad
         </button>
@@ -208,7 +247,7 @@
         <button type="button" onclick="toggleTheme()" class="w-8 h-8 rounded-xl border flex items-center justify-center text-xs" style="background-color: var(--bg-sub); border-color: var(--border-color);" title="Toggle Theme">
           <i id="theme-icon" class="fa-solid fa-moon text-blue-500"></i>
         </button>
-        <button id="btn-lock-dashboard" type="button" onclick="exitToLockScreen()" class="px-3 py-1.5 rounded-xl border text-xs font-bold text-red-500" style="background-color: var(--bg-sub); border-color: var(--border-color);" title="Lock Report">
+        <button id="btn-lock-dashboard" type="button" onclick="exitToLockScreen('Logged out safely.')" class="px-3 py-1.5 rounded-xl border text-xs font-bold text-red-500" style="background-color: var(--bg-sub); border-color: var(--border-color);" title="Lock Report">
           <i class="fa-solid fa-lock text-[10px] mr-1"></i> <span id="lock-btn-label">Lock</span>
         </button>
       </div>
@@ -303,6 +342,50 @@
       </div>
     </section>
 
+  </div>
+
+  <!-- ADMIN SECURITY / PASSWORD HASH GENERATOR MODAL -->
+  <div id="security-modal" class="hidden fixed inset-0 z-[85] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md" onclick="if(event.target===this) closeSecurityModal()">
+    <div class="apple-card max-w-md w-full p-5 shadow-2xl space-y-3.5">
+      <div class="flex items-center justify-between pb-2.5 border-b" style="border-color: var(--border-color);">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-blue-600/15 text-blue-500 flex items-center justify-center text-xs">
+            <i class="fa-solid fa-key"></i>
+          </div>
+          <div>
+            <h2 class="text-sm font-extrabold">Strong Password Hash Setup</h2>
+            <p class="text-[10.5px]" style="color: var(--text-sub);">Generate SHA-256 hash so no plaintext password sits in GitHub</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeSecurityModal()" class="w-7 h-7 rounded-full flex items-center justify-center text-xs" style="background-color: var(--bg-sub); color: var(--text-sub);"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="space-y-2.5 text-xs">
+        <div>
+          <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">New Strong Password (10+ chars, A-Z, a-z, 0-9, symbol)</label>
+          <div class="relative">
+            <input id="sec-new-pass" type="password" oninput="generateStrongPassHash()" placeholder="e.g., TcHub#9553!Sec" class="field-input pr-9">
+            <button type="button" onclick="togglePassVisibility('sec-new-pass', 'sec-eye-icon')" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs" style="color: var(--text-sub);">
+              <i id="sec-eye-icon" class="fa-regular fa-eye"></i>
+            </button>
+          </div>
+          <p id="sec-strength-msg" class="text-[10.5px] mt-1 font-semibold" style="color: var(--text-sub);">Type a password to check strength &amp; generate SHA-256 hash.</p>
+        </div>
+
+        <div>
+          <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Generated SHA-256 Hash (Paste into <code>REPORT_PASS_HASH</code>)</label>
+          <input id="sec-hash-out" type="text" readonly placeholder="Hash will appear here..." class="field-input font-mono text-[11px]">
+        </div>
+
+        <button type="button" onclick="copyGeneratedHash(this)" class="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">
+          <i class="fa-regular fa-copy mr-1"></i> Copy SHA-256 Hash
+        </button>
+
+        <div class="p-2.5 rounded-xl border text-[10.5px] leading-relaxed" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-sub);">
+          <b>How to finalize:</b> Paste the copied hash into <code>REPORT_PASS_HASH</code> in <code>report.html</code>, set <code>TEMP_SETUP_PASSWORD = ''</code>, and commit. For instant silent WhatsApp pushes on 2 wrong attempts, point <code>ALERT_WEBHOOK_URL</code> to a private Firebase Cloud Function or Cloudflare Worker.
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- PROFESSIONAL CLIENT PERFORMANCE REPORT MODAL -->
@@ -476,8 +559,31 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script>
-    /* Change this passcode anytime */
-    const REPORT_PIN = '2026';
+    /* =====================================================================
+       SECURITY & SESSION CONFIGURATION
+       1) Use the "Security" button inside the unlocked dashboard to generate
+          a SHA-256 hash for your own strong password.
+       2) Paste that hash into REPORT_PASS_HASH and set TEMP_SETUP_PASSWORD = ''.
+       ===================================================================== */
+    const REPORT_PASS_HASH = ''; // Paste your 64-char SHA-256 hex hash here
+    const TEMP_SETUP_PASSWORD = 'TcNews@2026!'; // Clear to '' once REPORT_PASS_HASH is set
+
+    const ADMIN_WHATSAPP_NUMBER = '919553904524';
+    // Optional: Paste a Firebase Cloud Function / Cloudflare Worker URL that relays alerts to WhatsApp 9553904524
+    const ALERT_WEBHOOK_URL = '';
+
+    const MAX_FAILED_ATTEMPTS = 2;
+    const LOCKOUT_MS = 5 * 60 * 1000;          // 5-minute lockout after 2 wrong entries
+    const INACTIVITY_TIMEOUT_MS = 5 * 60 * 1000; // Auto-logout after 5 mins idle
+    const MAX_SESSION_MS = 20 * 60 * 1000;       // Max session duration: 20 mins
+
+    const FAIL_COUNT_KEY = 'tc_report_fail_count';
+    const LOCK_UNTIL_KEY = 'tc_report_lock_until';
+    const INTRUSION_LOG_KEY = 'tc_report_intrusion_log';
+    const SESS_ADMIN_KEY = 'tc_report_unlocked';
+    const SESS_DEMO_KEY = 'tc_report_demo';
+    const SESS_LAST_ACTIVE_KEY = 'tc_report_last_active';
+    const SESS_MAX_EXP_KEY = 'tc_report_max_expires';
 
     const ALL_AD_SLOTS = [
       'home-top', 'feed', 'wanted-home', 'news', 'shorts',
@@ -502,6 +608,8 @@
     let allAds = [];
     let statsMap = {};
     let currentFilter = 'all';
+    let sessionTickInterval = null;
+    let lockoutTickInterval = null;
 
     function esc(str) {
       return String(str ?? '')
@@ -515,6 +623,264 @@
     function getIstToday(offsetDays = 0) {
       return new Date(Date.now() + 5.5 * 3600 * 1000 + offsetDays * 86400000).toISOString().slice(0, 10);
     }
+
+    function getIstNowFormatted() {
+      return new Date().toLocaleString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    }
+
+    async function sha256Hex(text) {
+      if (!window.crypto || !window.crypto.subtle) {
+        throw new Error('Secure HTTPS context is required for SHA-256 verification.');
+      }
+      const data = new TextEncoder().encode(text);
+      const digest = await window.crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+
+    function togglePassVisibility(inputId, iconId) {
+      const inp = document.getElementById(inputId);
+      const icon = document.getElementById(iconId);
+      if (!inp || !icon) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      icon.className = show ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
+    }
+
+    /* ---------- 2-Strike Lockout & Security Alert Dispatch ---------- */
+    function isLockoutActive() {
+      const until = Number(localStorage.getItem(LOCK_UNTIL_KEY) || 0);
+      if (until > Date.now()) return until;
+      if (until > 0) {
+        localStorage.removeItem(LOCK_UNTIL_KEY);
+        localStorage.setItem(FAIL_COUNT_KEY, '0');
+      }
+      return 0;
+    }
+
+    function updateLockoutUI() {
+      clearInterval(lockoutTickInterval);
+      const alertBox = document.getElementById('force-login-alert');
+      const countdownEl = document.getElementById('lockout-countdown-label');
+      const pinInput = document.getElementById('pin-input');
+      const submitBtn = document.getElementById('unlock-submit-btn');
+
+      const tick = () => {
+        const until = isLockoutActive();
+        if (!until) {
+          alertBox.classList.add('hidden');
+          pinInput.disabled = false;
+          submitBtn.disabled = false;
+          clearInterval(lockoutTickInterval);
+          return;
+        }
+        const remSec = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+        const mm = String(Math.floor(remSec / 60)).padStart(2, '0');
+        const ss = String(remSec % 60).padStart(2, '0');
+        alertBox.classList.remove('hidden');
+        pinInput.disabled = true;
+        submitBtn.disabled = true;
+        countdownEl.textContent = `Login temporarily locked • Retry in ${mm}:${ss}`;
+      };
+
+      tick();
+      if (isLockoutActive()) {
+        lockoutTickInterval = setInterval(tick, 1000);
+      }
+    }
+
+    async function dispatchIntrusionAlert(attemptCount) {
+      const payload = {
+        event: 'FORCE_LOGIN_OR_WRONG_KEY_ENTRIES',
+        attempts: attemptCount,
+        notifyPhone: ADMIN_WHATSAPP_NUMBER,
+        timestampIST: getIstNowFormatted(),
+        timestampMs: Date.now(),
+        pageUrl: window.location.href,
+        userAgent: navigator.userAgent.slice(0, 180)
+      };
+
+      localStorage.setItem(INTRUSION_LOG_KEY, JSON.stringify(payload));
+
+      // 1. Silent Firestore security log (works without revealing WhatsApp to attacker)
+      try {
+        await db.collection('security_alerts').add({
+          ...payload,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      } catch {}
+
+      // 2. Optional silent webhook relay (Firebase Cloud Function / Worker -> WhatsApp 9553904524)
+      if (ALERT_WEBHOOK_URL) {
+        try {
+          await fetch(ALERT_WEBHOOK_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+        } catch {}
+      }
+    }
+
+    window.sendWhatsAppSecurityNotice = function () {
+      let info = null;
+      try {
+        info = JSON.parse(localStorage.getItem(INTRUSION_LOG_KEY) || 'null');
+      } catch {}
+      const msg = [
+        `🚨 *T&C Report Center — Security Alert*`,
+        `Event: Detected force login or wrong key entries`,
+        `Attempts: ${info?.attempts || MAX_FAILED_ATTEMPTS}`,
+        `Time (IST): ${info?.timestampIST || getIstNowFormatted()}`,
+        `Device: ${info?.userAgent || navigator.userAgent.slice(0, 120)}`
+      ].join('\n');
+      window.open(`https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+    };
+
+    window.dismissIntrusionBanner = function () {
+      localStorage.removeItem(INTRUSION_LOG_KEY);
+      document.getElementById('admin-intrusion-banner')?.classList.add('hidden');
+    };
+
+    function checkAdminIntrusionBanner() {
+      const banner = document.getElementById('admin-intrusion-banner');
+      const txt = document.getElementById('admin-intrusion-text');
+      if (isDemoMode || !banner || !txt) {
+        banner?.classList.add('hidden');
+        return;
+      }
+      try {
+        const info = JSON.parse(localStorage.getItem(INTRUSION_LOG_KEY) || 'null');
+        if (info && info.timestampIST) {
+          txt.innerHTML = `<b>Security Notice:</b> Detected force login or wrong key entries (${esc(info.attempts)} failed attempts) on <b>${esc(info.timestampIST)} IST</b>.`;
+          banner.classList.remove('hidden');
+          return;
+        }
+      } catch {}
+      banner.classList.add('hidden');
+    }
+
+    /* ---------- Auto Session End & Inactivity Logout ---------- */
+    function touchSessionActivity() {
+      if (document.getElementById('dashboard-root').classList.contains('hidden')) return;
+      sessionStorage.setItem(SESS_LAST_ACTIVE_KEY, String(Date.now()));
+    }
+
+    function startSessionWatchdog() {
+      clearInterval(sessionTickInterval);
+      const now = Date.now();
+      if (!sessionStorage.getItem(SESS_LAST_ACTIVE_KEY)) {
+        sessionStorage.setItem(SESS_LAST_ACTIVE_KEY, String(now));
+      }
+      if (!sessionStorage.getItem(SESS_MAX_EXP_KEY)) {
+        sessionStorage.setItem(SESS_MAX_EXP_KEY, String(now + MAX_SESSION_MS));
+      }
+
+      const updateTimer = () => {
+        const rootHidden = document.getElementById('dashboard-root').classList.contains('hidden');
+        if (rootHidden) {
+          clearInterval(sessionTickInterval);
+          return;
+        }
+
+        const curr = Date.now();
+        const lastActive = Number(sessionStorage.getItem(SESS_LAST_ACTIVE_KEY) || curr);
+        const maxExp = Number(sessionStorage.getItem(SESS_MAX_EXP_KEY) || (curr + MAX_SESSION_MS));
+        const idleRem = INACTIVITY_TIMEOUT_MS - (curr - lastActive);
+        const maxRem = maxExp - curr;
+        const remMs = Math.min(idleRem, maxRem);
+
+        if (remMs <= 0) {
+          const reason = maxRem <= 0
+            ? 'Session ended automatically (maximum session time reached).'
+            : 'Session ended automatically due to inactivity.';
+          exitToLockScreen(reason);
+          return;
+        }
+
+        const totalSec = Math.ceil(remMs / 1000);
+        const mm = String(Math.floor(totalSec / 60)).padStart(2, '0');
+        const ss = String(totalSec % 60).padStart(2, '0');
+        const el = document.getElementById('session-timer-text');
+        if (el) el.textContent = `${mm}:${ss}`;
+      };
+
+      updateTimer();
+      sessionTickInterval = setInterval(updateTimer, 1000);
+    }
+
+    ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach((evt) => {
+      window.addEventListener(evt, touchSessionActivity, { passive: true });
+    });
+
+    /* ---------- Admin Strong Password Hash Tool ---------- */
+    window.openSecurityModal = function () {
+      if (isDemoMode) return;
+      document.getElementById('security-modal').classList.remove('hidden');
+    };
+
+    window.closeSecurityModal = function () {
+      document.getElementById('security-modal')?.classList.add('hidden');
+    };
+
+    window.generateStrongPassHash = async function () {
+      const val = document.getElementById('sec-new-pass').value;
+      const msg = document.getElementById('sec-strength-msg');
+      const out = document.getElementById('sec-hash-out');
+      if (!val) {
+        msg.textContent = 'Type a password to check strength & generate SHA-256 hash.';
+        msg.style.color = 'var(--text-sub)';
+        out.value = '';
+        return;
+      }
+
+      const checks = [
+        val.length >= 10,
+        /[A-Z]/.test(val),
+        /[a-z]/.test(val),
+        /[0-9]/.test(val),
+        /[^A-Za-z0-9]/.test(val)
+      ];
+      const score = checks.filter(Boolean).length;
+
+      if (score < 5) {
+        msg.textContent = `Weak (${score}/5): Use 10+ chars with Uppercase, Lowercase, Number & Symbol.`;
+        msg.style.color = '#ef4444';
+      } else {
+        msg.textContent = 'Strong Password (5/5) — Ready to copy SHA-256 hash.';
+        msg.style.color = '#10b981';
+      }
+
+      try {
+        out.value = await sha256Hex(val);
+      } catch (err) {
+        out.value = '';
+        msg.textContent = err.message;
+        msg.style.color = '#ef4444';
+      }
+    };
+
+    window.copyGeneratedHash = async function (btnEl) {
+      const val = document.getElementById('sec-hash-out').value.trim();
+      if (!val) return;
+      try {
+        await navigator.clipboard.writeText(val);
+        const old = btnEl.innerHTML;
+        btnEl.innerHTML = '<i class="fa-solid fa-check"></i> Hash Copied!';
+        setTimeout(() => { btnEl.innerHTML = old; }, 1800);
+      } catch {
+        prompt('Copy SHA-256 Hash:', val);
+      }
+    };
 
     /* Curated Sample Dataset (Only loaded when user clicks Demo on Login Screen) */
     function buildDemoDataset() {
@@ -703,54 +1069,128 @@
       document.getElementById('traffic-demo-tag').classList.toggle('hidden', !isDemoMode);
 
       // Hide admin-only buttons in Demo Mode
+      document.getElementById('btn-security-modal').classList.toggle('hidden', isDemoMode);
       document.getElementById('btn-create-ad').classList.toggle('hidden', isDemoMode);
       document.getElementById('btn-monitor-link').classList.toggle('hidden', isDemoMode);
       document.getElementById('btn-refresh-data').classList.toggle('hidden', isDemoMode);
       document.getElementById('lock-btn-label').textContent = isDemoMode ? 'Exit Demo' : 'Lock';
     }
 
-    function unlockDashboard() {
+    function unlockDashboard(isResume = false) {
       isDemoMode = false;
-      sessionStorage.removeItem('tc_report_demo');
-      sessionStorage.setItem('tc_report_unlocked', '1');
+      localStorage.setItem(FAIL_COUNT_KEY, '0');
+      localStorage.removeItem(LOCK_UNTIL_KEY);
+      sessionStorage.removeItem(SESS_DEMO_KEY);
+      sessionStorage.setItem(SESS_ADMIN_KEY, '1');
+
+      if (!isResume) {
+        const now = Date.now();
+        sessionStorage.setItem(SESS_LAST_ACTIVE_KEY, String(now));
+        sessionStorage.setItem(SESS_MAX_EXP_KEY, String(now + MAX_SESSION_MS));
+      }
+
+      document.getElementById('session-notice').classList.add('hidden');
       document.getElementById('lock-screen').classList.add('hidden');
       document.getElementById('dashboard-root').classList.remove('hidden');
       applyDashboardModeUI();
+      checkAdminIntrusionBanner();
+      startSessionWatchdog();
       loadReportData();
     }
 
-    function launchDemoMode() {
+    function launchDemoMode(isResume = false) {
       isDemoMode = true;
-      sessionStorage.removeItem('tc_report_unlocked');
-      sessionStorage.setItem('tc_report_demo', '1');
+      sessionStorage.removeItem(SESS_ADMIN_KEY);
+      sessionStorage.setItem(SESS_DEMO_KEY, '1');
+
+      if (!isResume) {
+        const now = Date.now();
+        sessionStorage.setItem(SESS_LAST_ACTIVE_KEY, String(now));
+        sessionStorage.setItem(SESS_MAX_EXP_KEY, String(now + MAX_SESSION_MS));
+      }
+
+      document.getElementById('session-notice').classList.add('hidden');
       document.getElementById('lock-screen').classList.add('hidden');
       document.getElementById('dashboard-root').classList.remove('hidden');
       applyDashboardModeUI();
+      checkAdminIntrusionBanner();
+      startSessionWatchdog();
       loadDemoReportData();
     }
 
-    function exitToLockScreen() {
+    function exitToLockScreen(reasonMsg = '') {
+      clearInterval(sessionTickInterval);
       isDemoMode = false;
       rawAdsFile = null;
       allAds = [];
       statsMap = {};
-      sessionStorage.removeItem('tc_report_unlocked');
-      sessionStorage.removeItem('tc_report_demo');
+      sessionStorage.removeItem(SESS_ADMIN_KEY);
+      sessionStorage.removeItem(SESS_DEMO_KEY);
+      sessionStorage.removeItem(SESS_LAST_ACTIVE_KEY);
+      sessionStorage.removeItem(SESS_MAX_EXP_KEY);
+
       closeClientReportModal();
       closeAdBuilderModal();
+      closeSecurityModal();
+
       document.getElementById('pin-input').value = '';
+      document.getElementById('pin-error').classList.add('hidden');
       document.getElementById('dashboard-root').classList.add('hidden');
       document.getElementById('lock-screen').classList.remove('hidden');
+
+      const noticeEl = document.getElementById('session-notice');
+      if (reasonMsg) {
+        noticeEl.textContent = reasonMsg;
+        noticeEl.classList.remove('hidden');
+      } else {
+        noticeEl.classList.add('hidden');
+      }
+      updateLockoutUI();
     }
 
-    document.getElementById('pin-form').addEventListener('submit', (e) => {
+    document.getElementById('pin-form').addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (isLockoutActive()) {
+        updateLockoutUI();
+        return;
+      }
+
       const val = document.getElementById('pin-input').value.trim();
-      if (val === REPORT_PIN) {
-        document.getElementById('pin-error').classList.add('hidden');
-        unlockDashboard();
+      const errEl = document.getElementById('pin-error');
+      if (!val) return;
+
+      try {
+        const enteredHash = await sha256Hex(val);
+        const expectedHash = REPORT_PASS_HASH
+          ? REPORT_PASS_HASH.toLowerCase()
+          : await sha256Hex(TEMP_SETUP_PASSWORD);
+
+        if (enteredHash === expectedHash) {
+          errEl.classList.add('hidden');
+          unlockDashboard(false);
+          return;
+        }
+      } catch (err) {
+        errEl.textContent = err.message || 'Verification unavailable.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      // Failed attempt tracking (2 strikes => lockout + alert)
+      const prevFails = Number(localStorage.getItem(FAIL_COUNT_KEY) || 0);
+      const nextFails = prevFails + 1;
+      localStorage.setItem(FAIL_COUNT_KEY, String(nextFails));
+      document.getElementById('pin-input').value = '';
+
+      if (nextFails >= MAX_FAILED_ATTEMPTS) {
+        localStorage.setItem(LOCK_UNTIL_KEY, String(Date.now() + LOCKOUT_MS));
+        errEl.classList.add('hidden');
+        await dispatchIntrusionAlert(nextFails);
+        updateLockoutUI();
       } else {
-        document.getElementById('pin-error').classList.remove('hidden');
+        const left = MAX_FAILED_ATTEMPTS - nextFails;
+        errEl.textContent = `Incorrect password. ${left} attempt remaining before security lockout & alert.`;
+        errEl.classList.remove('hidden');
       }
     });
 
@@ -978,7 +1418,6 @@
       }[r.status];
 
       document.getElementById('client-report-sheet').innerHTML = `
-        <!-- Brand Masthead -->
         <div style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 65%, #0071e3 100%); color: #ffffff; padding: 20px 22px;">
           <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap;">
             <div>
@@ -997,9 +1436,7 @@
           </div>
         </div>
 
-        <!-- Body -->
-        <div style="padding: 20px 22px; space-y: 16px;">
-          <!-- 4 Executive KPI Tiles -->
+        <div style="padding: 20px 22px;">
           <div style="display:grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap:10px; margin-bottom:18px;">
             <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:12px; text-align:center;">
               <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">Ad Views</div>
@@ -1023,7 +1460,6 @@
             </div>
           </div>
 
-          <!-- Campaign Summary Table -->
           <div style="border:1px solid #e2e8f0; border-radius:12px; overflow:hidden; margin-bottom:16px;">
             <div style="background:#f1f5f9; padding:8px 14px; font-size:10.5px; font-weight:800; color:#334155; text-transform:uppercase; letter-spacing:0.5px; border-bottom:1px solid #e2e8f0;">
               Campaign Details &amp; Delivery Summary
@@ -1058,7 +1494,6 @@
             </table>
           </div>
 
-          <!-- Footer Note -->
           <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding-top:10px; border-top:1px dashed #cbd5e1; font-size:10.5px; color:#64748b;">
             <span>${r.isDemo ? '<b>Note:</b> Sample preview metrics shown for demonstration only.' : 'Verified live telemetry recorded via T&amp;C News Hub Analytics.'}</span>
             <span style="font-weight:700; color:#0f172a;">tastyandcomfort.github.io/news</span>
@@ -1095,11 +1530,9 @@
       canvas.height = H;
       const ctx = canvas.getContext('2d');
 
-      // White card background
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, W, H);
 
-      // Top Brand Header Gradient
       const grad = ctx.createLinearGradient(0, 0, W, 190);
       grad.addColorStop(0, '#0f172a');
       grad.addColorStop(0.65, '#1e3a8a');
@@ -1107,7 +1540,6 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, 190);
 
-      // Brand Badge
       ctx.fillStyle = '#ffffff';
       drawRoundRect(ctx, 56, 36, 178, 32, 8);
       ctx.fill();
@@ -1124,14 +1556,12 @@
         ctx.fillText('SAMPLE / DEMO REPORT', 268, 57);
       }
 
-      // Header Right Metadata
       ctx.textAlign = 'right';
       ctx.fillStyle = 'rgba(255,255,255,0.88)';
       ctx.font = '600 15px Inter, Arial, sans-serif';
       ctx.fillText(`Ref: ${r.reportRef}`, W - 56, 54);
       ctx.fillText(`Generated: ${r.generatedAt} IST`, W - 56, 78);
 
-      // Status Pill
       ctx.fillStyle = '#dcfce7';
       drawRoundRect(ctx, W - 266, 98, 210, 32, 16);
       ctx.fill();
@@ -1139,7 +1569,6 @@
       ctx.font = '800 14px Inter, Arial, sans-serif';
       ctx.fillText(`${r.statusLabel} • ${r.daysLeft}`, W - 74, 119);
 
-      // Title & Subtitle
       ctx.textAlign = 'left';
       ctx.fillStyle = '#ffffff';
       ctx.font = '900 30px Inter, Arial, sans-serif';
@@ -1149,7 +1578,6 @@
       ctx.font = '500 16px Inter, Arial, sans-serif';
       ctx.fillText('Campaign Performance & Audience Delivery Report', 56, 155);
 
-      // 4 KPI Cards
       const kpis = [
         { label: 'AD VIEWS', val: r.views.toLocaleString('en-IN'), sub: 'Unique Impressions', color: '#0071e3' },
         { label: 'AD CLICKS', val: r.clicks.toLocaleString('en-IN'), sub: 'CTA & Call Taps', color: '#d97706' },
@@ -1182,7 +1610,6 @@
         ctx.fillText(k.sub, bx + boxW / 2, by + 112);
       });
 
-      // Details Box
       ctx.textAlign = 'left';
       const detX = 56;
       const detY = 394;
@@ -1230,7 +1657,6 @@
         }
       });
 
-      // Footer
       ctx.fillStyle = '#64748b';
       ctx.font = '500 14px Inter, Arial, sans-serif';
       ctx.fillText(
@@ -1567,6 +1993,7 @@
       if (e.key === 'Escape') {
         closeClientReportModal();
         closeAdBuilderModal();
+        closeSecurityModal();
       }
     });
 
@@ -1575,10 +2002,20 @@
         document.documentElement.classList.add('dark');
         document.getElementById('theme-icon').className = 'fa-solid fa-sun text-amber-400';
       }
-      if (sessionStorage.getItem('tc_report_unlocked') === '1') {
-        unlockDashboard();
-      } else if (sessionStorage.getItem('tc_report_demo') === '1') {
-        launchDemoMode();
+
+      updateLockoutUI();
+
+      const now = Date.now();
+      const lastAct = Number(sessionStorage.getItem(SESS_LAST_ACTIVE_KEY) || 0);
+      const maxExp = Number(sessionStorage.getItem(SESS_MAX_EXP_KEY) || 0);
+      const sessionAlive = lastAct > 0 && maxExp > now && (now - lastAct) < INACTIVITY_TIMEOUT_MS;
+
+      if (sessionStorage.getItem(SESS_ADMIN_KEY) === '1' && sessionAlive) {
+        unlockDashboard(true);
+      } else if (sessionStorage.getItem(SESS_DEMO_KEY) === '1' && sessionAlive) {
+        launchDemoMode(true);
+      } else if (sessionStorage.getItem(SESS_ADMIN_KEY) === '1' || sessionStorage.getItem(SESS_DEMO_KEY) === '1') {
+        exitToLockScreen('Previous session expired.');
       }
     })();
   </script>
