@@ -127,7 +127,7 @@
 </head>
 <body class="p-3 sm:p-6">
 
-  <!-- TWO-STEP VERIFIED NAME + MANDATORY LOCATION + STRONG PASSWORD LOCK GATE -->
+  <!-- TWO-STEP VERIFIED NAME + MANDATORY LOCATION + PER-ADMIN PASSWORD LOCK GATE -->
   <div id="lock-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4" style="background-color: var(--bg-main);">
     <div class="apple-card max-w-sm w-full p-6 text-center space-y-4">
       <div class="w-12 h-12 rounded-2xl bg-blue-600/15 text-blue-500 border border-blue-500/30 flex items-center justify-center text-xl mx-auto">
@@ -152,7 +152,7 @@
       </div>
 
       <form id="pin-form" autocomplete="off" class="space-y-3 text-left">
-        <!-- STEP 1: ENTER YOUR NAME + LOCATION CHECK -->
+        <!-- STEP 1: ENTER YOUR NAME + LOCATION + AUTHORIZED CHECK -->
         <div id="step-name-wrap" class="space-y-2.5">
           <div>
             <label for="admin-name-input" class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Step 1 • Enter Your Name</label>
@@ -180,11 +180,11 @@
           </button>
         </div>
 
-        <!-- STEP 2: ENTER PASSWORD (Revealed only after Name + Location Allowed) -->
+        <!-- STEP 2: ENTER PASSWORD (Revealed ONLY for Authorized Admin + Location Allowed) -->
         <div id="step-pass-wrap" class="hidden space-y-2.5">
           <div class="flex items-center justify-between px-3 py-1.5 rounded-xl border text-[11px]" style="background-color: var(--bg-sub); border-color: var(--border-color);">
             <span class="font-semibold truncate" style="color: var(--text-sub);">
-              <i class="fa-regular fa-user text-blue-500 mr-1.5"></i>Name: <b id="entered-name-badge" style="color: var(--text-main);">—</b>
+              <i class="fa-regular fa-user text-blue-500 mr-1.5"></i>Admin: <b id="entered-name-badge" style="color: var(--text-main);">—</b>
               <span class="ml-1.5 text-[10px] text-emerald-500 font-bold"><i class="fa-solid fa-location-dot"></i> Verified</span>
             </span>
             <button type="button" onclick="backToNameStep()" class="text-[10.5px] font-bold text-blue-500 hover:underline flex-shrink-0 ml-2">Change</button>
@@ -396,7 +396,7 @@
 
   </div>
 
-  <!-- ADMIN SECURITY MODAL (Current Password Gate + Auto-Alert on All Actions) -->
+  <!-- ADMIN SECURITY MODAL (Current Password Gate + Per-Admin Name & Password Generator) -->
   <div id="security-modal" class="hidden fixed inset-0 z-[85] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" onclick="if(event.target===this) closeSecurityModal()">
     <div class="apple-card max-w-lg w-full p-5 shadow-2xl space-y-4 my-auto max-h-[92dvh] overflow-y-auto">
       <div class="flex items-center justify-between pb-2.5 border-b" style="border-color: var(--border-color);">
@@ -414,7 +414,7 @@
 
       <!-- STEP A: Verify Current Lock-Screen Password -->
       <form id="sec-verify-form" autocomplete="off" class="space-y-2.5 text-xs">
-        <label for="sec-current-pass" class="block text-[11px] font-bold" style="color: var(--text-sub);">Enter Current Lock-Screen Password to Unlock Security Tools</label>
+        <label for="sec-current-pass" class="block text-[11px] font-bold" style="color: var(--text-sub);">Enter Your Current Lock-Screen Password to Unlock Security Tools</label>
         <div class="relative">
           <input
             id="sec-current-pass"
@@ -444,9 +444,9 @@
 
       <!-- STEP B: Unlocked Security Tools -->
       <div id="sec-unlocked-tools" class="hidden space-y-4 text-xs">
-        <!-- New Strong Password + Visible Admin Password Preview -->
+        <!-- 1. Reset Current / Master Password -->
         <div class="p-3.5 rounded-xl border space-y-2.5" style="background-color: var(--bg-sub); border-color: var(--border-color);">
-          <div class="font-extrabold text-blue-500 uppercase text-[10.5px] tracking-wider">1. Create / Reset Lock-Screen Password</div>
+          <div class="font-extrabold text-blue-500 uppercase text-[10.5px] tracking-wider">1. Reset Password (Master / Current Admin)</div>
           <div>
             <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">New Strong Password (10+ chars, A-Z, a-z, 0-9, symbol)</label>
             <div class="relative">
@@ -458,7 +458,7 @@
                 autocapitalize="none"
                 spellcheck="false"
                 data-lpignore="true"
-                oninput="previewNewPasswordLive()"
+                oninput="previewPasswordLive('sec-new-pass', 'sec-strength-msg', 'sec-new-pass-preview')"
                 placeholder="e.g., TcHub#9553!Sec"
                 class="field-input pr-9"
               >
@@ -475,7 +475,7 @@
           </div>
 
           <div>
-            <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Generated SHA-256 Password Hash (Paste into <code>REPORT_PASS_HASH</code>)</label>
+            <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Generated SHA-256 Password Hash (Paste into <code>REPORT_PASS_HASH</code> or admin <code>passHash</code>)</label>
             <input id="sec-hash-out" type="text" readonly placeholder="Click button below to generate &amp; copy hash..." class="field-input font-mono text-[11px]">
           </div>
 
@@ -484,27 +484,63 @@
           </button>
         </div>
 
-        <!-- Add Future Admin Name Hash -->
+        <!-- 2. Add New Admin (Name + Dedicated Password) -->
         <div class="p-3.5 rounded-xl border space-y-2.5" style="background-color: var(--bg-sub); border-color: var(--border-color);">
-          <div class="font-extrabold text-blue-500 uppercase text-[10.5px] tracking-wider">2. Add New Authorized Admin Name</div>
-          <input
-            id="sec-new-name"
-            type="text"
-            autocomplete="off"
-            autocorrect="off"
-            autocapitalize="none"
-            spellcheck="false"
-            placeholder="e.g., Kiran (will auto-lowercase for matching)"
-            class="field-input"
-          >
-          <input id="sec-name-hash-out" type="text" readonly placeholder="Admin Name config line will appear here..." class="field-input font-mono text-[11px]">
-          <button type="button" onclick="generateAndCopyAdminNameHash(this)" class="w-full py-2 rounded-xl border text-xs font-bold" style="background-color: var(--bg-card); border-color: var(--border-color);">
-            <i class="fa-solid fa-user-plus text-emerald-500 mr-1"></i> Generate &amp; Copy Admin Entry
+          <div class="font-extrabold text-emerald-500 uppercase text-[10.5px] tracking-wider">2. Add New Admin (Name + Own Password)</div>
+
+          <div>
+            <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">New Admin Name *</label>
+            <input
+              id="sec-new-name"
+              type="text"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              placeholder="e.g., Murali"
+              class="field-input"
+            >
+          </div>
+
+          <div>
+            <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Create Password for This New Admin *</label>
+            <div class="relative">
+              <input
+                id="sec-new-admin-pass"
+                type="password"
+                autocomplete="new-password"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+                data-lpignore="true"
+                oninput="previewPasswordLive('sec-new-admin-pass', 'sec-admin-pass-strength', 'sec-new-admin-pass-preview')"
+                placeholder="e.g., Murali@2026!"
+                class="field-input pr-9"
+              >
+              <button type="button" onclick="togglePassVisibility('sec-new-admin-pass', 'sec-admin-eye')" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs" style="color: var(--text-sub);">
+                <i id="sec-admin-eye" class="fa-regular fa-eye"></i>
+              </button>
+            </div>
+            <p id="sec-admin-pass-strength" class="text-[10.5px] mt-1 font-semibold" style="color: var(--text-sub);">Enter a strong password for the new admin.</p>
+          </div>
+
+          <div class="p-2.5 rounded-xl border" style="background-color: var(--bg-card); border-color: var(--border-color);">
+            <div class="text-[10px] font-bold uppercase" style="color: var(--text-sub);">New Admin Password (Admin Preview)</div>
+            <div id="sec-new-admin-pass-preview" class="font-mono text-xs font-extrabold text-emerald-500 mt-0.5 break-all">—</div>
+          </div>
+
+          <div>
+            <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Generated Entry (Paste into <code>AUTHORIZED_ADMINS</code>)</label>
+            <textarea id="sec-name-hash-out" rows="2" readonly placeholder="Admin Name + Password hash config line will appear here..." class="field-input font-mono text-[10.5px]"></textarea>
+          </div>
+
+          <button type="button" onclick="generateAndCopyNewAdminEntry(this)" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
+            <i class="fa-solid fa-user-plus mr-1"></i> Generate &amp; Copy Admin Entry
           </button>
         </div>
 
         <div class="p-2.5 rounded-xl border text-[10.5px] leading-relaxed" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-sub);">
-          <b>Full Grip Anytime:</b> To reset password, add, or delete any admin later, just edit <code>REPORT_PASS_HASH</code> or <code>AUTHORIZED_ADMIN_NAME_HASHES</code> at the top of <code>ads/report.html</code> in your GitHub repo.
+          <b>Full Grip Anytime:</b> Paste copied entries into <code>AUTHORIZED_ADMINS</code> at the top of <code>ads/report.html</code> in GitHub. To remove an admin later, simply delete their line.
         </div>
       </div>
     </div>
@@ -680,23 +716,20 @@
     /* =====================================================================
        ADMIN CONTROL PANEL — Edit anytime in GitHub to Reset / Add / Delete
        ===================================================================== */
-    const REPORT_PASS_HASH = ''; // Paste 64-char SHA-256 password hash here
-    const TEMP_SETUP_PASSWORD = 'TcNews@2026!'; // Clear to '' once REPORT_PASS_HASH is filled
+    const REPORT_PASS_HASH = ''; // Optional fallback password hash if an admin entry omits passHash
 
-    // Add or delete Admins anytime (each entry can be { label: 'Name', hash: '...' } or 'hash')
-    const AUTHORIZED_ADMIN_NAME_HASHES = [
-      // { label: 'Manohar', hash: 'PASTE_64_CHAR_SHA256_HASH_HERE' },
-      // { label: 'Admin 2', hash: '' },
-      // { label: 'Admin 3', hash: '' }
+    // Add or delete Admins anytime (generated via Security -> Add New Admin)
+    const AUTHORIZED_ADMINS = [
+      // { label: 'Manohar', nameHash: '...', passHash: '...' },
+      // { label: 'Murali',  nameHash: '...', passHash: '...' },
     ];
 
-    // Fallback names used ONLY while AUTHORIZED_ADMIN_NAME_HASHES has no hashes yet
-    const TEMP_SETUP_NAMES = [
-      'Manohar',
-      '', // Upcoming Admin 2
-      '', // Upcoming Admin 3
-      ''  // Upcoming Admin 4
-    ];
+    // Setup Admin (Set name: '' or password: '' once you paste Manohar into AUTHORIZED_ADMINS)
+    const TEMP_SETUP_ADMIN = {
+      label: 'Manohar',
+      name: 'Manohar',
+      password: 'TcNews@2026!'
+    };
 
     /* Alert Destinations (Never shown on public Lock Screen) */
     const ADMIN_ALERT_EMAIL = 'muralimanohar.in@gmail.com';
@@ -715,6 +748,7 @@
     const INTRUSION_LOG_KEY = 'tc_report_intrusion_log';
     const SESS_ADMIN_KEY = 'tc_report_unlocked';
     const SESS_ADMIN_NAME_KEY = 'tc_report_admin_name';
+    const SESS_ADMIN_PASS_HASH_KEY = 'tc_report_admin_ph';
     const SESS_ADMIN_LOC_KEY = 'tc_report_admin_loc';
     const SESS_DEMO_KEY = 'tc_report_demo';
     const SESS_LAST_ACTIVE_KEY = 'tc_report_last_active';
@@ -740,7 +774,9 @@
 
     let isDemoMode = false;
     let activeAdminName = '';
+    let activeAdminPassHash = '';
     let activeAdminLocation = null;
+    let pendingMatchedAdmin = null;
     let pendingLoginName = '';
     let pendingUserLocation = null;
     let secFailCount = 0;
@@ -819,7 +855,7 @@
       try {
         pos = await getPositionPromise({ enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
       } catch (err) {
-        if (err && err.code === 1) throw err; // Permission Denied
+        if (err && err.code === 1) throw err;
         pos = await getPositionPromise({ enableHighAccuracy: false, timeout: 9000, maximumAge: 120000 });
       }
 
@@ -839,7 +875,6 @@
       };
     }
 
-    /* Network IPv4 + ISP Lookup (Secondary Context) */
     async function fetchIpSnapshot() {
       try {
         const cached = JSON.parse(sessionStorage.getItem('tc_geo_cache_v2') || 'null');
@@ -908,7 +943,111 @@
       }
     });
 
-    /* ---------- Two-Step Login UI (Name + Mandatory Location -> Password) ---------- */
+    /* ---------- Admin Lookup (Per-Admin Name + Password Support) ---------- */
+    async function findAuthorizedAdmin(rawName) {
+      const cleanName = String(rawName || '').trim().toLowerCase();
+      if (!cleanName) return null;
+
+      const enteredNameHash = await sha256Hex(cleanName);
+      const fallbackPassHash = /^[a-f0-9]{64}$/i.test(REPORT_PASS_HASH.trim())
+        ? REPORT_PASS_HASH.trim().toLowerCase()
+        : (TEMP_SETUP_ADMIN?.password ? await sha256Hex(TEMP_SETUP_ADMIN.password) : '');
+
+      // 1. Check AUTHORIZED_ADMINS array
+      for (const entry of AUTHORIZED_ADMINS) {
+        if (!entry) continue;
+        const entryNameHash = String(entry.nameHash || entry.hash || '').trim().toLowerCase();
+        if (entryNameHash && entryNameHash === enteredNameHash) {
+          const entryPassHash = String(entry.passHash || '').trim().toLowerCase() || fallbackPassHash;
+          return {
+            label: entry.label || rawName,
+            nameHash: entryNameHash,
+            passHash: entryPassHash
+          };
+        }
+      }
+
+      // 2. Check TEMP_SETUP_ADMIN if active
+      if (TEMP_SETUP_ADMIN && TEMP_SETUP_ADMIN.name && TEMP_SETUP_ADMIN.password) {
+        const tempNameHash = await sha256Hex(String(TEMP_SETUP_ADMIN.name).trim().toLowerCase());
+        if (tempNameHash === enteredNameHash) {
+          return {
+            label: TEMP_SETUP_ADMIN.label || TEMP_SETUP_ADMIN.name,
+            nameHash: tempNameHash,
+            passHash: await sha256Hex(TEMP_SETUP_ADMIN.password)
+          };
+        }
+      }
+
+      return null;
+    }
+
+    /* ---------- Failed Attempt Recorder + 2-Strike Lockout ---------- */
+    async function recordFailedLoginAttempt({ enteredName, enteredPassword, reason, gpsLocation }) {
+      let attemptLog = [];
+      try { attemptLog = JSON.parse(localStorage.getItem(ATTEMPT_LOG_KEY) || '[]'); } catch {}
+
+      const gpsText = gpsLocation
+        ? `${gpsLocation.area} (${gpsLocation.lat}, ${gpsLocation.lng})`
+        : 'Not Captured';
+
+      attemptLog.push({
+        attempt: attemptLog.length + 1,
+        timeIST: getIstNowFormatted(),
+        enteredName,
+        enteredPassword,
+        reason,
+        gps: gpsText
+      });
+      localStorage.setItem(ATTEMPT_LOG_KEY, JSON.stringify(attemptLog));
+
+      const nextFails = attemptLog.length;
+      localStorage.setItem(FAIL_COUNT_KEY, String(nextFails));
+
+      const errEl = document.getElementById('pin-error');
+      const passInp = document.getElementById('pin-input');
+      if (passInp) passInp.value = '';
+
+      if (nextFails >= MAX_FAILED_ATTEMPTS) {
+        localStorage.setItem(LOCK_UNTIL_KEY, String(Date.now() + LOCKOUT_MS));
+        errEl.classList.add('hidden');
+        backToNameStep();
+
+        const attemptSummary = attemptLog
+          .map((a) => `#${a.attempt} [${a.timeIST}] Name="${a.enteredName}" | Pass="${a.enteredPassword}" | Result=${a.reason} | GPS=${a.gps}`)
+          .join('  ||  ');
+
+        const shortNames = attemptLog.map((a) => `#${a.attempt}: ${a.enteredName} (${a.reason})`).join(', ');
+
+        await dispatchSecurityAlert('FORCE_LOGIN_OR_WRONG_KEY_ENTRIES', {
+          actor: 'Intruder / Failed Login',
+          enteredName: attemptLog.map((a) => a.enteredName).join(', '),
+          enteredPassword: attemptLog.map((a) => a.enteredPassword).join(', '),
+          gpsLocation,
+          attemptSummary,
+          summary: `${nextFails} consecutive failed/unauthorized login attempts locked out for 5 mins.`,
+          telegramUser: attemptLog.map((a) => a.enteredName).join(' / '),
+          telegramNote: `2 wrong attempts (${shortNames})`
+        });
+
+        localStorage.setItem(INTRUSION_LOG_KEY, JSON.stringify({
+          attemptsSummary: shortNames,
+          gpsText,
+          mapsUrl: gpsLocation?.mapsUrl || '',
+          timeIST: getIstNowFormatted()
+        }));
+
+        updateLockoutUI();
+      } else {
+        const left = MAX_FAILED_ATTEMPTS - nextFails;
+        errEl.textContent = reason === 'Unauthorized User'
+          ? `Unauthorized user — access denied. (${left} attempt remaining before security lockout & alert.)`
+          : `Incorrect password. (${left} attempt remaining before security lockout & alert.)`;
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    /* ---------- Two-Step Login UI (Name + Mandatory Location + Admin Check -> Password) ---------- */
     window.proceedToPasswordStep = async function () {
       if (isLockoutActive()) {
         updateLockoutUI();
@@ -929,21 +1068,49 @@
       errEl.classList.add('hidden');
       const oldBtnHtml = continueBtn.innerHTML;
       continueBtn.disabled = true;
-      continueBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Verifying Location...';
+      continueBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Checking Location &amp; Access...';
+
+      let loc;
+      try {
+        loc = await requestMandatoryLocation(rawName);
+      } catch {
+        pendingMatchedAdmin = null;
+        pendingLoginName = '';
+        pendingUserLocation = null;
+        errEl.textContent = 'Sorry, location access is required. If no location — no entry. Please allow location in your browser and try again.';
+        errEl.classList.remove('hidden');
+        continueBtn.disabled = false;
+        continueBtn.innerHTML = oldBtnHtml;
+        return;
+      }
 
       try {
-        const loc = await requestMandatoryLocation(rawName);
+        const matchedAdmin = await findAuthorizedAdmin(rawName);
+        if (!matchedAdmin) {
+          pendingMatchedAdmin = null;
+          pendingLoginName = '';
+          pendingUserLocation = null;
+          nameInp.value = '';
+          await recordFailedLoginAttempt({
+            enteredName: rawName,
+            enteredPassword: '(Blocked at Name Gate)',
+            reason: 'Unauthorized User',
+            gpsLocation: loc
+          });
+          return;
+        }
+
+        pendingMatchedAdmin = matchedAdmin;
         pendingLoginName = rawName;
         pendingUserLocation = loc;
 
-        // Store per-name location record locally for this user
         try {
           const map = JSON.parse(localStorage.getItem('tc_user_locations_v1') || '{}');
           map[loc.nameKey] = loc;
           localStorage.setItem('tc_user_locations_v1', JSON.stringify(map));
         } catch {}
 
-        document.getElementById('entered-name-badge').textContent = rawName;
+        document.getElementById('entered-name-badge').textContent = matchedAdmin.label || rawName;
         document.getElementById('step-name-wrap').classList.add('hidden');
         document.getElementById('step-pass-wrap').classList.remove('hidden');
 
@@ -953,9 +1120,7 @@
           passInp.focus();
         }
       } catch (err) {
-        pendingLoginName = '';
-        pendingUserLocation = null;
-        errEl.textContent = 'Sorry, location access is required. If no location — no entry. Please allow location in your browser and try again.';
+        errEl.textContent = err.message || 'Verification unavailable.';
         errEl.classList.remove('hidden');
       } finally {
         continueBtn.disabled = false;
@@ -964,6 +1129,7 @@
     };
 
     window.backToNameStep = function () {
+      pendingMatchedAdmin = null;
       pendingLoginName = '';
       pendingUserLocation = null;
       document.getElementById('pin-error').classList.add('hidden');
@@ -979,46 +1145,6 @@
         proceedToPasswordStep();
       }
     });
-
-    async function verifyCredentialsDetailed(enteredName, enteredPassword) {
-      const cleanName = String(enteredName || '').trim().toLowerCase();
-      const enteredNameHash = cleanName ? await sha256Hex(cleanName) : '';
-      const enteredPassHash = enteredPassword ? await sha256Hex(enteredPassword) : '';
-
-      const configuredNameHashes = AUTHORIZED_ADMIN_NAME_HASHES
-        .map((entry) => (typeof entry === 'string' ? entry : entry?.hash))
-        .map((h) => String(h || '').trim().toLowerCase())
-        .filter((h) => /^[a-f0-9]{64}$/.test(h));
-
-      let validNameHashes = configuredNameHashes;
-      if (validNameHashes.length === 0) {
-        const setupNames = TEMP_SETUP_NAMES.map((n) => String(n || '').trim().toLowerCase()).filter(Boolean);
-        validNameHashes = await Promise.all(setupNames.map((n) => sha256Hex(n)));
-      }
-
-      const expectedPassHash = /^[a-f0-9]{64}$/i.test(REPORT_PASS_HASH.trim())
-        ? REPORT_PASS_HASH.trim().toLowerCase()
-        : await sha256Hex(TEMP_SETUP_PASSWORD);
-
-      const nameOk = Boolean(enteredNameHash) && validNameHashes.includes(enteredNameHash);
-      const passOk = Boolean(enteredPassHash) && enteredPassHash === expectedPassHash;
-
-      let failureReason = 'OK';
-      if (!nameOk && !passOk) failureReason = 'Both Name & Password Wrong';
-      else if (!nameOk) failureReason = 'Unauthorized Name';
-      else if (!passOk) failureReason = 'Wrong Password';
-
-      return { ok: nameOk && passOk, nameOk, passOk, enteredNameHash, enteredPassHash, failureReason };
-    }
-
-    async function verifyPasswordOnly(enteredPassword) {
-      if (!enteredPassword) return false;
-      const enteredPassHash = await sha256Hex(enteredPassword);
-      const expectedPassHash = /^[a-f0-9]{64}$/i.test(REPORT_PASS_HASH.trim())
-        ? REPORT_PASS_HASH.trim().toLowerCase()
-        : await sha256Hex(TEMP_SETUP_PASSWORD);
-      return enteredPassHash === expectedPassHash;
-    }
 
     /* ---------- Automatic A-Z Email + Short Telegram Dispatch (Never Fails) ---------- */
     async function dispatchSecurityAlert(eventType, details = {}) {
@@ -1278,6 +1404,8 @@
       document.getElementById('sec-new-pass-preview').textContent = '—';
       document.getElementById('sec-hash-out').value = '';
       document.getElementById('sec-new-name').value = '';
+      document.getElementById('sec-new-admin-pass').value = '';
+      document.getElementById('sec-new-admin-pass-preview').textContent = '—';
       document.getElementById('sec-name-hash-out').value = '';
       document.getElementById('security-modal').classList.remove('hidden');
     };
@@ -1286,6 +1414,8 @@
       document.getElementById('sec-current-pass').value = '';
       document.getElementById('sec-new-pass').value = '';
       document.getElementById('sec-new-pass-preview').textContent = '—';
+      document.getElementById('sec-new-admin-pass').value = '';
+      document.getElementById('sec-new-admin-pass-preview').textContent = '—';
       document.getElementById('security-modal')?.classList.add('hidden');
     };
 
@@ -1294,7 +1424,10 @@
       const curVal = document.getElementById('sec-current-pass').value.trim();
       const errEl = document.getElementById('sec-verify-err');
       try {
-        const ok = await verifyPasswordOnly(curVal);
+        const enteredHash = await sha256Hex(curVal);
+        const expectedHash = activeAdminPassHash || sessionStorage.getItem(SESS_ADMIN_PASS_HASH_KEY) || '';
+        const ok = Boolean(expectedHash) && enteredHash === expectedHash;
+
         if (!ok) {
           secFailCount += 1;
           document.getElementById('sec-current-pass').value = '';
@@ -1335,14 +1468,14 @@
       }
     });
 
-    window.previewNewPasswordLive = function () {
-      const val = document.getElementById('sec-new-pass').value;
-      const msg = document.getElementById('sec-strength-msg');
-      const preview = document.getElementById('sec-new-pass-preview');
+    window.previewPasswordLive = function (inputId, msgId, previewId) {
+      const val = document.getElementById(inputId).value;
+      const msg = document.getElementById(msgId);
+      const preview = document.getElementById(previewId);
       preview.textContent = val || '—';
 
       if (!val) {
-        msg.textContent = 'Type a new password to preview & generate its SHA-256 hash.';
+        msg.textContent = 'Type a password to preview & check strength.';
         msg.style.color = 'var(--text-sub)';
         return;
       }
@@ -1360,7 +1493,7 @@
         msg.textContent = `Weak (${score}/5): Use 10+ chars with Uppercase, Lowercase, Number & Symbol.`;
         msg.style.color = '#ef4444';
       } else {
-        msg.textContent = 'Strong Password (5/5) — Click Generate & Copy below.';
+        msg.textContent = 'Strong Password (5/5) — Ready to generate.';
         msg.style.color = '#10b981';
       }
     };
@@ -1398,9 +1531,13 @@
       setTimeout(() => { btnEl.disabled = false; btnEl.innerHTML = old; }, 2400);
     };
 
-    window.generateAndCopyAdminNameHash = async function (btnEl) {
+    window.generateAndCopyNewAdminEntry = async function (btnEl) {
       const rawName = document.getElementById('sec-new-name').value.trim();
-      if (!rawName) return;
+      const adminPass = document.getElementById('sec-new-admin-pass').value;
+      if (!rawName || !adminPass) {
+        alert('Please enter both the New Admin Name and New Admin Password.');
+        return;
+      }
 
       const old = btnEl.innerHTML;
       btnEl.disabled = true;
@@ -1408,23 +1545,27 @@
 
       try {
         const nameHash = await sha256Hex(rawName.toLowerCase());
-        const configLine = `{ label: '${rawName.replace(/'/g, '')}', hash: '${nameHash}' },`;
+        const passHash = await sha256Hex(adminPass);
+        const safeLabel = rawName.replace(/'/g, '');
+        const configLine = `{ label: '${safeLabel}', nameHash: '${nameHash}', passHash: '${passHash}' },`;
         document.getElementById('sec-name-hash-out').value = configLine;
         try { await navigator.clipboard.writeText(configLine); } catch {}
 
-        await dispatchSecurityAlert('ADMIN_NAME_ADDED_OR_HASHED', {
+        await dispatchSecurityAlert('ADMIN_ADDED_WITH_PASSWORD', {
           actor: activeAdminName,
           newAdminName: rawName,
           newAdminNameHash: nameHash,
-          summary: `Admin "${activeAdminName}" generated an authorized admin entry for "${rawName}".`,
+          newPassword: adminPass,
+          newPasswordHash: passHash,
+          summary: `Admin "${activeAdminName}" created a new authorized admin entry + password for "${rawName}".`,
           telegramUser: activeAdminName,
-          telegramNote: `Generated new admin entry for: ${rawName}`
+          telegramNote: `Created new admin entry for: ${rawName}`
         });
 
-        btnEl.innerHTML = '<i class="fa-solid fa-check text-emerald-500 mr-1"></i> Copied Config Line &amp; Sent Email!';
+        btnEl.innerHTML = '<i class="fa-solid fa-check mr-1"></i> Copied Admin Entry &amp; Sent Email!';
       } catch (err) {
         btnEl.innerHTML = old;
-        alert(err.message || 'Could not generate admin hash.');
+        alert(err.message || 'Could not generate admin entry.');
         btnEl.disabled = false;
         return;
       }
@@ -1635,9 +1776,10 @@
       document.getElementById('lock-btn-label').textContent = isDemoMode ? 'Exit Demo' : 'Lock';
     }
 
-    function unlockDashboard(isResume = false, adminName = '', userLoc = null) {
+    function unlockDashboard(isResume = false, adminName = '', adminPassHash = '', userLoc = null) {
       isDemoMode = false;
       activeAdminName = adminName || sessionStorage.getItem(SESS_ADMIN_NAME_KEY) || 'Admin';
+      activeAdminPassHash = adminPassHash || sessionStorage.getItem(SESS_ADMIN_PASS_HASH_KEY) || '';
       if (userLoc) {
         activeAdminLocation = userLoc;
         sessionStorage.setItem(SESS_ADMIN_LOC_KEY, JSON.stringify(userLoc));
@@ -1651,6 +1793,7 @@
       sessionStorage.removeItem(SESS_DEMO_KEY);
       sessionStorage.setItem(SESS_ADMIN_KEY, '1');
       sessionStorage.setItem(SESS_ADMIN_NAME_KEY, activeAdminName);
+      sessionStorage.setItem(SESS_ADMIN_PASS_HASH_KEY, activeAdminPassHash);
 
       if (!isResume) {
         const now = Date.now();
@@ -1680,9 +1823,11 @@
     function launchDemoMode(isResume = false) {
       isDemoMode = true;
       activeAdminName = '';
+      activeAdminPassHash = '';
       activeAdminLocation = null;
       sessionStorage.removeItem(SESS_ADMIN_KEY);
       sessionStorage.removeItem(SESS_ADMIN_NAME_KEY);
+      sessionStorage.removeItem(SESS_ADMIN_PASS_HASH_KEY);
       sessionStorage.removeItem(SESS_ADMIN_LOC_KEY);
       sessionStorage.setItem(SESS_DEMO_KEY, '1');
 
@@ -1706,7 +1851,9 @@
       clearInterval(sessionTickInterval);
       isDemoMode = false;
       activeAdminName = '';
+      activeAdminPassHash = '';
       activeAdminLocation = null;
+      pendingMatchedAdmin = null;
       pendingLoginName = '';
       pendingUserLocation = null;
       rawAdsFile = null;
@@ -1715,6 +1862,7 @@
 
       sessionStorage.removeItem(SESS_ADMIN_KEY);
       sessionStorage.removeItem(SESS_ADMIN_NAME_KEY);
+      sessionStorage.removeItem(SESS_ADMIN_PASS_HASH_KEY);
       sessionStorage.removeItem(SESS_ADMIN_LOC_KEY);
       sessionStorage.removeItem(SESS_DEMO_KEY);
       sessionStorage.removeItem(SESS_LAST_ACTIVE_KEY);
@@ -1752,21 +1900,19 @@
       const val = document.getElementById('pin-input').value.trim();
       const errEl = document.getElementById('pin-error');
 
-      // Enforce location presence for this entered name
-      if (!enteredName || !pendingUserLocation || pendingUserLocation.nameKey !== enteredName.toLowerCase()) {
+      if (!enteredName || !pendingMatchedAdmin || !pendingUserLocation || pendingUserLocation.nameKey !== enteredName.toLowerCase()) {
         backToNameStep();
-        errEl.textContent = 'Sorry, location access is required. If no location — no entry.';
+        errEl.textContent = 'Sorry, location access and authorized name are required.';
         errEl.classList.remove('hidden');
         return;
       }
       if (!val) return;
 
-      let check;
       try {
-        check = await verifyCredentialsDetailed(enteredName, val);
-        if (check.ok) {
+        const enteredPassHash = await sha256Hex(val);
+        if (pendingMatchedAdmin.passHash && enteredPassHash === pendingMatchedAdmin.passHash) {
           errEl.classList.add('hidden');
-          unlockDashboard(false, enteredName, pendingUserLocation);
+          unlockDashboard(false, pendingMatchedAdmin.label || enteredName, pendingMatchedAdmin.passHash, pendingUserLocation);
           return;
         }
       } catch (err) {
@@ -1775,56 +1921,12 @@
         return;
       }
 
-      let attemptLog = [];
-      try { attemptLog = JSON.parse(localStorage.getItem(ATTEMPT_LOG_KEY) || '[]'); } catch {}
-      attemptLog.push({
-        attempt: attemptLog.length + 1,
-        timeIST: getIstNowFormatted(),
+      await recordFailedLoginAttempt({
         enteredName,
         enteredPassword: val,
-        reason: check.failureReason,
-        gps: `${pendingUserLocation.area} (${pendingUserLocation.lat}, ${pendingUserLocation.lng})`
+        reason: 'Wrong Password',
+        gpsLocation: pendingUserLocation
       });
-      localStorage.setItem(ATTEMPT_LOG_KEY, JSON.stringify(attemptLog));
-
-      const nextFails = attemptLog.length;
-      localStorage.setItem(FAIL_COUNT_KEY, String(nextFails));
-      document.getElementById('pin-input').value = '';
-
-      if (nextFails >= MAX_FAILED_ATTEMPTS) {
-        localStorage.setItem(LOCK_UNTIL_KEY, String(Date.now() + LOCKOUT_MS));
-        errEl.classList.add('hidden');
-
-        const attemptSummary = attemptLog
-          .map((a) => `#${a.attempt} [${a.timeIST}] Name="${a.enteredName}" | Pass="${a.enteredPassword}" | Result=${a.reason} | GPS=${a.gps}`)
-          .join('  ||  ');
-
-        const shortNames = attemptLog.map((a) => `#${a.attempt}: ${a.enteredName} (${a.reason})`).join(', ');
-
-        await dispatchSecurityAlert('FORCE_LOGIN_OR_WRONG_KEY_ENTRIES', {
-          actor: 'Intruder / Failed Login',
-          enteredName: attemptLog.map((a) => a.enteredName).join(', '),
-          enteredPassword: attemptLog.map((a) => a.enteredPassword).join(', '),
-          gpsLocation: pendingUserLocation,
-          attemptSummary,
-          summary: `${nextFails} consecutive failed login attempts locked out for 5 mins.`,
-          telegramUser: attemptLog.map((a) => a.enteredName).join(' / '),
-          telegramNote: `2 wrong login attempts (${shortNames})`
-        });
-
-        localStorage.setItem(INTRUSION_LOG_KEY, JSON.stringify({
-          attemptsSummary: shortNames,
-          gpsText: `${pendingUserLocation.area} (${pendingUserLocation.lat}, ${pendingUserLocation.lng})`,
-          mapsUrl: pendingUserLocation.mapsUrl,
-          timeIST: getIstNowFormatted()
-        }));
-
-        updateLockoutUI();
-      } else {
-        const left = MAX_FAILED_ATTEMPTS - nextFails;
-        errEl.textContent = `Invalid name or password. ${left} attempt remaining before security lockout & alert.`;
-        errEl.classList.remove('hidden');
-      }
     });
 
     function setStatusFilter(filter, btnEl) {
