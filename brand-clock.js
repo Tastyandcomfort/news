@@ -1,4 +1,4 @@
-/* brand-clock.js — Straight-On Rolled-Newspaper Brand with Glowing "/" RGB Status Seam + Animated Time & Date */
+/* brand-clock.js — Straight-On Rolled-Newspaper Brand with Glowing "/" RGB Status Seam + Mobile Date/Time & Desktop Clock Pill */
 (function () {
   const CHANNELS = [
     { type: 'text', name: 'NEWS HUB',  holdMs: 6500 },
@@ -6,8 +6,8 @@
     { type: 'text', name: 'CAFE',      holdMs: 2600 },
     { type: 'text', name: 'FARMER',    holdMs: 2600 },
     { type: 'text', name: 'LIFE LINE', holdMs: 2600 },
-    { type: 'date',                    holdMs: 2800 },
-    { type: 'time',                    holdMs: 3200 }
+    { type: 'date',                    holdMs: 2800, mobileOnly: true },
+    { type: 'time',                    holdMs: 3200, mobileOnly: true }
   ];
 
   // Verified 2026–2027 Telangana & India Public/Bank Holidays
@@ -49,6 +49,11 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+
+  function getActiveChannels() {
+    const isMobile = window.innerWidth < 768;
+    return isMobile ? CHANNELS : CHANNELS.filter((c) => !c.mobileOnly);
   }
 
   function injectBrandClockStyles() {
@@ -414,8 +419,9 @@
       }
     }
 
-    // Live-tick seconds inside the brand capsule whenever the Time slot is visible
-    if (CHANNELS[channelIdx]?.type === 'time') {
+    // Live-tick seconds inside the brand capsule whenever the mobile Time slot is active
+    const list = getActiveChannels();
+    if (list[channelIdx]?.type === 'time') {
       const rollTime = document.getElementById('tc-roll-live-time');
       if (rollTime) rollTime.textContent = `${p.h12}:${p.mm}:${p.ss} ${p.ampm}`;
     }
@@ -504,14 +510,18 @@
     document.getElementById('tc-clock-modal')?.classList.add('hidden');
   };
 
-  /* ---------- Weighted Channel Rotation (Channels + Date + Time) ---------- */
+  /* ---------- Weighted Channel Rotation (Channels + Mobile-Only Date/Time) ---------- */
   function scheduleNextChannelStep() {
     clearTimeout(channelTimer);
-    const hold = CHANNELS[channelIdx]?.holdMs || 2800;
+    const list = getActiveChannels();
+    if (channelIdx >= list.length) channelIdx = 0;
+    const hold = list[channelIdx]?.holdMs || 2800;
+
     channelTimer = setTimeout(() => {
       if (!document.hidden) {
-        channelIdx = (channelIdx + 1) % CHANNELS.length;
-        renderRollChannelContent(CHANNELS[channelIdx], true);
+        const nextList = getActiveChannels();
+        channelIdx = (channelIdx + 1) % nextList.length;
+        renderRollChannelContent(nextList[channelIdx], true);
       }
       scheduleNextChannelStep();
     }, hold);
@@ -575,9 +585,20 @@
     injectClockModal();
     setupBrandAndClock();
 
+    window.addEventListener('resize', () => {
+      const list = getActiveChannels();
+      if (channelIdx >= list.length) {
+        channelIdx = 0;
+        renderRollChannelContent(list[0], false);
+        scheduleNextChannelStep();
+      }
+    });
+
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) {
-        renderRollChannelContent(CHANNELS[channelIdx], false);
+        const list = getActiveChannels();
+        if (channelIdx >= list.length) channelIdx = 0;
+        renderRollChannelContent(list[channelIdx], false);
         renderClockCapsuleTick();
       }
     });
