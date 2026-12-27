@@ -1,5 +1,5 @@
 {
-  "lastRunIst": "2026-12-27 03:19:53 IST",
+  "lastRunIst": "2026-12-27 08:20:48 IST",
   "endpoints": {
     "GitHub Pages": {
       "ok": true,
@@ -24,17 +24,17 @@
     "Main Website (GitHub Pages)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 204
+      "latencyMs": 271
     },
     "News Server (Vercel)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2794
+      "latencyMs": 2243
     },
     "Backup News Server (tc-news)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2808
+      "latencyMs": 2099
     }
   },
   "history": {
@@ -172,7 +172,16 @@
         "result": "RESOLVED"
       }
     ],
-    "2026-12-27": []
+    "2026-12-27": [
+      {
+        "timeIst": "08:20:51",
+        "type": "E-Paper Auto-Fix",
+        "target": "epaper/2026-12-27.json",
+        "issue": "Today E-Paper was missing",
+        "resolution": "Generated today E-Paper automatically",
+        "result": "RESOLVED"
+      }
+    ]
   },
   "streams": [
     {
@@ -874,10 +883,10 @@
       "samples": 55
     },
     "2026-12-27": {
-      "checks": 2,
-      "okChecks": 2,
-      "totalLatencyMs": 4061,
-      "samples": 2
+      "checks": 3,
+      "okChecks": 3,
+      "totalLatencyMs": 5599,
+      "samples": 3
     }
   }
 }
