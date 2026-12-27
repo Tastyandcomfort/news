@@ -23,6 +23,9 @@
   }
 ];
 
+
+
+  
   const TC_ANNOUNCEMENTS = [
     {
       active: true,
@@ -39,7 +42,7 @@
       buttonText: 'I Save Water'
     },
     {
-      active: true,
+      active: false,
       tone: 'blue',
       date: 'Update',
       title: 'New Weather & Sky Hub Live',
@@ -47,6 +50,8 @@
     }
   ];
 
+
+  
   const TC_AD_PROMO = {
     enabled: true,
     pillLabel: 'Post Your Ad',
