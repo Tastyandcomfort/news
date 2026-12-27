@@ -1279,6 +1279,21 @@
             </button>
           </div>
 
+         <!-- Advertise With Us -->
+          <div class="tc-set-row">
+            <div class="tc-set-left">
+              <div class="tc-set-ico bg-emerald-600"><i class="fa-solid fa-rectangle-ad"></i></div>
+              <div class="tc-set-txt">
+                <div class="tc-set-title">Advertise on T&amp;C</div>
+                <div class="tc-set-sub">Preview ad &amp; check rates</div>
+              </div>
+            </div>
+            <a href="./ads/advertise.html" target="_blank" rel="noopener" class="tc-app-action-btn text-blue-500">
+              <i class="fa-solid fa-eye text-[10px]"></i><span>Open Studio</span>
+            </a>
+          </div>
+
+        
           <!-- 4. About & Legal -->
           <div class="tc-set-row">
             <div class="tc-set-left">
