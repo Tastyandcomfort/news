@@ -452,7 +452,7 @@
             <div class="solar-item" title="Sunset"><svg class="sf-solar-icon sf-sunset" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 10v4M4.93 10.93l2.83 2.83M19.07 10.93l-2.83 2.83" stroke-width="2" stroke-linecap="round"/><path d="M12 18a6 6 0 006-6H6a6 6 0 006 6z" fill="currentColor" fill-opacity="0.3" stroke-width="2" stroke-linejoin="round"/><path d="M2 18h20" stroke-width="2" stroke-linecap="round"/><path d="M12 14l-2.5-2.5M12 14l2.5-2.5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="solar-time" id="pill-sunset">Syncing...</span></div>
           </div>
 
-          
+          <div class="flex items-center gap-1.5 p-1 rounded-full shadow-sm relative z-50" style="background-color: var(--bg-sub); border: 1px solid var(--border-color);">
             <button onclick="manualHubRefresh()" id="global-refresh-btn" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold transition-all active:scale-90" style="color: var(--text-main);" title="Refresh all live feeds & check connection">
               <i id="global-refresh-icon" class="fa-solid fa-arrows-rotate text-xs text-blue-500"></i>
               <span id="net-speed-label" class="text-[10px]">Syncing</span>
@@ -488,7 +488,7 @@
     </header>
 
     <!-- PERSISTENT STICKY TICKER -->
-    
+<div class="relative z-20 border-b py-2 px-4 text-xs overflow-x-auto whitespace-nowrap shadow-inner desktop-scrollbar" style="background-color: var(--header-bg); border-color: var(--border-color); color: var(--text-sub);">    
       <div class="max-w-7xl mx-auto flex items-center justify-between gap-6">
         <div class="flex items-center gap-6">
           <span class="flex items-center gap-1.5"><i class="fa-solid fa-dollar-sign text-amber-500"></i> USD/INR: <b style="color: var(--text-main);" id="ticker-usdinr">Loading...</b></span>
@@ -506,7 +506,7 @@
     </div>
 
     <!-- LIVE SCROLLING BREAKING NEWS & ALERT RIBBON -->
-    
+<div class="relative z-10 border-b px-3 sm:px-4 h-8 flex items-center gap-2.5" style="background-color: var(--bg-card); border-color: var(--border-color);">    
       <div class="flex items-center gap-1.5 flex-shrink-0">
         <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-red-600 text-white text-[10px] font-black tracking-wider uppercase shadow-sm"><span class="live-dot-red" style="width: 5px; height: 5px;"></span><span>FLASH</span></span>
         <button onclick="toggleLiveScroller()" id="flash-pause-btn" class="w-6 h-6 rounded-md flex items-center justify-center text-[10px] transition-all active:scale-90" style="background-color: var(--bg-sub); color: var(--text-main); border: 1px solid var(--border-color);" title="Pause / Play live scrolling"><i id="flash-pause-icon" class="fa-solid fa-pause"></i></button>
