@@ -1,5 +1,5 @@
 
-/* epaper-hub.js — 3-Page Real Broadsheet E-Paper + Full-HD Seamless Multi-Size PDF Ads + Responsive Nav */
+/* epaper-hub.js — Full 3-Page Broadsheet + Any-Size/Any-Place Print Ads (Portrait & Landscape, Full-HD) */
 (function () {
   const NEWS_API = 'https://news-lemon-two.vercel.app/api/news';
   const BASE_URL = 'https://tastyandcomfort.github.io/news/';
@@ -725,20 +725,15 @@
   }
 
   /* =========================================================================
-     FLEXIBLE MULTI-SLOT, ANY-SIZE PRINT AD SYSTEM + FULL-HD SEAMLESS BLEND
+     UNIVERSAL ANY-SIZE, ANY-PLACE PRINT AD SYSTEM (ALL 3 PAGES, PORTRAIT & LANDSCAPE)
      ========================================================================= */
-  const PDF_SLOTS = new Set([
-    'front-top', 'front-side', 'front-bottom',
-    'page2-top', 'page2-middle', 'page2-left-mid', 'page2-right-mid', 'page2-col', 'page2-bottom',
-    'page3-top', 'page3-middle', 'page3-left-mid', 'page3-right-mid', 'page3-col', 'page3-bottom'
-  ]);
-
   const PDF_SIZE_PRESETS = {
     banner: { cols: 3, heightMm: 38 },
-    palm: { cols: 2, heightMm: 72 },
-    half: { cols: 3, heightMm: 96 },
-    quarter: { cols: 2, heightMm: 92 },
-    box: { cols: 1, heightMm: 50 }
+    palm: { cols: 2, heightMm: 74 },
+    half: { cols: 3, heightMm: 98 },
+    quarter: { cols: 2, heightMm: 94 },
+    box: { cols: 1, heightMm: 52 },
+    portrait: { cols: 1, heightMm: 112 }
   };
 
   function resolveSafeAdMedia(raw) {
@@ -765,15 +760,51 @@
     return true;
   }
 
-  function normalizePdfSlot(ad) {
-    const explicit = String(ad.pdfSlot || '').trim().toLowerCase();
-    if (PDF_SLOTS.has(explicit)) return explicit;
-    const slots = Array.isArray(ad.slots) ? ad.slots.map((s) => String(s).trim().toLowerCase()) : [];
-    for (const s of slots) {
-      const stripped = s.replace(/^epaper-/, '');
-      if (PDF_SLOTS.has(stripped)) return stripped;
+  /* Normalizes ANY slot name & common spelling variations into { page: 1|2|3, pos: ... } */
+  function parsePdfPlacement(rawSlot) {
+    let s = String(rawSlot || '').trim().toLowerCase()
+      .replace(/^epaper-/, '')
+      .replace(/_/g, '-')
+      .replace(/\s+/g, '-')
+      .replace(/middel/g, 'middle')
+      .replace(/corn[eo]r/g, '')
+      .replace(/left-top/g, 'top-left')
+      .replace(/right-top/g, 'top-right')
+      .replace(/left-bottom/g, 'bottom-left')
+      .replace(/right-bottom/g, 'bottom-right')
+      .replace(/bottom-center/g, 'bottom-mid')
+      .replace(/mid-left/g, 'left-mid')
+      .replace(/mid-right/g, 'right-mid')
+      .replace(/center-mid/g, 'center')
+      .replace(/--+/g, '-')
+      .replace(/^-|-$/g, '');
+
+    if (!s) return { page: 1, pos: 'bottom' };
+
+    let page = 1;
+    let pos = s;
+    if (/^(front|page1|p1)(-|$)/.test(s)) {
+      page = 1;
+      pos = s.replace(/^(front|page1|p1)-?/, '') || 'bottom';
+    } else if (/^(page2|p2)(-|$)/.test(s)) {
+      page = 2;
+      pos = s.replace(/^(page2|p2)-?/, '') || 'middle';
+    } else if (/^(page3|p3)(-|$)/.test(s)) {
+      page = 3;
+      pos = s.replace(/^(page3|p3)-?/, '') || 'bottom';
+    } else {
+      return { page: 1, pos: 'bottom' };
     }
-    return 'front-bottom';
+
+    if (pos === 'mid') pos = 'middle';
+    return { page, pos };
+  }
+
+  function extractSlotRaw(ad) {
+    if (ad.pdfSlot && String(ad.pdfSlot).trim()) return String(ad.pdfSlot).trim();
+    const slots = Array.isArray(ad.slots) ? ad.slots.map((s) => String(s).trim()) : [];
+    const customSlot = slots.find((s) => /^(epaper-|front-|page[123]-|p[123]-)/i.test(s));
+    return customSlot || 'front-bottom';
   }
 
   function formatDisplayUrlHost(rawUrl) {
@@ -805,27 +836,49 @@
     const primaryUrl = ad.resolvedUrl && ad.resolvedUrl !== '#' ? ad.resolvedUrl : (ad.url || '');
     const secondaryUrl = ad.resolvedSecondaryUrl && ad.resolvedSecondaryUrl !== '#' ? ad.resolvedSecondaryUrl : (ad.secondaryUrl || '');
 
-    const slot = normalizePdfSlot(ad);
-    const sizeKey = String(ad.pdfSize || '').trim().toLowerCase();
+    const rawSlot = extractSlotRaw(ad);
+    const placement = parsePdfPlacement(rawSlot);
+    const sizeKey = String(ad.pdfSize || '').trim().toLowerCase()
+      .replace(/plam/g, 'palm')
+      .replace(/potr[ai]te?/g, 'portrait')
+      .replace(/landscap$/g, 'landscape');
     const preset = PDF_SIZE_PRESETS[sizeKey] || null;
+
+    const aspectHint = String(ad.aspect || sizeKey || 'auto').toLowerCase()
+      .replace(/potr[ai]te?/g, 'portrait')
+      .replace(/landscap$/g, 'landscape');
 
     let defaultCols = 3;
     let defaultH = 42;
-    if (slot === 'front-top') { defaultCols = 3; defaultH = 34; }
-    else if (slot === 'front-side' || slot.endsWith('-col')) { defaultCols = 1; defaultH = 50; }
-    else if (slot.endsWith('-right-mid') || slot.endsWith('-left-mid')) { defaultCols = 2; defaultH = 72; }
-    else if (slot.startsWith('page2-') || slot.startsWith('page3-')) { defaultCols = 3; defaultH = 38; }
+    const pos = placement.pos;
+
+    if (pos === 'top' || pos === 'bottom' || pos === 'middle') {
+      defaultCols = aspectHint === 'portrait' ? 1 : 3;
+      defaultH = pos === 'top' ? 34 : (aspectHint === 'portrait' ? 108 : 40);
+    } else if (pos === 'center') {
+      defaultCols = 1;
+      defaultH = aspectHint === 'portrait' ? 108 : 64;
+    } else if (pos === 'side' || pos === 'col' || pos.startsWith('top-') || pos.startsWith('bottom-')) {
+      defaultCols = 1;
+      defaultH = aspectHint === 'portrait' ? 104 : 52;
+    } else if (pos === 'right-mid' || pos === 'left-mid') {
+      defaultCols = aspectHint === 'portrait' ? 1 : 2;
+      defaultH = aspectHint === 'portrait' ? 112 : 74;
+    }
 
     const cols = Math.min(3, Math.max(1, Number(ad.pdfCols || preset?.cols || defaultCols)));
-    const heightMm = Math.min(135, Math.max(24, Number(ad.pdfHeightMm || preset?.heightMm || defaultH)));
+    const heightMm = Math.min(145, Math.max(24, Number(ad.pdfHeightMm || preset?.heightMm || defaultH)));
     const customY = ad.pdfY != null ? Number(ad.pdfY) : null;
 
     return {
       id: ad.id || ad.title,
-      pdfSlot: slot,
+      page: placement.page,
+      pos,
+      slotKey: `${placement.page}:${pos}`,
       cols,
       heightMm,
       customY: Number.isFinite(customY) ? customY : null,
+      aspect: aspectHint,
       title: ad.title || '',
       subtitle: ad.text || '',
       details: ad.backText || ad.text || '',
@@ -841,7 +894,8 @@
     };
   }
 
-  function loadSeamlessHdAdImage(url, targetAspect, fadeEdge = 'right', timeoutMs = 3500) {
+  /* Loads Full-HD image preserving natural portrait OR landscape ratio (zero haze, zero unwanted crop) */
+  function loadHdAdImage(url, aspectHint = 'auto', preferLandscapeWide = false, timeoutMs = 3500) {
     return new Promise((resolve) => {
       if (!url) { resolve(null); return; }
       const img = new Image();
@@ -853,22 +907,31 @@
       img.onload = () => {
         clearTimeout(timer);
         try {
-          // Full-HD render scaled up to 1600px on long side so zoomed PDFs stay razor sharp
-          const w = 1600;
-          const h = Math.max(520, Math.min(1800, Math.round(w / Math.max(0.7, Math.min(2.6, targetAspect)))));
+          const natRatio = (img.naturalWidth || 16) / (img.naturalHeight || 9);
+          let targetRatio = natRatio;
+
+          if (aspectHint === 'portrait') {
+            targetRatio = Math.min(0.95, Math.max(0.52, natRatio));
+          } else if (aspectHint === 'landscape' || preferLandscapeWide) {
+            targetRatio = Math.max(1.35, Math.min(2.35, natRatio));
+          } else {
+            targetRatio = Math.max(0.52, Math.min(2.35, natRatio));
+          }
+
+          const longSide = 1600;
+          const w = targetRatio >= 1 ? longSide : Math.round(longSide * targetRatio);
+          const h = targetRatio >= 1 ? Math.round(longSide / targetRatio) : longSide;
+
           const canvas = document.createElement('canvas');
           canvas.width = w;
           canvas.height = h;
           const ctx = canvas.getContext('2d');
 
-          // Fill exact newsprint cream paper color so edges melt seamlessly
           ctx.fillStyle = '#f8f5ec';
           ctx.fillRect(0, 0, w, h);
 
-          const imgRatio = img.naturalWidth / img.naturalHeight;
-          const targetRatio = w / h;
           let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
-          if (imgRatio > targetRatio) {
+          if (natRatio > targetRatio) {
             sw = img.naturalHeight * targetRatio;
             sx = (img.naturalWidth - sw) / 2;
           } else {
@@ -876,23 +939,7 @@
             sy = (img.naturalHeight - sh) / 2;
           }
           ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
-
-          // Soft feather fade into #f8f5ec newsprint so photo never looks pasted like a sticker
-          if (fadeEdge === 'right') {
-            const grad = ctx.createLinearGradient(w * 0.84, 0, w, 0);
-            grad.addColorStop(0, 'rgba(248, 245, 236, 0)');
-            grad.addColorStop(1, 'rgba(248, 245, 236, 1)');
-            ctx.fillStyle = grad;
-            ctx.fillRect(w * 0.84, 0, w * 0.16, h);
-          } else if (fadeEdge === 'bottom') {
-            const grad = ctx.createLinearGradient(0, h * 0.82, 0, h);
-            grad.addColorStop(0, 'rgba(248, 245, 236, 0)');
-            grad.addColorStop(1, 'rgba(248, 245, 236, 1)');
-            ctx.fillStyle = grad;
-            ctx.fillRect(0, h * 0.82, w, h * 0.18);
-          }
-
-          finish({ dataUrl: canvas.toDataURL('image/jpeg', 0.95), ratio: w / h });
+          finish({ dataUrl: canvas.toDataURL('image/jpeg', 0.95), ratio: w / h, isPortrait: targetRatio < 1.0 });
         } catch {
           finish(null);
         }
@@ -921,49 +968,48 @@
       const slots = Array.isArray(ad.slots)
         ? ad.slots.map((s) => String(s).trim().toLowerCase())
         : [String(ad.slot || '').trim().toLowerCase()];
-      return slots.includes('epaper') || slots.some((s) => s.startsWith('epaper-')) || PDF_SLOTS.has(String(ad.pdfSlot || '').toLowerCase());
+      const hasPdfSlot = Boolean(ad.pdfSlot && String(ad.pdfSlot).trim());
+      return hasPdfSlot || slots.includes('epaper') || slots.some((s) => /^(epaper-|front-|page[123]-|p[123]-)/.test(s));
     });
 
     const paid = eligible.filter((a) => a.house !== true);
     const pool = paid.length > 0 ? paid : eligible.filter((a) => a.house === true);
 
     const grouped = {};
-    pool.forEach((ad) => {
-      const slot = normalizePdfSlot(ad);
-      if (!grouped[slot]) grouped[slot] = [];
-      grouped[slot].push(ad);
+    const preparedList = [];
+    pool.forEach((raw) => {
+      const prep = preparePdfAdObject(raw);
+      if (!prep) return;
+      if (!grouped[prep.slotKey]) grouped[prep.slotKey] = [];
+      grouped[prep.slotKey].push({ raw, prep });
     });
 
-    const bySlot = {};
-    Object.keys(grouped).forEach((slotName) => {
-      const arr = grouped[slotName];
+    Object.keys(grouped).forEach((sKey) => {
+      const arr = grouped[sKey];
       if (!arr || arr.length === 0) return;
       let chosen = arr[0];
       if (arr.length > 1) {
-        const rotSec = Math.max(5, Number(arr[0].rotateSeconds || 20));
+        const rotSec = Math.max(5, Number(arr[0].raw.rotateSeconds || 20));
         const idx = Math.floor(Date.now() / (rotSec * 1000)) % arr.length;
         chosen = arr[idx];
       }
-      bySlot[slotName] = preparePdfAdObject(chosen);
+      preparedList.push(chosen.prep);
     });
 
-    // Preload Full-HD blended images matched to each slot's layout orientation
     await Promise.all(
-      Object.values(bySlot)
-        .filter((ad) => ad && ad.imageUrl)
+      preparedList
+        .filter((ad) => ad.imageUrl)
         .map(async (ad) => {
-          const isStacked = ad.cols === 1 || ad.heightMm >= 56;
-          const fadeDir = isStacked ? 'bottom' : 'right';
-          const targetAspect = isStacked ? 1.75 : 1.95;
-          ad.imagePack = await loadSeamlessHdAdImage(ad.imageUrl, targetAspect, fadeDir);
+          const preferWide = ad.cols === 3 && ad.heightMm <= 54 && ad.aspect !== 'portrait';
+          ad.imagePack = await loadHdAdImage(ad.imageUrl, ad.aspect, preferWide);
         })
     );
 
-    return bySlot;
+    return preparedList;
   }
 
   /* =========================================================================
-     DATA COMPILER (LIVE NEWS + BULLETINS + JOBS + ARCHIVE)
+     DATA COMPILER (LOCAL + NATIONAL + WORLD + BUSINESS + TECH + SPORTS + BULLETINS + JOBS)
      ========================================================================= */
   async function fetchNewsScope(scope) {
     try {
@@ -997,6 +1043,29 @@
         }
         return { id: `${scope}-${idx}`, scope, title, summary, link, source, pubDate, dateIso, image };
       }).filter(a => a.title.length > 8);
+    } catch {
+      return [];
+    }
+  }
+
+  async function fetchQuickSection(category, limit = 10) {
+    try {
+      const res = await fetch(`${NEWS_API}?scope=quick&category=${encodeURIComponent(category)}&page=1&pageSize=${limit}`, {
+        signal: AbortSignal.timeout(5500)
+      });
+      if (!res.ok) return [];
+      const data = await res.json();
+      const items = Array.isArray(data?.items) ? data.items : [];
+      return items.map((x, i) => ({
+        id: `${category}-${i}`,
+        scope: category,
+        title: stripTags(x.title || ''),
+        summary: stripTags(x.summary || x.title || ''),
+        link: x.link || '',
+        source: x.publisher || category,
+        pubDate: x.pubDate || '',
+        image: x.image || ''
+      })).filter(a => a.title.length > 8);
     } catch {
       return [];
     }
@@ -1037,7 +1106,7 @@
 
   function saveLocalEditionCache(dateStr, edition) {
     try {
-      localStorage.setItem(`tc_epaper_v1_${dateStr}`, JSON.stringify(edition));
+      localStorage.setItem(`tc_epaper_v2_${dateStr}`, JSON.stringify(edition));
       const dates = JSON.parse(localStorage.getItem('tc_epaper_dates') || '[]');
       if (!dates.includes(dateStr)) {
         dates.unshift(dateStr);
@@ -1074,7 +1143,7 @@
       } catch {}
 
       try {
-        const cachedRaw = localStorage.getItem(`tc_epaper_v1_${dateStr}`);
+        const cachedRaw = localStorage.getItem(`tc_epaper_v2_${dateStr}`) || localStorage.getItem(`tc_epaper_v1_${dateStr}`);
         if (cachedRaw) {
           const cached = JSON.parse(cachedRaw);
           if (!cached.almanac) cached.almanac = await fetchSunWeatherForDate(dateStr);
@@ -1086,10 +1155,13 @@
       } catch {}
     }
 
-    const [localAll, natAll, worldAll, bj, almanac] = await Promise.all([
+    const [localAll, natAll, worldAll, bizAll, techAll, sportsAll, bj, almanac] = await Promise.all([
       fetchNewsScope('local'),
       fetchNewsScope('national'),
       fetchNewsScope('world'),
+      dateStr === todayStr ? fetchQuickSection('business', 10) : Promise.resolve([]),
+      dateStr === todayStr ? fetchQuickSection('tech', 10) : Promise.resolve([]),
+      dateStr === todayStr ? fetchQuickSection('sports', 10) : Promise.resolve([]),
       fetchBulletinsAndJobs(),
       fetchSunWeatherForDate(dateStr)
     ]);
@@ -1120,9 +1192,12 @@
       generatedAt: new Date().toISOString(),
       sourceMode,
       almanac,
-      local: local.slice(0, 15),
-      national: national.slice(0, 16),
-      world: world.slice(0, 16),
+      local: local.slice(0, 22),
+      national: national.slice(0, 25),
+      world: world.slice(0, 25),
+      business: bizAll.slice(0, 8),
+      tech: techAll.slice(0, 8),
+      sports: sportsAll.slice(0, 8),
       bulletins: bj.bulletins.slice(0, 8),
       jobs: bj.jobs.slice(0, 8)
     };
@@ -1258,6 +1333,9 @@
       ...(edition.local || []),
       ...(edition.national || []),
       ...(edition.world || []),
+      ...(edition.business || []),
+      ...(edition.tech || []),
+      ...(edition.sports || []),
       ...(edition.bulletins || []).map(b => ({
         scope: 'bulletin',
         source: b.category || 'T&C Bulletin',
@@ -1445,7 +1523,7 @@
   }
 
   /* =========================================================================
-     ACTIONS: DATE, ZOOM, READER, SHARE & 3-PAGE BROADSHEET PDF ENGINE
+     ACTIONS: DATE, ZOOM, READER, SHARE & 3-PAGE UNIVERSAL AD BROADSHEET PDF
      ========================================================================= */
   window.selectEpaperDate = async function (dateStr) {
     if (!dateStr) return;
@@ -1648,7 +1726,6 @@
   }
 
   function drawSeamlessPrintDisplayAd(doc, ad, x, y, w, h) {
-    // Cream newspaper print card with double rule border
     doc.setFillColor(248, 245, 236);
     doc.setDrawColor(28, 28, 28);
     doc.setLineWidth(0.55);
@@ -1658,7 +1735,6 @@
     doc.setLineWidth(0.2);
     doc.rect(x + 1.1, y + 1.1, w - 2.2, h - 2.2, 'S');
 
-    // Top centered ADVERTISEMENT break label
     doc.setFillColor(248, 245, 236);
     doc.rect(x + w / 2 - 16, y - 1.4, 32, 2.8, 'F');
     doc.setFont('helvetica', 'bold');
@@ -1666,21 +1742,22 @@
     doc.setTextColor(95, 95, 95);
     doc.text('ADVERTISEMENT', x + w / 2, y + 0.7, { align: 'center' });
 
-    const isStacked = w < 140 || h >= 58;
+    const isPortraitImg = Boolean(ad.imagePack?.isPortrait || ad.aspect === 'portrait');
+    const isStacked = w < 135 || (isPortraitImg && w < 150) || (h >= 72 && w < 150);
     const actions = buildAdActionsList(ad);
 
     if (!isStacked) {
-      // WIDE HORIZONTAL PRINT DISPLAY AD (Seamless left bleed + feathered right edge)
+      // WIDE HORIZONTAL / HALF-PAGE PRINT AD (Photo Left, Full Copy & Clickable Links Right)
       let contentX = x + 4.5;
       if (ad.imagePack?.dataUrl) {
         const imgX = x + 1.3;
         const imgY = y + 1.3;
         const imgH = h - 2.6;
-        const imgW = Math.min(w * 0.44, Math.max(58, imgH * (ad.imagePack.ratio || 1.9)));
+        const imgW = Math.min(w * 0.48, Math.max(52, imgH * (ad.imagePack.ratio || 1.85)));
         try {
           doc.addImage(ad.imagePack.dataUrl, 'JPEG', imgX, imgY, imgW, imgH, undefined, 'FAST');
           if (ad.url) doc.link(imgX, imgY, imgW, imgH, { url: ad.url });
-          contentX = imgX + imgW + 4;
+          contentX = imgX + imgW + 4.5;
         } catch {}
       }
 
@@ -1697,20 +1774,20 @@
         ad.subtitle && ad.subtitle !== ad.details ? `${ad.title} - ${ad.subtitle}` : ad.title
       );
       doc.setFont('times', 'bold');
-      doc.setFontSize(h >= 40 ? 15.5 : 13.2);
+      doc.setFontSize(h >= 60 ? 17 : (h >= 40 ? 15.5 : 13.2));
       doc.setTextColor(15, 15, 15);
       const hLines = doc.splitTextToSize(headlineStr, textW).slice(0, 2);
       doc.text(hLines, contentX, ty);
-      ty += hLines.length * (h >= 40 ? 5.3 : 4.6) + 1.2;
+      ty += hLines.length * (h >= 60 ? 6.0 : (h >= 40 ? 5.3 : 4.6)) + 1.4;
 
       const offerBody = pdfSafeText(ad.details || ad.subtitle || '');
-      const footerReserved = 8.5;
+      const footerReserved = 9.0;
       const availBodyH = (y + h - footerReserved) - ty;
       if (offerBody && availBodyH > 3.5) {
         doc.setFont('times', 'normal');
-        doc.setFontSize(8.9);
+        doc.setFontSize(h >= 60 ? 9.6 : 8.9);
         doc.setTextColor(40, 40, 40);
-        const maxLines = Math.max(1, Math.min(4, Math.floor(availBodyH / 3.7)));
+        const maxLines = Math.max(1, Math.min(8, Math.floor(availBodyH / 3.9)));
         doc.text(doc.splitTextToSize(offerBody, textW).slice(0, maxLines), contentX, ty);
       }
 
@@ -1746,43 +1823,53 @@
       return;
     }
 
-    // STACKED PALM / COLUMN / HALF-PAGE DISPLAY AD (Seamless top bleed + bottom feather into #F8F5EC)
+    // STACKED PORTRAIT / PALM / CORNER / COLUMN DISPLAY AD (Crisp Photo on Top, Full Details Below)
     let cy = y + 2.5;
     const padX = 3.2;
     const innerW = w - padX * 2;
+    const footerSpace = actions.length > 1 && w < 85 ? 10.5 : 7.0;
 
     if (ad.imagePack?.dataUrl && h >= 44) {
-      const imgX = x + 1.3;
-      const imgY = y + 1.3;
-      const imgW = w - 2.6;
-      const imgH = Math.min(h * 0.48, Math.max(22, imgW / (ad.imagePack.ratio || 1.75)));
+      const ratio = ad.imagePack.ratio || 1.5;
+      const maxImgShare = ratio < 1.05 ? 0.62 : 0.50;
+      const maxImgH = Math.max(20, (h - footerSpace - 22) * (ratio < 1.05 ? 0.78 : 0.66));
+      let imgW = w - 2.6;
+      let imgH = Math.min(h * maxImgShare, maxImgH, imgW / ratio);
+
+      // If portrait photo inside a wider box (e.g. 2-col palm), center cleanly without stretching
+      if (imgH * ratio < imgW - 4) {
+        imgW = imgH * ratio;
+      }
+      const imgX = x + (w - imgW) / 2;
+      const imgY = y + 1.4;
+
       try {
         doc.addImage(ad.imagePack.dataUrl, 'JPEG', imgX, imgY, imgW, imgH, undefined, 'FAST');
         if (ad.url) doc.link(imgX, imgY, imgW, imgH, { url: ad.url });
-        cy = imgY + imgH + 3.8;
+        cy = imgY + imgH + 4.0;
       } catch {}
     } else {
       cy = y + 6.0;
     }
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(w >= 100 ? 6.6 : 6.0);
+    doc.setFontSize(w >= 100 ? 6.6 : 5.9);
     doc.setTextColor(180, 40, 28);
     doc.text(pdfSafeText(`${(ad.badge || 'SPONSORED').toUpperCase()}  |  TODAY'S T&C NEWS E-PAPER`), x + padX, cy);
-    cy += 4.6;
+    cy += 4.4;
 
     const headlineStr = pdfSafeText(
       ad.subtitle && ad.subtitle !== ad.details ? `${ad.title} - ${ad.subtitle}` : ad.title
     );
     doc.setFont('times', 'bold');
-    doc.setFontSize(w >= 100 ? 13 : 10.5);
+    doc.setFontSize(w >= 100 ? 13 : 10.6);
     doc.setTextColor(15, 15, 15);
     const hLines = doc.splitTextToSize(headlineStr, innerW).slice(0, 2);
     doc.text(hLines, x + padX, cy);
     cy += hLines.length * (w >= 100 ? 4.6 : 3.9) + 1.0;
 
     const offerBody = pdfSafeText(ad.details || ad.subtitle || '');
-    const footerLimit = y + h - (actions.length > 2 ? 9.5 : 6.5);
+    const footerLimit = y + h - footerSpace;
     if (offerBody && cy + 3 < footerLimit) {
       doc.setFont('times', 'normal');
       doc.setFontSize(w >= 100 ? 8.5 : 7.6);
@@ -1791,38 +1878,42 @@
       doc.text(doc.splitTextToSize(offerBody, innerW).slice(0, maxL), x + padX, cy);
     }
 
-    // Bottom contact strip inside stacked card
-    const linksY = y + h - 3.6;
+    // Contact / Link Strip at bottom (wraps cleanly to 2 lines in narrow 1-col portrait boxes!)
+    const lineStartY = y + h - (footerSpace - 2.6);
     doc.setDrawColor(195, 188, 175);
     doc.setLineWidth(0.2);
-    doc.line(x + padX, linksY - 3.3, x + w - padX, linksY - 3.3);
+    doc.line(x + padX, lineStartY - 3.0, x + w - padX, lineStartY - 3.0);
 
     let lx = x + padX;
+    let ly = lineStartY;
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(w >= 100 ? 7.3 : 6.4);
+    doc.setFontSize(w >= 100 ? 7.2 : 6.4);
     actions.forEach((act, idx) => {
-      if (lx > x + w - 12) return;
       const lbl = pdfSafeText(act.label);
       const tw = doc.getTextWidth(lbl);
-      if (lx + tw > x + w - padX) return;
+      if (lx > x + padX && lx + tw > x + w - padX) {
+        lx = x + padX;
+        ly += 3.8;
+      }
+      if (ly > y + h - 1.5 || tw > innerW + 2) return;
+
       doc.setTextColor(act.color[0], act.color[1], act.color[2]);
-      doc.text(lbl, lx, linksY);
+      doc.text(lbl, lx, ly);
       if (act.url) {
         doc.setDrawColor(act.color[0], act.color[1], act.color[2]);
         doc.setLineWidth(0.18);
-        doc.line(lx, linksY + 0.6, lx + tw, linksY + 0.6);
-        doc.link(lx, linksY - 3.0, tw, 4.2, { url: act.url });
+        doc.line(lx, ly + 0.55, lx + tw, ly + 0.55);
+        doc.link(lx, ly - 2.8, tw, 3.8, { url: act.url });
       }
       lx += tw;
       if (idx < actions.length - 1 && lx + 4 < x + w - padX) {
         doc.setTextColor(130, 130, 130);
-        doc.text(' | ', lx, linksY);
+        doc.text(' | ', lx, ly);
         lx += doc.getTextWidth(' | ');
       }
     });
   }
 
-  /* Subtract an ad rectangle [adTop, adBottom] across cols [cStart..cEnd] from column vertical intervals */
   function carveAdFromIntervals(colIntervals, cStart, cEnd, adTop, adBottom) {
     const padTop = adTop - 3.5;
     const padBot = adBottom + 3.5;
@@ -1840,9 +1931,8 @@
     }
   }
 
-  /* Draw vertical column divider lines ONLY across non-blocked intervals (never crossing a multi-column ad) */
   function drawPageColumnDividers(doc, pageAds, topY, maxY, M, colW, colGap) {
-    const divBlocked = [[], []]; // div 0 = between col 0 & 1; div 1 = between col 1 & 2
+    const divBlocked = [[], []];
     pageAds.forEach((pAd) => {
       if (pAd.cStart <= 0 && pAd.cEnd >= 1) divBlocked[0].push({ top: pAd.y - 2, bottom: pAd.y + pAd.h + 2 });
       if (pAd.cStart <= 1 && pAd.cEnd >= 2) divBlocked[1].push({ top: pAd.y - 2, bottom: pAd.y + pAd.h + 2 });
@@ -1877,14 +1967,26 @@
       btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Building 3-Page Broadsheet...';
     }
 
-    const ed = currentEditionData;
+    let ed = currentEditionData;
     const filename = `TC-News-Epaper-${ed.date}.pdf`;
 
     try {
-      const [jsPDF, pdfAds] = await Promise.all([
+      if (ed.date === getTodayIstStr() && (!ed.business?.length || !ed.tech?.length || !ed.sports?.length)) {
+        const [biz, tech, sports] = await Promise.all([
+          ed.business?.length ? Promise.resolve(ed.business) : fetchQuickSection('business', 10),
+          ed.tech?.length ? Promise.resolve(ed.tech) : fetchQuickSection('tech', 10),
+          ed.sports?.length ? Promise.resolve(ed.sports) : fetchQuickSection('sports', 10)
+        ]);
+        ed = { ...ed, business: biz.slice(0, 8), tech: tech.slice(0, 8), sports: sports.slice(0, 8) };
+        currentEditionData = ed;
+      }
+
+      const [jsPDF, allPdfAds] = await Promise.all([
         ensureJsPdfLoaded(),
         resolveEpaperPdfAds()
       ]);
+
+      const findSlotAd = (p, pos) => allPdfAds.find((a) => a.page === p && a.pos === pos) || null;
 
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const pageW = doc.internal.pageSize.getWidth();
@@ -1909,7 +2011,7 @@
         doc.setTextColor(20, 20, 20);
       };
 
-      const paintContinuationHeader = (pageNum) => {
+      const paintContinuationHeader = () => {
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(8);
         doc.setTextColor(30, 30, 30);
@@ -1967,12 +2069,15 @@
       doc.line(M, y + 1.1, pageW - M, y + 1.1);
       y += 4.5;
 
-      if (pdfAds['front-top']) {
-        const ftAd = pdfAds['front-top'];
-        const ftH = ftAd.heightMm;
-        drawSeamlessPrintDisplayAd(doc, ftAd, M, y, W, ftH);
-        y += ftH + 4.5;
+      const frontTopAd = findSlotAd(1, 'top');
+      if (frontTopAd) {
+        drawSeamlessPrintDisplayAd(doc, frontTopAd, M, y, W, frontTopAd.heightMm);
+        y += frontTopAd.heightMm + 4.5;
       }
+
+      const frontTopLeftAd = findSlotAd(1, 'top-left');
+      const frontTopRightAd = findSlotAd(1, 'top-right');
+      const frontSideAd = findSlotAd(1, 'side');
 
       const zoneTop = y;
       const leadW = 122;
@@ -1983,24 +2088,27 @@
       const lead = allLocal[0] || (ed.national || [])[0] || (ed.world || [])[0];
       const localRest = allLocal.filter((a) => a !== lead);
 
-      // Measure Lead Story accurately so zero overlap and zero dead gap
-      let ly = zoneTop + 2.5;
-      let leadTitleLines = [];
-      let colA = [];
-      let colB = [];
-      const miniW = (leadW - 5) / 2;
+      let ly = zoneTop;
+      if (frontTopLeftAd) {
+        const ftlW = frontTopLeftAd.cols >= 2 ? leadW : colW;
+        const ftlH = Math.min(68, frontTopLeftAd.heightMm);
+        drawSeamlessPrintDisplayAd(doc, frontTopLeftAd, M, ly, ftlW, ftlH);
+        ly += ftlH + 4.5;
+      }
+      ly += 2.5;
 
+      const miniW = (leadW - 5) / 2;
       if (lead) {
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(7.5);
         doc.setTextColor(185, 28, 28);
         doc.text(pdfSafeText(`LEAD STORY  |  ${(lead.scope || 'LOCAL').toUpperCase()}  |  ${lead.source || ''}`), M, ly);
-        ly += 6.5; // Clear gap below LEAD STORY kicker — fixes overlap!
+        ly += 6.5;
 
         doc.setFont('times', 'bold');
         doc.setFontSize(14.5);
         doc.setTextColor(18, 18, 18);
-        leadTitleLines = doc.splitTextToSize(pdfSafeText(lead.title), leadW);
+        const leadTitleLines = doc.splitTextToSize(pdfSafeText(lead.title), leadW);
         doc.text(leadTitleLines, M, ly);
         ly += leadTitleLines.length * 5.4 + 1.4;
 
@@ -2015,9 +2123,9 @@
           doc.setTextColor(35, 35, 35);
           const bodyLines = doc.splitTextToSize(leadBody, miniW);
           const half = Math.ceil(bodyLines.length / 2);
-          colA = bodyLines.slice(0, half);
-          colB = bodyLines.slice(half);
-          const maxAvail = pdfAds['front-top'] ? 14 : 18;
+          const colA = bodyLines.slice(0, half);
+          const colB = bodyLines.slice(half);
+          const maxAvail = (frontTopAd || frontTopLeftAd) ? 13 : 18;
           const rowsToDraw = Math.min(half, maxAvail);
           doc.text(colA.slice(0, rowsToDraw), M, ly);
           doc.text(colB.slice(0, rowsToDraw), M + miniW + 5, ly);
@@ -2025,9 +2133,8 @@
         }
       }
 
-      // Draw Briefs right below Lead Story if room, and fit zoneBottom tightly to content!
       let usedBriefs = 0;
-      const briefsMaxBottom = pdfAds['front-top'] ? 174 : 140;
+      const briefsMaxBottom = (frontTopAd || frontTopLeftAd || frontTopRightAd) ? 180 : 140;
       if (ly + 24 <= briefsMaxBottom && localRest.length > 0) {
         doc.setDrawColor(25, 25, 25);
         doc.setLineWidth(0.4);
@@ -2068,8 +2175,13 @@
         ly = maxBriefEnd + 2;
       }
 
-      // Draw Right Sidebar (Weather + Front-Side Ad or Bulletins) and compute tight zoneBottom
       let sy = zoneTop;
+      if (frontTopRightAd) {
+        const ftrH = Math.min(72, frontTopRightAd.heightMm);
+        drawSeamlessPrintDisplayAd(doc, frontTopRightAd, sideX, sy, sideW, ftrH);
+        sy += ftrH + 4;
+      }
+
       doc.setFillColor(244, 240, 230);
       doc.setDrawColor(160, 155, 145);
       doc.setLineWidth(0.3);
@@ -2096,10 +2208,9 @@
       sy += 40.5;
 
       const sideLimit = Math.max(ly, sy + 46, briefsMaxBottom);
-      if (pdfAds['front-side']) {
-        const fsAd = pdfAds['front-side'];
-        const fsH = Math.max(46, Math.min(fsAd.heightMm, sideLimit - sy));
-        drawSeamlessPrintDisplayAd(doc, fsAd, sideX, sy, sideW, fsH);
+      if (frontSideAd) {
+        const fsH = Math.max(46, Math.min(frontSideAd.heightMm, sideLimit - sy));
+        drawSeamlessPrintDisplayAd(doc, frontSideAd, sideX, sy, sideW, fsH);
         sy += fsH + 2;
       } else {
         doc.setFont('helvetica', 'bold');
@@ -2140,79 +2251,109 @@
       doc.setLineWidth(0.5);
       doc.line(M, zoneBottom + 1.5, pageW - M, zoneBottom + 1.5);
 
-      /* ==================== DEFINE ALL AD PLACEMENTS ACROSS 3 PAGES ==================== */
+      /* ==================== UNIVERSAL AD PLACEMENT ENGINE (PAGES 1, 2 & 3) ==================== */
+      const p1LowerTop = zoneBottom + 5.5;
+      const p2Top = 16;
+      const p3Top = 16;
+      const pMaxBot = pageH - 14;
+
       const pagePlacements = { 1: [], 2: [], 3: [] };
       const pageColIntervals = {
-        1: [[{ top: zoneBottom + 5.5, bottom: pageH - 14 }], [{ top: zoneBottom + 5.5, bottom: pageH - 14 }], [{ top: zoneBottom + 5.5, bottom: pageH - 14 }]],
-        2: [[{ top: 16, bottom: pageH - 14 }], [{ top: 16, bottom: pageH - 14 }], [{ top: 16, bottom: pageH - 14 }]],
-        3: [[{ top: 16, bottom: pageH - 14 }], [{ top: 16, bottom: pageH - 14 }], [{ top: 16, bottom: pageH - 14 }]]
+        1: [[{ top: p1LowerTop, bottom: pMaxBot }], [{ top: p1LowerTop, bottom: pMaxBot }], [{ top: p1LowerTop, bottom: pMaxBot }]],
+        2: [[{ top: p2Top, bottom: pMaxBot }], [{ top: p2Top, bottom: pMaxBot }], [{ top: p2Top, bottom: pMaxBot }]],
+        3: [[{ top: p3Top, bottom: pMaxBot }], [{ top: p3Top, bottom: pMaxBot }], [{ top: p3Top, bottom: pMaxBot }]]
       };
 
-      function registerRectAd(pageNum, ad, cStart, cEnd, adY, adH) {
+      const upperHandled = new Set(['1:top', '1:top-left', '1:top-right', '1:side']);
+
+      function registerRectAdSafe(pNum, ad, cStart, cEnd, rawY, rawH) {
+        const minTop = pNum === 1 ? p1LowerTop : 16;
+        const maxBot = pageH - 13;
+        let adY = Math.max(minTop, rawY);
+        let adH = Math.min(rawH, maxBot - adY);
+
+        // Collision guard against any already-placed ad on the same page
+        for (const ex of pagePlacements[pNum]) {
+          if (cStart <= ex.cEnd && cEnd >= ex.cStart) {
+            if (adY < ex.y + ex.h + 3 && adY + adH + 3 > ex.y) {
+              if (adY < ex.y) {
+                adH = Math.min(adH, ex.y - 3 - adY);
+              } else {
+                adY = ex.y + ex.h + 3;
+                adH = Math.min(adH, maxBot - adY);
+              }
+            }
+          }
+        }
+        if (adH < 20) return;
+
         const x = colX(cStart);
         const w = (cEnd - cStart + 1) * colW + (cEnd - cStart) * colGap;
-        pagePlacements[pageNum].push({ ad, cStart, cEnd, x, y: adY, w, h: adH });
-        carveAdFromIntervals(pageColIntervals[pageNum], cStart, cEnd, adY, adY + adH);
+        pagePlacements[pNum].push({ ad, cStart, cEnd, x, y: adY, w, h: adH });
+        carveAdFromIntervals(pageColIntervals[pNum], cStart, cEnd, adY, adY + adH);
       }
 
-      // Page 1 Bottom Ad
-      if (pdfAds['front-bottom']) {
-        const ad = pdfAds['front-bottom'];
-        const cStart = ad.cols === 1 ? 2 : (ad.cols === 2 ? 1 : 0);
-        const cEnd = 2;
-        const adH = Math.min(54, ad.heightMm);
-        const adY = ad.customY ?? (pageH - 13 - adH);
-        registerRectAd(1, ad, cStart, cEnd, adY, adH);
-      }
+      // Place ALL remaining ads across Page 1, Page 2 & Page 3 in priority order (corners/bottoms/middles/centers)
+      allPdfAds
+        .filter((ad) => !upperHandled.has(ad.slotKey) && ad.pos !== 'col')
+        .forEach((ad) => {
+          const p = ad.page;
+          const minTop = p === 1 ? p1LowerTop : 16;
+          const maxBot = pageH - 13;
+          const pos = ad.pos;
+          const cols = ad.cols;
+          const adH = ad.heightMm;
 
-      // Page 2 & Page 3 Flexible Ads (top, middle, left-mid, right-mid [palm], bottom)
-      [
-        { p: 2, prefix: 'page2' },
-        { p: 3, prefix: 'page3' }
-      ].forEach(({ p, prefix }) => {
-        const topAd = pdfAds[`${prefix}-top`];
-        if (topAd) {
-          const adH = topAd.heightMm;
-          registerRectAd(p, topAd, 0, topAd.cols - 1, topAd.customY ?? 16, adH);
-        }
+          let cStart = 0;
+          let cEnd = cols - 1;
+          let adY = ad.customY;
 
-        const midAd = pdfAds[`${prefix}-middle`];
-        if (midAd) {
-          const adH = midAd.heightMm;
-          const adY = midAd.customY ?? Math.round((pageH - adH) / 2);
-          registerRectAd(p, midAd, 0, midAd.cols - 1, adY, adH);
-        }
+          if (pos === 'top' || pos === 'top-left') {
+            cStart = 0;
+            cEnd = cols - 1;
+            if (adY == null) adY = minTop;
+          } else if (pos === 'top-right') {
+            cStart = 3 - cols;
+            cEnd = 2;
+            if (adY == null) adY = minTop;
+          } else if (pos === 'bottom' || pos === 'bottom-left') {
+            cStart = 0;
+            cEnd = cols - 1;
+            if (adY == null) adY = maxBot - adH;
+          } else if (pos === 'bottom-right') {
+            cStart = 3 - cols;
+            cEnd = 2;
+            if (adY == null) adY = maxBot - adH;
+          } else if (pos === 'bottom-mid') {
+            cStart = cols === 1 ? 1 : 0;
+            cEnd = cols === 1 ? 1 : (cols === 2 ? 1 : 2);
+            if (adY == null) adY = maxBot - adH;
+          } else if (pos === 'left-mid') {
+            cStart = 0;
+            cEnd = cols - 1;
+            if (adY == null) adY = Math.max(minTop, 146);
+          } else if (pos === 'right-mid') {
+            cStart = 3 - cols;
+            cEnd = 2;
+            if (adY == null) adY = Math.max(minTop, 146);
+          } else if (pos === 'center') {
+            cStart = cols === 1 ? 1 : 0;
+            cEnd = cols === 1 ? 1 : (cols === 2 ? 1 : 2);
+            if (adY == null) adY = Math.max(minTop, Math.round((minTop + maxBot - adH) / 2));
+          } else {
+            // 'middle'
+            cStart = 0;
+            cEnd = cols - 1;
+            if (adY == null) adY = Math.max(minTop, Math.round((minTop + maxBot - adH) / 2));
+          }
 
-        const rightMidAd = pdfAds[`${prefix}-right-mid`];
-        if (rightMidAd) {
-          const cStart = 3 - rightMidAd.cols; // cols:2 -> cols 1..2 (right side!)
-          const adH = rightMidAd.heightMm;
-          const adY = rightMidAd.customY ?? 150; // Right just below middle (148mm)!
-          registerRectAd(p, rightMidAd, cStart, 2, adY, adH);
-        }
+          registerRectAdSafe(p, ad, cStart, cEnd, adY, adH);
+        });
 
-        const leftMidAd = pdfAds[`${prefix}-left-mid`];
-        if (leftMidAd) {
-          const adH = leftMidAd.heightMm;
-          const adY = leftMidAd.customY ?? 150;
-          registerRectAd(p, leftMidAd, 0, leftMidAd.cols - 1, adY, adH);
-        }
-
-        const botAd = pdfAds[`${prefix}-bottom`];
-        if (botAd) {
-          const adH = botAd.heightMm;
-          const cStart = botAd.cols === 1 ? 2 : (botAd.cols === 2 ? 1 : 0);
-          const adY = botAd.customY ?? (pageH - 13 - adH);
-          registerRectAd(p, botAd, cStart, 2, adY, adH);
-        }
-      });
-
-      // Draw Page 1 Ads & Dividers
       pagePlacements[1].forEach((pAd) => drawSeamlessPrintDisplayAd(doc, pAd.ad, pAd.x, pAd.y, pAd.w, pAd.h));
-      drawPageColumnDividers(doc, pagePlacements[1], zoneBottom + 5.5, pageH - 14, M, colW, colGap);
+      drawPageColumnDividers(doc, pagePlacements[1], p1LowerTop, pMaxBot, M, colW, colGap);
 
       /* ==================== 3-PAGE COLUMN SEGMENT STREAM ==================== */
-      // Build ordered list of rectangular column segments: P1 (c0,c1,c2) -> P2 (c0,c1,c2) -> P3 (c0,c1,c2)
       const allSegs = [];
       [1, 2, 3].forEach((p) => {
         [0, 1, 2].forEach((c) => {
@@ -2223,7 +2364,7 @@
       });
 
       let segIdx = 0;
-      let curY = allSegs[0]?.top || (zoneBottom + 5.5);
+      let curY = allSegs[0]?.top || p1LowerTop;
       const paintedPages = new Set([1]);
 
       const ensurePageRendered = (pNum) => {
@@ -2231,9 +2372,9 @@
         paintedPages.add(pNum);
         doc.addPage();
         paintNewsprintBg(pNum);
-        paintContinuationHeader(pNum);
+        paintContinuationHeader();
         pagePlacements[pNum].forEach((pAd) => drawSeamlessPrintDisplayAd(doc, pAd.ad, pAd.x, pAd.y, pAd.w, pAd.h));
-        drawPageColumnDividers(doc, pagePlacements[pNum], 16, pageH - 14, M, colW, colGap);
+        drawPageColumnDividers(doc, pagePlacements[pNum], 16, pMaxBot, M, colW, colGap);
       };
 
       const ensureSpace = (neededH) => {
@@ -2246,7 +2387,7 @@
           segIdx++;
           if (segIdx < allSegs.length) curY = allSegs[segIdx].top;
         }
-        return false; // Strictly capped at 3 pages
+        return false;
       };
 
       const getRemainingMm = () => {
@@ -2347,12 +2488,12 @@
         return true;
       };
 
-      // Calculate exact space needed for Tail Sections on Page 3
       const fxUsd = document.getElementById('side-usdinr')?.textContent?.trim();
       const fxEur = document.getElementById('side-eurinr')?.textContent?.trim();
       const bulletinsList = (ed.bulletins || []).slice(0, 6);
       const jobsList = (ed.jobs || []).slice(0, 6);
-      const colAds = [pdfAds['page2-col'], pdfAds['page3-col']].filter(Boolean);
+      const inlineCol2Ad = findSlotAd(2, 'col');
+      const inlineCol3Ad = findSlotAd(3, 'col');
 
       let reservedTailMm = 0;
       if (bulletinsList.length) {
@@ -2361,7 +2502,7 @@
           reservedTailMm += measureStory(b.title, b.summary, b.category || 'OFFICIAL BULLETIN', false, 4).totalH;
         });
       }
-      colAds.forEach((ad) => { reservedTailMm += ad.heightMm + 6; });
+      [inlineCol2Ad, inlineCol3Ad].filter(Boolean).forEach((ad) => { reservedTailMm += ad.heightMm + 6; });
       if (jobsList.length) {
         reservedTailMm += 9;
         jobsList.forEach((j) => {
@@ -2369,49 +2510,49 @@
           reservedTailMm += measureStory(j.title, info, 'VERIFIED OPENING', true, 4).totalH;
         });
       }
-      if (fxUsd || fxEur) reservedTailMm += 28;
-      reservedTailMm += 42; // Markets + Helplines + Reader Desk finish
+      if (fxUsd || fxEur) reservedTailMm += 26;
+      reservedTailMm += 36;
 
-      const drawFeedList = (items, label, r, g, b) => {
+      const drawFeedList = (items, label, r, g, b, maxLines = 6) => {
         if (!items.length) return;
-        const firstM = measureStory(items[0].title, items[0].summary, items[0].source);
+        const firstM = measureStory(items[0].title, items[0].summary, items[0].source, false, maxLines);
         if (getRemainingMm() - (firstM.totalH + 10) < reservedTailMm) return;
         if (!drawSectionHeader(label, r, g, b)) return;
 
         for (const a of items) {
-          const m = measureStory(a.title, a.summary, a.source);
+          const m = measureStory(a.title, a.summary, a.source, false, maxLines);
           if (getRemainingMm() - m.totalH < reservedTailMm) break;
-          if (!drawStory(a.title, a.summary, a.source)) break;
+          if (!drawStory(a.title, a.summary, a.source, false, maxLines)) break;
         }
       };
 
-      // Flow ALL available news across Pages 1, 2 & 3
       const remainingLocal = localRest.slice(usedBriefs);
-      drawFeedList(remainingLocal, 'TELANGANA & LOCAL', 0, 88, 175);
+      drawFeedList(remainingLocal, 'TELANGANA & LOCAL', 0, 88, 175, 6);
 
       const natList = (ed.national || []).filter((a) => a !== lead);
-      drawFeedList(natList, 'INDIA & NATIONAL DESK', 0, 88, 175);
+      drawFeedList(natList, 'INDIA & NATIONAL DESK', 0, 88, 175, 6);
 
       const worldList = (ed.world || []).filter((a) => a !== lead);
-      drawFeedList(worldList, 'WORLD AFFAIRS', 15, 118, 110);
+      drawFeedList(worldList, 'WORLD AFFAIRS', 15, 118, 110, 6);
 
-      // Optional Page 2 Inline Column Box Ad
-      if (pdfAds['page2-col'] && ensureSpace(pdfAds['page2-col'].heightMm + 4)) {
-        const ad = pdfAds['page2-col'];
+      drawFeedList(ed.business || [], 'BUSINESS & ECONOMY', 124, 45, 18, 5);
+      drawFeedList(ed.tech || [], 'TECH & INNOVATION', 37, 99, 235, 5);
+      drawFeedList(ed.sports || [], 'SPORTS DESK', 22, 163, 74, 5);
+
+      if (inlineCol2Ad && ensureSpace(inlineCol2Ad.heightMm + 4)) {
         const seg = allSegs[segIdx];
-        drawSeamlessPrintDisplayAd(doc, ad, colX(seg.col), curY, colW, ad.heightMm);
-        curY += ad.heightMm + 4;
+        drawSeamlessPrintDisplayAd(doc, inlineCol2Ad, colX(seg.col), curY, colW, inlineCol2Ad.heightMm);
+        curY += inlineCol2Ad.heightMm + 4;
       }
 
       if (bulletinsList.length && drawSectionHeader('T&C SPECIAL BULLETINS', 180, 95, 6)) {
         bulletinsList.forEach((b) => drawStory(b.title, b.summary, b.category || 'OFFICIAL BULLETIN', false, 4));
       }
 
-      if (pdfAds['page3-col'] && ensureSpace(pdfAds['page3-col'].heightMm + 4)) {
-        const ad = pdfAds['page3-col'];
+      if (inlineCol3Ad && ensureSpace(inlineCol3Ad.heightMm + 4)) {
         const seg = allSegs[segIdx];
-        drawSeamlessPrintDisplayAd(doc, ad, colX(seg.col), curY, colW, ad.heightMm);
-        curY += ad.heightMm + 4;
+        drawSeamlessPrintDisplayAd(doc, inlineCol3Ad, colX(seg.col), curY, colW, inlineCol3Ad.heightMm);
+        curY += inlineCol3Ad.heightMm + 4;
       }
 
       if (jobsList.length && drawSectionHeader('CAREER & JOBS CLASSIFIEDS', 5, 150, 105)) {
@@ -2431,8 +2572,7 @@
         );
       }
 
-      // Reader & Emergency Helplines Box to finish Page 3 cleanly with zero blank gaps
-      if (ensureSpace(34)) {
+      if (ensureSpace(32)) {
         drawSectionHeader('PUBLIC HELPLINES & DIGITAL DESK', 185, 28, 28);
         drawStory(
           '24x7 Essential Helplines',
@@ -2441,7 +2581,7 @@
           true,
           4
         );
-        if (getRemainingMm() > 26) {
+        if (getRemainingMm() > 24) {
           drawStory(
             'Read & Advertise on T&C News Hub',
             'Visit tastyandcomfort.github.io/news for live updates, E-Paper archives, jobs & flight radar. Email: muralimanohar.in@gmail.com | WA: +91 95539 04524.',
