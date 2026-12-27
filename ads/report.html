@@ -126,7 +126,7 @@
 </head>
 <body class="p-3 sm:p-6">
 
-  <!-- STRONG PASSWORD LOCK GATE (Admin Login OR Isolated Demo Entrance) -->
+  <!-- TWO-STEP VERIFIED NAME + STRONG PASSWORD LOCK GATE -->
   <div id="lock-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4" style="background-color: var(--bg-main);">
     <div class="apple-card max-w-sm w-full p-6 text-center space-y-4">
       <div class="w-12 h-12 rounded-2xl bg-blue-600/15 text-blue-500 border border-blue-500/30 flex items-center justify-center text-xl mx-auto">
@@ -134,41 +134,90 @@
       </div>
       <div>
         <h1 class="text-base font-extrabold">T&amp;C Ad Report Center</h1>
-        <p class="text-xs mt-1" style="color: var(--text-sub);">Enter admin password for live stats, or launch Demo for client walkthroughs</p>
+        <p class="text-xs mt-1" style="color: var(--text-sub);">Authorized Admin Access • Or launch Demo for client walkthroughs</p>
       </div>
 
       <!-- Session Auto-Logout Notice -->
       <div id="session-notice" class="hidden p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/35 text-[11px] font-semibold text-amber-600 dark:text-amber-400"></div>
 
-      <!-- 2-Strike Intrusion / Force-Login Warning -->
+      <!-- 2-Strike Intrusion / Force-Login Warning (No Phone/Email Shown) -->
       <div id="force-login-alert" class="hidden p-3 rounded-xl bg-red-500/12 border border-red-500/40 text-left text-[11px] space-y-1 text-red-600 dark:text-red-400">
         <div class="font-extrabold flex items-center gap-1.5">
           <i class="fa-solid fa-triangle-exclamation"></i>
           <span>Security Alert Dispatched</span>
         </div>
-        <p id="force-login-msg" class="leading-relaxed">Detected force login or wrong key entries. Alert was dispatched to admin (+91 9553904524).</p>
+        <p id="force-login-msg" class="leading-relaxed">Detected force login or wrong key entries. Security alert was dispatched to admin.</p>
         <p id="lockout-countdown-label" class="font-mono font-bold text-[10.5px]"></p>
       </div>
 
-      <form id="pin-form" class="space-y-3">
-        <div class="relative">
-          <input
-            type="password"
-            id="pin-input"
-            autocomplete="current-password"
-            placeholder="Enter Strong Password"
-            class="w-full pl-4 pr-10 py-2.5 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
-            style="background-color: var(--bg-sub); color: var(--text-main); border: 1px solid var(--border-color);"
-            required
-          >
-          <button type="button" onclick="togglePassVisibility('pin-input', 'pin-eye-icon')" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs" style="color: var(--text-sub);" aria-label="Show or hide password">
-            <i id="pin-eye-icon" class="fa-regular fa-eye"></i>
+      <form id="pin-form" autocomplete="off" class="space-y-3 text-left">
+        <!-- STEP 1: ENTER YOUR NAME -->
+        <div id="step-name-wrap" class="space-y-2.5">
+          <div>
+            <label for="admin-name-input" class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Step 1 • Enter Your Name</label>
+            <input
+              type="text"
+              id="admin-name-input"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              data-lpignore="true"
+              data-1p-ignore="true"
+              data-bwignore="true"
+              data-form-type="other"
+              readonly
+              onfocus="this.removeAttribute('readonly')"
+              placeholder="Enter your name"
+              class="w-full px-4 py-2.5 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
+              style="background-color: var(--bg-sub); color: var(--text-main); border: 1px solid var(--border-color);"
+              required
+            >
+          </div>
+          <button id="continue-name-btn" type="button" onclick="proceedToPasswordStep()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+            <span>Continue to Password</span> <i class="fa-solid fa-arrow-right ml-1.5 text-[11px]"></i>
           </button>
         </div>
-        <p id="pin-error" class="hidden text-xs font-bold text-red-500"></p>
-        <button id="unlock-submit-btn" type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed">
-          <i class="fa-solid fa-unlock mr-1.5 text-[11px]"></i> Unlock Live Dashboard
-        </button>
+
+        <!-- STEP 2: ENTER PASSWORD (Revealed only after name is entered) -->
+        <div id="step-pass-wrap" class="hidden space-y-2.5">
+          <div class="flex items-center justify-between px-3 py-1.5 rounded-xl border text-[11px]" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+            <span class="font-semibold truncate" style="color: var(--text-sub);">
+              <i class="fa-regular fa-user text-blue-500 mr-1.5"></i>Name: <b id="entered-name-badge" style="color: var(--text-main);">—</b>
+            </span>
+            <button type="button" onclick="backToNameStep()" class="text-[10.5px] font-bold text-blue-500 hover:underline flex-shrink-0 ml-2">Change</button>
+          </div>
+
+          <div class="relative">
+            <input
+              type="password"
+              id="pin-input"
+              autocomplete="new-password"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              data-lpignore="true"
+              data-1p-ignore="true"
+              data-bwignore="true"
+              data-form-type="other"
+              readonly
+              onfocus="this.removeAttribute('readonly')"
+              placeholder="Enter Strong Password"
+              class="w-full pl-4 pr-10 py-2.5 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
+              style="background-color: var(--bg-sub); color: var(--text-main); border: 1px solid var(--border-color);"
+              required
+            >
+            <button type="button" onclick="togglePassVisibility('pin-input', 'pin-eye-icon')" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs" style="color: var(--text-sub);" aria-label="Show or hide password">
+              <i id="pin-eye-icon" class="fa-regular fa-eye"></i>
+            </button>
+          </div>
+
+          <button id="unlock-submit-btn" type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+            <i class="fa-solid fa-unlock mr-1.5 text-[11px]"></i> Unlock Live Dashboard
+          </button>
+        </div>
+
+        <p id="pin-error" class="hidden text-xs font-bold text-red-500 text-center"></p>
       </form>
 
       <div class="pt-2 border-t space-y-2.5" style="border-color: var(--border-color);">
@@ -203,7 +252,7 @@
       </div>
       <div class="flex items-center gap-2 flex-shrink-0">
         <button type="button" onclick="sendWhatsAppSecurityNotice()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold inline-flex items-center gap-1.5">
-          <i class="fa-brands fa-whatsapp"></i> Log to WhatsApp
+          <i class="fa-brands fa-whatsapp"></i> Send WhatsApp Copy
         </button>
         <button type="button" onclick="dismissIntrusionBanner()" class="px-2.5 py-1.5 rounded-xl border text-[11px] font-bold" style="background-color: var(--bg-sub); border-color: var(--border-color);">Dismiss</button>
       </div>
@@ -219,6 +268,7 @@
           <h1 class="text-sm sm:text-base font-extrabold flex items-center gap-2 flex-wrap">
             <span>T&amp;C News Hub — Ad &amp; Traffic Center</span>
             <span id="header-demo-pill" class="hidden px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-500 border border-blue-500/30 text-[10px] font-black uppercase">Sample Data</span>
+            <span id="header-admin-pill" class="hidden px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 text-[10px] font-black"></span>
           </h1>
           <p id="last-updated-label" class="text-[11px]" style="color: var(--text-sub);">Syncing ads.json &amp; Firestore stats...</p>
         </div>
@@ -229,7 +279,7 @@
           <i class="fa-regular fa-clock text-blue-500 text-[10px]"></i>
           <span id="session-timer-text">05:00</span>
         </span>
-        <button id="btn-security-modal" type="button" onclick="openSecurityModal()" class="px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);" title="Generate SHA-256 Hash for Strong Password">
+        <button id="btn-security-modal" type="button" onclick="openSecurityModal()" class="px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);" title="Security & Password Management">
           <i class="fa-solid fa-key text-blue-500 text-[10px]"></i> Security
         </button>
         <button id="btn-create-ad" type="button" onclick="openAdBuilderModal()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm">
@@ -344,45 +394,124 @@
 
   </div>
 
-  <!-- ADMIN SECURITY / PASSWORD HASH GENERATOR MODAL -->
-  <div id="security-modal" class="hidden fixed inset-0 z-[85] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md" onclick="if(event.target===this) closeSecurityModal()">
-    <div class="apple-card max-w-md w-full p-5 shadow-2xl space-y-3.5">
+  <!-- ADMIN SECURITY MODAL (Current Password Gate + New Password Display + Name Hash + Test Email) -->
+  <div id="security-modal" class="hidden fixed inset-0 z-[85] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" onclick="if(event.target===this) closeSecurityModal()">
+    <div class="apple-card max-w-lg w-full p-5 shadow-2xl space-y-4 my-auto max-h-[92dvh] overflow-y-auto">
       <div class="flex items-center justify-between pb-2.5 border-b" style="border-color: var(--border-color);">
         <div class="flex items-center gap-2">
           <div class="w-8 h-8 rounded-xl bg-blue-600/15 text-blue-500 flex items-center justify-center text-xs">
-            <i class="fa-solid fa-key"></i>
+            <i class="fa-solid fa-shield-halved"></i>
           </div>
           <div>
-            <h2 class="text-sm font-extrabold">Strong Password Hash Setup</h2>
-            <p class="text-[10.5px]" style="color: var(--text-sub);">Generate SHA-256 hash so no plaintext password sits in GitHub</p>
+            <h2 class="text-sm font-extrabold">Admin Security &amp; Access Setup</h2>
+            <p class="text-[10.5px]" style="color: var(--text-sub);">Requires current lock-screen password • Notifies on changes</p>
           </div>
         </div>
         <button type="button" onclick="closeSecurityModal()" class="w-7 h-7 rounded-full flex items-center justify-center text-xs" style="background-color: var(--bg-sub); color: var(--text-sub);"><i class="fa-solid fa-xmark"></i></button>
       </div>
 
-      <div class="space-y-2.5 text-xs">
-        <div>
-          <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">New Strong Password (10+ chars, A-Z, a-z, 0-9, symbol)</label>
-          <div class="relative">
-            <input id="sec-new-pass" type="password" oninput="generateStrongPassHash()" placeholder="e.g., TcHub#9553!Sec" class="field-input pr-9">
-            <button type="button" onclick="togglePassVisibility('sec-new-pass', 'sec-eye-icon')" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs" style="color: var(--text-sub);">
-              <i id="sec-eye-icon" class="fa-regular fa-eye"></i>
-            </button>
-          </div>
-          <p id="sec-strength-msg" class="text-[10.5px] mt-1 font-semibold" style="color: var(--text-sub);">Type a password to check strength &amp; generate SHA-256 hash.</p>
+      <!-- STEP A: Verify Current Lock-Screen Password -->
+      <form id="sec-verify-form" autocomplete="off" class="space-y-2.5 text-xs">
+        <label for="sec-current-pass" class="block text-[11px] font-bold" style="color: var(--text-sub);">Enter Current Lock-Screen Password to Unlock Security Tools</label>
+        <div class="relative">
+          <input
+            id="sec-current-pass"
+            type="password"
+            autocomplete="new-password"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            data-lpignore="true"
+            data-1p-ignore="true"
+            data-bwignore="true"
+            readonly
+            onfocus="this.removeAttribute('readonly')"
+            placeholder="Current lock-screen password"
+            class="field-input pr-9"
+            required
+          >
+          <button type="button" onclick="togglePassVisibility('sec-current-pass', 'sec-cur-eye')" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs" style="color: var(--text-sub);">
+            <i id="sec-cur-eye" class="fa-regular fa-eye"></i>
+          </button>
         </div>
-
-        <div>
-          <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Generated SHA-256 Hash (Paste into <code>REPORT_PASS_HASH</code>)</label>
-          <input id="sec-hash-out" type="text" readonly placeholder="Hash will appear here..." class="field-input font-mono text-[11px]">
-        </div>
-
-        <button type="button" onclick="copyGeneratedHash(this)" class="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">
-          <i class="fa-regular fa-copy mr-1"></i> Copy SHA-256 Hash
+        <p id="sec-verify-err" class="hidden text-[11px] font-bold text-red-500"></p>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">
+          <i class="fa-solid fa-lock-open mr-1"></i> Verify Current Password
         </button>
+      </form>
 
-        <div class="p-2.5 rounded-xl border text-[10.5px] leading-relaxed" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-sub);">
-          <b>How to finalize:</b> Paste the copied hash into <code>REPORT_PASS_HASH</code> in <code>report.html</code>, set <code>TEMP_SETUP_PASSWORD = '0b628832bf674f8994a7ab744628fe48d29c0eb0dfb5885113d8a2a164e7f108'</code>, and commit. For instant silent WhatsApp pushes on 2 wrong attempts, point <code>ALERT_WEBHOOK_URL</code> to a private Firebase Cloud Function or Cloudflare Worker.
+      <!-- STEP B: Unlocked Security Tools -->
+      <div id="sec-unlocked-tools" class="hidden space-y-4 text-xs">
+        <!-- Test Email Alert Channel -->
+        <div class="p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+          <div>
+            <div class="font-bold">Email Alert Channel (muralimanohar.in@gmail.com)</div>
+            <div id="sec-email-status" class="text-[10.5px]" style="color: var(--text-sub);">Test once &amp; click FormSubmit's activation email link if first time.</div>
+          </div>
+          <button type="button" onclick="sendTestSecurityEmail(this)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex-shrink-0">
+            <i class="fa-regular fa-envelope mr-1"></i> Send Test Email
+          </button>
+        </div>
+
+        <!-- New Strong Password + Visible Admin Password Preview -->
+        <div class="p-3.5 rounded-xl border space-y-2.5" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+          <div class="font-extrabold text-blue-500 uppercase text-[10.5px] tracking-wider">1. New Lock-Screen Password</div>
+          <div>
+            <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">New Strong Password (10+ chars, A-Z, a-z, 0-9, symbol)</label>
+            <div class="relative">
+              <input
+                id="sec-new-pass"
+                type="password"
+                autocomplete="new-password"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+                data-lpignore="true"
+                oninput="generateStrongPassHash()"
+                placeholder="e.g., TcHub#9553!Sec"
+                class="field-input pr-9"
+              >
+              <button type="button" onclick="togglePassVisibility('sec-new-pass', 'sec-eye-icon')" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs" style="color: var(--text-sub);">
+                <i id="sec-eye-icon" class="fa-regular fa-eye"></i>
+              </button>
+            </div>
+            <p id="sec-strength-msg" class="text-[10.5px] mt-1 font-semibold" style="color: var(--text-sub);">Type a new password to view it &amp; generate its SHA-256 hash.</p>
+          </div>
+
+          <!-- Visible New Password Display for Admin -->
+          <div class="p-2.5 rounded-xl border" style="background-color: var(--bg-card); border-color: var(--border-color);">
+            <div class="text-[10px] font-bold uppercase" style="color: var(--text-sub);">New Password (Admin Preview — Verify Before Saving)</div>
+            <div id="sec-new-pass-preview" class="font-mono text-xs font-extrabold text-emerald-500 mt-0.5 break-all">—</div>
+          </div>
+
+          <div>
+            <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Generated SHA-256 Password Hash (Paste into <code>REPORT_PASS_HASH</code>)</label>
+            <input id="sec-hash-out" type="text" readonly placeholder="Hash will appear here..." class="field-input font-mono text-[11px]">
+          </div>
+
+          <button type="button" onclick="confirmAndNotifyPasswordChange(this)" class="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">
+            <i class="fa-solid fa-bell mr-1"></i> Copy Hash &amp; Send Security Change Alert
+          </button>
+        </div>
+
+        <!-- Admin Name Hash Generator (For Multiple Admins) -->
+        <div class="p-3.5 rounded-xl border space-y-2.5" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+          <div class="font-extrabold text-blue-500 uppercase text-[10.5px] tracking-wider">2. Authorized Admin Name Hash (Add Future Admins)</div>
+          <input
+            id="sec-new-name"
+            type="text"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            oninput="generateAdminNameHash()"
+            placeholder="e.g., Manohar (auto-lowercased)"
+            class="field-input"
+          >
+          <input id="sec-name-hash-out" type="text" readonly placeholder="Name SHA-256 hash appears here..." class="field-input font-mono text-[11px]">
+          <button type="button" onclick="copyTextField('sec-name-hash-out', this)" class="w-full py-2 rounded-xl border text-xs font-bold" style="background-color: var(--bg-card); border-color: var(--border-color);">
+            <i class="fa-regular fa-copy text-blue-500 mr-1"></i> Copy Admin Name Hash
+          </button>
         </div>
       </div>
     </div>
@@ -560,17 +689,35 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script>
     /* =====================================================================
-       SECURITY & SESSION CONFIGURATION
-       1) Use the "Security" button inside the unlocked dashboard to generate
-          a SHA-256 hash for your own strong password.
-       2) Paste that hash into REPORT_PASS_HASH and set TEMP_SETUP_PASSWORD = ''.
+       SECURITY & MULTI-ADMIN ACCESS CONFIGURATION
+       1) Generate SHA-256 hashes inside the unlocked "Security" modal.
+       2) Paste password hash into REPORT_PASS_HASH & clear TEMP_SETUP_PASSWORD = ''.
+       3) Paste admin name hashes into AUTHORIZED_ADMIN_NAME_HASHES (empty slots
+          are reserved for adding upcoming co-admins later).
        ===================================================================== */
-    const REPORT_PASS_HASH = ''; // Paste your 64-char SHA-256 hex hash here
-    const TEMP_SETUP_PASSWORD = 'TcNews@2026!'; // Clear to '' once REPORT_PASS_HASH is set
+    const REPORT_PASS_HASH = ''; // Paste 64-char SHA-256 password hash here
+    const TEMP_SETUP_PASSWORD = 'TcNews@2026!'; // Set to '' once REPORT_PASS_HASH is filled
 
-    const ADMIN_WHATSAPP_NUMBER = '919553904524';
-    // Optional: Paste a Firebase Cloud Function / Cloudflare Worker URL that relays alerts to WhatsApp 9553904524
-    const ALERT_WEBHOOK_URL = '';
+    const AUTHORIZED_ADMIN_NAME_HASHES = [
+      '', // Primary Admin SHA-256 Name Hash
+      '', // Upcoming Admin 2 SHA-256 Name Hash
+      '', // Upcoming Admin 3 SHA-256 Name Hash
+      '', // Upcoming Admin 4 SHA-256 Name Hash
+      ''  // Upcoming Admin 5 SHA-256 Name Hash
+    ];
+    // Used ONLY when AUTHORIZED_ADMIN_NAME_HASHES are all empty
+    const TEMP_SETUP_NAMES = [
+      'Manohar',
+      '', // Upcoming setup name slot 2
+      '', // Upcoming setup name slot 3
+      ''  // Upcoming setup name slot 4
+    ];
+
+    /* Alert Destinations (Never displayed on public Lock Screen) */
+    const ADMIN_ALERT_EMAIL = 'muralimanohar.in@gmail.com';
+    const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${encodeURIComponent(ADMIN_ALERT_EMAIL)}`;
+    const ADMIN_WHATSAPP_NUMBER = '919553904524'; // Used only inside unlocked Admin dashboard
+    const ALERT_WEBHOOK_URL = ''; // Optional: Firebase Cloud Function / Worker URL for silent WhatsApp/Telegram push
 
     const MAX_FAILED_ATTEMPTS = 2;
     const LOCKOUT_MS = 5 * 60 * 1000;          // 5-minute lockout after 2 wrong entries
@@ -581,6 +728,7 @@
     const LOCK_UNTIL_KEY = 'tc_report_lock_until';
     const INTRUSION_LOG_KEY = 'tc_report_intrusion_log';
     const SESS_ADMIN_KEY = 'tc_report_unlocked';
+    const SESS_ADMIN_NAME_KEY = 'tc_report_admin_name';
     const SESS_DEMO_KEY = 'tc_report_demo';
     const SESS_LAST_ACTIVE_KEY = 'tc_report_last_active';
     const SESS_MAX_EXP_KEY = 'tc_report_max_expires';
@@ -604,6 +752,8 @@
     db.settings({ experimentalForceLongPolling: true });
 
     let isDemoMode = false;
+    let activeAdminName = '';
+    let pendingLoginName = '';
     let rawAdsFile = null;
     let allAds = [];
     let statsMap = {};
@@ -656,7 +806,191 @@
       icon.className = show ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
     }
 
-    /* ---------- 2-Strike Lockout & Security Alert Dispatch ---------- */
+    /* Randomize field names & re-lock readonly so browsers/keyboards never store or suggest */
+    function hardenLockInputs() {
+      const suffix = Math.random().toString(36).slice(2, 9);
+      const nameInp = document.getElementById('admin-name-input');
+      const passInp = document.getElementById('pin-input');
+      if (nameInp) {
+        nameInp.setAttribute('name', `tc_n_${suffix}`);
+        nameInp.value = '';
+        nameInp.setAttribute('readonly', 'readonly');
+      }
+      if (passInp) {
+        passInp.setAttribute('name', `tc_p_${suffix}`);
+        passInp.value = '';
+        passInp.type = 'password';
+        passInp.setAttribute('readonly', 'readonly');
+      }
+      const eye = document.getElementById('pin-eye-icon');
+      if (eye) eye.className = 'fa-regular fa-eye';
+    }
+
+    window.addEventListener('pageshow', () => {
+      if (!document.getElementById('lock-screen').classList.contains('hidden')) {
+        hardenLockInputs();
+      }
+    });
+
+    /* ---------- Two-Step Login UI (Name First -> Password) ---------- */
+    window.proceedToPasswordStep = function () {
+      if (isLockoutActive()) {
+        updateLockoutUI();
+        return;
+      }
+      const nameInp = document.getElementById('admin-name-input');
+      const errEl = document.getElementById('pin-error');
+      const rawName = (nameInp?.value || '').trim();
+
+      if (rawName.length < 2) {
+        errEl.textContent = 'Please enter your name first.';
+        errEl.classList.remove('hidden');
+        nameInp?.focus();
+        return;
+      }
+
+      pendingLoginName = rawName;
+      errEl.classList.add('hidden');
+      document.getElementById('entered-name-badge').textContent = rawName;
+      document.getElementById('step-name-wrap').classList.add('hidden');
+      document.getElementById('step-pass-wrap').classList.remove('hidden');
+
+      const passInp = document.getElementById('pin-input');
+      if (passInp) {
+        passInp.value = '';
+        passInp.focus();
+      }
+    };
+
+    window.backToNameStep = function () {
+      pendingLoginName = '';
+      document.getElementById('pin-error').classList.add('hidden');
+      document.getElementById('step-pass-wrap').classList.add('hidden');
+      document.getElementById('step-name-wrap').classList.remove('hidden');
+      hardenLockInputs();
+      document.getElementById('admin-name-input')?.focus();
+    };
+
+    document.getElementById('admin-name-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        proceedToPasswordStep();
+      }
+    });
+
+    async function verifyCredentials(enteredName, enteredPassword) {
+      const cleanName = String(enteredName || '').trim().toLowerCase();
+      if (!cleanName || !enteredPassword) return false;
+
+      // 1. Check Name Hash
+      const enteredNameHash = await sha256Hex(cleanName);
+      const configuredNameHashes = AUTHORIZED_ADMIN_NAME_HASHES
+        .map((h) => String(h || '').trim().toLowerCase())
+        .filter(Boolean);
+
+      let validNameHashes = configuredNameHashes;
+      if (validNameHashes.length === 0) {
+        const setupNames = TEMP_SETUP_NAMES.map((n) => String(n || '').trim().toLowerCase()).filter(Boolean);
+        validNameHashes = await Promise.all(setupNames.map((n) => sha256Hex(n)));
+      }
+      const nameOk = validNameHashes.includes(enteredNameHash);
+
+      // 2. Check Password Hash
+      const enteredPassHash = await sha256Hex(enteredPassword);
+      const expectedPassHash = REPORT_PASS_HASH
+        ? REPORT_PASS_HASH.trim().toLowerCase()
+        : await sha256Hex(TEMP_SETUP_PASSWORD);
+      const passOk = enteredPassHash === expectedPassHash;
+
+      return nameOk && passOk;
+    }
+
+    async function verifyPasswordOnly(enteredPassword) {
+      if (!enteredPassword) return false;
+      const enteredPassHash = await sha256Hex(enteredPassword);
+      const expectedPassHash = REPORT_PASS_HASH
+        ? REPORT_PASS_HASH.trim().toLowerCase()
+        : await sha256Hex(TEMP_SETUP_PASSWORD);
+      return enteredPassHash === expectedPassHash;
+    }
+
+    /* ---------- Never-Fail Alert Dispatch (Email + Firestore + Optional Webhook) ---------- */
+    async function dispatchSecurityAlert(eventType, details = {}) {
+      const payload = {
+        event: eventType,
+        enteredName: details.enteredName || activeAdminName || 'Unknown',
+        attempts: details.attempts || 0,
+        note: details.note || '',
+        timestampIST: getIstNowFormatted(),
+        timestampMs: Date.now(),
+        pageUrl: window.location.href,
+        userAgent: navigator.userAgent.slice(0, 180)
+      };
+
+      const tasks = [];
+
+      // 1. Firestore security_alerts log
+      tasks.push(
+        db.collection('security_alerts').add({
+          ...payload,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        }).catch(() => null)
+      );
+
+      // 2. Email via FormSubmit AJAX to muralimanohar.in@gmail.com (with 8s timeout, never throws)
+      tasks.push((async () => {
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+        try {
+          await fetch(FORMSUBMIT_ENDPOINT, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            signal: ctrl ? ctrl.signal : undefined,
+            body: JSON.stringify({
+              _subject: `[T&C Security Alert] ${eventType} (${payload.timestampIST})`,
+              _template: 'table',
+              _captcha: 'false',
+              Event: eventType,
+              Entered_Name: payload.enteredName,
+              Failed_Attempts: String(payload.attempts),
+              Details: payload.note || 'Security trigger fired',
+              Time_IST: payload.timestampIST,
+              Page_URL: payload.pageUrl,
+              Device: payload.userAgent
+            })
+          });
+        } catch {
+          // Intentionally swallowed so alerts never fail the UI
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      })());
+
+      // 3. Optional Webhook (if configured)
+      if (ALERT_WEBHOOK_URL) {
+        tasks.push((async () => {
+          const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timer = ctrl ? setTimeout(() => ctrl.abort(), 7000) : null;
+          try {
+            await fetch(ALERT_WEBHOOK_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal: ctrl ? ctrl.signal : undefined,
+              body: JSON.stringify({ ...payload, notifyPhone: ADMIN_WHATSAPP_NUMBER })
+            });
+          } catch {}
+          finally { if (timer) clearTimeout(timer); }
+        })());
+      }
+
+      await Promise.allSettled(tasks);
+      return payload;
+    }
+
+    /* ---------- 2-Strike Lockout UI ---------- */
     function isLockoutActive() {
       const until = Number(localStorage.getItem(LOCK_UNTIL_KEY) || 0);
       if (until > Date.now()) return until;
@@ -671,6 +1005,8 @@
       clearInterval(lockoutTickInterval);
       const alertBox = document.getElementById('force-login-alert');
       const countdownEl = document.getElementById('lockout-countdown-label');
+      const nameInp = document.getElementById('admin-name-input');
+      const continueBtn = document.getElementById('continue-name-btn');
       const pinInput = document.getElementById('pin-input');
       const submitBtn = document.getElementById('unlock-submit-btn');
 
@@ -678,8 +1014,10 @@
         const until = isLockoutActive();
         if (!until) {
           alertBox.classList.add('hidden');
-          pinInput.disabled = false;
-          submitBtn.disabled = false;
+          if (nameInp) nameInp.disabled = false;
+          if (continueBtn) continueBtn.disabled = false;
+          if (pinInput) pinInput.disabled = false;
+          if (submitBtn) submitBtn.disabled = false;
           clearInterval(lockoutTickInterval);
           return;
         }
@@ -687,47 +1025,16 @@
         const mm = String(Math.floor(remSec / 60)).padStart(2, '0');
         const ss = String(remSec % 60).padStart(2, '0');
         alertBox.classList.remove('hidden');
-        pinInput.disabled = true;
-        submitBtn.disabled = true;
+        if (nameInp) nameInp.disabled = true;
+        if (continueBtn) continueBtn.disabled = true;
+        if (pinInput) pinInput.disabled = true;
+        if (submitBtn) submitBtn.disabled = true;
         countdownEl.textContent = `Login temporarily locked • Retry in ${mm}:${ss}`;
       };
 
       tick();
       if (isLockoutActive()) {
         lockoutTickInterval = setInterval(tick, 1000);
-      }
-    }
-
-    async function dispatchIntrusionAlert(attemptCount) {
-      const payload = {
-        event: 'FORCE_LOGIN_OR_WRONG_KEY_ENTRIES',
-        attempts: attemptCount,
-        notifyPhone: ADMIN_WHATSAPP_NUMBER,
-        timestampIST: getIstNowFormatted(),
-        timestampMs: Date.now(),
-        pageUrl: window.location.href,
-        userAgent: navigator.userAgent.slice(0, 180)
-      };
-
-      localStorage.setItem(INTRUSION_LOG_KEY, JSON.stringify(payload));
-
-      // 1. Silent Firestore security log (works without revealing WhatsApp to attacker)
-      try {
-        await db.collection('security_alerts').add({
-          ...payload,
-          createdAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
-      } catch {}
-
-      // 2. Optional silent webhook relay (Firebase Cloud Function / Worker -> WhatsApp 9553904524)
-      if (ALERT_WEBHOOK_URL) {
-        try {
-          await fetch(ALERT_WEBHOOK_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-        } catch {}
       }
     }
 
@@ -739,6 +1046,7 @@
       const msg = [
         `🚨 *T&C Report Center — Security Alert*`,
         `Event: Detected force login or wrong key entries`,
+        `Typed Name: ${info?.enteredName || 'Unknown'}`,
         `Attempts: ${info?.attempts || MAX_FAILED_ATTEMPTS}`,
         `Time (IST): ${info?.timestampIST || getIstNowFormatted()}`,
         `Device: ${info?.userAgent || navigator.userAgent.slice(0, 120)}`
@@ -761,7 +1069,7 @@
       try {
         const info = JSON.parse(localStorage.getItem(INTRUSION_LOG_KEY) || 'null');
         if (info && info.timestampIST) {
-          txt.innerHTML = `<b>Security Notice:</b> Detected force login or wrong key entries (${esc(info.attempts)} failed attempts) on <b>${esc(info.timestampIST)} IST</b>.`;
+          txt.innerHTML = `<b>Security Notice:</b> Detected force login or wrong key entries (Name entered: <b>${esc(info.enteredName || 'Unknown')}</b>, ${esc(info.attempts)} attempts) on <b>${esc(info.timestampIST)} IST</b>.`;
           banner.classList.remove('hidden');
           return;
         }
@@ -822,22 +1130,82 @@
       window.addEventListener(evt, touchSessionActivity, { passive: true });
     });
 
-    /* ---------- Admin Strong Password Hash Tool ---------- */
+    /* ---------- Admin Security Modal (Requires Current Password) ---------- */
     window.openSecurityModal = function () {
       if (isDemoMode) return;
+      document.getElementById('sec-verify-form').classList.remove('hidden');
+      document.getElementById('sec-unlocked-tools').classList.add('hidden');
+      document.getElementById('sec-verify-err').classList.add('hidden');
+
+      const curInp = document.getElementById('sec-current-pass');
+      if (curInp) {
+        curInp.value = '';
+        curInp.setAttribute('readonly', 'readonly');
+      }
+      document.getElementById('sec-new-pass').value = '';
+      document.getElementById('sec-new-pass-preview').textContent = '—';
+      document.getElementById('sec-hash-out').value = '';
+      document.getElementById('sec-new-name').value = '';
+      document.getElementById('sec-name-hash-out').value = '';
       document.getElementById('security-modal').classList.remove('hidden');
     };
 
     window.closeSecurityModal = function () {
+      document.getElementById('sec-current-pass').value = '';
+      document.getElementById('sec-new-pass').value = '';
+      document.getElementById('sec-new-pass-preview').textContent = '—';
       document.getElementById('security-modal')?.classList.add('hidden');
+    };
+
+    document.getElementById('sec-verify-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const curVal = document.getElementById('sec-current-pass').value.trim();
+      const errEl = document.getElementById('sec-verify-err');
+      try {
+        const ok = await verifyPasswordOnly(curVal);
+        if (!ok) {
+          errEl.textContent = 'Current password is incorrect.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        errEl.classList.add('hidden');
+        document.getElementById('sec-current-pass').value = '';
+        document.getElementById('sec-verify-form').classList.add('hidden');
+        document.getElementById('sec-unlocked-tools').classList.remove('hidden');
+      } catch (err) {
+        errEl.textContent = err.message || 'Verification failed.';
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    window.sendTestSecurityEmail = async function (btnEl) {
+      const stEl = document.getElementById('sec-email-status');
+      const old = btnEl.innerHTML;
+      btnEl.disabled = true;
+      btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Sending...';
+      await dispatchSecurityAlert('TEST_ALERT_VERIFICATION', {
+        enteredName: activeAdminName || 'Admin',
+        attempts: 0,
+        note: 'Admin ran manual email alert verification from Security settings.'
+      });
+      if (stEl) {
+        stEl.textContent = `Test alert sent to ${ADMIN_ALERT_EMAIL}. Check inbox (or spam) to confirm FormSubmit activation.`;
+        stEl.style.color = '#10b981';
+      }
+      btnEl.innerHTML = '<i class="fa-solid fa-check mr-1"></i> Dispatched';
+      setTimeout(() => { btnEl.disabled = false; btnEl.innerHTML = old; }, 2200);
     };
 
     window.generateStrongPassHash = async function () {
       const val = document.getElementById('sec-new-pass').value;
       const msg = document.getElementById('sec-strength-msg');
       const out = document.getElementById('sec-hash-out');
+      const preview = document.getElementById('sec-new-pass-preview');
+
+      preview.textContent = val || '—';
+
       if (!val) {
-        msg.textContent = 'Type a password to check strength & generate SHA-256 hash.';
+        msg.textContent = 'Type a new password to view it & generate its SHA-256 hash.';
         msg.style.color = 'var(--text-sub)';
         out.value = '';
         return;
@@ -869,17 +1237,49 @@
       }
     };
 
-    window.copyGeneratedHash = async function (btnEl) {
-      const val = document.getElementById('sec-hash-out').value.trim();
+    window.generateAdminNameHash = async function () {
+      const val = document.getElementById('sec-new-name').value.trim().toLowerCase();
+      const out = document.getElementById('sec-name-hash-out');
+      if (!val) { out.value = ''; return; }
+      try {
+        out.value = await sha256Hex(val);
+      } catch {
+        out.value = '';
+      }
+    };
+
+    window.copyTextField = async function (inputId, btnEl) {
+      const val = document.getElementById(inputId)?.value.trim();
       if (!val) return;
       try {
         await navigator.clipboard.writeText(val);
         const old = btnEl.innerHTML;
-        btnEl.innerHTML = '<i class="fa-solid fa-check"></i> Hash Copied!';
+        btnEl.innerHTML = '<i class="fa-solid fa-check text-emerald-500 mr-1"></i> Copied!';
         setTimeout(() => { btnEl.innerHTML = old; }, 1800);
       } catch {
-        prompt('Copy SHA-256 Hash:', val);
+        prompt('Copy value:', val);
       }
+    };
+
+    window.confirmAndNotifyPasswordChange = async function (btnEl) {
+      const hashVal = document.getElementById('sec-hash-out').value.trim();
+      const newPass = document.getElementById('sec-new-pass').value;
+      if (!hashVal || !newPass) return;
+
+      const old = btnEl.innerHTML;
+      btnEl.disabled = true;
+      btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Dispatching Alert...';
+
+      try { await navigator.clipboard.writeText(hashVal); } catch {}
+
+      await dispatchSecurityAlert('ADMIN_PASSWORD_CHANGE_PREPARED', {
+        enteredName: activeAdminName || 'Admin',
+        attempts: 0,
+        note: `Admin (${activeAdminName || 'Admin'}) generated a new SHA-256 password hash (${hashVal.slice(0, 12)}…) in Security settings.`
+      });
+
+      btnEl.innerHTML = '<i class="fa-solid fa-check mr-1"></i> Hash Copied &amp; Email Dispatched!';
+      setTimeout(() => { btnEl.disabled = false; btnEl.innerHTML = old; }, 2500);
     };
 
     /* Curated Sample Dataset (Only loaded when user clicks Demo on Login Screen) */
@@ -1068,7 +1468,14 @@
       document.getElementById('header-demo-pill').classList.toggle('hidden', !isDemoMode);
       document.getElementById('traffic-demo-tag').classList.toggle('hidden', !isDemoMode);
 
-      // Hide admin-only buttons in Demo Mode
+      const adminPill = document.getElementById('header-admin-pill');
+      if (!isDemoMode && activeAdminName) {
+        adminPill.textContent = `Admin: ${activeAdminName}`;
+        adminPill.classList.remove('hidden');
+      } else {
+        adminPill.classList.add('hidden');
+      }
+
       document.getElementById('btn-security-modal').classList.toggle('hidden', isDemoMode);
       document.getElementById('btn-create-ad').classList.toggle('hidden', isDemoMode);
       document.getElementById('btn-monitor-link').classList.toggle('hidden', isDemoMode);
@@ -1076,12 +1483,14 @@
       document.getElementById('lock-btn-label').textContent = isDemoMode ? 'Exit Demo' : 'Lock';
     }
 
-    function unlockDashboard(isResume = false) {
+    function unlockDashboard(isResume = false, adminName = '') {
       isDemoMode = false;
+      activeAdminName = adminName || sessionStorage.getItem(SESS_ADMIN_NAME_KEY) || 'Admin';
       localStorage.setItem(FAIL_COUNT_KEY, '0');
       localStorage.removeItem(LOCK_UNTIL_KEY);
       sessionStorage.removeItem(SESS_DEMO_KEY);
       sessionStorage.setItem(SESS_ADMIN_KEY, '1');
+      sessionStorage.setItem(SESS_ADMIN_NAME_KEY, activeAdminName);
 
       if (!isResume) {
         const now = Date.now();
@@ -1089,6 +1498,7 @@
         sessionStorage.setItem(SESS_MAX_EXP_KEY, String(now + MAX_SESSION_MS));
       }
 
+      hardenLockInputs();
       document.getElementById('session-notice').classList.add('hidden');
       document.getElementById('lock-screen').classList.add('hidden');
       document.getElementById('dashboard-root').classList.remove('hidden');
@@ -1100,7 +1510,9 @@
 
     function launchDemoMode(isResume = false) {
       isDemoMode = true;
+      activeAdminName = '';
       sessionStorage.removeItem(SESS_ADMIN_KEY);
+      sessionStorage.removeItem(SESS_ADMIN_NAME_KEY);
       sessionStorage.setItem(SESS_DEMO_KEY, '1');
 
       if (!isResume) {
@@ -1109,6 +1521,7 @@
         sessionStorage.setItem(SESS_MAX_EXP_KEY, String(now + MAX_SESSION_MS));
       }
 
+      hardenLockInputs();
       document.getElementById('session-notice').classList.add('hidden');
       document.getElementById('lock-screen').classList.add('hidden');
       document.getElementById('dashboard-root').classList.remove('hidden');
@@ -1121,10 +1534,14 @@
     function exitToLockScreen(reasonMsg = '') {
       clearInterval(sessionTickInterval);
       isDemoMode = false;
+      activeAdminName = '';
+      pendingLoginName = '';
       rawAdsFile = null;
       allAds = [];
       statsMap = {};
+
       sessionStorage.removeItem(SESS_ADMIN_KEY);
+      sessionStorage.removeItem(SESS_ADMIN_NAME_KEY);
       sessionStorage.removeItem(SESS_DEMO_KEY);
       sessionStorage.removeItem(SESS_LAST_ACTIVE_KEY);
       sessionStorage.removeItem(SESS_MAX_EXP_KEY);
@@ -1133,7 +1550,9 @@
       closeAdBuilderModal();
       closeSecurityModal();
 
-      document.getElementById('pin-input').value = '';
+      hardenLockInputs();
+      document.getElementById('step-pass-wrap').classList.add('hidden');
+      document.getElementById('step-name-wrap').classList.remove('hidden');
       document.getElementById('pin-error').classList.add('hidden');
       document.getElementById('dashboard-root').classList.add('hidden');
       document.getElementById('lock-screen').classList.remove('hidden');
@@ -1155,19 +1574,16 @@
         return;
       }
 
+      const enteredName = pendingLoginName || document.getElementById('admin-name-input').value.trim();
       const val = document.getElementById('pin-input').value.trim();
       const errEl = document.getElementById('pin-error');
-      if (!val) return;
+      if (!enteredName || !val) return;
 
       try {
-        const enteredHash = await sha256Hex(val);
-        const expectedHash = REPORT_PASS_HASH
-          ? REPORT_PASS_HASH.toLowerCase()
-          : await sha256Hex(TEMP_SETUP_PASSWORD);
-
-        if (enteredHash === expectedHash) {
+        const ok = await verifyCredentials(enteredName, val);
+        if (ok) {
           errEl.classList.add('hidden');
-          unlockDashboard(false);
+          unlockDashboard(false, enteredName);
           return;
         }
       } catch (err) {
@@ -1176,7 +1592,7 @@
         return;
       }
 
-      // Failed attempt tracking (2 strikes => lockout + alert)
+      // Failed attempt tracking (2 strikes => lockout + email/Firestore alert)
       const prevFails = Number(localStorage.getItem(FAIL_COUNT_KEY) || 0);
       const nextFails = prevFails + 1;
       localStorage.setItem(FAIL_COUNT_KEY, String(nextFails));
@@ -1185,11 +1601,16 @@
       if (nextFails >= MAX_FAILED_ATTEMPTS) {
         localStorage.setItem(LOCK_UNTIL_KEY, String(Date.now() + LOCKOUT_MS));
         errEl.classList.add('hidden');
-        await dispatchIntrusionAlert(nextFails);
+        const alertPayload = await dispatchSecurityAlert('FORCE_LOGIN_OR_WRONG_KEY_ENTRIES', {
+          enteredName,
+          attempts: nextFails,
+          note: `2 consecutive invalid login attempts recorded on Report Center.`
+        });
+        localStorage.setItem(INTRUSION_LOG_KEY, JSON.stringify(alertPayload));
         updateLockoutUI();
       } else {
         const left = MAX_FAILED_ATTEMPTS - nextFails;
-        errEl.textContent = `Incorrect password. ${left} attempt remaining before security lockout & alert.`;
+        errEl.textContent = `Invalid name or password. ${left} attempt remaining before security lockout & alert.`;
         errEl.classList.remove('hidden');
       }
     });
@@ -2003,6 +2424,7 @@
         document.getElementById('theme-icon').className = 'fa-solid fa-sun text-amber-400';
       }
 
+      hardenLockInputs();
       updateLockoutUI();
 
       const now = Date.now();
