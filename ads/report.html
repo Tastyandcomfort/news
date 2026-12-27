@@ -446,7 +446,7 @@
       <div id="sec-unlocked-tools" class="hidden space-y-4 text-xs">
         <!-- 1. Reset Current / Master Password -->
         <div class="p-3.5 rounded-xl border space-y-2.5" style="background-color: var(--bg-sub); border-color: var(--border-color);">
-          <div class="font-extrabold text-blue-500 uppercase text-[10.5px] tracking-wider">1. Reset Password (Master / Current Admin)</div>
+          <div class="font-extrabold text-blue-500 uppercase text-[10.5px] tracking-wider">1. Reset Current Password</div>
           <div>
             <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">New Strong Password (10+ chars, A-Z, a-z, 0-9, symbol)</label>
             <div class="relative">
@@ -466,7 +466,7 @@
                 <i id="sec-eye-icon" class="fa-regular fa-eye"></i>
               </button>
             </div>
-            <p id="sec-strength-msg" class="text-[10.5px] mt-1 font-semibold" style="color: var(--text-sub);">Type a new password to preview &amp; generate its SHA-256 hash.</p>
+            <p id="sec-strength-msg" class="text-[10.5px] mt-1 font-semibold" style="color: var(--text-sub);">Type a new password to preview &amp; generate its hash-code.</p>
           </div>
 
           <div class="p-2.5 rounded-xl border" style="background-color: var(--bg-card); border-color: var(--border-color);">
@@ -475,8 +475,8 @@
           </div>
 
           <div>
-            <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Generated SHA-256 Password Hash (Paste into <code>REPORT_PASS_HASH</code> or admin <code>passHash</code>)</label>
-            <input id="sec-hash-out" type="text" readonly placeholder="Click button below to generate &amp; copy hash..." class="field-input font-mono text-[11px]">
+            <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Generated has-code, share it with murali for validation, conformation takes upto 24hrs</label>
+            <input id="sec-hash-out" type="text" readonly placeholder="Click button below to generate &amp; copy hash-code..." class="field-input font-mono text-[11px]">
           </div>
 
           <button type="button" onclick="generateAndCopyPasswordHash(this)" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">
@@ -486,11 +486,11 @@
 
         <!-- 2. Add New Admin (Name + Dedicated Password) -->
         <div class="p-3.5 rounded-xl border space-y-2.5" style="background-color: var(--bg-sub); border-color: var(--border-color);">
-          <div class="font-extrabold text-emerald-500 uppercase text-[10.5px] tracking-wider">2. Add New Admin (Name + Own Password)</div>
+          <div class="font-extrabold text-emerald-500 uppercase text-[10.5px] tracking-wider">2. Add New Admin (Name & Password)</div>
 
           <div>
             <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">New Admin Name *</label>
-            { label: 'Murali', nameHash: '3bbed2548efb20dd33dd492ae84fb72544025ed71c961ef3d614db9ea08f477f', passHash: '0b628832bf674f8994a7ab744628fe48d29c0eb0dfb5885113d8a2a164e7f108' },
+            
             <input
               id="sec-new-name"
               type="text"
@@ -515,7 +515,7 @@
                 spellcheck="false"
                 data-lpignore="true"
                 oninput="previewPasswordLive('sec-new-admin-pass', 'sec-admin-pass-strength', 'sec-new-admin-pass-preview')"
-                placeholder="e.g., Murali@2026!"
+                placeholder="e.g., John@2026!"
                 class="field-input pr-9"
               >
               <button type="button" onclick="togglePassVisibility('sec-new-admin-pass', 'sec-admin-eye')" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs" style="color: var(--text-sub);">
@@ -531,7 +531,7 @@
           </div>
 
           <div>
-            <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Generated Entry (Paste into <code>AUTHORIZED_ADMINS</code>)</label>
+            <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Generated Entry, aproval takes upto 24hrs</label>
             <textarea id="sec-name-hash-out" rows="2" readonly placeholder="Admin Name + Password hash config line will appear here..." class="field-input font-mono text-[10.5px]"></textarea>
           </div>
 
@@ -541,7 +541,7 @@
         </div>
 
         <div class="p-2.5 rounded-xl border text-[10.5px] leading-relaxed" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-sub);">
-          <b>Full Grip Anytime:</b> Paste copied entries into <code>AUTHORIZED_ADMINS</code> at the top of <code>ads/report.html</code> in GitHub. To remove an admin later, simply delete their line.
+          <b>Note:</b> Share copied hash-code with murali. Approval takes upto 24hrs.
         </div>
       </div>
     </div>
