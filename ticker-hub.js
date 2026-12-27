@@ -1740,7 +1740,7 @@
               <button type="button" onclick="jumpToTabByName('find jobs')" class="text-[10.5px] font-bold text-emerald-600 hover:underline">View All ↗</button>
             </div>
             <div class="space-y-1.5">
-              ${hubCache.activeJobs.slice(0, 2).map(j => `
+              ${hubCache.activeJobs.slice(0, 1).map(j => `
                 <button type="button" onclick="jumpToSpecificJob('${esc(j.id || '')}')" class="w-full text-left p-2 rounded-xl border hover:border-emerald-500/50 flex items-center justify-between gap-2 transition-colors" style="background-color: var(--bg-card); border-color: var(--border-color);">
                   <div class="min-w-0">
                     <div class="font-extrabold truncate" style="color: var(--text-main);">${esc(j.title)} <span class="text-emerald-600">• ${esc(j.company)}</span></div>
