@@ -1,5 +1,5 @@
 {
-  "lastRunIst": "2026-12-27 18:57:06 IST",
+  "lastRunIst": "2026-12-27 19:15:14 IST",
   "endpoints": {
     "GitHub Pages": {
       "ok": true,
@@ -24,17 +24,17 @@
     "Main Website (GitHub Pages)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 185
+      "latencyMs": 203
     },
     "News Server (Vercel)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2265
+      "latencyMs": 2261
     },
     "Backup News Server (tc-news)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2189
+      "latencyMs": 2766
     }
   },
   "history": {
@@ -195,6 +195,14 @@
         "target": "🛰️ T&C Space - ISS Flyover Alerts",
         "issue": "Job #1050 failed",
         "resolution": "Automatically restarted the failed job",
+        "result": "RESOLVED"
+      },
+      {
+        "timeIst": "19:15:14",
+        "type": "Data File Repair",
+        "target": "ads/ads.json",
+        "issue": "File was broken or empty",
+        "resolution": "Restored working copy (ff16616)",
         "result": "RESOLVED"
       }
     ]
@@ -899,10 +907,10 @@
       "samples": 55
     },
     "2026-12-27": {
-      "checks": 39,
-      "okChecks": 39,
-      "totalLatencyMs": 68615,
-      "samples": 39
+      "checks": 40,
+      "okChecks": 40,
+      "totalLatencyMs": 70358,
+      "samples": 40
     }
   }
 }
