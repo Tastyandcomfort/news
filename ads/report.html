@@ -11,7 +11,7 @@
     tailwind.config = { darkMode: 'class' };
   </script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
     :root {
       --bg-main: #f5f5f7;
       --bg-card: rgba(255, 255, 255, 0.9);
@@ -73,11 +73,60 @@
     .field-input:focus {
       border-color: #0071e3;
     }
+
+    /* Clean Executive Report Sheet (Always crisp white paper for clients & PDF) */
+    .report-sheet {
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      body > *:not(#client-report-modal) {
+        display: none !important;
+      }
+      #client-report-modal {
+        position: static !important;
+        display: block !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+      #client-report-modal-card {
+        max-width: 100% !important;
+        width: 100% !important;
+        max-height: none !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .report-sheet {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+    }
   </style>
 </head>
 <body class="p-3 sm:p-6">
 
-  <!-- PASSCODE LOCK GATE -->
+  <!-- PASSCODE LOCK GATE (Admin Login OR Isolated Demo Entrance) -->
   <div id="lock-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4" style="background-color: var(--bg-main);">
     <div class="apple-card max-w-sm w-full p-6 text-center space-y-4">
       <div class="w-12 h-12 rounded-2xl bg-blue-600/15 text-blue-500 border border-blue-500/30 flex items-center justify-center text-xl mx-auto">
@@ -85,7 +134,7 @@
       </div>
       <div>
         <h1 class="text-base font-extrabold">T&amp;C Ad Report Center</h1>
-        <p class="text-xs mt-1" style="color: var(--text-sub);">Enter your admin passcode to view live ad &amp; traffic stats</p>
+        <p class="text-xs mt-1" style="color: var(--text-sub);">Enter admin passcode for live stats, or launch Demo for client walkthroughs</p>
       </div>
       <form id="pin-form" class="space-y-3">
         <input
@@ -100,15 +149,33 @@
         >
         <p id="pin-error" class="hidden text-xs font-bold text-red-500">Incorrect passcode. Try again.</p>
         <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md transition-all">
-          Unlock Dashboard
+          <i class="fa-solid fa-unlock mr-1.5 text-[11px]"></i> Unlock Live Dashboard
         </button>
       </form>
-      <a href="../index.html" class="inline-block text-[11px] font-semibold text-blue-500 hover:underline">← Back to T&amp;C News Hub</a>
+
+      <div class="pt-2 border-t space-y-2.5" style="border-color: var(--border-color);">
+        <button type="button" onclick="launchDemoMode()" class="w-full py-2.5 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-2 hover:border-blue-500/40" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
+          <i class="fa-solid fa-presentation-screen text-blue-500"></i>
+          <span>Launch Demo Preview (Client Mode)</span>
+        </button>
+        <a href="../index.html" class="inline-block text-[11px] font-semibold text-blue-500 hover:underline">← Back to T&amp;C News Hub</a>
+      </div>
     </div>
   </div>
 
   <!-- MAIN DASHBOARD -->
   <div id="dashboard-root" class="hidden max-w-6xl mx-auto space-y-5">
+
+    <!-- DEMO PREVIEW BANNER (Visible ONLY when entered via Demo Button) -->
+    <div id="demo-banner" class="hidden apple-card p-3.5 border border-blue-500/45 bg-blue-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5 text-xs">
+        <span class="px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-black tracking-wide uppercase flex-shrink-0">DEMO PREVIEW</span>
+        <span class="font-semibold">Showing sample campaign &amp; traffic data for client demonstration. Live metrics are completely isolated.</span>
+      </div>
+      <button type="button" onclick="exitToLockScreen()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold flex-shrink-0 self-start sm:self-auto">
+        <i class="fa-solid fa-right-from-bracket mr-1"></i> Exit Demo
+      </button>
+    </div>
 
     <!-- Top Header -->
     <header class="apple-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -117,29 +184,32 @@
           <i class="fa-solid fa-chart-line"></i>
         </div>
         <div>
-          <h1 class="text-sm sm:text-base font-extrabold">T&amp;C News Hub — Ad &amp; Traffic Center</h1>
+          <h1 class="text-sm sm:text-base font-extrabold flex items-center gap-2 flex-wrap">
+            <span>T&amp;C News Hub — Ad &amp; Traffic Center</span>
+            <span id="header-demo-pill" class="hidden px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-500 border border-blue-500/30 text-[10px] font-black uppercase">Sample Data</span>
+          </h1>
           <p id="last-updated-label" class="text-[11px]" style="color: var(--text-sub);">Syncing ads.json &amp; Firestore stats...</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
-        <button type="button" onclick="openAdBuilderModal()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm">
+        <button id="btn-create-ad" type="button" onclick="openAdBuilderModal()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm">
           <i class="fa-solid fa-plus text-[11px]"></i> Create New Ad
         </button>
         <a href="../index.html" class="px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
           <i class="fa-solid fa-arrow-left text-[10px]"></i> SITE
         </a>
-        <a href="https://tastyandcomfort.github.io/news/status.html" class="px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
+        <a id="btn-monitor-link" href="https://tastyandcomfort.github.io/news/status.html" class="px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
           <i class="fa-solid fa-arrow-left text-[10px]"></i> MONITOR
         </a>
-        <button type="button" onclick="loadReportData()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm">
+        <button id="btn-refresh-data" type="button" onclick="loadReportData()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm">
           <i id="sync-icon" class="fa-solid fa-arrows-rotate text-[11px]"></i> Refresh
         </button>
         <button type="button" onclick="toggleTheme()" class="w-8 h-8 rounded-xl border flex items-center justify-center text-xs" style="background-color: var(--bg-sub); border-color: var(--border-color);" title="Toggle Theme">
           <i id="theme-icon" class="fa-solid fa-moon text-blue-500"></i>
         </button>
-        <button type="button" onclick="lockDashboard()" class="px-3 py-1.5 rounded-xl border text-xs font-bold text-red-500" style="background-color: var(--bg-sub); border-color: var(--border-color);" title="Lock Report">
-          <i class="fa-solid fa-lock text-[10px] mr-1"></i> Lock
+        <button id="btn-lock-dashboard" type="button" onclick="exitToLockScreen()" class="px-3 py-1.5 rounded-xl border text-xs font-bold text-red-500" style="background-color: var(--bg-sub); border-color: var(--border-color);" title="Lock Report">
+          <i class="fa-solid fa-lock text-[10px] mr-1"></i> <span id="lock-btn-label">Lock</span>
         </button>
       </div>
     </header>
@@ -161,6 +231,7 @@
       <div class="flex items-center justify-between gap-2 mb-2.5">
         <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-500 flex items-center gap-1.5">
           <i class="fa-solid fa-signal"></i> Site Live Traffic
+          <span id="traffic-demo-tag" class="hidden px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-500 text-[9px] font-black">DEMO</span>
         </span>
         <span class="text-[10px]" style="color: var(--text-sub);">IST (Last 7 Days)</span>
       </div>
@@ -234,13 +305,48 @@
 
   </div>
 
+  <!-- PROFESSIONAL CLIENT PERFORMANCE REPORT MODAL -->
+  <div id="client-report-modal" class="hidden fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-5 bg-black/65 backdrop-blur-md overflow-y-auto" onclick="if(event.target===this) closeClientReportModal()">
+    <div id="client-report-modal-card" class="apple-card max-w-2xl w-full p-4 sm:p-5 shadow-2xl my-auto max-h-[94dvh] overflow-y-auto space-y-3.5">
+      <!-- Action Bar (Hidden when printing PDF) -->
+      <div class="no-print flex flex-wrap items-center justify-between gap-2 pb-3 border-b" style="border-color: var(--border-color);">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-blue-600/15 text-blue-500 flex items-center justify-center text-xs font-bold">
+            <i class="fa-solid fa-file-invoice"></i>
+          </div>
+          <div>
+            <h2 class="text-xs sm:text-sm font-extrabold">Client Performance Report</h2>
+            <p class="text-[10.5px]" style="color: var(--text-sub);">Export as PNG Image for WhatsApp, Save as PDF, or Copy Summary</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" onclick="downloadReportPng(this)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold inline-flex items-center gap-1.5 shadow-sm">
+            <i class="fa-solid fa-image"></i> PNG Image
+          </button>
+          <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold inline-flex items-center gap-1.5 shadow-sm">
+            <i class="fa-solid fa-file-pdf"></i> Save PDF
+          </button>
+          <button type="button" onclick="copyExecutiveSummary(this)" class="px-3 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
+            <i class="fa-regular fa-copy text-blue-500"></i> Copy Text
+          </button>
+          <button type="button" onclick="closeClientReportModal()" class="w-7 h-7 rounded-full flex items-center justify-center text-xs ml-1" style="background-color: var(--bg-sub); color: var(--text-sub);">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Branded White-Paper Executive Report Sheet -->
+      <div id="client-report-sheet" class="report-sheet"></div>
+    </div>
+  </div>
+
   <!-- CREATE NEW AD (JSON GENERATOR) MODAL -->
   <div id="ad-builder-modal" class="hidden fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-md overflow-y-auto">
     <div class="apple-card max-w-2xl w-full p-5 sm:p-6 shadow-2xl relative border border-emerald-500/30 my-auto max-h-[92dvh] overflow-y-auto space-y-4">
       <div class="flex items-center justify-between pb-3 border-b" style="border-color: var(--border-color);">
         <div>
           <h2 class="text-sm sm:text-base font-extrabold">Create New Ad</h2>
-          <p class="text-[11px]" style="color: var(--text-sub);">Fill in Ad-details &amp; uploade media<code>ads.json</code></p>
+          <p class="text-[11px]" style="color: var(--text-sub);">Fill in Ad-details &amp; upload media to <code>ads.json</code></p>
         </div>
         <button type="button" onclick="closeAdBuilderModal()" class="w-7 h-7 rounded-full flex items-center justify-center text-xs" style="background-color: var(--bg-sub); color: var(--text-sub);"><i class="fa-solid fa-xmark"></i></button>
       </div>
@@ -320,7 +426,7 @@
           </div>
         </div>
         <div>
-          <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Most Wanted Slide Sec 0 is full-vd / Rotate Sec 20 is default</label>
+          <label class="block text-[10.5px] font-bold mb-1" style="color: var(--text-sub);">Most Wanted Slide Sec (0 = full-vd) / Rotate Sec (20 default)</label>
           <div class="flex gap-1.5">
             <input id="ab-slide" type="number" min="0" value="0" onchange="updateAdBuilderPreview()" class="field-input" title="0 = full video">
             <input id="ab-rotate" type="number" min="5" value="20" onchange="updateAdBuilderPreview()" class="field-input">
@@ -346,7 +452,7 @@
           <input id="ab-active" type="checkbox" checked onchange="updateAdBuilderPreview()"> Active immediately
         </label>
         <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
-          <input id="ab-house" type="checkbox" onchange="updateAdBuilderPreview()"> House Ad 
+          <input id="ab-house" type="checkbox" onchange="updateAdBuilderPreview()"> House Ad
         </label>
       </div>
 
@@ -391,6 +497,7 @@
     const db = firebase.firestore();
     db.settings({ experimentalForceLongPolling: true });
 
+    let isDemoMode = false;
     let rawAdsFile = null;
     let allAds = [];
     let statsMap = {};
@@ -409,6 +516,102 @@
       return new Date(Date.now() + 5.5 * 3600 * 1000 + offsetDays * 86400000).toISOString().slice(0, 10);
     }
 
+    /* Curated Sample Dataset (Only loaded when user clicks Demo on Login Screen) */
+    function buildDemoDataset() {
+      const nowMs = Date.now();
+      const ads = [
+        {
+          id: 'sample-prime-healthcare',
+          slots: ['home-top', 'feed', 'news', 'epaper', 'wanted-home'],
+          mediaType: 'image',
+          title: 'Sunrise Multi-Specialty Hospital (Demo)',
+          text: '24/7 Cardiac & Trauma Care • Free Health Checkup Camp This Weekend',
+          cta: 'Book Appointment',
+          url: 'https://tastyandcomfort.github.io/news/',
+          phone: '+919000012345',
+          promoCode: 'TCWELL15',
+          startsAt: getIstToday(-12),
+          expiresAt: getIstToday(18),
+          active: true
+        },
+        {
+          id: 'sample-shorts-jewellers',
+          slots: ['shorts', 'video', 'news'],
+          mediaType: 'video',
+          title: 'Sri Lakshmi Heritage Jewellers (Demo)',
+          text: 'Festive Bridal Gold Collection • Zero Making Charges Offer',
+          cta: 'Enquire on WhatsApp',
+          url: 'https://tastyandcomfort.github.io/news/',
+          phone: '+919000054321',
+          startsAt: getIstToday(-7),
+          expiresAt: getIstToday(23),
+          active: true
+        },
+        {
+          id: 'sample-expiring-motors',
+          slots: ['feed', 'wanted-home', 'jobs'],
+          mediaType: 'image',
+          title: 'Deccan EV Motors Showroom (Demo)',
+          text: 'Test Ride New Electric Scooters • Instant Subsidy Available',
+          cta: 'Schedule Ride',
+          url: 'https://tastyandcomfort.github.io/news/',
+          startsAt: getIstToday(-28),
+          expiresAt: getIstToday(2),
+          active: true
+        },
+        {
+          id: 'sample-house-epaper',
+          house: true,
+          slots: ['home-top', 'epaper', 'bulletins'],
+          mediaType: 'image',
+          title: 'T&C Daily E-Paper & Alerts (Demo)',
+          text: 'Read morning regional editions & live weather alerts',
+          cta: 'Open E-Paper',
+          url: 'https://tastyandcomfort.github.io/news/',
+          startsAt: getIstToday(-30),
+          expiresAt: getIstToday(60),
+          active: true
+        }
+      ];
+
+      const stats = {
+        'sample-prime-healthcare': {
+          impressions: 18420,
+          clicks: 612,
+          lastViewedAt: new Date(nowMs - 3 * 60 * 1000),
+          lastClickedAt: new Date(nowMs - 11 * 60 * 1000)
+        },
+        'sample-shorts-jewellers': {
+          impressions: 14850,
+          clicks: 498,
+          lastViewedAt: new Date(nowMs - 2 * 60 * 1000),
+          lastClickedAt: new Date(nowMs - 19 * 60 * 1000)
+        },
+        'sample-expiring-motors': {
+          impressions: 24110,
+          clicks: 745,
+          lastViewedAt: new Date(nowMs - 6 * 60 * 1000),
+          lastClickedAt: new Date(nowMs - 27 * 60 * 1000)
+        },
+        'sample-house-epaper': {
+          impressions: 11240,
+          clicks: 389,
+          lastViewedAt: new Date(nowMs - 4 * 60 * 1000),
+          lastClickedAt: new Date(nowMs - 15 * 60 * 1000)
+        }
+      };
+
+      const traffic = {
+        online: 46,
+        todayVisits: 2840,
+        todayViews: 9420,
+        visits7d: 18650,
+        views7d: 62480
+      };
+
+      return { ads, stats, traffic };
+    }
+
     function getYoutubeId(url) {
       const m = String(url || '').match(
         /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/
@@ -417,6 +620,7 @@
     }
 
     function resolveReportThumb(ad) {
+      if (isDemoMode) return '';
       const raw = String(ad.poster || ad.image || ad.media || '').trim();
       if (!raw) return '';
       const ytId = getYoutubeId(ad.media || raw);
@@ -493,15 +697,47 @@
         : 'fa-solid fa-moon text-blue-500';
     }
 
+    function applyDashboardModeUI() {
+      document.getElementById('demo-banner').classList.toggle('hidden', !isDemoMode);
+      document.getElementById('header-demo-pill').classList.toggle('hidden', !isDemoMode);
+      document.getElementById('traffic-demo-tag').classList.toggle('hidden', !isDemoMode);
+
+      // Hide admin-only buttons in Demo Mode
+      document.getElementById('btn-create-ad').classList.toggle('hidden', isDemoMode);
+      document.getElementById('btn-monitor-link').classList.toggle('hidden', isDemoMode);
+      document.getElementById('btn-refresh-data').classList.toggle('hidden', isDemoMode);
+      document.getElementById('lock-btn-label').textContent = isDemoMode ? 'Exit Demo' : 'Lock';
+    }
+
     function unlockDashboard() {
+      isDemoMode = false;
+      sessionStorage.removeItem('tc_report_demo');
       sessionStorage.setItem('tc_report_unlocked', '1');
       document.getElementById('lock-screen').classList.add('hidden');
       document.getElementById('dashboard-root').classList.remove('hidden');
+      applyDashboardModeUI();
       loadReportData();
     }
 
-    function lockDashboard() {
+    function launchDemoMode() {
+      isDemoMode = true;
       sessionStorage.removeItem('tc_report_unlocked');
+      sessionStorage.setItem('tc_report_demo', '1');
+      document.getElementById('lock-screen').classList.add('hidden');
+      document.getElementById('dashboard-root').classList.remove('hidden');
+      applyDashboardModeUI();
+      loadDemoReportData();
+    }
+
+    function exitToLockScreen() {
+      isDemoMode = false;
+      rawAdsFile = null;
+      allAds = [];
+      statsMap = {};
+      sessionStorage.removeItem('tc_report_unlocked');
+      sessionStorage.removeItem('tc_report_demo');
+      closeClientReportModal();
+      closeAdBuilderModal();
       document.getElementById('pin-input').value = '';
       document.getElementById('dashboard-root').classList.add('hidden');
       document.getElementById('lock-screen').classList.remove('hidden');
@@ -525,7 +761,37 @@
       renderCards();
     }
 
+    function loadDemoReportData() {
+      const demo = buildDemoDataset();
+      rawAdsFile = null;
+      allAds = demo.ads;
+      statsMap = demo.stats;
+
+      document.getElementById('status-alert').classList.add('hidden');
+      const renewalBox = document.getElementById('renewal-alert');
+      const renewalText = document.getElementById('renewal-alert-text');
+      const expiringAds = allAds.filter(isExpiringSoon);
+      if (expiringAds.length > 0) {
+        renewalText.innerHTML = `<b>Sample Renewal Alert (Demo):</b> ${expiringAds.length} campaign expiring within 3 days — ${expiringAds.map(a => `<b>${esc(a.title)}</b> (${esc(getDaysLeftText(a, 'live'))})`).join(', ')}.`;
+        renewalBox.classList.remove('hidden');
+      } else {
+        renewalBox.classList.add('hidden');
+      }
+
+      document.getElementById('traffic-online').textContent = demo.traffic.online;
+      document.getElementById('traffic-today').textContent = `${demo.traffic.todayVisits.toLocaleString('en-IN')} / ${demo.traffic.todayViews.toLocaleString('en-IN')}`;
+      document.getElementById('traffic-7d-visits').textContent = demo.traffic.visits7d.toLocaleString('en-IN');
+      document.getElementById('traffic-7d-views').textContent = demo.traffic.views7d.toLocaleString('en-IN');
+
+      const nowStr = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
+      document.getElementById('last-updated-label').textContent = `Demo Preview Mode • ${nowStr} IST • ${allAds.length} sample campaigns`;
+
+      updateKpis();
+      renderCards();
+    }
+
     async function loadTrafficStats() {
+      if (isDemoMode) return;
       const onlineEl = document.getElementById('traffic-online');
       const todayEl = document.getElementById('traffic-today');
       const visits7dEl = document.getElementById('traffic-7d-visits');
@@ -571,6 +837,11 @@
     }
 
     async function loadReportData() {
+      if (isDemoMode) {
+        loadDemoReportData();
+        return;
+      }
+
       const icon = document.getElementById('sync-icon');
       const alertBox = document.getElementById('status-alert');
       const alertText = document.getElementById('status-alert-text');
@@ -646,27 +917,364 @@
       document.getElementById('kpi-ctr').textContent = ctr;
     }
 
-    window.copyClientReport = async function (idx, btnEl) {
-      const ad = window._renderedAds?.[idx];
-      if (!ad) return;
+    /* =========================================================
+       PROFESSIONAL CLIENT REPORT (MODAL + PDF + PNG + SUMMARY)
+       ========================================================= */
+    function getCampaignReportData(ad, idx) {
       const id = String(ad.id || ad.title);
+      const status = getAdStatus(ad);
       const st = statsMap[id] || {};
       const views = Number(st.impressions || 0);
       const clicks = Number(st.clicks || 0);
-      const ctr = views > 0 ? `${((clicks / views) * 100).toFixed(2)}%` : 'N/A';
-      const status = getAdStatus(ad).toUpperCase();
-      const slots = (Array.isArray(ad.slots) && ad.slots.length ? ad.slots : [ad.slot || 'feed']).join(', ');
+      const ctr = views > 0 ? `${((clicks / views) * 100).toFixed(2)}%` : '0.00%';
+      const slots = Array.isArray(ad.slots) && ad.slots.length ? ad.slots : [ad.slot || 'feed'];
+      const daysLeft = getDaysLeftText(ad, status);
+      const generatedAt = new Date().toLocaleString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+      const dateTag = getIstToday().replace(/-/g, '').slice(2);
+      const reportRef = `${isDemoMode ? 'DEMO' : 'TC'}-${dateTag}-${String(idx + 1).padStart(2, '0')}`;
 
+      return {
+        id,
+        title: ad.title || 'Advertiser Campaign',
+        text: ad.text || '',
+        mediaType: String(ad.mediaType || 'image').toUpperCase(),
+        status,
+        statusLabel: status.toUpperCase(),
+        daysLeft,
+        startsAt: ad.startsAt || 'Immediate',
+        expiresAt: ad.expiresAt || 'Ongoing',
+        slots,
+        views,
+        clicks,
+        ctr,
+        cta: ad.cta || 'Learn More',
+        promoCode: ad.promoCode || '',
+        lastView: formatTs(st.lastViewedAt),
+        lastClick: formatTs(st.lastClickedAt),
+        generatedAt,
+        reportRef,
+        isDemo: isDemoMode
+      };
+    }
+
+    window.openClientReportModal = function (idx) {
+      const ad = window._renderedAds?.[idx];
+      if (!ad) return;
+      window._activeReportData = getCampaignReportData(ad, idx);
+      const r = window._activeReportData;
+
+      const statusStyle = {
+        live: 'background:#dcfce7;color:#15803d;border:1px solid #86efac;',
+        scheduled: 'background:#dbeafe;color:#1d4ed8;border:1px solid #93c5fd;',
+        paused: 'background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;',
+        expired: 'background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;'
+      }[r.status];
+
+      document.getElementById('client-report-sheet').innerHTML = `
+        <!-- Brand Masthead -->
+        <div style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 65%, #0071e3 100%); color: #ffffff; padding: 20px 22px;">
+          <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+            <div>
+              <div style="display:inline-flex; align-items:center; gap:8px;">
+                <span style="background:#ffffff; color:#005bb5; font-weight:900; font-size:11px; padding:3px 8px; border-radius:6px; letter-spacing:0.5px;">T&amp;C NEWS HUB</span>
+                ${r.isDemo ? `<span style="background:#f59e0b; color:#0f172a; font-weight:900; font-size:10px; padding:3px 8px; border-radius:999px; letter-spacing:0.5px;">SAMPLE / DEMO REPORT</span>` : ''}
+              </div>
+              <h3 style="font-size:18px; font-weight:900; margin:10px 0 2px; line-height:1.25;">${esc(r.title)}</h3>
+              <p style="font-size:11.5px; color:rgba(255,255,255,0.82); margin:0;">Campaign Performance &amp; Audience Delivery Report</p>
+            </div>
+            <div style="text-align:right; font-size:11px; color:rgba(255,255,255,0.88); line-height:1.5;">
+              <div><b>Ref:</b> ${esc(r.reportRef)}</div>
+              <div><b>Generated:</b> ${esc(r.generatedAt)} IST</div>
+              <div style="margin-top:4px;"><span style="${statusStyle} padding:2px 9px; border-radius:999px; font-size:10px; font-weight:800;">${esc(r.statusLabel)} • ${esc(r.daysLeft)}</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Body -->
+        <div style="padding: 20px 22px; space-y: 16px;">
+          <!-- 4 Executive KPI Tiles -->
+          <div style="display:grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap:10px; margin-bottom:18px;">
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:12px; text-align:center;">
+              <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">Ad Views</div>
+              <div style="font-size:20px; font-weight:900; color:#0071e3; margin-top:4px;">${r.views.toLocaleString('en-IN')}</div>
+              <div style="font-size:9.5px; color:#64748b; margin-top:2px;">Impressions</div>
+            </div>
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:12px; text-align:center;">
+              <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">Ad Clicks</div>
+              <div style="font-size:20px; font-weight:900; color:#d97706; margin-top:4px;">${r.clicks.toLocaleString('en-IN')}</div>
+              <div style="font-size:9.5px; color:#64748b; margin-top:2px;">CTA &amp; Call Taps</div>
+            </div>
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:12px; text-align:center;">
+              <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">CTR Rate</div>
+              <div style="font-size:20px; font-weight:900; color:#059669; margin-top:4px;">${esc(r.ctr)}</div>
+              <div style="font-size:9.5px; color:#64748b; margin-top:2px;">Engagement</div>
+            </div>
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:12px; text-align:center;">
+              <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">Placements</div>
+              <div style="font-size:20px; font-weight:900; color:#0f172a; margin-top:4px;">${r.slots.length}</div>
+              <div style="font-size:9.5px; color:#64748b; margin-top:2px;">Active Slots</div>
+            </div>
+          </div>
+
+          <!-- Campaign Summary Table -->
+          <div style="border:1px solid #e2e8f0; border-radius:12px; overflow:hidden; margin-bottom:16px;">
+            <div style="background:#f1f5f9; padding:8px 14px; font-size:10.5px; font-weight:800; color:#334155; text-transform:uppercase; letter-spacing:0.5px; border-bottom:1px solid #e2e8f0;">
+              Campaign Details &amp; Delivery Summary
+            </div>
+            <table style="width:100%; border-collapse:collapse; font-size:12px;">
+              <tbody>
+                <tr style="border-bottom:1px solid #f1f5f9;">
+                  <td style="padding:9px 14px; color:#64748b; font-weight:600; width:38%;">Campaign ID</td>
+                  <td style="padding:9px 14px; color:#0f172a; font-weight:700; font-family:monospace;">${esc(r.id)}</td>
+                </tr>
+                <tr style="border-bottom:1px solid #f1f5f9;">
+                  <td style="padding:9px 14px; color:#64748b; font-weight:600;">Campaign Period</td>
+                  <td style="padding:9px 14px; color:#0f172a; font-weight:700;">${esc(r.startsAt)} → ${esc(r.expiresAt)} (${esc(r.daysLeft)})</td>
+                </tr>
+                <tr style="border-bottom:1px solid #f1f5f9;">
+                  <td style="padding:9px 14px; color:#64748b; font-weight:600;">Ad Format &amp; Action</td>
+                  <td style="padding:9px 14px; color:#0f172a; font-weight:700;">${esc(r.mediaType)} • Button: “${esc(r.cta)}”${r.promoCode ? ` • Promo: ${esc(r.promoCode)}` : ''}</td>
+                </tr>
+                <tr style="border-bottom:1px solid #f1f5f9;">
+                  <td style="padding:9px 14px; color:#64748b; font-weight:600;">Recent Activity</td>
+                  <td style="padding:9px 14px; color:#0f172a; font-weight:600;">Last View: ${esc(r.lastView)} • Last Click: ${esc(r.lastClick)}</td>
+                </tr>
+                <tr>
+                  <td style="padding:9px 14px; color:#64748b; font-weight:600; vertical-align:top;">Published Placements</td>
+                  <td style="padding:9px 14px;">
+                    <div style="display:flex; flex-wrap:wrap; gap:5px;">
+                      ${r.slots.map(s => `<span style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; padding:2px 8px; border-radius:6px; font-size:10.5px; font-weight:700;">${esc(s)}</span>`).join('')}
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Footer Note -->
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding-top:10px; border-top:1px dashed #cbd5e1; font-size:10.5px; color:#64748b;">
+            <span>${r.isDemo ? '<b>Note:</b> Sample preview metrics shown for demonstration only.' : 'Verified live telemetry recorded via T&amp;C News Hub Analytics.'}</span>
+            <span style="font-weight:700; color:#0f172a;">tastyandcomfort.github.io/news</span>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('client-report-modal').classList.remove('hidden');
+    };
+
+    window.closeClientReportModal = function () {
+      document.getElementById('client-report-modal')?.classList.add('hidden');
+    };
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    window.downloadReportPng = function (btnEl) {
+      const r = window._activeReportData;
+      if (!r) return;
+
+      const W = 1200;
+      const H = 820;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      // White card background
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+
+      // Top Brand Header Gradient
+      const grad = ctx.createLinearGradient(0, 0, W, 190);
+      grad.addColorStop(0, '#0f172a');
+      grad.addColorStop(0.65, '#1e3a8a');
+      grad.addColorStop(1, '#0071e3');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, 190);
+
+      // Brand Badge
+      ctx.fillStyle = '#ffffff';
+      drawRoundRect(ctx, 56, 36, 178, 32, 8);
+      ctx.fill();
+      ctx.fillStyle = '#005bb5';
+      ctx.font = '900 15px Inter, Arial, sans-serif';
+      ctx.fillText('T&C NEWS HUB', 74, 57);
+
+      if (r.isDemo) {
+        ctx.fillStyle = '#f59e0b';
+        drawRoundRect(ctx, 248, 36, 210, 32, 16);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '900 13px Inter, Arial, sans-serif';
+        ctx.fillText('SAMPLE / DEMO REPORT', 268, 57);
+      }
+
+      // Header Right Metadata
+      ctx.textAlign = 'right';
+      ctx.fillStyle = 'rgba(255,255,255,0.88)';
+      ctx.font = '600 15px Inter, Arial, sans-serif';
+      ctx.fillText(`Ref: ${r.reportRef}`, W - 56, 54);
+      ctx.fillText(`Generated: ${r.generatedAt} IST`, W - 56, 78);
+
+      // Status Pill
+      ctx.fillStyle = '#dcfce7';
+      drawRoundRect(ctx, W - 266, 98, 210, 32, 16);
+      ctx.fill();
+      ctx.fillStyle = '#15803d';
+      ctx.font = '800 14px Inter, Arial, sans-serif';
+      ctx.fillText(`${r.statusLabel} • ${r.daysLeft}`, W - 74, 119);
+
+      // Title & Subtitle
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 30px Inter, Arial, sans-serif';
+      const titleTxt = r.title.length > 42 ? `${r.title.slice(0, 40)}…` : r.title;
+      ctx.fillText(titleTxt, 56, 124);
+      ctx.fillStyle = 'rgba(255,255,255,0.82)';
+      ctx.font = '500 16px Inter, Arial, sans-serif';
+      ctx.fillText('Campaign Performance & Audience Delivery Report', 56, 155);
+
+      // 4 KPI Cards
+      const kpis = [
+        { label: 'AD VIEWS', val: r.views.toLocaleString('en-IN'), sub: 'Unique Impressions', color: '#0071e3' },
+        { label: 'AD CLICKS', val: r.clicks.toLocaleString('en-IN'), sub: 'CTA & Call Taps', color: '#d97706' },
+        { label: 'CTR RATE', val: r.ctr, sub: 'Engagement Rate', color: '#059669' },
+        { label: 'PLACEMENTS', val: String(r.slots.length), sub: 'Active Hub Slots', color: '#0f172a' }
+      ];
+      const boxW = 252;
+      const gap = 26;
+      kpis.forEach((k, i) => {
+        const bx = 56 + i * (boxW + gap);
+        const by = 226;
+        ctx.fillStyle = '#f8fafc';
+        drawRoundRect(ctx, bx, by, boxW, 134, 16);
+        ctx.fill();
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#64748b';
+        ctx.font = '800 13px Inter, Arial, sans-serif';
+        ctx.fillText(k.label, bx + boxW / 2, by + 34);
+
+        ctx.fillStyle = k.color;
+        ctx.font = '900 36px Inter, Arial, sans-serif';
+        ctx.fillText(k.val, bx + boxW / 2, by + 84);
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '500 13px Inter, Arial, sans-serif';
+        ctx.fillText(k.sub, bx + boxW / 2, by + 112);
+      });
+
+      // Details Box
+      ctx.textAlign = 'left';
+      const detX = 56;
+      const detY = 394;
+      const detW = W - 112;
+      const detH = 330;
+      ctx.fillStyle = '#ffffff';
+      drawRoundRect(ctx, detX, detY, detW, detH, 16);
+      ctx.fill();
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fillRect(detX + 1, detY + 1, detW - 2, 46);
+      ctx.fillStyle = '#334155';
+      ctx.font = '800 14px Inter, Arial, sans-serif';
+      ctx.fillText('CAMPAIGN DETAILS & PLACEMENT COVERAGE', detX + 24, detY + 29);
+
+      const rows = [
+        ['Campaign ID', r.id],
+        ['Schedule Period', `${r.startsAt}  →  ${r.expiresAt}  (${r.daysLeft})`],
+        ['Format & CTA', `${r.mediaType}  •  Button: "${r.cta}"${r.promoCode ? `  •  Promo: ${r.promoCode}` : ''}`],
+        ['Recent Activity', `Last View: ${r.lastView}   •   Last Click: ${r.lastClick}`],
+        ['Placement Slots', r.slots.join(', ')]
+      ];
+
+      rows.forEach((row, idx) => {
+        const ry = detY + 84 + idx * 50;
+        ctx.fillStyle = '#64748b';
+        ctx.font = '600 16px Inter, Arial, sans-serif';
+        ctx.fillText(row[0], detX + 24, ry);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = idx === 0 ? '700 16px monospace' : '700 16px Inter, Arial, sans-serif';
+        const val = row[1].length > 62 ? `${row[1].slice(0, 60)}…` : row[1];
+        ctx.fillText(val, detX + 250, ry);
+
+        if (idx < rows.length - 1) {
+          ctx.strokeStyle = '#f1f5f9';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(detX + 24, ry + 18);
+          ctx.lineTo(detX + detW - 24, ry + 18);
+          ctx.stroke();
+        }
+      });
+
+      // Footer
+      ctx.fillStyle = '#64748b';
+      ctx.font = '500 14px Inter, Arial, sans-serif';
+      ctx.fillText(
+        r.isDemo ? 'Sample demonstration report • No live client metrics exposed' : 'Verified analytics recorded via T&C News Hub',
+        56,
+        H - 36
+      );
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 14px Inter, Arial, sans-serif';
+      ctx.fillText('tastyandcomfort.github.io/news', W - 56, H - 36);
+
+      const link = document.createElement('a');
+      link.download = `${r.id}-report.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+
+      if (btnEl) {
+        const old = btnEl.innerHTML;
+        btnEl.innerHTML = '<i class="fa-solid fa-check"></i> Saved PNG!';
+        setTimeout(() => { btnEl.innerHTML = old; }, 1800);
+      }
+    };
+
+    window.copyExecutiveSummary = async function (btnEl) {
+      const r = window._activeReportData;
+      if (!r) return;
       const msg = [
-        `📊 *T&C News Hub — Ad Performance Report*`,
-        `Brand: *${ad.title}*`,
-        `Status: ${status} (${getDaysLeftText(ad, getAdStatus(ad))})`,
-        `Period: ${ad.startsAt || 'Immediate'} to ${ad.expiresAt || 'Ongoing'}`,
-        `Placements: ${slots}`,
-        `👁️ Views: ${views.toLocaleString('en-IN')}`,
-        `👆 Clicks: ${clicks.toLocaleString('en-IN')}`,
-        `📈 CTR: ${ctr}`
-      ].join('\n');
+        r.isDemo ? `*[DEMO SAMPLE REPORT — FOR DEMONSTRATION ONLY]*` : null,
+        `📊 *T&C NEWS HUB — CAMPAIGN PERFORMANCE REPORT*`,
+        `Ref: ${r.reportRef} • Generated: ${r.generatedAt} IST`,
+        `━━━━━━━━━━━━━━━━━━━━━━`,
+        `*Client:* ${r.title}`,
+        `*Status:* ${r.statusLabel} (${r.daysLeft})`,
+        `*Period:* ${r.startsAt} to ${r.expiresAt}`,
+        `*Placements (${r.slots.length}):* ${r.slots.join(', ')}`,
+        `━━━━━━━━━━━━━━━━━━━━━━`,
+        `👁️ *Total Views:* ${r.views.toLocaleString('en-IN')}`,
+        `👆 *Total Clicks:* ${r.clicks.toLocaleString('en-IN')}`,
+        `📈 *Engagement (CTR):* ${r.ctr}`,
+        `🕒 *Last Activity:* View (${r.lastView}) | Click (${r.lastClick})`,
+        `━━━━━━━━━━━━━━━━━━━━━━`,
+        `🌐 tastyandcomfort.github.io/news`
+      ].filter(Boolean).join('\n');
 
       try {
         await navigator.clipboard.writeText(msg);
@@ -676,7 +1284,7 @@
           setTimeout(() => { btnEl.innerHTML = old; }, 1800);
         }
       } catch {
-        prompt('Copy this WhatsApp client report:', msg);
+        prompt('Copy Executive Report:', msg);
       }
     };
 
@@ -691,16 +1299,19 @@
       const leftTxt = getDaysLeftText(ad, status);
 
       const msg = [
+        isDemoMode ? `[DEMO SAMPLE]` : null,
         `Hello *${ad.title}* Team,`,
         `Your ad campaign on *T&C News Hub* (${leftTxt}) has reached:`,
         `👁️ *${views.toLocaleString('en-IN')}* Views • 👆 *${clicks.toLocaleString('en-IN')}* Clicks`,
         `Would you like to renew your slot for the next term? Reply here to continue seamlessly!`
-      ].join('\n');
+      ].filter(Boolean).join('\n');
 
-      const waDigits = extractClientWhatsappDigits(ad);
-      if (waDigits) {
-        window.open(`https://wa.me/${waDigits}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
-        return;
+      if (!isDemoMode) {
+        const waDigits = extractClientWhatsappDigits(ad);
+        if (waDigits) {
+          window.open(`https://wa.me/${waDigits}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+          return;
+        }
       }
       try {
         await navigator.clipboard.writeText(msg);
@@ -773,6 +1384,7 @@
                 <div class="min-w-0 space-y-1">
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase border ${statusBadges[status]}">${status}</span>
+                    ${isDemoMode ? `<span class="px-2 py-0.5 rounded-full text-[9.5px] font-black bg-blue-500/15 text-blue-500 border border-blue-500/30">DEMO</span>` : ''}
                     ${expiring ? `<span class="px-2 py-0.5 rounded-full text-[9.5px] font-black bg-amber-500 text-white">EXPIRING SOON</span>` : ''}
                     <span class="px-2 py-0.5 rounded-full text-[9.5px] font-bold border" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-sub);">${typeLabel}</span>
                     ${ad.house === true ? `<span class="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-amber-500/15 text-amber-500 border border-amber-500/30">HOUSE AD</span>` : ''}
@@ -816,12 +1428,12 @@
                     <i class="fa-brands fa-whatsapp"></i> Renewal Reminder
                   </button>
                 ` : ''}
-                <button type="button" onclick="copyClientReport(${idx}, this)" class="px-3 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5 hover:border-blue-500/40" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
-                  <i class="fa-brands fa-whatsapp text-emerald-500"></i> Copy Report
+                <button type="button" onclick="openClientReportModal(${idx})" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold inline-flex items-center gap-1.5 shadow-sm">
+                  <i class="fa-solid fa-file-invoice"></i> View / Export Report
                 </button>
-                ${ad.url && /^https?:\/\//i.test(ad.url) ? `
-                  <a href="${esc(ad.url)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold inline-flex items-center gap-1">
-                    Advertiser | Ad-url <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                ${!isDemoMode && ad.url && /^https?:\/\//i.test(ad.url) ? `
+                  <a href="${esc(ad.url)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1" style="background-color: var(--bg-sub); border-color: var(--border-color); color: var(--text-main);">
+                    Ad URL <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
                   </a>
                 ` : ''}
               </div>
@@ -832,7 +1444,7 @@
     }
 
     /* =========================================================
-       CREATE NEW AD — JSON GENERATOR
+       CREATE NEW AD — JSON GENERATOR (Admin Mode Only)
        ========================================================= */
     function renderAdBuilderSlots() {
       const grid = document.getElementById('ab-slots-grid');
@@ -903,6 +1515,7 @@
     };
 
     window.openAdBuilderModal = function () {
+      if (isDemoMode) return;
       renderAdBuilderSlots();
       if (!document.getElementById('ab-start').value) document.getElementById('ab-start').value = getIstToday();
       if (!document.getElementById('ab-end').value) document.getElementById('ab-end').value = getIstToday(30);
@@ -911,7 +1524,7 @@
     };
 
     window.closeAdBuilderModal = function () {
-      document.getElementById('ad-builder-modal').classList.add('hidden');
+      document.getElementById('ad-builder-modal')?.classList.add('hidden');
     };
 
     window.copyGeneratedAdJson = async function (btnEl) {
@@ -927,6 +1540,7 @@
     };
 
     window.downloadMergedAdsJson = function () {
+      if (isDemoMode) return;
       const newAd = buildAdObjectFromForm();
       let payload;
       if (rawAdsFile && !Array.isArray(rawAdsFile) && typeof rawAdsFile === 'object') {
@@ -949,6 +1563,13 @@
       URL.revokeObjectURL(a.href);
     };
 
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeClientReportModal();
+        closeAdBuilderModal();
+      }
+    });
+
     (function init() {
       if (localStorage.getItem('tc_report_theme') === 'dark') {
         document.documentElement.classList.add('dark');
@@ -956,6 +1577,8 @@
       }
       if (sessionStorage.getItem('tc_report_unlocked') === '1') {
         unlockDashboard();
+      } else if (sessionStorage.getItem('tc_report_demo') === '1') {
+        launchDemoMode();
       }
     })();
   </script>
