@@ -1,4 +1,4 @@
-/* settings-hub.js — Single Smart Lite (Auto Default) + Clean Single-Line Display Layout + Blue Gear Icon */
+/* settings-hub.js — Unified Single-Line Apple Settings (Alerts | Display | App) + Smart Lite Auto Default */
 (function () {
   const PREF_MODE_KEY = 'tc_pref_smart_lite_mode'; // 'auto' | 'on' | 'off'
   const PREF_LITE_LEGACY = 'tc_pref_data_saver';
@@ -239,7 +239,7 @@
         padding: 0 2px;
       }
 
-      /* Clean Single-Line Display Settings Rows */
+      /* Unified Single-Line Apple Settings Rows (Shared by Alerts, Display & App) */
       .tc-set-card {
         background-color: var(--bg-sub);
         border: 1px solid var(--border-color);
@@ -300,7 +300,7 @@
         margin-top: 1px;
       }
 
-      /* Compact Segmented Pills & Inline Chips */
+      /* Compact Segmented Pills, Inline Chips & Action Pills */
       .tc-mini-seg {
         display: inline-flex;
         align-items: center;
@@ -355,17 +355,110 @@
         color: #ffffff;
         box-shadow: 0 1px 5px rgba(0, 113, 227, 0.28);
       }
+      .tc-app-action-btn {
+        padding: 5px 10px;
+        border-radius: 9px;
+        font-size: 10.5px;
+        font-weight: 700;
+        line-height: 1.15;
+        background: var(--bg-card, rgba(255, 255, 255, 0.8));
+        color: var(--text-main);
+        border: 1px solid var(--border-color);
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        white-space: nowrap;
+        flex-shrink: 0;
+        cursor: pointer;
+        transition: transform 0.12s ease;
+      }
+      .tc-app-action-btn:active {
+        transform: scale(0.96);
+      }
+
+      /* ---------- Neat Alerts Tab Harmonization (Preserves All Native IDs) ---------- */
+      #tc-stab-panel-alerts {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      #tc-stab-panel-alerts .tc-alerts-select-all {
+        margin: 0 !important;
+        padding: 8px 12px !important;
+        border-radius: 14px !important;
+        background-color: var(--bg-sub) !important;
+        border: 1px solid var(--border-color) !important;
+      }
+      #tc-stab-panel-alerts .tc-alerts-card {
+        background-color: var(--bg-sub) !important;
+        border: 1px solid var(--border-color) !important;
+        border-radius: 16px !important;
+        padding: 2px 12px !important;
+        margin: 0 !important;
+      }
+      #tc-stab-panel-alerts .tc-alerts-card > div {
+        margin: 0 !important;
+        padding: 9px 0 !important;
+        background: transparent !important;
+        background-color: transparent !important;
+        border: none !important;
+        border-top: 1px solid rgba(148, 163, 184, 0.16) !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+      }
+      #tc-stab-panel-alerts .tc-alerts-card > div:first-child {
+        border-top: none !important;
+      }
+      #tc-stab-panel-alerts .tc-alerts-card .w-8.h-8 {
+        width: 28px !important;
+        height: 28px !important;
+        border-radius: 9px !important;
+        font-size: 11px !important;
+      }
+      #tc-stab-panel-alerts .tc-alerts-card h5,
+      #tc-stab-panel-alerts .tc-alerts-select-all h5 {
+        font-size: 12px !important;
+        line-height: 1.25 !important;
+      }
+      #tc-stab-panel-alerts .tc-alerts-card p,
+      #tc-stab-panel-alerts .tc-alerts-select-all p {
+        font-size: 10px !important;
+        line-height: 1.25 !important;
+      }
+      #tc-stab-panel-alerts .tc-alerts-card .pt-2,
+      #tc-stab-panel-alerts .tc-alerts-card .mt-2 {
+        margin-top: 6px !important;
+        padding-top: 6px !important;
+      }
+      #tc-stab-panel-alerts .tc-alerts-card .flex.flex-wrap {
+        gap: 4px !important;
+      }
+      #tc-stab-panel-alerts .tc-alerts-card .choice-pill {
+        padding: 3.5px 8px !important;
+        border-radius: 8px !important;
+        font-size: 10px !important;
+        font-weight: 700 !important;
+        line-height: 1.15 !important;
+        margin: 0 !important;
+      }
 
       @media (max-width: 420px) {
-        .tc-set-card { padding: 2px 10px; }
-        .tc-set-row { gap: 7px; padding: 8px 0; }
+        .tc-set-card,
+        #tc-stab-panel-alerts .tc-alerts-card { padding: 2px 10px !important; }
+        .tc-set-row,
+        #tc-stab-panel-alerts .tc-alerts-card > div { gap: 7px !important; padding: 8px 0 !important; }
         .tc-set-left { gap: 7px; }
-        .tc-set-ico { width: 25px; height: 25px; border-radius: 8px; font-size: 10px; }
-        .tc-set-title { font-size: 11.5px; }
-        .tc-set-sub { font-size: 9.5px; }
+        .tc-set-ico,
+        #tc-stab-panel-alerts .tc-alerts-card .w-8.h-8 { width: 25px !important; height: 25px !important; border-radius: 8px !important; font-size: 10px !important; }
+        .tc-set-title,
+        #tc-stab-panel-alerts .tc-alerts-card h5 { font-size: 11.5px !important; }
+        .tc-set-sub,
+        #tc-stab-panel-alerts .tc-alerts-card p { font-size: 9.5px !important; }
         .tc-mini-seg-btn { padding: 4px 7px; font-size: 10px; }
         .tc-mini-chips { gap: 3px; }
-        .tc-mini-chip { padding: 4px 6px; font-size: 9.5px; }
+        .tc-mini-chip,
+        #tc-stab-panel-alerts .tc-alerts-card .choice-pill { padding: 3.5px 6px !important; font-size: 9.5px !important; }
+        .tc-app-action-btn { padding: 4px 8px; font-size: 10px; }
       }
     `;
     document.head.appendChild(style);
@@ -374,7 +467,6 @@
   function getSmartLiteMode() {
     const saved = localStorage.getItem(PREF_MODE_KEY);
     if (saved === 'auto' || saved === 'on' || saved === 'off') return saved;
-    // Default cleanly to 'auto' and clear legacy flags
     localStorage.setItem(PREF_MODE_KEY, 'auto');
     localStorage.removeItem(PREF_LITE_LEGACY);
     localStorage.removeItem(PREF_AUTO_LEGACY);
@@ -611,11 +703,11 @@
     if (statusBadge) {
       statusBadge.classList.toggle('hidden', !lite);
       if (autoActive) {
-        statusBadge.className = 'px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-500 border border-blue-500/30';
-        statusBadge.textContent = `⚡ Auto-Lite (${autoLiteReason})`;
+        statusBadge.className = 'px-1.5 py-0.5 rounded-md text-[9.5px] font-bold bg-blue-500/15 text-blue-500 border border-blue-500/30';
+        statusBadge.textContent = `⚡ Auto`;
       } else {
-        statusBadge.className = `${lite ? '' : 'hidden '}px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/30`;
-        statusBadge.textContent = '⚡ Lite ON';
+        statusBadge.className = `${lite ? '' : 'hidden '}px-1.5 py-0.5 rounded-md text-[9.5px] font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30`;
+        statusBadge.textContent = '⚡ Lite';
       }
     }
   }
@@ -809,7 +901,7 @@
     const oldHtml = btnEl ? btnEl.innerHTML : '';
     if (btnEl) {
       btnEl.disabled = true;
-      btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Checking...';
+      btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Checking...</span>';
     }
     try {
       if ('serviceWorker' in navigator) {
@@ -819,24 +911,24 @@
       const res = await fetch(`/news/index.html?vcheck=${Date.now()}`, { method: 'HEAD', cache: 'no-store' });
       if (statusEl) {
         statusEl.textContent = res.ok
-          ? `Checked just now • Latest version active (${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}).`
-          : 'Could not verify update right now.';
+          ? `Up to date (${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})`
+          : 'Could not verify update';
       }
       if (btnEl) {
-        btnEl.innerHTML = '<i class="fa-solid fa-check text-emerald-500 mr-1"></i> Up to date';
+        btnEl.innerHTML = '<i class="fa-solid fa-check text-emerald-500"></i><span>Up to date</span>';
         setTimeout(() => { btnEl.disabled = false; btnEl.innerHTML = oldHtml; }, 2000);
       }
     } catch {
-      if (statusEl) statusEl.textContent = 'Offline — connect to internet to check updates.';
+      if (statusEl) statusEl.textContent = 'Offline — connect to check';
       if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = oldHtml; }
     }
   };
 
   window.tcClearAppCacheSafe = async function (btnEl) {
-    const statusEl = document.getElementById('tc-set-app-msg');
+    const statusEl = document.getElementById('tc-set-cache-msg');
     if (btnEl) {
       btnEl.disabled = true;
-      btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Clearing...';
+      btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Clearing...</span>';
     }
     try {
       if ('caches' in window) {
@@ -844,10 +936,13 @@
         await Promise.all(keys.map(k => caches.delete(k)));
       }
       sessionStorage.clear();
-      if (statusEl) statusEl.textContent = 'Cache cleared (ICE contacts kept safe). Reloading...';
+      if (statusEl) statusEl.textContent = 'Cache cleared • Reloading...';
       setTimeout(() => window.location.reload(), 650);
     } catch {
-      if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = '<i class="fa-solid fa-broom mr-1"></i> Clear Cache'; }
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.innerHTML = '<i class="fa-solid fa-broom text-amber-500"></i><span>Clear Cache</span>';
+      }
     }
   };
 
@@ -857,7 +952,7 @@
     const iceEl = document.getElementById('tc-set-ice-badge');
     if (modeEl) {
       const isPwa = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-      modeEl.textContent = isPwa ? 'Installed App (PWA)' : 'Web Browser';
+      modeEl.textContent = isPwa ? 'PWA App' : 'Web';
     }
     if (netEl) {
       const cls = document.body.className;
@@ -870,7 +965,7 @@
         if (raw && Array.isArray(raw.contacts)) count = raw.contacts.length;
         else if (raw && raw.phone) count = 1;
       } catch {}
-      iceEl.textContent = `${count}/3 ICE Saved`;
+      iceEl.textContent = `${count}/3 ICE`;
     }
     updateLiteIndicators();
   }
@@ -954,7 +1049,11 @@
     viewport.appendChild(track);
     track.appendChild(alertsSlide);
 
-    if (selectAllBox) alertsSlide.appendChild(selectAllBox);
+    if (selectAllBox) {
+      selectAllBox.classList.add('tc-alerts-select-all');
+      alertsSlide.appendChild(selectAllBox);
+    }
+    scrollBody.classList.add('tc-alerts-card');
     alertsSlide.appendChild(scrollBody);
 
     track.insertAdjacentHTML('beforeend', `
@@ -1050,33 +1149,69 @@
         </div>
       </div>
 
-      <div id="tc-stab-panel-app" class="tc-stab-slide space-y-2.5">
-        <div class="p-3.5 rounded-2xl border space-y-3" style="background-color: var(--bg-sub); border-color: var(--border-color);">
-          <div class="flex items-center gap-1.5 flex-wrap text-[10px] font-bold">
-            <span id="tc-set-mode-badge" class="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-500 border border-blue-500/25">Web Browser</span>
-            <span id="tc-set-net-badge" class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 border border-emerald-500/25">Online</span>
-            <span id="tc-set-ice-badge" class="px-2 py-0.5 rounded-full bg-red-500/15 text-red-500 border border-red-500/25">0/3 ICE Saved</span>
-            <span id="tc-set-lite-status-chip" class="hidden px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">⚡ Lite ON</span>
-          </div>
+      <div id="tc-stab-panel-app" class="tc-stab-slide">
+        <div class="tc-set-card">
 
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="tcCheckAppUpdate(this)" class="py-2.5 px-2.5 rounded-xl border text-[11px] font-bold flex items-center justify-center gap-1.5" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
-              <i class="fa-solid fa-arrows-rotate text-blue-500 text-[10px]"></i> Check Update
-            </button>
-            <button type="button" onclick="tcClearAppCacheSafe(this)" class="py-2.5 px-2.5 rounded-xl border text-[11px] font-bold flex items-center justify-center gap-1.5" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
-              <i class="fa-solid fa-broom text-amber-500 text-[10px]"></i> Clear Cache
-            </button>
-          </div>
-
-          <p id="tc-set-app-msg" class="text-[10.5px]" style="color: var(--text-sub);">Clearing cache keeps your Family ICE contacts &amp; preferences safe.</p>
-
-          <div class="pt-2.5 border-t border-black/5 dark:border-white/5 flex items-center justify-between gap-2 flex-wrap text-[10.5px]" style="color: var(--text-sub);">
-            <span><b>T&amp;C News Hub</b> • 2026</span>
-            <div class="flex items-center gap-3 font-bold text-blue-500">
-              <a href="./privacy.html" class="hover:underline">Privacy</a>
-              <a href="mailto:muralimanohar.in@gmail.com?subject=T%26C%20News%20Hub%20Feedback" class="hover:underline">Report / Contact</a>
+          <!-- 1. App Status -->
+          <div class="tc-set-row">
+            <div class="tc-set-left">
+              <div class="tc-set-ico bg-blue-600"><i class="fa-solid fa-mobile-screen-button"></i></div>
+              <div class="tc-set-txt">
+                <div class="tc-set-title">App Status</div>
+                <div class="tc-set-sub">Mode, Net &amp; ICE</div>
+              </div>
+            </div>
+            <div class="tc-mini-chips">
+              <span id="tc-set-mode-badge" class="px-1.5 py-0.5 rounded-md text-[9.5px] font-bold bg-blue-500/15 text-blue-500 border border-blue-500/25">Web</span>
+              <span id="tc-set-net-badge" class="px-1.5 py-0.5 rounded-md text-[9.5px] font-bold bg-emerald-500/15 text-emerald-600 border border-emerald-500/25">Norm</span>
+              <span id="tc-set-ice-badge" class="px-1.5 py-0.5 rounded-md text-[9.5px] font-bold bg-red-500/15 text-red-500 border border-red-500/25">0/3 ICE</span>
+              <span id="tc-set-lite-status-chip" class="hidden"></span>
             </div>
           </div>
+
+          <!-- 2. Check App Update -->
+          <div class="tc-set-row">
+            <div class="tc-set-left">
+              <div class="tc-set-ico bg-indigo-600"><i class="fa-solid fa-arrows-rotate"></i></div>
+              <div class="tc-set-txt">
+                <div class="tc-set-title">App Update</div>
+                <div id="tc-set-app-msg" class="tc-set-sub">Verify latest build</div>
+              </div>
+            </div>
+            <button type="button" onclick="tcCheckAppUpdate(this)" class="tc-app-action-btn">
+              <i class="fa-solid fa-arrows-rotate text-blue-500 text-[10px]"></i><span>Check Update</span>
+            </button>
+          </div>
+
+          <!-- 3. Clear Storage Cache -->
+          <div class="tc-set-row">
+            <div class="tc-set-left">
+              <div class="tc-set-ico bg-amber-600"><i class="fa-solid fa-broom"></i></div>
+              <div class="tc-set-txt">
+                <div class="tc-set-title">Storage Cache</div>
+                <div id="tc-set-cache-msg" class="tc-set-sub">Keeps ICE &amp; prefs safe</div>
+              </div>
+            </div>
+            <button type="button" onclick="tcClearAppCacheSafe(this)" class="tc-app-action-btn">
+              <i class="fa-solid fa-broom text-amber-500 text-[10px]"></i><span>Clear Cache</span>
+            </button>
+          </div>
+
+          <!-- 4. About & Legal -->
+          <div class="tc-set-row">
+            <div class="tc-set-left">
+              <div class="tc-set-ico bg-slate-700"><i class="fa-solid fa-circle-info"></i></div>
+              <div class="tc-set-txt">
+                <div class="tc-set-title">T&amp;C News Hub</div>
+                <div class="tc-set-sub">2026 Edition</div>
+              </div>
+            </div>
+            <div class="tc-mini-chips">
+              <a href="./privacy.html" class="tc-app-action-btn">Privacy</a>
+              <a href="mailto:muralimanohar.in@gmail.com?subject=T%26C%20News%20Hub%20Feedback" class="tc-app-action-btn text-blue-500">Contact</a>
+            </div>
+          </div>
+
         </div>
       </div>
     `);
