@@ -216,7 +216,7 @@
           uniq.push(it);
         }
       });
-      hubCache.justIn = uniq.sort((a, b) => (b.timeMs || 0) - (a.timeMs || 0)).slice(0, 3);
+      hubCache.justIn = uniq.sort((a, b) => (b.timeMs || 0) - (a.timeMs || 0)).slice(0, 2);
       if (activeModalKind === 'hub') {
         markAllHubItemsSeen();
         if (!selectedJustInStory) renderTickerModalBody();
@@ -1684,7 +1684,7 @@
         : [{ idx: null, title: 'T&C Hub Live', preview: 'Live News, Radar, Jobs & Offline SOS active.', date: '', tone: 'blue', clickable: false }];
 
       body.innerHTML = `
-        <div class="space-y-3 text-xs">
+        <div class="space-y-2 text-xs">
           <!-- 1ST SECTION: JUST IN (Latest Across All Sections) -->
           <div class="p-3 rounded-2xl border border-red-500/30 bg-red-500/5">
             <div class="flex items-center justify-between gap-2 mb-2">
