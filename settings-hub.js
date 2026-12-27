@@ -1,4 +1,4 @@
-/* settings-hub.js — Single Smart Lite (Auto | Always On | Off) + Blue Gear Icon + Zero Toasts */
+/* settings-hub.js — Single Smart Lite (Auto Default) + Clean Single-Line Display Layout + Blue Gear Icon */
 (function () {
   const PREF_MODE_KEY = 'tc_pref_smart_lite_mode'; // 'auto' | 'on' | 'off'
   const PREF_LITE_LEGACY = 'tc_pref_data_saver';
@@ -194,7 +194,7 @@
         border-radius: 14px;
         background: var(--bg-sub);
         border: 1px solid var(--border-color);
-        margin-bottom: 12px;
+        margin-bottom: 10px;
       }
       .tc-settings-seg-btn {
         display: inline-flex;
@@ -232,11 +232,140 @@
         width: 33.333333%;
         flex: 0 0 33.333333%;
         box-sizing: border-box;
-        max-height: 56vh;
+        max-height: 60vh;
         overflow-y: auto;
         overflow-x: hidden;
         overscroll-behavior: contain;
         padding: 0 2px;
+      }
+
+      /* Clean Single-Line Display Settings Rows */
+      .tc-set-card {
+        background-color: var(--bg-sub);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 2px 12px;
+      }
+      .tc-set-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 9px 0;
+        flex-wrap: nowrap;
+        border-top: 1px solid rgba(148, 163, 184, 0.16);
+      }
+      .tc-set-row:first-child {
+        border-top: none;
+      }
+      .tc-set-left {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-width: 0;
+        flex: 1 1 auto;
+      }
+      .tc-set-ico {
+        width: 28px;
+        height: 28px;
+        border-radius: 9px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        color: #ffffff;
+        flex-shrink: 0;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+      }
+      .tc-set-txt {
+        min-width: 0;
+        flex: 1;
+      }
+      .tc-set-title {
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1.25;
+        color: var(--text-main);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .tc-set-sub {
+        font-size: 10px;
+        line-height: 1.25;
+        color: var(--text-sub);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-top: 1px;
+      }
+
+      /* Compact Segmented Pills & Inline Chips */
+      .tc-mini-seg {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        padding: 2px;
+        border-radius: 10px;
+        background: var(--bg-card, rgba(255, 255, 255, 0.72));
+        border: 1px solid var(--border-color);
+        flex-shrink: 0;
+      }
+      .tc-mini-seg-btn {
+        padding: 4px 9px;
+        border-radius: 8px;
+        font-size: 10.5px;
+        font-weight: 700;
+        line-height: 1.15;
+        color: var(--text-sub);
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 0.15s ease;
+      }
+      .tc-mini-seg-btn.selected {
+        background: #0071e3;
+        color: #ffffff;
+        box-shadow: 0 1px 5px rgba(0, 113, 227, 0.32);
+      }
+
+      .tc-mini-chips {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        flex-shrink: 0;
+      }
+      .tc-mini-chip {
+        padding: 4px 8px;
+        border-radius: 8px;
+        font-size: 10.5px;
+        font-weight: 700;
+        line-height: 1.15;
+        color: var(--text-sub);
+        background: var(--bg-card, rgba(255, 255, 255, 0.72));
+        border: 1px solid var(--border-color);
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 0.15s ease;
+      }
+      .tc-mini-chip.selected {
+        background: #0071e3;
+        border-color: #0071e3;
+        color: #ffffff;
+        box-shadow: 0 1px 5px rgba(0, 113, 227, 0.28);
+      }
+
+      @media (max-width: 420px) {
+        .tc-set-card { padding: 2px 10px; }
+        .tc-set-row { gap: 7px; padding: 8px 0; }
+        .tc-set-left { gap: 7px; }
+        .tc-set-ico { width: 25px; height: 25px; border-radius: 8px; font-size: 10px; }
+        .tc-set-title { font-size: 11.5px; }
+        .tc-set-sub { font-size: 9.5px; }
+        .tc-mini-seg-btn { padding: 4px 7px; font-size: 10px; }
+        .tc-mini-chips { gap: 3px; }
+        .tc-mini-chip { padding: 4px 6px; font-size: 9.5px; }
       }
     `;
     document.head.appendChild(style);
@@ -245,8 +374,10 @@
   function getSmartLiteMode() {
     const saved = localStorage.getItem(PREF_MODE_KEY);
     if (saved === 'auto' || saved === 'on' || saved === 'off') return saved;
-    if (localStorage.getItem(PREF_LITE_LEGACY) === 'true') return 'on';
-    if (localStorage.getItem(PREF_AUTO_LEGACY) === 'false') return 'off';
+    // Default cleanly to 'auto' and clear legacy flags
+    localStorage.setItem(PREF_MODE_KEY, 'auto');
+    localStorage.removeItem(PREF_LITE_LEGACY);
+    localStorage.removeItem(PREF_AUTO_LEGACY);
     return 'auto';
   }
 
@@ -287,7 +418,7 @@
     }
   }
 
-  /* Evaluates Norm / Slow / Offli / Low Battery quietly with no popup messages */
+  /* Evaluates Normal / Slow / Offline / Low Battery quietly with no popup messages */
   function evaluateAutoLiteConditions() {
     let reason = '';
 
@@ -403,8 +534,8 @@
     if (festRow) festRow.style.opacity = manualLite ? '0.6' : '1';
     if (festDesc) {
       festDesc.textContent = manualLite
-        ? 'Disabled while Smart Lite is set to Always On'
-        : 'Show seasonal decorations in top header';
+        ? 'Disabled in Always On'
+        : 'Seasonal header decor';
     }
   }
 
@@ -420,16 +551,16 @@
     const desc = document.getElementById('tc-set-autolite-desc');
     if (desc) {
       if (mode === 'on') {
-        desc.textContent = 'Always ON — solid header & 60FPS mode active';
+        desc.textContent = 'Always ON • 60FPS mode';
         desc.style.color = '#10b981';
       } else if (mode === 'off') {
-        desc.textContent = 'OFF — full blur & animations always';
+        desc.textContent = 'OFF • Full blur & animations';
         desc.style.color = 'var(--text-sub)';
       } else if (autoActive) {
-        desc.textContent = `Auto ACTIVE (${autoLiteReason}) — turns off when Speed returns`;
+        desc.textContent = `Active (${autoLiteReason})`;
         desc.style.color = '#0071e3';
       } else {
-        desc.textContent = 'Auto armed — enables automatically on slow internet';
+        desc.textContent = 'Auto armed • Speed OK';
         desc.style.color = 'var(--text-sub)';
       }
     }
@@ -446,7 +577,6 @@
       gearBtn.style.overflow = 'visible';
       const icon = gearBtn.querySelector('i');
       if (icon) {
-        // Always blue like the other header icons (or green if Always On)
         icon.className = `fa-solid fa-gear text-xs ${manualLite ? 'text-emerald-500' : 'text-blue-500'}`;
       }
       gearBtn.title = manualLite
@@ -828,84 +958,95 @@
     alertsSlide.appendChild(scrollBody);
 
     track.insertAdjacentHTML('beforeend', `
-      <div id="tc-stab-panel-display" class="tc-stab-slide space-y-2.5">
-        <div class="p-3.5 rounded-2xl border space-y-3" style="background-color: var(--bg-sub); border-color: var(--border-color);">
-          <div class="space-y-2">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center text-xs shadow-md flex-shrink-0"><i class="fa-solid fa-bolt"></i></div>
-              <div class="min-w-0">
-                <h5 class="text-xs font-bold" style="color: var(--text-main);">Smart Lite Mode</h5>
-                <p id="tc-set-autolite-desc" class="text-[10px]" style="color: var(--text-sub);">Auto armed — enables automatically on Norm / Slow / Offli</p>
+      <div id="tc-stab-panel-display" class="tc-stab-slide">
+        <div class="tc-set-card">
+
+          <!-- 1. Smart Lite Mode -->
+          <div class="tc-set-row">
+            <div class="tc-set-left">
+              <div class="tc-set-ico bg-blue-600"><i class="fa-solid fa-bolt"></i></div>
+              <div class="tc-set-txt">
+                <div class="tc-set-title">Smart Lite</div>
+                <div id="tc-set-autolite-desc" class="tc-set-sub">Auto armed</div>
               </div>
             </div>
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <button type="button" id="tc-set-smartlite-auto" onclick="tcSetSmartLiteMode('auto')" class="choice-pill selected">Auto (Recommended)</button>
-              <button type="button" id="tc-set-smartlite-on" onclick="tcSetSmartLiteMode('on')" class="choice-pill">Always On</button>
-              <button type="button" id="tc-set-smartlite-off" onclick="tcSetSmartLiteMode('off')" class="choice-pill">Off</button>
+            <div class="tc-mini-seg" role="group" aria-label="Smart Lite Mode">
+              <button type="button" id="tc-set-smartlite-auto" onclick="tcSetSmartLiteMode('auto')" class="tc-mini-seg-btn selected">Auto</button>
+              <button type="button" id="tc-set-smartlite-on" onclick="tcSetSmartLiteMode('on')" class="tc-mini-seg-btn">On</button>
+              <button type="button" id="tc-set-smartlite-off" onclick="tcSetSmartLiteMode('off')" class="tc-mini-seg-btn">Off</button>
             </div>
           </div>
 
-          <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-black/5 dark:border-white/5">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-8 h-8 rounded-xl bg-amber-600 text-white flex items-center justify-center text-xs shadow-md flex-shrink-0"><i class="fa-solid fa-book-open-reader"></i></div>
-              <div class="min-w-0">
-                <h5 class="text-xs font-bold" style="color: var(--text-main);">Warm Sepia Eye-Comfort</h5>
-                <p class="text-[10px]" style="color: var(--text-sub);">Gentle paper tone for comfortable reading</p>
+          <!-- 2. Warm Sepia Eye-Comfort -->
+          <div class="tc-set-row">
+            <div class="tc-set-left">
+              <div class="tc-set-ico bg-amber-600"><i class="fa-solid fa-book-open-reader"></i></div>
+              <div class="tc-set-txt">
+                <div class="tc-set-title">Warm Sepia</div>
+                <div class="tc-set-sub">Gentle paper tone</div>
               </div>
             </div>
-            <label class="apple-switch"><input type="checkbox" id="tc-set-sepia-toggle" onchange="tcToggleSepiaMode(this.checked)"><span class="apple-slider"></span></label>
+            <label class="apple-switch flex-shrink-0"><input type="checkbox" id="tc-set-sepia-toggle" onchange="tcToggleSepiaMode(this.checked)"><span class="apple-slider"></span></label>
           </div>
 
-          <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-black/5 dark:border-white/5 flex-wrap">
-            <div class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-xl bg-slate-700 text-white flex items-center justify-center text-xs shadow-md flex-shrink-0"><i class="fa-solid fa-circle-half-stroke"></i></div>
-              <div>
-                <h5 class="text-xs font-bold" style="color: var(--text-main);">Theme Appearance</h5>
-                <p class="text-[10px]" style="color: var(--text-sub);">Switch between Light &amp; Dark mode</p>
+          <!-- 3. Theme Appearance -->
+          <div class="tc-set-row">
+            <div class="tc-set-left">
+              <div class="tc-set-ico bg-slate-700"><i class="fa-solid fa-circle-half-stroke"></i></div>
+              <div class="tc-set-txt">
+                <div class="tc-set-title">Appearance</div>
+                <div class="tc-set-sub">Light or Dark mode</div>
               </div>
             </div>
-            <div class="flex items-center gap-1.5">
-              <button type="button" id="tc-set-theme-light" onclick="tcSetAppTheme('light')" class="choice-pill">Light</button>
-              <button type="button" id="tc-set-theme-dark" onclick="tcSetAppTheme('dark')" class="choice-pill">Dark</button>
-            </div>
-          </div>
-
-          <div id="tc-set-fest-row" class="flex items-center justify-between gap-2 pt-2.5 border-t border-black/5 dark:border-white/5 transition-opacity">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-8 h-8 rounded-xl bg-rose-500 text-white flex items-center justify-center text-xs shadow-md flex-shrink-0"><i class="fa-solid fa-snowflake"></i></div>
-              <div class="min-w-0">
-                <h5 class="text-xs font-bold" style="color: var(--text-main);">Festival Theme</h5>
-                <p id="tc-set-fest-desc" class="text-[10px]" style="color: var(--text-sub);">Show seasonal decorations in top header</p>
-              </div>
-            </div>
-            <label class="apple-switch"><input type="checkbox" id="tc-set-fest-toggle" checked onchange="tcToggleFestivalMode(this.checked)"><span class="apple-slider"></span></label>
-          </div>
-
-          <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-black/5 dark:border-white/5 flex-wrap">
-            <div class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-xs shadow-md flex-shrink-0"><i class="fa-solid fa-text-height"></i></div>
-              <div>
-                <h5 class="text-xs font-bold" style="color: var(--text-main);">Reading Text Size</h5>
-                <p class="text-[10px]" style="color: var(--text-sub);">Enlarges text</p>
-              </div>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <button type="button" id="tc-set-txt-normal" onclick="tcSetTextSize('normal')" class="choice-pill selected">Normal</button>
-              <button type="button" id="tc-set-txt-large" onclick="tcSetTextSize('large')" class="choice-pill">Large A+</button>
+            <div class="tc-mini-seg" role="group" aria-label="Theme Appearance">
+              <button type="button" id="tc-set-theme-light" onclick="tcSetAppTheme('light')" class="tc-mini-seg-btn">Light</button>
+              <button type="button" id="tc-set-theme-dark" onclick="tcSetAppTheme('dark')" class="tc-mini-seg-btn">Dark</button>
             </div>
           </div>
 
-          <div class="pt-2.5 border-t border-black/5 dark:border-white/5 space-y-2">
-            <div>
-              <h5 class="text-xs font-bold" style="color: var(--text-main);">Customize Home</h5>
-              <p class="text-[10px]" style="color: var(--text-sub);">Tap to show or hide cards</p>
+          <!-- 4. Festival Theme -->
+          <div id="tc-set-fest-row" class="tc-set-row transition-opacity">
+            <div class="tc-set-left">
+              <div class="tc-set-ico bg-rose-500"><i class="fa-solid fa-snowflake"></i></div>
+              <div class="tc-set-txt">
+                <div class="tc-set-title">Festival Theme</div>
+                <div id="tc-set-fest-desc" class="tc-set-sub">Seasonal header decor</div>
+              </div>
             </div>
-            <div class="flex flex-wrap gap-1.5">
-              <button type="button" id="tc-set-home-world" onclick="tcToggleHomeCard('world')" class="choice-pill selected">Highlights</button>
-              <button type="button" id="tc-set-home-bulletins" onclick="tcToggleHomeCard('bulletins')" class="choice-pill selected">Bulletins</button>
-              <button type="button" id="tc-set-home-wanted" onclick="tcToggleHomeCard('wanted')" class="choice-pill selected">Most Wanted</button>
+            <label class="apple-switch flex-shrink-0"><input type="checkbox" id="tc-set-fest-toggle" checked onchange="tcToggleFestivalMode(this.checked)"><span class="apple-slider"></span></label>
+          </div>
+
+          <!-- 5. Reading Text Size -->
+          <div class="tc-set-row">
+            <div class="tc-set-left">
+              <div class="tc-set-ico bg-indigo-600"><i class="fa-solid fa-text-height"></i></div>
+              <div class="tc-set-txt">
+                <div class="tc-set-title">Text Size</div>
+                <div class="tc-set-sub">Enlarge reading text</div>
+              </div>
+            </div>
+            <div class="tc-mini-seg" role="group" aria-label="Reading Text Size">
+              <button type="button" id="tc-set-txt-normal" onclick="tcSetTextSize('normal')" class="tc-mini-seg-btn selected">Normal</button>
+              <button type="button" id="tc-set-txt-large" onclick="tcSetTextSize('large')" class="tc-mini-seg-btn">A+</button>
             </div>
           </div>
+
+          <!-- 6. Customize Home (3 Chips Inline on Right) -->
+          <div class="tc-set-row">
+            <div class="tc-set-left">
+              <div class="tc-set-ico bg-emerald-600"><i class="fa-solid fa-layer-group"></i></div>
+              <div class="tc-set-txt">
+                <div class="tc-set-title">Home Cards</div>
+                <div class="tc-set-sub">Show / hide</div>
+              </div>
+            </div>
+            <div class="tc-mini-chips" role="group" aria-label="Customize Home Cards">
+              <button type="button" id="tc-set-home-world" onclick="tcToggleHomeCard('world')" class="tc-mini-chip selected">Highlights</button>
+              <button type="button" id="tc-set-home-bulletins" onclick="tcToggleHomeCard('bulletins')" class="tc-mini-chip selected">Bulletins</button>
+              <button type="button" id="tc-set-home-wanted" onclick="tcToggleHomeCard('wanted')" class="tc-mini-chip selected">Wanted</button>
+            </div>
+          </div>
+
         </div>
       </div>
 
