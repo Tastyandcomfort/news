@@ -265,7 +265,7 @@
   "slideSeconds": 0,
   "showSeconds": 0,
   "repeatEverySeconds": 0,
-  "active": true
+  "active": false
 },
     {
       "id": "house-advertise-here",
