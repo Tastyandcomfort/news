@@ -1,4 +1,4 @@
-/* settings-hub.js — Unified Single-Line Apple Settings (Alerts | Display | App) + Smart Lite Auto Default */
+/* settings-hub.js — Smooth 60FPS Apple Settings (Alerts | Display | App) + Zero-Flicker Smart Lite */
 (function () {
   const PREF_MODE_KEY = 'tc_pref_smart_lite_mode'; // 'auto' | 'on' | 'off'
   const PREF_LITE_LEGACY = 'tc_pref_data_saver';
@@ -11,6 +11,9 @@
   const TAB_ORDER = ['alerts', 'display', 'app'];
   let activeSettingsTab = 'display';
   let autoLiteReason = '';
+  let lastAutoStateKey = null;
+  let lastAppliedFestival = null;
+  let lastIndicatorKey = null;
   let batteryRef = null;
 
   function injectSettingsStyles() {
@@ -186,6 +189,15 @@
         background: #0071e3;
       }
 
+      /* Smooth Modal Card Entrance */
+      @keyframes tcSettingsModalIn {
+        0%   { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.98); }
+        100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+      }
+      #notification-prefs-modal:not(.hidden) .apple-card {
+        animation: tcSettingsModalIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+
       .tc-settings-seg {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -209,34 +221,49 @@
         background: transparent;
         border: none;
         cursor: pointer;
-        transition: all 0.16s ease;
+        transition: background-color 0.2s ease, color 0.2s ease, transform 0.12s ease;
+      }
+      .tc-settings-seg-btn:active {
+        transform: scale(0.97);
       }
       .tc-settings-seg-btn.active {
         background: #0071e3;
         color: #ffffff;
-        box-shadow: 0 2px 8px rgba(0, 113, 227, 0.3);
+        box-shadow: 0 2px 8px rgba(0, 113, 227, 0.28);
       }
 
       #tc-settings-viewport {
         width: 100%;
         overflow: hidden;
         touch-action: pan-y;
+        transition: height 0.24s cubic-bezier(0.22, 1, 0.36, 1);
       }
       #tc-settings-track {
         display: flex;
+        align-items: flex-start;
         width: 300%;
         will-change: transform;
-        transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+        transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
       }
       .tc-stab-slide {
         width: 33.333333%;
         flex: 0 0 33.333333%;
         box-sizing: border-box;
-        max-height: 60vh;
+        max-height: 58vh;
         overflow-y: auto;
         overflow-x: hidden;
         overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        scroll-behavior: smooth;
+        scrollbar-width: thin;
         padding: 0 2px;
+      }
+      .tc-stab-slide::-webkit-scrollbar {
+        width: 4px;
+      }
+      .tc-stab-slide::-webkit-scrollbar-thumb {
+        background: rgba(148, 163, 184, 0.45);
+        border-radius: 999px;
       }
 
       /* Unified Single-Line Apple Settings Rows (Shared by Alerts, Display & App) */
@@ -322,12 +349,15 @@
         border: none;
         cursor: pointer;
         white-space: nowrap;
-        transition: all 0.15s ease;
+        transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+      }
+      .tc-mini-seg-btn:active {
+        transform: scale(0.96);
       }
       .tc-mini-seg-btn.selected {
         background: #0071e3;
         color: #ffffff;
-        box-shadow: 0 1px 5px rgba(0, 113, 227, 0.32);
+        box-shadow: 0 1px 5px rgba(0, 113, 227, 0.3);
       }
 
       .tc-mini-chips {
@@ -347,7 +377,10 @@
         border: 1px solid var(--border-color);
         cursor: pointer;
         white-space: nowrap;
-        transition: all 0.15s ease;
+        transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+      }
+      .tc-mini-chip:active {
+        transform: scale(0.96);
       }
       .tc-mini-chip.selected {
         background: #0071e3;
@@ -370,7 +403,7 @@
         white-space: nowrap;
         flex-shrink: 0;
         cursor: pointer;
-        transition: transform 0.12s ease;
+        transition: background-color 0.15s ease, transform 0.12s ease;
       }
       .tc-app-action-btn:active {
         transform: scale(0.96);
@@ -440,6 +473,7 @@
         font-weight: 700 !important;
         line-height: 1.15 !important;
         margin: 0 !important;
+        transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease !important;
       }
 
       @media (max-width: 420px) {
@@ -510,8 +544,8 @@
     }
   }
 
-  /* Evaluates Normal / Slow / Offline / Low Battery quietly with no popup messages */
-  function evaluateAutoLiteConditions() {
+  /* Evaluates Normal / Slow / Offline / Low Battery quietly and only updates DOM on change */
+  function evaluateAutoLiteConditions(forceApply = false) {
     let reason = '';
 
     const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
@@ -539,6 +573,11 @@
       reason = 'Normal';
     }
 
+    const mode = getSmartLiteMode();
+    const stateKey = `${mode}|${reason}|${lblText}|${document.documentElement.classList.contains('dark') ? 1 : 0}`;
+    if (!forceApply && stateKey === lastAutoStateKey) return;
+
+    lastAutoStateKey = stateKey;
     autoLiteReason = reason;
     applyDisplayPrefs();
   }
@@ -547,28 +586,28 @@
     if ('getBattery' in navigator && typeof navigator.getBattery === 'function') {
       navigator.getBattery().then((bat) => {
         batteryRef = bat;
-        bat.addEventListener('levelchange', evaluateAutoLiteConditions);
-        bat.addEventListener('chargingchange', evaluateAutoLiteConditions);
+        bat.addEventListener('levelchange', () => evaluateAutoLiteConditions());
+        bat.addEventListener('chargingchange', () => evaluateAutoLiteConditions());
         evaluateAutoLiteConditions();
       }).catch(() => {});
     }
 
     const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     if (conn && typeof conn.addEventListener === 'function') {
-      conn.addEventListener('change', evaluateAutoLiteConditions);
+      conn.addEventListener('change', () => evaluateAutoLiteConditions());
     }
 
-    window.addEventListener('online', evaluateAutoLiteConditions);
-    window.addEventListener('offline', evaluateAutoLiteConditions);
+    window.addEventListener('online', () => evaluateAutoLiteConditions());
+    window.addEventListener('offline', () => evaluateAutoLiteConditions());
 
     if (typeof MutationObserver !== 'undefined') {
-      new MutationObserver(evaluateAutoLiteConditions).observe(document.body, {
+      new MutationObserver(() => evaluateAutoLiteConditions()).observe(document.body, {
         attributes: true,
         attributeFilter: ['class']
       });
       const speedLabel = document.getElementById('net-speed-label');
       if (speedLabel) {
-        new MutationObserver(evaluateAutoLiteConditions).observe(speedLabel, {
+        new MutationObserver(() => evaluateAutoLiteConditions()).observe(speedLabel, {
           childList: true,
           characterData: true,
           subtree: true
@@ -599,17 +638,24 @@
 
   function applyFestivalToggle() {
     const enabled = isFestivalOn() && !isManualLiteOn();
+    if (lastAppliedFestival === enabled) return;
+    lastAppliedFestival = enabled;
+
     document.documentElement.classList.toggle('tc-festival-off', !enabled);
+    const targetMedia = enabled ? 'all' : 'not all';
 
     document.querySelectorAll('link[rel="stylesheet"]').forEach((link) => {
       const href = link.getAttribute('href') || '';
       if (/festival\.css|christmas\.css/i.test(href)) {
         if (!link.dataset.tcFestBound) {
           link.dataset.tcFestBound = '1';
-          link.addEventListener('load', applyFestivalToggle);
+          link.addEventListener('load', () => {
+            lastAppliedFestival = null;
+            applyFestivalToggle();
+          });
         }
-        link.disabled = false;
-        link.media = enabled ? 'all' : 'not all';
+        if (link.disabled) link.disabled = false;
+        if (link.media !== targetMedia) link.media = targetMedia;
       }
     });
   }
@@ -662,6 +708,9 @@
     const manualLite = isManualLiteOn();
     const autoActive = isAutoLiteActive();
     const lite = manualLite || autoActive;
+    const key = `${manualLite}|${autoActive}|${autoLiteReason}`;
+    if (key === lastIndicatorKey) return;
+    lastIndicatorKey = key;
 
     const gearBtn = document.querySelector('button[onclick*="openNotificationPreferences"]');
     if (gearBtn) {
@@ -704,7 +753,7 @@
       statusBadge.classList.toggle('hidden', !lite);
       if (autoActive) {
         statusBadge.className = 'px-1.5 py-0.5 rounded-md text-[9.5px] font-bold bg-blue-500/15 text-blue-500 border border-blue-500/30';
-        statusBadge.textContent = `⚡ Auto`;
+        statusBadge.textContent = '⚡ Auto';
       } else {
         statusBadge.className = `${lite ? '' : 'hidden '}px-1.5 py-0.5 rounded-md text-[9.5px] font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30`;
         statusBadge.textContent = '⚡ Lite';
@@ -722,10 +771,38 @@
     }
   }
 
+  function syncViewportHeight(instant = false) {
+    const vp = document.getElementById('tc-settings-viewport');
+    const activeSlide = document.getElementById(`tc-stab-panel-${activeSettingsTab}`);
+    if (!vp || !activeSlide) return;
+    const h = activeSlide.offsetHeight;
+    if (!h) return;
+
+    if (instant) {
+      const old = vp.style.transition;
+      vp.style.transition = 'none';
+      vp.style.height = `${h}px`;
+      void vp.offsetHeight;
+      vp.style.transition = old;
+    } else {
+      vp.style.height = `${h}px`;
+    }
+  }
+
   function applyDisplayPrefs() {
-    document.body.classList.toggle('tc-lite-mode', isLiteModeOn());
-    document.documentElement.classList.toggle('tc-text-large', getTextSizePref() === 'large');
-    document.documentElement.classList.toggle('tc-sepia-mode', isSepiaOn());
+    const lite = isLiteModeOn();
+    if (document.body.classList.contains('tc-lite-mode') !== lite) {
+      document.body.classList.toggle('tc-lite-mode', lite);
+    }
+    const large = getTextSizePref() === 'large';
+    if (document.documentElement.classList.contains('tc-text-large') !== large) {
+      document.documentElement.classList.toggle('tc-text-large', large);
+    }
+    const sepia = isSepiaOn();
+    if (document.documentElement.classList.contains('tc-sepia-mode') !== sepia) {
+      document.documentElement.classList.toggle('tc-sepia-mode', sepia);
+    }
+
     applyFestivalToggle();
     syncFestivalToggleUI();
     syncSmartLiteModeUI();
@@ -746,11 +823,11 @@
 
     const track = document.getElementById('tc-settings-track');
     if (track) {
-      track.style.transition = instant ? 'none' : 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
+      track.style.transition = instant ? 'none' : 'transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)';
       track.style.transform = `translate3d(-${(idx * 100) / 3}%, 0, 0)`;
       if (instant) {
         void track.offsetWidth;
-        track.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
+        track.style.transition = 'transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)';
       }
     }
 
@@ -766,6 +843,8 @@
       applyHomeCardsVisibility();
     }
     if (activeSettingsTab === 'app') refreshAppStatusBadges();
+
+    requestAnimationFrame(() => syncViewportHeight(instant));
   };
 
   function setupSettingsSwipePager() {
@@ -801,8 +880,8 @@
       const dy = e.touches[0].clientY - startY;
 
       if (!lockedAxis) {
-        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
-        lockedAxis = Math.abs(dx) > Math.abs(dy) * 1.15 ? 'x' : 'y';
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+        lockedAxis = Math.abs(dx) > Math.abs(dy) * 1.4 ? 'x' : 'y';
       }
       if (lockedAxis === 'y') {
         dragging = false;
@@ -849,7 +928,7 @@
     localStorage.setItem(PREF_MODE_KEY, mode);
     localStorage.removeItem(PREF_LITE_LEGACY);
     localStorage.removeItem(PREF_AUTO_LEGACY);
-    evaluateAutoLiteConditions();
+    evaluateAutoLiteConditions(true);
   };
 
   window.tcToggleSepiaMode = function (checked) {
@@ -870,6 +949,7 @@
       return;
     }
     localStorage.setItem(PREF_FESTIVAL_KEY, checked ? 'true' : 'false');
+    lastAppliedFestival = null;
     applyFestivalToggle();
   };
 
@@ -970,23 +1050,25 @@
     updateLiteIndicators();
   }
 
+  function syncSettingsBeforeOpen() {
+    evaluateAutoLiteConditions(true);
+    const sepiaBox = document.getElementById('tc-set-sepia-toggle');
+    if (sepiaBox) sepiaBox.checked = isSepiaOn();
+    syncSmartLiteModeUI();
+    syncFestivalToggleUI();
+    window.tcSetTextSize(getTextSizePref());
+    syncThemePillsUI();
+    applyHomeCardsVisibility();
+    window.tcSwitchSettingsTab('display', true);
+  }
+
   function upgradeBellToSettings() {
     const bellBtn = document.querySelector('button[onclick*="openNotificationPreferences"]');
     if (bellBtn && !bellBtn.dataset.tcSettingsReady) {
       bellBtn.dataset.tcSettingsReady = '1';
       bellBtn.addEventListener('click', () => {
         activeSettingsTab = 'display';
-        setTimeout(() => {
-          evaluateAutoLiteConditions();
-          const sepiaBox = document.getElementById('tc-set-sepia-toggle');
-          if (sepiaBox) sepiaBox.checked = isSepiaOn();
-          syncSmartLiteModeUI();
-          syncFestivalToggleUI();
-          window.tcSetTextSize(getTextSizePref());
-          syncThemePillsUI();
-          applyHomeCardsVisibility();
-          window.tcSwitchSettingsTab('display', true);
-        }, 20);
+        requestAnimationFrame(syncSettingsBeforeOpen);
       });
     }
 
@@ -1219,7 +1301,7 @@
     if (saveWrap) {
       saveWrap.insertAdjacentHTML('afterend', `
         <div id="tc-settings-done-wrap" class="mt-4 pt-3 border-t border-black/5 dark:border-white/5">
-          <button type="button" onclick="closeNotificationPreferences()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-lg transition-all flex items-center justify-center gap-2">
+          <button type="button" onclick="closeNotificationPreferences()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-lg transition-colors flex items-center justify-center gap-2">
             <i class="fa-solid fa-check text-xs"></i> Done
           </button>
         </div>
@@ -1228,32 +1310,44 @@
 
     setupSettingsSwipePager();
     refreshAppStatusBadges();
+    syncSettingsBeforeOpen();
 
-    const sepiaBox = document.getElementById('tc-set-sepia-toggle');
-    if (sepiaBox) sepiaBox.checked = isSepiaOn();
-    syncSmartLiteModeUI();
-    syncFestivalToggleUI();
-    window.tcSetTextSize(getTextSizePref());
-    syncThemePillsUI();
-    applyHomeCardsVisibility();
-    window.tcSwitchSettingsTab('display', true);
+    // Sync height whenever modal visibility toggles
+    if (typeof MutationObserver !== 'undefined') {
+      new MutationObserver(() => {
+        if (!modal.classList.contains('hidden')) {
+          requestAnimationFrame(() => syncViewportHeight(true));
+        }
+      }).observe(modal, { attributes: true, attributeFilter: ['class'] });
+    }
   }
 
   function observeDynamicHomeCards() {
     const viewNews = document.getElementById('view-news');
     if (!viewNews || typeof MutationObserver === 'undefined') return;
-    new MutationObserver(() => applyHomeCardsVisibility()).observe(viewNews, { childList: true });
+    let rafId = null;
+    new MutationObserver(() => {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(applyHomeCardsVisibility);
+    }).observe(viewNews, { childList: true });
   }
 
   function init() {
     injectSettingsStyles();
     upgradeBellToSettings();
     setupSmartAutoLiteMonitors();
-    evaluateAutoLiteConditions();
+    evaluateAutoLiteConditions(true);
     observeDynamicHomeCards();
     window.addEventListener('load', () => {
+      lastAppliedFestival = null;
       applyFestivalToggle();
-      evaluateAutoLiteConditions();
+      evaluateAutoLiteConditions(true);
+    });
+    window.addEventListener('resize', () => {
+      const modal = document.getElementById('notification-prefs-modal');
+      if (modal && !modal.classList.contains('hidden')) {
+        syncViewportHeight(true);
+      }
     });
   }
 
