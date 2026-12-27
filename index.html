@@ -152,7 +152,7 @@
 
     body { background-color: var(--bg-main); color: var(--text-main); }
     .apple-card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 18px; box-shadow: var(--card-shadow); contain: layout style; }
-    .apple-header { background-color: var(--header-bg); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-bottom: 1px solid var(--border-color); position: relative; z-index: 60; }
+    .apple-header { background-color: var(--header-bg); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--border-color); position: relative; z-index: 60; }
 
     #active-video-container { isolation: isolate; contain: layout style; background: #000000; border-radius: 16px; overflow: hidden; margin: 0; width: 100%; aspect-ratio: 16 / 9; transform: translate3d(0, 0, 0); }
     .pip-floating-mode { position: fixed !important; z-index: 999999 !important; border-radius: 18px !important; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85) !important; border: 2px solid rgba(0, 113, 227, 0.9) !important; overflow: hidden !important; margin: 0 !important; padding: 0 !important; will-change: transform, width, height, left, top; touch-action: none; animation: pipPopIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
@@ -178,7 +178,7 @@
     .pip-handle-nw { top: 0; left: 0; cursor: nwse-resize; }
 
     .logo-anchored-pill { background: rgba(0, 113, 227, 0.95); color: #ffffff; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.35); box-shadow: 0 6px 18px rgba(0, 113, 227, 0.4); transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
-    .apple-solar-pill { display: inline-flex; align-items: center; gap: 10px; padding: 5px 14px; background: var(--solar-pill-bg); backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px); border: 1px solid var(--solar-pill-border); border-radius: 9999px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15); transition: all 0.3s ease; }
+    .apple-solar-pill { display: inline-flex; align-items: center; gap: 10px; padding: 5px 14px; background: var(--solar-pill-bg); border: 1px solid var(--solar-pill-border); border-radius: 9999px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15); transition: all 0.3s ease; }
     .solar-item { display: flex; align-items: center; gap: 6px; }
     .sf-solar-icon { width: 17px; height: 17px; display: inline-block; flex-shrink: 0; }
     .sf-sunrise { color: #ff9f0a; filter: drop-shadow(0 0 5px rgba(255, 159, 10, 0.5)); }
@@ -277,8 +277,17 @@
     @keyframes tcWorldSlidePrev { from { opacity: 0; transform: translateX(-22px); } to { opacity: 1; transform: translateX(0); } }
     .tc-world-slide-next { animation: tcWorldSlideNext 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
     .tc-world-slide-prev { animation: tcWorldSlidePrev 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
-    
+
+    #news-feed-container > div,
+    #job-listings-container > div,
+    #wanted-directory-container > div,
+    #press-feed-container > div {
+      content-visibility: auto;
+      contain-intrinsic-size: 140px;
+    }
+
   </style>
+  
   <!-- auto repair -->
   <script src="auto-repair.js"></script>
   
@@ -443,7 +452,7 @@
             <div class="solar-item" title="Sunset"><svg class="sf-solar-icon sf-sunset" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 10v4M4.93 10.93l2.83 2.83M19.07 10.93l-2.83 2.83" stroke-width="2" stroke-linecap="round"/><path d="M12 18a6 6 0 006-6H6a6 6 0 006 6z" fill="currentColor" fill-opacity="0.3" stroke-width="2" stroke-linejoin="round"/><path d="M2 18h20" stroke-width="2" stroke-linecap="round"/><path d="M12 14l-2.5-2.5M12 14l2.5-2.5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="solar-time" id="pill-sunset">Syncing...</span></div>
           </div>
 
-          <div class="flex items-center gap-1.5 p-1 rounded-full backdrop-blur-md shadow-sm relative z-50" style="background-color: var(--bg-sub); border: 1px solid var(--border-color);">
+          
             <button onclick="manualHubRefresh()" id="global-refresh-btn" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold transition-all active:scale-90" style="color: var(--text-main);" title="Refresh all live feeds & check connection">
               <i id="global-refresh-icon" class="fa-solid fa-arrows-rotate text-xs text-blue-500"></i>
               <span id="net-speed-label" class="text-[10px]">Syncing</span>
@@ -479,7 +488,7 @@
     </header>
 
     <!-- PERSISTENT STICKY TICKER -->
-    <div class="relative z-20 border-b py-2 px-4 text-xs overflow-x-auto whitespace-nowrap shadow-inner desktop-scrollbar" style="background-color: var(--header-bg); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-color: var(--border-color); color: var(--text-sub);">
+    
       <div class="max-w-7xl mx-auto flex items-center justify-between gap-6">
         <div class="flex items-center gap-6">
           <span class="flex items-center gap-1.5"><i class="fa-solid fa-dollar-sign text-amber-500"></i> USD/INR: <b style="color: var(--text-main);" id="ticker-usdinr">Loading...</b></span>
@@ -497,7 +506,7 @@
     </div>
 
     <!-- LIVE SCROLLING BREAKING NEWS & ALERT RIBBON -->
-    <div class="relative z-10 border-b px-3 sm:px-4 h-8 flex items-center gap-2.5" style="background-color: var(--bg-card); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-color: var(--border-color);">
+    
       <div class="flex items-center gap-1.5 flex-shrink-0">
         <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-red-600 text-white text-[10px] font-black tracking-wider uppercase shadow-sm"><span class="live-dot-red" style="width: 5px; height: 5px;"></span><span>FLASH</span></span>
         <button onclick="toggleLiveScroller()" id="flash-pause-btn" class="w-6 h-6 rounded-md flex items-center justify-center text-[10px] transition-all active:scale-90" style="background-color: var(--bg-sub); color: var(--text-main); border: 1px solid var(--border-color);" title="Pause / Play live scrolling"><i id="flash-pause-icon" class="fa-solid fa-pause"></i></button>
@@ -933,17 +942,18 @@
       fetchLiveAirTraffic();
       fetchLiveJobs();
 
-      setInterval(fetchLiveAirTraffic, 30000);
-      setInterval(fetchLiveCricketTicker, 25000);
-      setInterval(fetchWantedAlerts, 1800000);
-      setInterval(refreshLiveFlashTicker, 300000);
-
+      setInterval(() => { if (!document.hidden) fetchLiveAirTraffic(); }, 30000);
+      setInterval(() => { if (!document.hidden) fetchLiveCricketTicker(); }, 25000);
+      setInterval(() => { if (!document.hidden) fetchWantedAlerts(); }, 1800000);
+      setInterval(() => { if (!document.hidden) refreshLiveFlashTicker(); }, 300000);
+      
       checkNetworkStatus();
       window.addEventListener('online', checkNetworkStatus);
       window.addEventListener('offline', checkNetworkStatus);
       if (navigator.connection) navigator.connection.addEventListener('change', checkNetworkStatus);
-      setInterval(checkNetworkStatus, 15000);
-
+      
+      setInterval(() => { if (!document.hidden) checkNetworkStatus(); }, 15000);
+      
       const vp = document.getElementById('flash-ticker-viewport'), track = document.getElementById('live-flash-track');
       if (vp && track) {
         vp.addEventListener('touchstart', () => track.classList.add('ticker-paused'), { passive: true });
@@ -2515,9 +2525,9 @@ function toggleJobProfile(idx) {
   </div>
 
   <script src="./epaper-hub.js" defer></script>
-  <script src="./tc-addons.js"></script>
-  <script src="./corporate/corporate.js"></script>
-  <script src="./sos.js"></script>
+  <script src="./tc-addons.js" defer></script>
+  <script src="./corporate/corporate.js" defer></script>
+  <script src="./sos.js" defer></script>
   <script src="tc-research-hub.js?v=15" defer></script>
   <script src="./solar-hub.js" defer></script>
   <script src="./ticker-hub.js" defer></script>
