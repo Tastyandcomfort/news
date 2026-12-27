@@ -10,31 +10,7 @@
     "slideSeconds (per ad): Leave 0 so videos play fully until finished; set e.g. 12 to cap a video or hold an image for 12s in Most Wanted.",
     "showSeconds / repeatEverySeconds (per ad): Leave 0 to always show; set e.g. 15 and 60 to show 15s every minute.",
     "startHour / endHour (per ad): 0 to 23 (all day), or e.g. 9 to 21 (9 AM - 9 PM IST).",
-    "house: true makes an ad act as a fallback when no paid ad is active in that slot.",
-
-"=== E-PAPER PDF SLOTS (add 'pdfSlot' on any ad that has 'epaper' in 'slots') ===",
-    "Just add epaper in slots and Choose slots you want"
-    "pdfSlot": "front-bottom"
-    "pdfSlot": "page2-right-mid",
-    "pdfSize": "palm"
-    
-    "front-top     -> Page 1 top full-width banner (right below masthead & weather ribbon)",
-    "front-side    -> Page 1 right-column box (below Weather, Sun & Moon)",
-    "front-bottom  -> Page 1 big bottom full-width print banner (DEFAULT if pdfSlot is omitted)",
-    "page2-middle  -> Page 2 middle full-width banner (news flows above & below it)",
-    "page2-col     -> Page 2 boxed ad inside the 3-column classifieds section",
-    "page2-bottom  -> Page 2 bottom full-width banner",
-    "",
-    "=== HOW TO PLACE ADS IN SPECIFIC PDF / WEB SPOTS ===",
-    "Step 1: Add 'epaper' inside 'slots': ['epaper'] (this also shows the ad on the web E-Paper tab).",
-    "Step 2: Add 'pdfSlot': 'front-bottom' (or front-top, front-side, page2-middle, page2-col, page2-bottom).",
-    "Step 3: Add 'backText' for the full print description, 'url' for Website, 'secondaryUrl' for WhatsApp, 'phone', and optional 'promoCode'.",
-    "Step 4: Set 'active': true and make sure today's IST date is between 'startsAt' and 'expiresAt'.",
-    "Tip: Two paid ads can run at the same time in different PDF places (e.g., Ad 1 with pdfSlot 'front-bottom' and Ad 2 with pdfSlot 'page2-middle').",
-    "Tip: If 2+ paid ads share the exact same pdfSlot, they automatically rotate every 'rotateSeconds'.",
-    "",
-
-    
+    "house: true makes an ad act as a fallback when no paid ad is active in that slot."
   ],
   "settings": {
     "defaultRotateSeconds": 20,
