@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>T&amp;C E-Paper Ad Studio &amp; Guide Book</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    body {
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+    }
+    .a4-sheet {
+      background: #fcfaf4;
+      color: #161616;
+      aspect-ratio: 210 / 297;
+      width: 100%;
+      max-width: 680px;
+      position: relative;
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.55);
+      border-radius: 6px;
+      overflow: hidden;
+      font-family: Georgia, 'Times New Roman', serif;
+      user-select: none;
+    }
+    .slot-chip {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #cbd5e1;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .slot-chip:hover { border-color: #60a5fa; color: #fff; }
+    .slot-chip.active {
+      background: #2563eb;
+      border-color: #60a5fa;
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.45);
+    }
+    .slot-chip.occupied:not(.active) {
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #fcd34d;
+    }
+    .size-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 9999px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+    .size-pill.active {
+      background: #059669;
+      border-color: #34d399;
+      color: #fff;
+    }
+    .studio-input {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 12px;
+      outline: none;
+    }
+    .studio-input:focus { border-color: #3b82f6; }
+    .studio-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a3b8;
+      margin-bottom: 4px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-40 border-b border-slate-800 bg-slate-950/90 backdrop-blur-md px-4 py-3">
+    <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-black text-sm shadow">T&amp;C</div>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold text-white leading-tight">E-Paper Ad Studio &amp; Guide Book</h1>
+          <p id="ads-load-status" class="text-[11px] text-slate-400">Checking ./ads.json...</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="inline-flex rounded-xl bg-slate-900 p-1 border border-slate-800">
+          <button type="button" id="mode-btn-studio" onclick="switchStudioTab('studio')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white">
+            <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Studio &amp; Preview
+          </button>
+          <button type="button" id="mode-btn-guide" onclick="switchStudioTab('guide')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white">
+            <i class="fa-solid fa-book-open mr-1"></i>Guide Book
+          </button>
+        </div>
+
+        <label class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 cursor-pointer inline-flex items-center gap-1.5" title="Load ads.json from your computer">
+          <i class="fa-solid fa-folder-open text-amber-400"></i>
+          <span>Open ads.json</span>
+          <input type="file" accept=".json,application/json" class="hidden" onchange="loadLocalAdsJson(this)" />
+        </label>
+
+        <button type="button" onclick="downloadTestPdf(this)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow">
+          <i class="fa-solid fa-file-pdf"></i>
+          <span>Download Test PDF</span>
+        </button>
+
+        <button type="button" onclick="copySingleAdJson(this)" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow">
+          <i class="fa-regular fa-copy"></i>
+          <span>Copy Ad JSON</span>
+        </button>
+
+        <button type="button" onclick="downloadMergedAdsJson()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow">
+          <i class="fa-solid fa-download"></i>
+          <span>Download Full ads.json</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== STUDIO & LIVE PREVIEW TAB ==================== -->
+  <main id="panel-studio" class="flex-1 max-w-[1440px] w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+    <!-- LEFT: FORM CONTROLS -->
+    <section class="lg:col-span-5 space-y-4">
+
+      <!-- 1. Existing Ad Loader / New -->
+      <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-blue-400">1. Create or Edit Ad</span>
+          <button type="button" onclick="resetFormToNew()" class="text-[11px] font-bold text-slate-400 hover:text-white">+ Reset New</button>
+        </div>
+        <select id="existing-ad-select" onchange="loadExistingAdIntoForm(this.value)" class="studio-input">
+          <option value="">➕ Create New E-Paper Ad</option>
+        </select>
+      </div>
+
+      <!-- 2. Placement Picker -->
+      <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-blue-400">2. Choose Page &amp; Position</span>
+          <span id="selected-slot-badge" class="px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 text-[10.5px] font-mono font-bold">front-bottom</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" onclick="setStudioPage(1)" id="pg-pick-1" class="slot-chip active">Page 1 (Front)</button>
+          <button type="button" onclick="setStudioPage(2)" id="pg-pick-2" class="slot-chip">Page 2</button>
+          <button type="button" onclick="setStudioPage(3)" id="pg-pick-3" class="slot-chip">Page 3</button>
+        </div>
+
+        <div id="slot-grid" class="grid grid-cols-3 gap-1.5"></div>
+      </div>
+
+      <!-- 3. Size & Custom Geometry -->
+      <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-blue-400 block">3. Size &amp; Shape</span>
+
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="applySizePreset('banner', this)" class="size-pill active" data-preset="banner">Banner (3-col)</button>
+          <button type="button" onclick="applySizePreset('palm', this)" class="size-pill" data-preset="palm">Palm (2-col)</button>
+          <button type="button" onclick="applySizePreset('portrait', this)" class="size-pill" data-preset="portrait">Portrait (1-col)</button>
+          <button type="button" onclick="applySizePreset('box', this)" class="size-pill" data-preset="box">Box (1-col)</button>
+          <button type="button" onclick="applySizePreset('quarter', this)" class="size-pill" data-preset="quarter">Quarter (2-col)</button>
+          <button type="button" onclick="applySizePreset('half', this)" class="size-pill" data-preset="half">Half Page (3-col)</button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <div>
+            <label class="studio-label">Width (Columns)</label>
+            <select id="f-cols" onchange="onControlChange()" class="studio-input">
+              <option value="1">1 Col (60 mm)</option>
+              <option value="2">2 Cols (125 mm)</option>
+              <option value="3" selected>3 Cols (190 mm)</option>
+            </select>
+          </div>
+          <div>
+            <label class="studio-label">Height: <span id="lbl-h" class="text-white">42</span> mm</label>
+            <input type="range" id="f-height" min="24" max="145" value="42" oninput="onControlChange()" class="w-full accent-blue-500 mt-1.5" />
+          </div>
+          <div>
+            <label class="studio-label flex items-center justify-between">
+              <span>Y Pos: <span id="lbl-y" class="text-white">Auto</span></span>
+              <label class="inline-flex items-center gap-1 cursor-pointer text-[10px] text-blue-400">
+                <input type="checkbox" id="f-y-auto" checked onchange="onControlChange()" /> Auto
+              </label>
+            </label>
+            <input type="range" id="f-y" min="16" max="255" value="146" disabled oninput="onControlChange()" class="w-full accent-blue-500 mt-1.5 disabled:opacity-40" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Ad Content & Image -->
+      <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-blue-400 block">4. Photo &amp; Ad Copy</span>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="studio-label">Image Filename (in ads/ads-media/)</label>
+            <input type="text" id="f-media" value="audi.jpg" placeholder="e.g. audi.jpg or bmwptpic.jpg" oninput="onMediaInputChange()" class="studio-input" />
+          </div>
+          <div>
+            <label class="studio-label">Test Local Photo (instant preview)</label>
+            <label class="studio-input flex items-center justify-center gap-1.5 cursor-pointer bg-slate-800 hover:bg-slate-700 text-center font-bold">
+              <i class="fa-solid fa-image text-emerald-400"></i>
+              <span>Pick Image File</span>
+              <input type="file" accept="image/*" class="hidden" onchange="handleLocalPreviewImage(this)" />
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="studio-label">Orientation</label>
+            <select id="f-aspect" onchange="onControlChange()" class="studio-input">
+              <option value="auto">Auto</option>
+              <option value="landscape">Landscape</option>
+              <option value="portrait">Portrait (Vertical)</option>
+            </select>
+          </div>
+          <div>
+            <label class="studio-label">Badge</label>
+            <input type="text" id="f-badge" value="Sponsored" oninput="onControlChange()" class="studio-input" />
+          </div>
+          <div>
+            <label class="studio-label">Ad ID</label>
+            <input type="text" id="f-id" value="sample-img-ad" oninput="onControlChange()" class="studio-input" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="studio-label">Business / Headline Title *</label>
+            <input type="text" id="f-title" value="Audi" oninput="onControlChange()" class="studio-input" />
+          </div>
+          <div>
+            <label class="studio-label">Short Subtitle / Location</label>
+            <input type="text" id="f-text" value="Hyderabad Central" oninput="onControlChange()" class="studio-input" />
+          </div>
+        </div>
+
+        <div>
+          <label class="studio-label">Full Offer Details (backText — printed inside PDF)</label>
+          <textarea id="f-backtext" rows="2" oninput="onControlChange()" class="studio-input">Book a test drive or request exclusive Hyderabad Central offers. T&amp;C apply.</textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="studio-label">Website URL</label>
+            <input type="url" id="f-url" value="https://audihyderabadcentral.in/" oninput="onControlChange()" class="studio-input" />
+          </div>
+          <div>
+            <label class="studio-label">WhatsApp Link (wa.me/91...)</label>
+            <input type="url" id="f-wa" value="https://wa.me/919154947122" oninput="onControlChange()" class="studio-input" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div>
+            <label class="studio-label">Phone</label>
+            <input type="text" id="f-phone" value="" placeholder="+91..." oninput="onControlChange()" class="studio-input" />
+          </div>
+          <div>
+            <label class="studio-label">Promo Code</label>
+            <input type="text" id="f-promo" value="" placeholder="TC10" oninput="onControlChange()" class="studio-input" />
+          </div>
+          <div>
+            <label class="studio-label">Start Date</label>
+            <input type="date" id="f-start" value="2026-12-27" oninput="onControlChange()" class="studio-input" />
+          </div>
+          <div>
+            <label class="studio-label">Expiry Date</label>
+            <input type="date" id="f-end" value="2027-12-30" oninput="onControlChange()" class="studio-input" />
+          </div>
+        </div>
+
+        <div>
+          <label class="studio-label">Also Show on Web Tabs (slots)</label>
+          <div class="flex flex-wrap gap-2 text-[11px] pt-0.5" id="web-slots-checks">
+            <label class="inline-flex items-center gap-1"><input type="checkbox" value="epaper" checked disabled /> epaper</label>
+            <label class="inline-flex items-center gap-1"><input type="checkbox" value="home-top" onchange="onControlChange()" /> home-top</label>
+            <label class="inline-flex items-center gap-1"><input type="checkbox" value="feed" onchange="onControlChange()" /> feed</label>
+            <label class="inline-flex items-center gap-1"><input type="checkbox" value="news" onchange="onControlChange()" /> news</label>
+            <label class="inline-flex items-center gap-1"><input type="checkbox" value="shorts" onchange="onControlChange()" /> shorts</label>
+            <label class="inline-flex items-center gap-1"><input type="checkbox" value="jobs" onchange="onControlChange()" /> jobs</label>
+            <label class="inline-flex items-center gap-1"><input type="checkbox" value="press" onchange="onControlChange()" /> press</label>
+            <label class="inline-flex items-center gap-1"><input type="checkbox" value="wanted" onchange="onControlChange()" /> wanted</label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: LIVE A4 PREVIEW + GENERATED JSON -->
+    <section class="lg:col-span-7 space-y-4">
+
+      <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Live A4 Newspaper Preview</span>
+            <span id="preview-dim-badge" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10.5px] font-mono">190 × 42 mm</span>
+          </div>
+          <div class="inline-flex rounded-lg bg-slate-950 p-0.5 border border-slate-800">
+            <button type="button" onclick="setPreviewPage(1)" id="pv-tab-1" class="px-2.5 py-1 rounded-md text-xs font-bold bg-blue-600 text-white">Page 1</button>
+            <button type="button" onclick="setPreviewPage(2)" id="pv-tab-2" class="px-2.5 py-1 rounded-md text-xs font-bold text-slate-400">Page 2</button>
+            <button type="button" onclick="setPreviewPage(3)" id="pv-tab-3" class="px-2.5 py-1 rounded-md text-xs font-bold text-slate-400">Page 3</button>
+          </div>
+        </div>
+
+        <div id="collision-warning" class="hidden mb-3 px-3 py-2 rounded-xl border border-amber-500/40 bg-amber-500/15 text-amber-300 text-xs font-bold"></div>
+
+        <!-- A4 Broadsheet Canvas -->
+        <div class="flex justify-center bg-slate-950/70 p-3 rounded-xl border border-slate-800">
+          <div id="a4-preview-sheet" class="a4-sheet"></div>
+        </div>
+      </div>
+
+      <!-- Ready JSON Output -->
+      <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-amber-400">Ready Code to Paste in <code>ads/ads.json</code></span>
+          <button type="button" onclick="copySingleAdJson(this)" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold">
+            <i class="fa-regular fa-copy mr-1"></i>Copy This Ad Block
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-400">
+          In <code class="text-slate-200">ads/ads.json</code> inside <code class="text-slate-200">"ads": [ ... ]</code>, paste this right after a previous ad's <code class="text-emerald-400 font-bold">},</code> (before the closing <code class="text-slate-200">]</code>), or use <b>Download Full ads.json</b> above so commas are automatic!
+        </p>
+        <pre id="json-output-box" class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-emerald-300 overflow-x-auto max-h-64"></pre>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ==================== GUIDE BOOK TAB ==================== -->
+  <main id="panel-guide" class="hidden flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 space-y-5">
+    <div class="p-5 sm:p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+      <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
+        <i class="fa-solid fa-book-open text-blue-400"></i> T&amp;C E-Paper Ads — Complete Guide Book
+      </h2>
+      <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+        Everything you need to create, position, resize, preview, and publish newspaper print ads in <b>T&amp;C News E-Paper</b> without touching code again.
+      </p>
+    </div>
+
+    <!-- Step 1: Image Rules -->
+    <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2.5 text-xs sm:text-sm text-slate-300">
+      <h3 class="text-sm font-extrabold text-emerald-400">1. Image Preparation &amp; Folder Rules</h3>
+      <ul class="list-disc pl-5 space-y-1.5">
+        <li>Upload your ad photo into <b><code class="text-white">ads/ads-media/</code></b> in GitHub (for example: <code class="text-emerald-300">ads/ads-media/myshop.jpg</code>).</li>
+        <li>In <code class="text-white">"media"</code>, write only the filename: <code class="text-emerald-300">"myshop.jpg"</code>.</li>
+        <li><b>Landscape ads</b> (banners &amp; palm): Best resolution <b>1600×900 px</b> (JPG or PNG).</li>
+        <li><b>Portrait / Vertical ads</b> (side columns &amp; vertical strips): Best resolution <b>900×1400 px</b>, and set <code class="text-emerald-300">"aspect": "portrait"</code>.</li>
+        <li>Keep photos under <b>2 MB</b> for fast PDF building on phones. Avoid <code>.svg</code> files.</li>
+      </ul>
+    </div>
+
+    <!-- Step 2: All Slots Map -->
+    <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3 text-xs text-slate-300">
+      <h3 class="text-sm font-extrabold text-blue-400">2. All Available PDF Places (<code>pdfSlot</code>)</h3>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+          <div class="font-extrabold text-white">Page 1 (Front Page)</div>
+          <div><code class="text-blue-300">front-top</code> — Full banner below masthead</div>
+          <div><code class="text-blue-300">front-top-left</code> — Above Lead Story</div>
+          <div><code class="text-blue-300">front-top-right</code> — Above Weather box</div>
+          <div><code class="text-blue-300">front-side</code> — Right column below Weather</div>
+          <div><code class="text-blue-300">front-left-mid</code> — Left side from middle</div>
+          <div><code class="text-blue-300">front-center</code> — Middle column / center</div>
+          <div><code class="text-blue-300">front-right-mid</code> — Right side from middle (great for Portrait!)</div>
+          <div><code class="text-blue-300">front-bottom-left</code> — Bottom-left corner</div>
+          <div><code class="text-blue-300">front-bottom-mid</code> — Bottom-center</div>
+          <div><code class="text-blue-300">front-bottom-right</code> — Bottom-right corner</div>
+          <div><code class="text-blue-300">front-bottom</code> — Big bottom banner (Default)</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+          <div class="font-extrabold text-white">Page 2</div>
+          <div><code class="text-emerald-300">page2-top</code> / <code class="text-emerald-300">page2-top-left</code> / <code class="text-emerald-300">page2-top-right</code></div>
+          <div><code class="text-emerald-300">page2-left-mid</code> — Left side from middle</div>
+          <div><code class="text-emerald-300">page2-center</code> — Center of Page 2</div>
+          <div><code class="text-emerald-300">page2-middle</code> — Full width across middle</div>
+          <div><code class="text-emerald-300">page2-right-mid</code> — Right side just below middle (great for Palm!)</div>
+          <div><code class="text-emerald-300">page2-col</code> — Inline inside news column</div>
+          <div><code class="text-emerald-300">page2-bottom-left</code> / <code class="text-emerald-300">page2-bottom-mid</code> / <code class="text-emerald-300">page2-bottom-right</code></div>
+          <div><code class="text-emerald-300">page2-bottom</code> — Full bottom banner</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+          <div class="font-extrabold text-white">Page 3</div>
+          <div><code class="text-amber-300">page3-top</code> / <code class="text-amber-300">page3-top-left</code> / <code class="text-amber-300">page3-top-right</code></div>
+          <div><code class="text-amber-300">page3-left-mid</code> / <code class="text-amber-300">page3-center</code> / <code class="text-amber-300">page3-middle</code></div>
+          <div><code class="text-amber-300">page3-right-mid</code> — Right side from middle</div>
+          <div><code class="text-amber-300">page3-col</code> — Inline inside Bulletins/Jobs</div>
+          <div><code class="text-amber-300">page3-bottom-left</code> / <code class="text-amber-300">page3-bottom-mid</code> / <code class="text-amber-300">page3-bottom-right</code></div>
+          <div><code class="text-amber-300">page3-bottom</code> — Full bottom banner</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3: Size Presets & Custom Dimensions -->
+    <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2.5 text-xs sm:text-sm text-slate-300">
+      <h3 class="text-sm font-extrabold text-amber-400">3. Sizes (<code>pdfSize</code> or Custom Dimensions)</h3>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+        <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800"><b>"banner"</b> → 3 Cols (190 mm) × 38 mm</div>
+        <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800"><b>"palm"</b> → 2 Cols (125 mm) × 74 mm</div>
+        <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800"><b>"portrait"</b> → 1 Col (60 mm) × 112 mm</div>
+        <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800"><b>"box"</b> → 1 Col (60 mm) × 52 mm</div>
+        <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800"><b>"quarter"</b> → 2 Cols (125 mm) × 94 mm</div>
+        <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800"><b>"half"</b> → 3 Cols (190 mm) × 98 mm</div>
+      </div>
+      <p class="text-xs text-slate-400 pt-1">
+        Need exact millimeter tuning? Add <code class="text-white">"pdfCols": 1 | 2 | 3</code>, <code class="text-white">"pdfHeightMm": 85</code>, and optional <code class="text-white">"pdfY": 152</code>.
+      </p>
+    </div>
+
+    <!-- Step 4: How to Paste into ads.json Safely -->
+    <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2.5 text-xs sm:text-sm text-slate-300">
+      <h3 class="text-sm font-extrabold text-purple-400">4. How to Paste into <code>ads/ads.json</code> (Zero Comma Errors)</h3>
+      <p>Notice how objects sit inside <code class="text-white">"ads": [ ... ]</code>:</p>
+      <pre class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-slate-300 overflow-x-auto">"ads": [
+  {
+    "id": "existing-ad-1",
+    ...
+  },   &lt;-- PASTE RIGHT AFTER THIS COMMA (},)
+
+  {
+    "id": "your-new-ad",
+    ...
+  },   &lt;-- Keep comma if another ad follows below!
+
+  {
+    "id": "house-advertise-here",
+    ...
+  }    &lt;-- NO comma on the very last ad before ]
+]</pre>
+      <p class="text-xs text-emerald-400 font-bold">
+        Easiest method: Click "Download Full ads.json" at the top—the studio inserts your ad in the right place with perfect commas automatically!
+      </p>
+    </div>
+
+    <!-- Step 5: Troubleshooting -->
+    <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2 text-xs text-slate-300">
+      <h3 class="text-sm font-extrabold text-rose-400">5. Quick Troubleshooting</h3>
+      <ul class="list-disc pl-5 space-y-1">
+        <li><b>Ad not showing in PDF?</b> Verify <code>"active": true</code>, today's date is between <code>startsAt</code> and <code>expiresAt</code>, and <code>"epaper"</code> is inside <code>"slots"</code>.</li>
+        <li><b>Photo missing in PDF?</b> Verify the filename matches <code>ads/ads-media/filename.jpg</code> (case-sensitive on GitHub!).</li>
+        <li><b>Portrait photo cropped?</b> Make sure <code>"aspect": "portrait"</code> is set and Height is at least <code>90–115 mm</code>.</li>
+      </ul>
+    </div>
+  </main>
+
+  <script>
+    const PAGE_SLOTS = {
+      1: [
+        { id: 'front-top', label: 'Top Banner' },
+        { id: 'front-top-left', label: 'Top-Left' },
+        { id: 'front-top-right', label: 'Top-Right' },
+        { id: 'front-side', label: 'Right Sidebar' },
+        { id: 'front-left-mid', label: 'Left Middle' },
+        { id: 'front-center', label: 'Center' },
+        { id: 'front-right-mid', label: 'Right Middle' },
+        { id: 'front-bottom-left', label: 'Bottom-Left' },
+        { id: 'front-bottom-mid', label: 'Bottom-Mid' },
+        { id: 'front-bottom-right', label: 'Bottom-Right' },
+        { id: 'front-bottom', label: 'Bottom Banner' }
+      ],
+      2: [
+        { id: 'page2-top', label: 'Top Banner' },
+        { id: 'page2-top-left', label: 'Top-Left' },
+        { id: 'page2-top-right', label: 'Top-Right' },
+        { id: 'page2-left-mid', label: 'Left Middle' },
+        { id: 'page2-center', label: 'Center' },
+        { id: 'page2-middle', label: 'Middle Wide' },
+        { id: 'page2-right-mid', label: 'Right Middle' },
+        { id: 'page2-col', label: 'Inline Col' },
+        { id: 'page2-bottom-left', label: 'Bottom-Left' },
+        { id: 'page2-bottom-mid', label: 'Bottom-Mid' },
+        { id: 'page2-bottom-right', label: 'Bottom-Right' },
+        { id: 'page2-bottom', label: 'Bottom Banner' }
+      ],
+      3: [
+        { id: 'page3-top', label: 'Top Banner' },
+        { id: 'page3-top-left', label: 'Top-Left' },
+        { id: 'page3-top-right', label: 'Top-Right' },
+        { id: 'page3-left-mid', label: 'Left Middle' },
+        { id: 'page3-center', label: 'Center' },
+        { id: 'page3-middle', label: 'Middle Wide' },
+        { id: 'page3-right-mid', label: 'Right Middle' },
+        { id: 'page3-col', label: 'Inline Col' },
+        { id: 'page3-bottom-left', label: 'Bottom-Left' },
+        { id: 'page3-bottom-mid', label: 'Bottom-Mid' },
+        { id: 'page3-bottom-right', label: 'Bottom-Right' },
+        { id: 'page3-bottom', label: 'Bottom Banner' }
+      ]
+    };
+
+    const PRESETS = {
+      banner: { cols: 3, height: 38 },
+      palm: { cols: 2, height: 74 },
+      portrait: { cols: 1, height: 112 },
+      box: { cols: 1, height: 52 },
+      quarter: { cols: 2, height: 94 },
+      half: { cols: 3, height: 98 }
+    };
+
+    let loadedAdsFile = null;
+    let currentStudioPage = 1;
+    let currentPreviewPage = 1;
+    let currentPdfSlot = 'front-bottom';
+    let currentPreset = 'banner';
+    let localImageObjectUrl = '';
+    let localImageDataUrl = '';
+    let editingExistingIndex = -1;
+
+    function esc(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function switchStudioTab(tab) {
+      document.getElementById('panel-studio').classList.toggle('hidden', tab !== 'studio');
+      document.getElementById('panel-guide').classList.toggle('hidden', tab !== 'guide');
+      document.getElementById('mode-btn-studio').className = tab === 'studio'
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white'
+        : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white';
+      document.getElementById('mode-btn-guide').className = tab === 'guide'
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white'
+        : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white';
+    }
+
+    function resolvePreviewImgSrc(mediaVal) {
+      if (localImageObjectUrl) return localImageObjectUrl;
+      const s = String(mediaVal || '').trim();
+      if (!s) return '';
+      if (/^https?:\/\//i.test(s)) return s;
+      if (/^ads-media\//i.test(s)) return `./${s}`;
+      if (/^\.?\/?ads\//i.test(s)) return `../${s.replace(/^\.?\/?/, '')}`;
+      return `./ads-media/${s}`;
+    }
+
+    function getFormAdObject() {
+      const idRaw = document.getElementById('f-id').value.trim();
+      const title = document.getElementById('f-title').value.trim() || 'Business Ad';
+      const autoId = idRaw || title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + new Date().toISOString().slice(5, 10).replace('-', '');
+
+      const webSlots = ['epaper'];
+      document.querySelectorAll('#web-slots-checks input[type="checkbox"]:not(:disabled):checked').forEach((cb) => {
+        if (!webSlots.includes(cb.value)) webSlots.push(cb.value);
+      });
+
+      const cols = Number(document.getElementById('f-cols').value || 3);
+      const heightMm = Number(document.getElementById('f-height').value || 42);
+      const yAuto = document.getElementById('f-y-auto').checked;
+      const customY = yAuto ? undefined : Number(document.getElementById('f-y').value || 146);
+
+      const obj = {
+        id: autoId,
+        slots: webSlots,
+        pdfSlot: currentPdfSlot,
+        ...(currentPreset ? { pdfSize: currentPreset } : {}),
+        pdfCols: cols,
+        pdfHeightMm: heightMm,
+        ...(customY !== undefined ? { pdfY: customY } : {}),
+        badge: document.getElementById('f-badge').value.trim() || 'Sponsored',
+        tag: "Today's T&C NEWS E-Paper",
+        mediaType: 'image',
+        aspect: document.getElementById('f-aspect').value || 'auto',
+        media: document.getElementById('f-media').value.trim(),
+        title,
+        text: document.getElementById('f-text').value.trim(),
+        backText: document.getElementById('f-backtext').value.trim(),
+        cta: 'Visit Website',
+        url: document.getElementById('f-url').value.trim(),
+        secondaryCta: document.getElementById('f-wa').value.trim() ? 'WhatsApp' : '',
+        secondaryUrl: document.getElementById('f-wa').value.trim(),
+        phone: document.getElementById('f-phone').value.trim(),
+        promoCode: document.getElementById('f-promo').value.trim(),
+        startsAt: document.getElementById('f-start').value || '2026-12-27',
+        expiresAt: document.getElementById('f-end').value || '2027-12-30',
+        startHour: 0,
+        endHour: 23,
+        rotateSeconds: 20,
+        slideSeconds: 0,
+        showSeconds: 0,
+        repeatEverySeconds: 0,
+        active: true
+      };
+      return obj;
+    }
+
+    function computeSlotBoxRect(adObj) {
+      const M = 10, pageW = 210, pageH = 297, W = 190, colGap = 5;
+      const colW = (W - colGap * 2) / 3;
+      const colX = (c) => M + c * (colW + colGap);
+
+      let page = 1;
+      let pos = adObj.pdfSlot || 'front-bottom';
+      if (pos.startsWith('front-')) { page = 1; pos = pos.slice(6); }
+      else if (pos.startsWith('page2-')) { page = 2; pos = pos.slice(6); }
+      else if (pos.startsWith('page3-')) { page = 3; pos = pos.slice(6); }
+
+      const cols = Math.min(3, Math.max(1, Number(adObj.pdfCols || 3)));
+      const h = Math.min(145, Math.max(24, Number(adObj.pdfHeightMm || 42)));
+      const minTop = page === 1 ? 142 : 16;
+      const maxBot = pageH - 13;
+
+      let cStart = 0, cEnd = cols - 1, y = adObj.pdfY ?? null;
+
+      if (page === 1 && pos === 'top') { cStart = 0; cEnd = 2; y = 40.5; }
+      else if (page === 1 && pos === 'top-left') { cStart = 0; cEnd = cols - 1; y = 40.5; }
+      else if (page === 1 && pos === 'top-right') { cStart = 3 - cols; cEnd = 2; y = 40.5; }
+      else if (page === 1 && pos === 'side') { cStart = 2; cEnd = 2; y = 80; }
+      else if (pos === 'top' || pos === 'top-left') { cStart = 0; cEnd = cols - 1; if (y == null) y = minTop; }
+      else if (pos === 'top-right') { cStart = 3 - cols; cEnd = 2; if (y == null) y = minTop; }
+      else if (pos === 'bottom' || pos === 'bottom-left') { cStart = 0; cEnd = cols - 1; if (y == null) y = maxBot - h; }
+      else if (pos === 'bottom-right') { cStart = 3 - cols; cEnd = 2; if (y == null) y = maxBot - h; }
+      else if (pos === 'bottom-mid') { cStart = cols === 1 ? 1 : 0; cEnd = cols === 1 ? 1 : (cols === 2 ? 1 : 2); if (y == null) y = maxBot - h; }
+      else if (pos === 'left-mid') { cStart = 0; cEnd = cols - 1; if (y == null) y = Math.max(minTop, 146); }
+      else if (pos === 'right-mid') { cStart = 3 - cols; cEnd = 2; if (y == null) y = Math.max(minTop, 146); }
+      else if (pos === 'center') { cStart = cols === 1 ? 1 : 0; cEnd = cols === 1 ? 1 : (cols === 2 ? 1 : 2); if (y == null) y = Math.round((minTop + maxBot - h) / 2); }
+      else if (pos === 'col') { cStart = 2; cEnd = 2; if (y == null) y = 90; }
+      else { cStart = 0; cEnd = cols - 1; if (y == null) y = Math.round((minTop + maxBot - h) / 2); }
+
+      const x = colX(cStart);
+      const w = (cEnd - cStart + 1) * colW + (cEnd - cStart) * colGap;
+      return { page, pos, cStart, cEnd, x, y, w, h };
+    }
+
+    function renderSlotGrid() {
+      const grid = document.getElementById('slot-grid');
+      const occupiedSet = new Set(
+        (loadedAdsFile?.ads || [])
+          .filter((a, i) => a.active && a.house !== true && i !== editingExistingIndex)
+          .map((a) => String(a.pdfSlot || 'front-bottom').toLowerCase())
+      );
+
+      grid.innerHTML = (PAGE_SLOTS[currentStudioPage] || []).map((s) => {
+        const active = s.id === currentPdfSlot;
+        const occ = occupiedSet.has(s.id);
+        return `<button type="button" onclick="pickSlot('${s.id}')" class="slot-chip ${active ? 'active' : ''} ${occ ? 'occupied' : ''}" title="${occ ? 'Another paid ad is currently using this slot' : ''}">${esc(s.label)}${occ ? ' ●' : ''}</button>`;
+      }).join('');
+    }
+
+    function setStudioPage(p) {
+      currentStudioPage = p;
+      [1, 2, 3].forEach((n) => document.getElementById(`pg-pick-${n}`).classList.toggle('active', n === p));
+      const firstSlot = PAGE_SLOTS[p][0].id;
+      if (!currentPdfSlot.startsWith(p === 1 ? 'front-' : `page${p}-`)) {
+        currentPdfSlot = p === 1 ? 'front-bottom' : (p === 2 ? 'page2-right-mid' : 'page3-bottom');
+      }
+      setPreviewPage(p);
+      renderSlotGrid();
+      onControlChange();
+    }
+
+    function pickSlot(slotId) {
+      currentPdfSlot = slotId;
+      document.getElementById('selected-slot-badge').textContent = slotId;
+      if (slotId.includes('right-mid') || slotId.includes('left-mid')) {
+        if (slotId.startsWith('front-')) applySizePreset('portrait', document.querySelector('[data-preset="portrait"]'), true);
+        else applySizePreset('palm', document.querySelector('[data-preset="palm"]'), true);
+      } else if (slotId.includes('top-left') || slotId.includes('top-right') || slotId.includes('bottom-left') || slotId.includes('bottom-right') || slotId.endsWith('-side') || slotId.endsWith('-col')) {
+        applySizePreset('box', document.querySelector('[data-preset="box"]'), true);
+      } else if (slotId.endsWith('-top') || slotId.endsWith('-bottom') || slotId.endsWith('-middle')) {
+        applySizePreset('banner', document.querySelector('[data-preset="banner"]'), true);
+      }
+      renderSlotGrid();
+      onControlChange();
+    }
+
+    function applySizePreset(name, btnEl, silent = false) {
+      currentPreset = name;
+      document.querySelectorAll('.size-pill').forEach((b) => b.classList.toggle('active', b.dataset.preset === name));
+      const p = PRESETS[name];
+      if (p) {
+        document.getElementById('f-cols').value = String(p.cols);
+        document.getElementById('f-height').value = String(p.height);
+        if (name === 'portrait') document.getElementById('f-aspect').value = 'portrait';
+      }
+      if (!silent) onControlChange();
+    }
+
+    function setPreviewPage(p) {
+      currentPreviewPage = p;
+      [1, 2, 3].forEach((n) => {
+        const el = document.getElementById(`pv-tab-${n}`);
+        el.className = n === p
+          ? 'px-2.5 py-1 rounded-md text-xs font-bold bg-blue-600 text-white'
+          : 'px-2.5 py-1 rounded-md text-xs font-bold text-slate-400';
+      });
+      renderA4Preview();
+    }
+
+    function renderAdBoxHtml(adObj, rect, isGhost = false) {
+      const pct = (val, max) => `${(val / max) * 100}%`;
+      const imgSrc = isGhost ? resolvePreviewImgSrc(adObj.media) : resolvePreviewImgSrc(adObj.media);
+      const isStacked = rect.w < 135 || adObj.aspect === 'portrait' || (rect.h >= 72 && rect.w < 150);
+
+      const style = `position:absolute; left:${pct(rect.x, 210)}; top:${pct(rect.y, 297)}; width:${pct(rect.w, 210)}; height:${pct(rect.h, 297)}; background:#f8f5ec; border:1.5px solid ${isGhost ? '#d97706' : '#1c1c1c'}; outline:1px solid #918a7d; outline-offset:-3px; box-sizing:border-box; padding:5px; overflow:hidden; opacity:${isGhost ? '0.6' : '1'}; z-index:${isGhost ? 4 : 8};`;
+
+      const hostText = (u) => {
+        try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; }
+      };
+      const links = [
+        adObj.url ? `Website: ${hostText(adObj.url)}` : '',
+        adObj.secondaryUrl ? 'WhatsApp' : '',
+        adObj.phone ? `Call: ${adObj.phone}` : '',
+        adObj.promoCode ? `Promo: ${adObj.promoCode}` : ''
+      ].filter(Boolean).join('  |  ');
+
+      if (!isStacked) {
+        return `
+          <div style="${style}">
+            <div style="position:absolute;top:0;left:50%;transform:translateX(-50%);background:#f8f5ec;padding:0 5px;font-family:sans-serif;font-size:6px;font-weight:800;color:#64748b;">${isGhost ? 'EXISTING AD' : 'ADVERTISEMENT'}</div>
+            <div style="display:flex;height:100%;gap:8px;align-items:stretch;">
+              ${imgSrc ? `<img src="${esc(imgSrc)}" onerror="this.style.display='none'" style="height:100%;width:42%;object-fit:cover;flex-shrink:0;" />` : ''}
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0;">
+                <div>
+                  <div style="font-family:sans-serif;font-size:7px;font-weight:800;color:#b4281c;">${esc((adObj.badge || 'SPONSORED').toUpperCase())} | TODAY'S T&amp;C NEWS E-PAPER</div>
+                  <div style="font-size:13px;font-weight:900;line-height:1.15;margin-top:2px;color:#0f172a;">${esc(adObj.title)}${adObj.text ? ' - ' + esc(adObj.text) : ''}</div>
+                  <div style="font-size:8.5px;line-height:1.3;margin-top:3px;color:#334155;">${esc(adObj.backText || '')}</div>
+                </div>
+                <div style="border-top:1px solid #cbd5e1;padding-top:2px;font-family:sans-serif;font-size:7.5px;font-weight:800;color:#0369a1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(links)}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div style="${style} display:flex;flex-direction:column;justify-content:space-between;">
+          <div style="position:absolute;top:0;left:50%;transform:translateX(-50%);background:#f8f5ec;padding:0 5px;font-family:sans-serif;font-size:6px;font-weight:800;color:#64748b;">${isGhost ? 'EXISTING AD' : 'ADVERTISEMENT'}</div>
+          ${imgSrc ? `<img src="${esc(imgSrc)}" onerror="this.style.display='none'" style="width:100%;height:${adObj.aspect === 'portrait' ? '56%' : '46%'};object-fit:cover;flex-shrink:0;" />` : ''}
+          <div style="padding-top:3px;flex:1;min-height:0;overflow:hidden;">
+            <div style="font-family:sans-serif;font-size:6.5px;font-weight:800;color:#b4281c;">${esc((adObj.badge || 'SPONSORED').toUpperCase())} | TODAY'S T&amp;C NEWS E-PAPER</div>
+            <div style="font-size:10.5px;font-weight:900;line-height:1.15;margin-top:1px;color:#0f172a;">${esc(adObj.title)}${adObj.text ? ' - ' + esc(adObj.text) : ''}</div>
+            <div style="font-size:7.5px;line-height:1.25;margin-top:2px;color:#334155;">${esc(adObj.backText || '')}</div>
+          </div>
+          <div style="border-top:1px solid #cbd5e1;padding-top:2px;font-family:sans-serif;font-size:6.8px;font-weight:800;color:#0369a1;overflow:hidden;text-overflow:ellipsis;">${esc(links)}</div>
+        </div>
+      `;
+    }
+
+    function renderA4Preview() {
+      const sheet = document.getElementById('a4-preview-sheet');
+      const adObj = getFormAdObject();
+      const myRect = computeSlotBoxRect(adObj);
+      const p = currentPreviewPage;
+
+      document.getElementById('preview-dim-badge').textContent = `${Math.round(myRect.w)} × ${Math.round(myRect.h)} mm (Page ${myRect.page})`;
+
+      // Existing paid ads on same page
+      const existingOnPage = (loadedAdsFile?.ads || [])
+        .map((a, i) => ({ a, i, r: computeSlotBoxRect(a) }))
+        .filter(({ a, i, r }) => a.active && a.house !== true && i !== editingExistingIndex && r.page === p && (a.slots || []).includes('epaper'));
+
+      // Check collision
+      const warnEl = document.getElementById('collision-warning');
+      const hit = myRect.page === p && existingOnPage.find(({ r }) =>
+        myRect.cStart <= r.cEnd && myRect.cEnd >= r.cStart &&
+        myRect.y < r.y + r.h + 2 && myRect.y + myRect.h + 2 > r.y
+      );
+      if (hit) {
+        warnEl.textContent = `⚠ Overlaps with existing ad "${hit.a.title}" (${hit.a.pdfSlot || 'front-bottom'}). Pick a different slot or adjust Y Pos.`;
+        warnEl.classList.remove('hidden');
+      } else {
+        warnEl.classList.add('hidden');
+      }
+
+      const newsBlock = (title) => `
+        <div style="border-bottom:1px solid #d6d0c4;padding-bottom:6px;margin-bottom:6px;">
+          <div style="font-family:sans-serif;font-size:6px;color:#64748b;text-transform:uppercase;">T&amp;C Wire</div>
+          <div style="font-size:9px;font-weight:800;line-height:1.15;color:#111;">${title}</div>
+          <div style="font-size:7px;line-height:1.25;color:#475569;margin-top:2px;">Live news columns automatically wrap cleanly above, beside, and below your ad frame.</div>
+        </div>
+      `;
+
+      const headerHtml = p === 1
+        ? `
+          <div style="padding:3.5% 4.8% 0 4.8%;">
+            <div style="border-top:2px solid #111;padding-top:3px;display:flex;justify-content:space-between;font-family:sans-serif;font-size:6.5px;font-weight:800;color:#475569;">
+              <span>HYDERABAD | TELANGANA | INDIA | WORLD</span><span>TODAY'S EDITION</span>
+            </div>
+            <div style="text-align:center;font-size:21px;font-weight:900;letter-spacing:-0.5px;margin:3px 0;">T&amp;C NEWS E-PAPER</div>
+            <div style="background:#f0ece2;border:1px solid #b4aea2;text-align:center;font-family:sans-serif;font-size:6.5px;font-weight:700;padding:2px;border-bottom:2px solid #111;">
+              Sunrise: 06:44 AM | Sunset: 05:50 PM | Hyderabad: 24°C | Moon: 90%
+            </div>
+            <div style="display:grid;grid-template-columns:64% 34%;gap:2%;padding:8px 0;border-bottom:1.5px solid #111;margin-top:4px;">
+              <div style="border-right:1px solid #cbd5e1;padding-right:6px;">
+                <div style="font-family:sans-serif;font-size:6.5px;font-weight:800;color:#b91c1c;">LEAD STORY • TELANGANA</div>
+                <div style="font-size:13px;font-weight:900;line-height:1.15;margin:2px 0;">Major Regional Development Headlines Lead Today's Front Page</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:7px;line-height:1.3;color:#334155;">
+                  <div>Lead column story text flows in dual columns across the upper broadsheet zone cleanly.</div>
+                  <div>Additional briefing details and Telangana news highlights continue right beside it.</div>
+                </div>
+              </div>
+              <div>
+                <div style="background:#f4f0e6;border:1px solid #a09b91;padding:4px;font-family:sans-serif;font-size:6.5px;margin-bottom:5px;">
+                  <b style="color:#0058af;">WEATHER, SUN &amp; MOON</b><br/>Region: Hyderabad, Telangana<br/>High / Low: 25°C / 20°C
+                </div>
+                <div style="font-family:sans-serif;font-size:6.5px;font-weight:800;color:#b45f06;border-bottom:1px solid #b45f06;margin-bottom:3px;">T&amp;C BULLETINS</div>
+                <div style="font-size:7px;font-weight:700;">• Free Legal Aid Bulletin<br/>• Hyderabad Metro Update</div>
+              </div>
+            </div>
+          </div>
+        `
+        : `
+          <div style="padding:3% 4.8% 4px 4.8%;border-bottom:1.5px solid #111;display:flex;justify-content:space-between;font-family:sans-serif;font-size:7.5px;font-weight:800;">
+            <span>T&amp;C NEWS E-PAPER</span><span>PAGE ${p}</span>
+          </div>
+        `;
+
+      const colsHtml = `
+        <div style="padding:8px 4.8% 24px 4.8%;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;opacity:0.75;">
+          <div>${newsBlock('Regional News Desk Story 1')}${newsBlock('Telangana Local Update 2')}${newsBlock('Civic Infrastructure Brief 3')}${newsBlock('District Round-up Report 4')}</div>
+          <div>${newsBlock('National Headlines Report 1')}${newsBlock('Policy &amp; Parliament Brief 2')}${newsBlock('Economy &amp; Markets Update 3')}${newsBlock('Tech &amp; Innovation News 4')}</div>
+          <div>${newsBlock('World Affairs &amp; Diplomacy 1')}${newsBlock('Career &amp; Jobs Classifieds 2')}${newsBlock('T&amp;C Special Bulletins 3')}${newsBlock('Public Safety Helplines 4')}</div>
+        </div>
+      `;
+
+      const ghostsHtml = existingOnPage.map(({ a, r }) => renderAdBoxHtml(a, r, true)).join('');
+      const myAdHtml = myRect.page === p ? renderAdBoxHtml(adObj, myRect, false) : '';
+
+      sheet.innerHTML = `${headerHtml}${colsHtml}${ghostsHtml}${myAdHtml}<div style="position:absolute;bottom:2.2%;left:4.8%;right:4.8%;border-top:1px solid #a09b91;padding-top:2px;display:flex;justify-content:space-between;font-family:sans-serif;font-size:6.5px;color:#64748b;"><span>T&amp;C News E-Paper</span><span>Page ${p}</span></div>`;
+    }
+
+    function onControlChange() {
+      const h = document.getElementById('f-height').value;
+      document.getElementById('lbl-h').textContent = h;
+
+      const yAuto = document.getElementById('f-y-auto').checked;
+      const yInput = document.getElementById('f-y');
+      yInput.disabled = yAuto;
+      document.getElementById('lbl-y').textContent = yAuto ? 'Auto' : `${yInput.value} mm`;
+
+      const adObj = getFormAdObject();
+      document.getElementById('json-output-box').textContent = JSON.stringify(adObj, null, 2);
+      renderA4Preview();
+    }
+
+    function onMediaInputChange() {
+      localImageObjectUrl = '';
+      localImageDataUrl = '';
+      onControlChange();
+    }
+
+    function handleLocalPreviewImage(inputEl) {
+      const file = inputEl?.files?.[0];
+      if (!file) return;
+      if (localImageObjectUrl) URL.revokeObjectURL(localImageObjectUrl);
+      localImageObjectUrl = URL.createObjectURL(file);
+      document.getElementById('f-media').value = file.name;
+
+      const img = new Image();
+      img.onload = () => {
+        if (img.naturalHeight > img.naturalWidth * 1.1) {
+          document.getElementById('f-aspect').value = 'portrait';
+        } else {
+          document.getElementById('f-aspect').value = 'landscape';
+        }
+        onControlChange();
+      };
+      img.src = localImageObjectUrl;
+    }
+
+    async function copySingleAdJson(btnEl) {
+      const txt = JSON.stringify(getFormAdObject(), null, 2);
+      try {
+        await navigator.clipboard.writeText(txt);
+        const old = btnEl.innerHTML;
+        btnEl.innerHTML = '<i class="fa-solid fa-check"></i> Copied!';
+        setTimeout(() => { btnEl.innerHTML = old; }, 1600);
+      } catch {
+        prompt('Copy this Ad JSON:', txt);
+      }
+    }
+
+    function downloadMergedAdsJson() {
+      const base = loadedAdsFile && typeof loadedAdsFile === 'object'
+        ? JSON.parse(JSON.stringify(loadedAdsFile))
+        : { _notes: [], settings: { defaultRotateSeconds: 20 }, ads: [] };
+      if (!Array.isArray(base.ads)) base.ads = [];
+
+      const newAd = getFormAdObject();
+      if (editingExistingIndex >= 0 && base.ads[editingExistingIndex]) {
+        base.ads[editingExistingIndex] = newAd;
+      } else {
+        const houseIdx = base.ads.findIndex((a) => a.house === true);
+        if (houseIdx >= 0) base.ads.splice(houseIdx, 0, newAd);
+        else base.ads.push(newAd);
+      }
+
+      const blob = new Blob([JSON.stringify(base, null, 2)], { type: 'application/json;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'ads.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2500);
+    }
+
+    async function downloadTestPdf(btnEl) {
+      const old = btnEl.innerHTML;
+      btnEl.disabled = true;
+      btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Building PDF...';
+      try {
+        if (!window.jspdf?.jsPDF) {
+          await new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+            s.onload = resolve;
+            s.onerror = reject;
+            document.head.appendChild(s);
+          });
+        }
+        const doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const adObj = getFormAdObject();
+        const rect = computeSlotBoxRect(adObj);
+        for (let p = 1; p <= rect.page; p++) {
+          if (p > 1) doc.addPage();
+          doc.setFillColor(252, 250, 244);
+          doc.rect(0, 0, 210, 297, 'F');
+          doc.setFont('times', 'bold');
+          doc.setFontSize(18);
+          doc.text(`T&C NEWS E-PAPER (TEST PREVIEW - PAGE ${p})`, 105, 18, { align: 'center' });
+          doc.setDrawColor(180, 175, 165);
+          doc.line(10, 22, 200, 22);
+        }
+
+        // Draw ad box on target page
+        doc.setPage(rect.page);
+        doc.setFillColor(248, 245, 236);
+        doc.setDrawColor(28, 28, 28);
+        doc.setLineWidth(0.55);
+        doc.rect(rect.x, rect.y, rect.w, rect.h, 'FD');
+
+        const imgSrc = resolvePreviewImgSrc(adObj.media);
+        let imgData = null;
+        if (imgSrc) {
+          imgData = await new Promise((res) => {
+            const im = new Image();
+            im.crossOrigin = 'anonymous';
+            im.onload = () => {
+              const c = document.createElement('canvas');
+              c.width = im.naturalWidth; c.height = im.naturalHeight;
+              c.getContext('2d').drawImage(im, 0, 0);
+              try { res({ d: c.toDataURL('image/jpeg', 0.92), r: im.naturalWidth / im.naturalHeight }); } catch { res(null); }
+            };
+            im.onerror = () => res(null);
+            im.src = imgSrc;
+          });
+        }
+
+        const isStacked = rect.w < 135 || adObj.aspect === 'portrait';
+        if (!isStacked) {
+          let tx = rect.x + 4;
+          if (imgData) {
+            const ih = rect.h - 3;
+            const iw = Math.min(rect.w * 0.45, ih * imgData.r);
+            doc.addImage(imgData.d, 'JPEG', rect.x + 1.5, rect.y + 1.5, iw, ih);
+            tx = rect.x + iw + 5;
+          }
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(6.6); doc.setTextColor(180, 40, 28);
+          doc.text("SPONSORED | TODAY'S T&C NEWS E-PAPER", tx, rect.y + 6.5);
+          doc.setFont('times', 'bold'); doc.setFontSize(14); doc.setTextColor(15, 15, 15);
+          doc.text(doc.splitTextToSize(`${adObj.title} ${adObj.text ? '- ' + adObj.text : ''}`, rect.x + rect.w - tx - 4).slice(0, 2), tx, rect.y + 12.5);
+          doc.setFont('times', 'normal'); doc.setFontSize(8.8); doc.setTextColor(45, 45, 45);
+          doc.text(doc.splitTextToSize(adObj.backText || '', rect.x + rect.w - tx - 4).slice(0, 4), tx, rect.y + 20);
+        } else {
+          let cy = rect.y + 4;
+          if (imgData) {
+            const maxH = rect.h * 0.56;
+            let iw = rect.w - 3;
+            let ih = Math.min(maxH, iw / imgData.r);
+            if (ih * imgData.r < iw) iw = ih * imgData.r;
+            doc.addImage(imgData.d, 'JPEG', rect.x + (rect.w - iw) / 2, rect.y + 1.5, iw, ih);
+            cy = rect.y + ih + 5;
+          }
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(6); doc.setTextColor(180, 40, 28);
+          doc.text("SPONSORED | TODAY'S T&C NEWS E-PAPER", rect.x + 3, cy);
+          doc.setFont('times', 'bold'); doc.setFontSize(10.5); doc.setTextColor(15, 15, 15);
+          doc.text(doc.splitTextToSize(adObj.title, rect.w - 6).slice(0, 2), rect.x + 3, cy + 4.5);
+          doc.setFont('times', 'normal'); doc.setFontSize(7.8); doc.setTextColor(45, 45, 45);
+          doc.text(doc.splitTextToSize(adObj.backText || '', rect.w - 6).slice(0, 4), rect.x + 3, cy + 12);
+        }
+
+        doc.save(`Test-Epaper-Ad-${adObj.pdfSlot}.pdf`);
+      } catch (e) {
+        alert('Could not build PDF preview: ' + e.message);
+      } finally {
+        btnEl.disabled = false;
+        btnEl.innerHTML = old;
+      }
+    }
+
+    function populateExistingDropdown() {
+      const sel = document.getElementById('existing-ad-select');
+      const ads = loadedAdsFile?.ads || [];
+      sel.innerHTML = `<option value="">➕ Create New E-Paper Ad</option>` + ads.map((a, idx) =>
+        `<option value="${idx}">Edit: ${esc(a.title || a.id)} (${esc(a.pdfSlot || (a.slots || []).join(', '))})</option>`
+      ).join('');
+    }
+
+    function loadExistingAdIntoForm(idxStr) {
+      if (idxStr === '') { resetFormToNew(); return; }
+      const idx = Number(idxStr);
+      const ad = loadedAdsFile?.ads?.[idx];
+      if (!ad) return;
+      editingExistingIndex = idx;
+      localImageObjectUrl = '';
+
+      document.getElementById('f-id').value = ad.id || '';
+      document.getElementById('f-title').value = ad.title || '';
+      document.getElementById('f-text').value = ad.text || '';
+      document.getElementById('f-backtext').value = ad.backText || '';
+      document.getElementById('f-media').value = ad.media || '';
+      document.getElementById('f-aspect').value = ad.aspect || 'auto';
+      document.getElementById('f-badge').value = ad.badge || 'Sponsored';
+      document.getElementById('f-url').value = ad.url || '';
+      document.getElementById('f-wa').value = ad.secondaryUrl || '';
+      document.getElementById('f-phone').value = ad.phone || '';
+      document.getElementById('f-promo').value = ad.promoCode || '';
+      document.getElementById('f-start').value = ad.startsAt || '2026-12-27';
+      document.getElementById('f-end').value = ad.expiresAt || '2027-12-30';
+
+      currentPdfSlot = ad.pdfSlot || 'front-bottom';
+      const p = currentPdfSlot.startsWith('page2-') ? 2 : (currentPdfSlot.startsWith('page3-') ? 3 : 1);
+      currentStudioPage = p;
+      [1, 2, 3].forEach((n) => document.getElementById(`pg-pick-${n}`).classList.toggle('active', n === p));
+      document.getElementById('selected-slot-badge').textContent = currentPdfSlot;
+
+      if (ad.pdfCols) document.getElementById('f-cols').value = String(ad.pdfCols);
+      if (ad.pdfHeightMm) document.getElementById('f-height').value = String(ad.pdfHeightMm);
+      const hasY = ad.pdfY != null;
+      document.getElementById('f-y-auto').checked = !hasY;
+      if (hasY) document.getElementById('f-y').value = String(ad.pdfY);
+
+      setPreviewPage(p);
+      renderSlotGrid();
+      onControlChange();
+    }
+
+    function resetFormToNew() {
+      editingExistingIndex = -1;
+      document.getElementById('existing-ad-select').value = '';
+      document.getElementById('f-id').value = '';
+      document.getElementById('f-title').value = '';
+      document.getElementById('f-text').value = '';
+      document.getElementById('f-backtext').value = '';
+      document.getElementById('f-media').value = '';
+      document.getElementById('f-url').value = '';
+      document.getElementById('f-wa').value = '';
+      document.getElementById('f-phone').value = '';
+      document.getElementById('f-promo').value = '';
+      localImageObjectUrl = '';
+      onControlChange();
+    }
+
+    function loadLocalAdsJson(inputEl) {
+      const f = inputEl?.files?.[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          loadedAdsFile = JSON.parse(String(reader.result));
+          document.getElementById('ads-load-status').textContent = `Loaded local ${f.name} (${(loadedAdsFile.ads || []).length} ads)`;
+          populateExistingDropdown();
+          renderSlotGrid();
+          renderA4Preview();
+        } catch {
+          alert('Invalid JSON file.');
+        }
+      };
+      reader.readAsText(f);
+    }
+
+    async function tryAutoFetchAdsJson() {
+      const statusEl = document.getElementById('ads-load-status');
+      for (const path of [`./ads.json?t=${Date.now()}`, `./ads/ads.json?t=${Date.now()}`]) {
+        try {
+          const res = await fetch(path, { cache: 'no-store' });
+          if (res.ok) {
+            loadedAdsFile = await res.json();
+            statusEl.textContent = `Synced live ads.json (${(loadedAdsFile.ads || []).length} ads loaded)`;
+            populateExistingDropdown();
+            renderSlotGrid();
+            renderA4Preview();
+            return;
+          }
+        } catch {}
+      }
+      statusEl.textContent = 'Offline/Local mode — click "Open ads.json" if you want to load existing ads';
+    }
+
+    // Boot
+    renderSlotGrid();
+    onControlChange();
+    tryAutoFetchAdsJson();
+  </script>
+</body>
+</html>
