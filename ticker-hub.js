@@ -1584,7 +1584,7 @@
         iconEl.className = 'w-8 h-8 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center text-sm font-bold border border-indigo-500/25';
         iconEl.innerHTML = '<i class="fa-solid fa-rectangle-ad"></i>';
         titleEl.textContent = 'Advertise on T&C News Hub';
-        subEl.textContent = 'Direct Business Notices, Coaching, Jobs & E-Paper Sponsors';
+        subEl.textContent = 'Commercial Ads, Business Note, Jobs & E-Paper Sponsors';
 
         const mailSub = encodeURIComponent('Advertise on T&C News Hub');
         const mailBody = encodeURIComponent('Hi T&C NEWS HUB,\n\nI want to post an ad on your site.\n\nBusiness Name:\nPlacement (Sidebar / Headlines / E-Paper / Jobs):\nDuration:\n');
@@ -1598,7 +1598,7 @@
               <i class="fa-solid fa-rectangle-ad mr-1.5"></i> ${esc(TC_AD_PROMO.title)}
             </div>
             <p class="leading-relaxed" style="color: var(--text-main);">
-              Reach your new customer from T&amp;C NEWS HUB with real-time click count proof.
+              Reach your new customers from T&amp;C NEWS HUB.
             </p>
             <div class="p-3 rounded-2xl border space-y-1.5 text-[11px]" style="background-color: var(--bg-sub); border-color: var(--border-color);">
               <div class="font-extrabold mb-1" style="color: var(--text-main);">Available Ad Spaces:</div>
