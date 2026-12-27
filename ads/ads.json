@@ -86,7 +86,39 @@
       "repeatEverySeconds": 0,
       "active": true
     },
-
+{
+  "id": "sample-img-ad",
+  "slots": [
+    "epaper"
+  ],
+  "pdfSlot": "page2-center",
+  "pdfSize": "portrait",
+  "pdfCols": 1,
+  "pdfHeightMm": 145,
+  "badge": "Sponsored",
+  "tag": "Today's T&C NEWS E-Paper",
+  "mediaType": "image",
+  "aspect": "portrait",
+  "media": "ice-bg (1).jpg",
+  "title": "Audi",
+  "text": "Hyderabad Central",
+  "backText": "Book a test drive or request exclusive Hyderabad Central offers. T&C apply.",
+  "cta": "Visit Website",
+  "url": "https://audihyderabadcentral.in/",
+  "secondaryCta": "WhatsApp",
+  "secondaryUrl": "https://wa.me/919154947122",
+  "phone": "",
+  "promoCode": "",
+  "startsAt": "2026-12-27",
+  "expiresAt": "2027-12-30",
+  "startHour": 0,
+  "endHour": 23,
+  "rotateSeconds": 20,
+  "slideSeconds": 0,
+  "showSeconds": 0,
+  "repeatEverySeconds": 0,
+  "active": true
+}
     {
   "id": "elite-gym-vanasthalipuram-1225",
   "slots": [
