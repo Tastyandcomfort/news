@@ -1,5 +1,5 @@
 {
-  "lastRunIst": "2026-12-27 20:09:04 IST",
+  "lastRunIst": "2026-12-27 20:44:19 IST",
   "endpoints": {
     "GitHub Pages": {
       "ok": true,
@@ -24,17 +24,17 @@
     "Main Website (GitHub Pages)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 536
+      "latencyMs": 272
     },
     "News Server (Vercel)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2113
+      "latencyMs": 2809
     },
     "Backup News Server (tc-news)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2231
+      "latencyMs": 2851
     }
   },
   "history": {
@@ -198,11 +198,11 @@
         "result": "RESOLVED"
       },
       {
-        "timeIst": "19:21:24",
+        "timeIst": "20:44:19",
         "type": "Data File Repair",
         "target": "ads/ads.json",
         "issue": "File was broken or empty",
-        "resolution": "Restored working copy (346e3f0)",
+        "resolution": "Restored working copy (d0ae321)",
         "result": "RESOLVED"
       },
       {
@@ -210,6 +210,14 @@
         "type": "GitHub Action Retry",
         "target": "🛰️ T&C Space - ISS Flyover Alerts",
         "issue": "Job #1064 failed",
+        "resolution": "Automatically restarted the failed job",
+        "result": "RESOLVED"
+      },
+      {
+        "timeIst": "20:44:26",
+        "type": "GitHub Action Retry",
+        "target": "🛰️ T&C Space - ISS Flyover Alerts",
+        "issue": "Job #1066 failed",
         "resolution": "Automatically restarted the failed job",
         "result": "RESOLVED"
       }
@@ -915,10 +923,10 @@
       "samples": 55
     },
     "2026-12-27": {
-      "checks": 45,
-      "okChecks": 45,
-      "totalLatencyMs": 75209,
-      "samples": 45
+      "checks": 46,
+      "okChecks": 46,
+      "totalLatencyMs": 77186,
+      "samples": 46
     }
   }
 }
