@@ -1,4 +1,3 @@
-
 // Complete AI Agent for T&C News Hub
 (function () {
   const STATE = {
