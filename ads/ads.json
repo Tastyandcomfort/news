@@ -59,46 +59,8 @@
 
   
   "ads": [
-    {
-  "id": "sample-img-ad",
-  "slots": [
-    "epaper"
-  ],
-  "pdfBox": {
-    "page": 1,
-    "x": 10,
-    "y": 195,
-    "w": 190,
-    "h": 89
-  },
-  "pdfLayout": "img-top",
-  "pdfImgPct": 80,
-  "pdfImgFit": "cover",
-  "pdfTextScale": 0.9,
-  "badge": "Sponsored",
-  "tag": "Today's T&C NEWS E-Paper",
-  "mediaType": "image",
-  "aspect": "auto",
-  "media": "audi.jpg",
-  "title": "Audi",
-  "text": "Hyderabad Central",
-  "backText": "Book a test drive or request exclusive Hyderabad Central offers. Book a test drive or request exclusive Hyderabad Central offers. Book a test drive or request exclusive Hyderabad Central offers. Book a test drive or request exclusive Hyderabad Central offers. Book a test drive or request exclusive Hyderabad Central offers. Book a test drive or request exclusive Hyderabad Central offers. T&C apply.",
-  "cta": "Visit Website",
-  "url": "https://audihyderabadcentral.in/?gad_source=1&gad_campaignid=24075120409&gbraid=0AAAABEU8N96uNt_0g2NLkyS0IjOc0GdvO&gclid=Cj0KCQiA3KjZBhDWARIsAKJESt8x-Zccn444KmTRYaXmAPfab3J9QuXvtOhnOx5N-NFfHGNhpUFREGwaAhoeEALw_wcB",
-  "secondaryCta": "WhatsApp",
-  "secondaryUrl": "https://wa.me/919154947122",
-  "phone": "",
-  "promoCode": "",
-  "startsAt": "2026-12-28",
-  "expiresAt": "2027-12-30",
-  "startHour": 0,
-  "endHour": 23,
-  "rotateSeconds": 20,
-  "slideSeconds": 0,
-  "showSeconds": 0,
-  "repeatEverySeconds": 0,
-  "active": true
-},
+    
+    
   
     {
       "id": "sample-img-ad",
@@ -275,12 +237,49 @@
       "repeatEverySeconds": 0,
       "active": true
     },
+
+    {
+  "id": "sample-img-ad",
+  "slots": ["epaper"],
+  "pdfBox": {
+    "page": 1,
+    "x": 10,
+    "y": 195,
+    "w": 190,
+    "h": 89
+  },
+  "pdfLayout": "img-top",
+  "pdfImgPct": 80,
+  "pdfImgFit": "cover",
+  "pdfTextScale": 0.9,
+  "badge": "Sponsored",
+  "tag": "Today's T&C NEWS E-Paper",
+  "mediaType": "image",
+  "aspect": "auto",
+  "media": "audi.jpg",
+  "title": "Audi",
+  "text": "Hyderabad Central",
+  "backText": "Book a test drive or request exclusive Hyderabad Central offers. Book a test drive or request exclusive Hyderabad Central offers. Book a test drive or request exclusive Hyderabad Central offers. Book a test drive or request exclusive Hyderabad Central offers. Book a test drive or request exclusive Hyderabad Central offers. Book a test drive or request exclusive Hyderabad Central offers. T&C apply.",
+  "cta": "Visit Website",
+  "url": "https://audihyderabadcentral.in/?gad_source=1&gad_campaignid=24075120409&gbraid=0AAAABEU8N96uNt_0g2NLkyS0IjOc0GdvO&gclid=Cj0KCQiA3KjZBhDWARIsAKJESt8x-Zccn444KmTRYaXmAPfab3J9QuXvtOhnOx5N-NFfHGNhpUFREGwaAhoeEALw_wcB",
+  "secondaryCta": "WhatsApp",
+  "secondaryUrl": "https://wa.me/919154947122",
+  "phone": "",
+  "promoCode": "",
+  "startsAt": "2026-12-28",
+  "expiresAt": "2027-12-30",
+  "startHour": 0,
+  "endHour": 23,
+  "rotateSeconds": 20,
+  "slideSeconds": 0,
+  "showSeconds": 0,
+  "repeatEverySeconds": 0,
+  "active": true
+},
     
  {
   "id": "Gymlady-img-ad",
-  "slots": [
-    "epaper"
-  ],
+  "slots": ["epaper"],
   "pdfBox": {
     "page": 2,
     "x": 75,
@@ -317,29 +316,9 @@
   "active": true
 },
     
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 {
   "id": "gucci-img-ad",
-  "slots": [
-    "epaper"
-  ],
+  "slots": ["epaper"],
   "pdfBox": {
     "page": 3,
     "x": 140,
@@ -375,6 +354,7 @@
   "repeatEverySeconds": 0,
   "active": true
 },
+    
     {
       "id": "house-advertise-here",
       "house": true,
