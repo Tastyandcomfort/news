@@ -67,14 +67,14 @@
   "pdfBox": {
     "page": 1,
     "x": 10,
-    "y": 232,
+    "y": 195,
     "w": 190,
-    "h": 52
+    "h": 89
   },
-  "pdfLayout": "auto",
-  "pdfImgPct": 63,
+  "pdfLayout": "img-top",
+  "pdfImgPct": 80,
   "pdfImgFit": "cover",
-  "pdfTextScale": 1.1,
+  "pdfTextScale": 0.9,
   "badge": "Sponsored",
   "tag": "Today's T&C NEWS E-Paper",
   "mediaType": "image",
@@ -284,12 +284,12 @@
   "pdfBox": {
     "page": 2,
     "x": 75,
-    "y": 105,
-    "w": 72,
-    "h": 73
+    "y": 70,
+    "w": 125,
+    "h": 91
   },
   "pdfLayout": "auto",
-  "pdfImgPct": 59,
+  "pdfImgPct": 76,
   "pdfImgFit": "cover",
   "pdfTextScale": 0.8,
   "badge": "Sponsored",
@@ -316,7 +316,26 @@
   "repeatEverySeconds": 0,
   "active": true
 },
-    {
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+{
   "id": "gucci-img-ad",
   "slots": [
     "epaper"
@@ -324,12 +343,12 @@
   "pdfBox": {
     "page": 3,
     "x": 140,
-    "y": 105,
+    "y": 71,
     "w": 60,
-    "h": 129
+    "h": 130
   },
   "pdfLayout": "auto",
-  "pdfImgPct": 64,
+  "pdfImgPct": 66,
   "pdfImgFit": "cover",
   "pdfTextScale": 1.1,
   "badge": "Sponsored",
@@ -344,7 +363,7 @@
   "url": "https://www.gucci.com/int/en/",
   "secondaryCta": "WhatsApp",
   "secondaryUrl": "https://wa.me/918044350321",
-  "phone": "",
+  "phone": "+91 8044350321",
   "promoCode": "",
   "startsAt": "2026-12-28",
   "expiresAt": "2027-12-30",
