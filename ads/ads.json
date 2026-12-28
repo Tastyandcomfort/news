@@ -267,7 +267,7 @@
       "active": true
     },
     
-  {
+ {
   "id": "Gymlady-img-ad",
   "slots": [
     "epaper"
@@ -280,7 +280,7 @@
   "badge": "Sponsored",
   "tag": "Today's T&C NEWS E-Paper",
   "mediaType": "image",
-  "aspect": "portrait",
+  "aspect": "auto",
   "media": "Gympic2land.jpg",
   "title": "Elite Gym (Unisex)",
   "text": "Vanasthalipuram-Hyderabad",
