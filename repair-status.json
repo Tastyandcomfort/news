@@ -1,5 +1,5 @@
 {
-  "lastRunIst": "2026-12-28 21:49:50 IST",
+  "lastRunIst": "2026-12-28 21:51:51 IST",
   "endpoints": {
     "GitHub Pages": {
       "ok": true,
@@ -24,17 +24,17 @@
     "Main Website (GitHub Pages)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 244
+      "latencyMs": 322
     },
     "News Server (Vercel)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 134
+      "latencyMs": 128
     },
     "Backup News Server (tc-news)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 120
+      "latencyMs": 160
     }
   },
   "history": {
@@ -272,12 +272,12 @@
         "result": "RESOLVED"
       },
       {
-        "timeIst": "20:39:07",
+        "timeIst": "21:51:51",
         "type": "Code Repair",
         "target": "ai-agent.js",
         "issue": "Code syntax error: Command failed: node --check",
-        "resolution": "Please check script manually",
-        "result": "FAILED"
+        "resolution": "Restored working script (6edae5b)",
+        "result": "RESOLVED"
       },
       {
         "timeIst": "20:37:31",
@@ -1003,10 +1003,10 @@
       "samples": 56
     },
     "2026-12-28": {
-      "checks": 54,
-      "okChecks": 54,
-      "totalLatencyMs": 76949,
-      "samples": 54
+      "checks": 55,
+      "okChecks": 55,
+      "totalLatencyMs": 77152,
+      "samples": 55
     }
   }
 }

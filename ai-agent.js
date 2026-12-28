@@ -3,7 +3,7 @@
   const STORAGE_KEY = 'ai_agent_pos';
   const HEADER_SELECTOR = 'header';
   const TIMEOUT_MS = 60000;
-}
+
   // స్టైల్స్ జోడించడం
   const style = document.createElement('style');
   style.textContent = `
