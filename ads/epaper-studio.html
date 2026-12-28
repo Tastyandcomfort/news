@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>T&amp;C E-Paper Ad Studio (Draw-a-Box) &amp; Guide Book</title>
+  <title>T&amp;C E-Paper Ad Studio (Smart Reflow &amp; Suitability Advisor)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
@@ -49,28 +48,27 @@
     .pill-btn.active { background: #2563eb; border-color: #60a5fa; color: #fff; }
     .resize-handle {
       position: absolute;
-      right: -5px;
-      bottom: -5px;
-      width: 14px;
-      height: 14px;
+      right: -6px;
+      bottom: -6px;
+      width: 15px;
+      height: 15px;
       border-radius: 9999px;
       background: #2563eb;
       border: 2px solid #ffffff;
       cursor: nwse-resize;
       z-index: 25;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.45);
     }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- Top Header -->
   <header class="sticky top-0 z-40 border-b border-slate-800 bg-slate-950/90 backdrop-blur-md px-4 py-3">
     <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-black text-sm shadow">T&amp;C</div>
         <div>
-          <h1 class="text-sm sm:text-base font-extrabold text-white leading-tight">E-Paper Free-Draw Ad Studio &amp; Guide Book</h1>
+          <h1 class="text-sm sm:text-base font-extrabold text-white leading-tight">E-Paper Ad Studio (Live Paragraph Reflow + Suitability Check)</h1>
           <p id="ads-load-status" class="text-[11px] text-slate-400">Checking ./ads.json...</p>
         </div>
       </div>
@@ -109,13 +107,9 @@
     </div>
   </header>
 
-  <!-- ==================== STUDIO TAB ==================== -->
   <main id="panel-studio" class="flex-1 max-w-[1440px] w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
 
-    <!-- LEFT CONTROLS -->
     <section class="lg:col-span-5 space-y-4">
-
-      <!-- 1. Create / Edit -->
       <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-extrabold uppercase tracking-wider text-blue-400">1. Create or Edit Ad</span>
@@ -126,7 +120,6 @@
         </select>
       </div>
 
-      <!-- 2. Draw-a-Box Coordinates & Page -->
       <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <span class="text-xs font-extrabold uppercase tracking-wider text-blue-400">2. Draw Box on Page (Free Size)</span>
@@ -134,9 +127,6 @@
             <i class="fa-solid fa-pen-ruler mr-1"></i>Draw Box: ON
           </button>
         </div>
-        <p class="text-[11px] text-slate-400">
-          Click &amp; drag directly on the white newspaper sheet on the right to draw any square or rectangle, drag the ad to move it, or drag its blue bottom-right dot to resize.
-        </p>
 
         <div class="flex items-center gap-1.5 flex-wrap">
           <span class="text-[11px] font-bold text-slate-400 mr-1">Page:</span>
@@ -145,39 +135,29 @@
           <button type="button" onclick="setBoxPage(3)" id="bp-3" class="pill-btn">Page 3</button>
           <button type="button" onclick="setBoxPage(4)" id="bp-4" class="pill-btn">Page 4</button>
           <label class="ml-auto inline-flex items-center gap-1 text-[11px] text-slate-300 cursor-pointer">
-            <input type="checkbox" id="f-snap-cols" checked /> Snap Columns
+            <input type="checkbox" id="f-snap-cols" checked onchange="renderA4Preview()" /> Snap Cols
+          </label>
+          <label class="inline-flex items-center gap-1 text-[11px] text-slate-300 cursor-pointer">
+            <input type="checkbox" id="f-show-guides" checked onchange="renderA4Preview()" /> Col Guides
           </label>
         </div>
 
         <div class="grid grid-cols-4 gap-2">
-          <div>
-            <label class="studio-label">X (mm)</label>
-            <input type="number" id="b-x" min="10" max="180" value="10" oninput="onBoxNumericChange()" class="studio-input" />
-          </div>
-          <div>
-            <label class="studio-label">Y (mm)</label>
-            <input type="number" id="b-y" min="14" max="265" value="240" oninput="onBoxNumericChange()" class="studio-input" />
-          </div>
-          <div>
-            <label class="studio-label">W (mm)</label>
-            <input type="number" id="b-w" min="28" max="190" value="190" oninput="onBoxNumericChange()" class="studio-input" />
-          </div>
-          <div>
-            <label class="studio-label">H (mm)</label>
-            <input type="number" id="b-h" min="22" max="240" value="44" oninput="onBoxNumericChange()" class="studio-input" />
-          </div>
+          <div><label class="studio-label">X (mm)</label><input type="number" id="b-x" min="10" max="180" value="10" oninput="onBoxNumericChange()" class="studio-input" /></div>
+          <div><label class="studio-label">Y (mm)</label><input type="number" id="b-y" min="14" max="265" value="238" oninput="onBoxNumericChange()" class="studio-input" /></div>
+          <div><label class="studio-label">W (mm)</label><input type="number" id="b-w" min="28" max="190" value="190" oninput="onBoxNumericChange()" class="studio-input" /></div>
+          <div><label class="studio-label">H (mm)</label><input type="number" id="b-h" min="22" max="240" value="44" oninput="onBoxNumericChange()" class="studio-input" /></div>
         </div>
 
         <div class="flex flex-wrap gap-1.5">
-          <button type="button" onclick="applyQuickBox(10, 240, 190, 44)" class="pill-btn">Bottom Banner</button>
-          <button type="button" onclick="applyQuickBox(140, 146, 60, 112)" class="pill-btn">Right Portrait</button>
-          <button type="button" onclick="applyQuickBox(75, 148, 125, 74)" class="pill-btn">Right Palm</button>
-          <button type="button" onclick="applyQuickBox(75, 105, 60, 85)" class="pill-btn">Center Box</button>
-          <button type="button" onclick="applyQuickBox(10, 146, 60, 90)" class="pill-btn">Left Mid</button>
+          <button type="button" onclick="applyQuickBox(10, 238, 190, 44)" class="pill-btn">Bottom Banner (3-col)</button>
+          <button type="button" onclick="applyQuickBox(140, 144, 60, 112)" class="pill-btn">Right Portrait (1-col)</button>
+          <button type="button" onclick="applyQuickBox(75, 146, 125, 74)" class="pill-btn">Right Palm (2-col)</button>
+          <button type="button" onclick="applyQuickBox(75, 105, 60, 85)" class="pill-btn">Center Box (1-col)</button>
+          <button type="button" onclick="applyQuickBox(10, 146, 60, 90)" class="pill-btn">Left Mid (1-col)</button>
         </div>
       </div>
 
-      <!-- 3. Image & Text Adjustment -->
       <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
         <span class="text-xs font-extrabold uppercase tracking-wider text-blue-400 block">3. Image &amp; Text Adjustment</span>
 
@@ -215,15 +195,11 @@
         </div>
       </div>
 
-      <!-- 4. Ad Copy & Photo -->
       <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
         <span class="text-xs font-extrabold uppercase tracking-wider text-blue-400 block">4. Photo &amp; Ad Copy</span>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div>
-            <label class="studio-label">Image Filename (in ads/ads-media/)</label>
-            <input type="text" id="f-media" value="audi.jpg" oninput="onMediaInputChange()" class="studio-input" />
-          </div>
+          <div><label class="studio-label">Image Filename (in ads/ads-media/)</label><input type="text" id="f-media" value="audi.jpg" oninput="onMediaInputChange()" class="studio-input" /></div>
           <div>
             <label class="studio-label">Test Local Photo (instant preview)</label>
             <label class="studio-input flex items-center justify-center gap-1.5 cursor-pointer bg-slate-800 hover:bg-slate-700 font-bold">
@@ -235,68 +211,28 @@
         </div>
 
         <div class="grid grid-cols-3 gap-2">
-          <div>
-            <label class="studio-label">Aspect</label>
-            <select id="f-aspect" onchange="onControlChange()" class="studio-input">
-              <option value="auto">Auto</option>
-              <option value="landscape">Landscape</option>
-              <option value="portrait">Portrait</option>
-            </select>
-          </div>
-          <div>
-            <label class="studio-label">Badge</label>
-            <input type="text" id="f-badge" value="Sponsored" oninput="onControlChange()" class="studio-input" />
-          </div>
-          <div>
-            <label class="studio-label">Ad ID</label>
-            <input type="text" id="f-id" value="sample-img-ad" oninput="onControlChange()" class="studio-input" />
-          </div>
+          <div><label class="studio-label">Aspect</label><select id="f-aspect" onchange="onControlChange()" class="studio-input"><option value="auto">Auto</option><option value="landscape">Landscape</option><option value="portrait">Portrait</option></select></div>
+          <div><label class="studio-label">Badge</label><input type="text" id="f-badge" value="Sponsored" oninput="onControlChange()" class="studio-input" /></div>
+          <div><label class="studio-label">Ad ID</label><input type="text" id="f-id" value="sample-img-ad" oninput="onControlChange()" class="studio-input" /></div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div>
-            <label class="studio-label">Business / Headline *</label>
-            <input type="text" id="f-title" value="Audi" oninput="onControlChange()" class="studio-input" />
-          </div>
-          <div>
-            <label class="studio-label">Subtitle / Area</label>
-            <input type="text" id="f-text" value="Hyderabad Central" oninput="onControlChange()" class="studio-input" />
-          </div>
+          <div><label class="studio-label">Business / Headline *</label><input type="text" id="f-title" value="Audi" oninput="onControlChange()" class="studio-input" /></div>
+          <div><label class="studio-label">Subtitle / Area</label><input type="text" id="f-text" value="Hyderabad Central" oninput="onControlChange()" class="studio-input" /></div>
         </div>
 
-        <div>
-          <label class="studio-label">Full Offer Details (backText)</label>
-          <textarea id="f-backtext" rows="2" oninput="onControlChange()" class="studio-input">Book a test drive or request exclusive Hyderabad Central offers. T&amp;C apply.</textarea>
-        </div>
+        <div><label class="studio-label">Full Offer Details (backText)</label><textarea id="f-backtext" rows="2" oninput="onControlChange()" class="studio-input">Book a test drive or request exclusive Hyderabad Central offers. T&amp;C apply.</textarea></div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div>
-            <label class="studio-label">Website URL</label>
-            <input type="url" id="f-url" value="https://audihyderabadcentral.in/" oninput="onControlChange()" class="studio-input" />
-          </div>
-          <div>
-            <label class="studio-label">WhatsApp Link</label>
-            <input type="url" id="f-wa" value="https://wa.me/919154947122" oninput="onControlChange()" class="studio-input" />
-          </div>
+          <div><label class="studio-label">Website URL</label><input type="url" id="f-url" value="https://audihyderabadcentral.in/" oninput="onControlChange()" class="studio-input" /></div>
+          <div><label class="studio-label">WhatsApp Link</label><input type="url" id="f-wa" value="https://wa.me/919154947122" oninput="onControlChange()" class="studio-input" /></div>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <div>
-            <label class="studio-label">Phone</label>
-            <input type="text" id="f-phone" value="" oninput="onControlChange()" class="studio-input" />
-          </div>
-          <div>
-            <label class="studio-label">Promo Code</label>
-            <input type="text" id="f-promo" value="" oninput="onControlChange()" class="studio-input" />
-          </div>
-          <div>
-            <label class="studio-label">Start Date</label>
-            <input type="date" id="f-start" value="2026-12-28" oninput="onControlChange()" class="studio-input" />
-          </div>
-          <div>
-            <label class="studio-label">Expiry Date</label>
-            <input type="date" id="f-end" value="2027-12-30" oninput="onControlChange()" class="studio-input" />
-          </div>
+          <div><label class="studio-label">Phone</label><input type="text" id="f-phone" value="" oninput="onControlChange()" class="studio-input" /></div>
+          <div><label class="studio-label">Promo Code</label><input type="text" id="f-promo" value="" oninput="onControlChange()" class="studio-input" /></div>
+          <div><label class="studio-label">Start Date</label><input type="date" id="f-start" value="2026-12-28" oninput="onControlChange()" class="studio-input" /></div>
+          <div><label class="studio-label">Expiry Date</label><input type="date" id="f-end" value="2027-12-30" oninput="onControlChange()" class="studio-input" /></div>
         </div>
 
         <div class="flex flex-wrap gap-2 text-[11px]" id="web-slots-checks">
@@ -310,12 +246,11 @@
       </div>
     </section>
 
-    <!-- RIGHT: INTERACTIVE DRAWABLE A4 PREVIEW + JSON -->
     <section class="lg:col-span-7 space-y-4">
-      <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
-            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Interactive A4 Sheet (Draw Anywhere)</span>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Live Paragraph Reflow Preview</span>
             <span id="preview-dim-badge" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10.5px] font-mono">190 × 44 mm</span>
           </div>
           <div class="inline-flex rounded-lg bg-slate-950 p-0.5 border border-slate-800">
@@ -326,7 +261,7 @@
           </div>
         </div>
 
-        <div id="collision-warning" class="hidden mb-3 px-3 py-2 rounded-xl border border-amber-500/40 bg-amber-500/15 text-amber-300 text-xs font-bold"></div>
+        <div id="suitability-advisor" class="p-2.5 rounded-xl border text-xs flex items-center justify-between gap-2 flex-wrap"></div>
 
         <div class="flex justify-center bg-slate-950/70 p-3 rounded-xl border border-slate-800">
           <div id="a4-preview-sheet" class="a4-sheet draw-cursor"></div>
@@ -341,47 +276,39 @@
           </button>
         </div>
         <p class="text-[11px] text-slate-400">
-          In <code class="text-slate-200">ads/ads.json</code> inside <code class="text-slate-200">"ads": [ ... ]</code>, paste right after a previous ad's <code class="text-emerald-400 font-bold">},</code> and before the next <code class="text-slate-200">{</code> (or click <b>Download ads.json</b> for an error-free merged file).
+          Paste inside <code class="text-slate-200">"ads": [ ... ]</code> right after a previous <code class="text-emerald-400 font-bold">},</code> (or click <b>Download ads.json</b> above for zero comma errors).
         </p>
         <pre id="json-output-box" class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-emerald-300 overflow-x-auto max-h-64"></pre>
       </div>
     </section>
   </main>
 
-  <!-- ==================== GUIDE BOOK TAB ==================== -->
   <main id="panel-guide" class="hidden flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 space-y-5">
     <div class="p-5 sm:p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
-      <h2 class="text-lg font-extrabold text-white"><i class="fa-solid fa-book-open text-blue-400 mr-2"></i>T&amp;C E-Paper Ads — Complete Guide Book</h2>
-      <p class="text-xs sm:text-sm text-slate-300">How to draw custom ad boxes, adjust photos &amp; text, blend news photos, and update <code>ads/ads.json</code> safely.</p>
+      <h2 class="text-lg font-extrabold text-white"><i class="fa-solid fa-book-open text-blue-400 mr-2"></i>T&amp;C E-Paper Ads — Guide Book</h2>
+      <p class="text-xs sm:text-sm text-slate-300">How to read the Suitability Advisor, draw ad boxes that leave zero blank gaps, and blend photos &amp; text cleanly.</p>
     </div>
 
     <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2 text-xs sm:text-sm text-slate-300">
-      <h3 class="text-sm font-extrabold text-emerald-400">1. Free-Size "Draw a Box" Workflow</h3>
-      <ol class="list-decimal pl-5 space-y-1.5">
-        <li>Select <b>Page 1, 2, 3, or 4</b> above the preview sheet.</li>
-        <li>With <b>Draw Box: ON</b>, press and drag across the white newspaper sheet to draw any square or rectangle anywhere you want.</li>
-        <li>Drag inside the ad to move it, or drag the <b>blue circle handle</b> at its bottom-right corner to resize freely.</li>
-        <li>This saves exact millimeter coordinates (<code class="text-emerald-300">"pdfBox": { "page", "x", "y", "w", "h" }</code>). <code>epaper-hub.js</code> places the ad there without a box border (clean newspaper whitespace) and wraps all news columns around it—adding Page 4+ automatically if stories overflow.</li>
-      </ol>
-    </div>
-
-    <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2 text-xs sm:text-sm text-slate-300">
-      <h3 class="text-sm font-extrabold text-blue-400">2. Image &amp; Text Adjustments</h3>
+      <h3 class="text-sm font-extrabold text-emerald-400">1. Best Sizes to Avoid Blank Gaps</h3>
       <ul class="list-disc pl-5 space-y-1.5">
-        <li><b>Image / Text Layout (<code>pdfLayout</code>):</b> Choose <code>auto</code>, <code>img-left</code>, <code>img-right</code>, <code>img-top</code>, <code>img-bottom</code>, <code>img-only</code> (full poster), or <code>text-only</code>.</li>
-        <li><b>Photo Share (<code>pdfImgPct</code>):</b> Adjust from <code>25%</code> to <code>80%</code> to give more room to the photo or the text.</li>
-        <li><b>Image Fit (<code>pdfImgFit</code>):</b> <code>cover</code> fills the area cleanly; <code>contain</code> shows 100% of a logo/poster without cropping any edge.</li>
-        <li><b>Text Size (<code>pdfTextScale</code>):</b> Scale headline &amp; offer font between <code>75%</code> and <code>135%</code>.</li>
+        <li><b>Match Column Widths:</b> Use <b>60 mm</b> (1 Col), <b>125 mm</b> (2 Cols), or <b>190 mm</b> (3 Cols). Avoid widths like <code>70 mm</code> which poke 5 mm into the next column and leave empty vertical space.</li>
+        <li><b>Respect Page 1 Upper Zone:</b> On Page 1, Lead Story + Weather occupy <code>Y = 11–140 mm</code>. Draw Page 1 ads starting at <b><code>Y ≥ 142 mm</code></b>.</li>
+        <li><b>Look at the Green Suitability Advisor:</b> When it turns green (<code>Suitable Place &amp; Size</code>), paragraphs flow cleanly above, beside, and below your ad with zero wasted space.</li>
       </ul>
     </div>
 
     <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2 text-xs sm:text-sm text-slate-300">
-      <h3 class="text-sm font-extrabold text-amber-400">3. Where to Upload Photos &amp; Paste JSON</h3>
+      <h3 class="text-sm font-extrabold text-blue-400">2. Adjusting Image &amp; Text</h3>
       <ul class="list-disc pl-5 space-y-1.5">
-        <li>Upload ad images into <b><code class="text-white">ads/ads-media/</code></b> (e.g. <code>ads/ads-media/myad.jpg</code>) and set <code>"media": "myad.jpg"</code>.</li>
-        <li>When pasting into <code>ads/ads.json</code> inside <code>"ads": [ ... ]</code>, place it right after an existing ad's <code>},</code> and keep a comma after your new <code>},</code> if another ad follows below it (no comma on the final ad before <code>]</code>).</li>
-        <li>Or click <b>Download ads.json</b> in the top bar—it automatically merges your ad with valid JSON syntax.</li>
+        <li>Use <b>Photo Left / Right / Top / Bottom / Photo Only / Text Only</b> (or <b>Auto-Fit</b>) and adjust <b>Photo Share %</b> and <b>Text Size %</b> live.</li>
+        <li>Set <b>Image Fit: Show Full Image (No Crop)</b> whenever your ad is a pre-designed poster or logo that must not crop edges.</li>
       </ul>
+    </div>
+
+    <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2 text-xs sm:text-sm text-slate-300">
+      <h3 class="text-sm font-extrabold text-amber-400">3. Saving to <code>ads/ads.json</code></h3>
+      <p>Upload your ad image into <code>ads/ads-media/</code>, then click <b>Download ads.json</b> (recommended) or copy the JSON block right after a previous ad's <code>},</code> inside <code>"ads": [ ... ]</code>.</p>
     </div>
   </main>
 
@@ -392,8 +319,8 @@
     let localImageObjectUrl = '';
     let editingExistingIndex = -1;
 
-    let box = { page: 1, x: 10, y: 240, w: 190, h: 44 };
-    let dragState = null; // { type: 'draw' | 'move' | 'resize', startXmm, startYmm, origBox }
+    let box = { page: 1, x: 10, y: 238, w: 190, h: 44 };
+    let dragState = null;
 
     const COL_X = [10, 75, 140];
     const COL_W = 60;
@@ -427,6 +354,7 @@
     function setBoxPage(p) {
       currentPage = p;
       box.page = p;
+      if (p === 1 && box.y < 142) box.y = 144;
       [1, 2, 3, 4].forEach((n) => {
         document.getElementById(`bp-${n}`).classList.toggle('active', n === p);
         const pv = document.getElementById(`pv-tab-${n}`);
@@ -521,6 +449,83 @@
       };
     }
 
+    function getAffectedColumns(rect) {
+      const cols = [];
+      for (let c = 0; c < 3; c++) {
+        const cx1 = COL_X[c];
+        const cx2 = cx1 + COL_W;
+        if (Math.min(rect.x + rect.w, cx2) - Math.max(rect.x, cx1) > 2) cols.push(c);
+      }
+      return cols;
+    }
+
+    function evaluateSuitability(adObj, rect, existingList) {
+      const minTop = rect.page === 1 ? 142 : 16;
+      const maxBot = 283;
+      const warnings = [];
+      let fixFn = null;
+
+      if (rect.page === 1 && rect.y < 140) {
+        warnings.push('Overlaps Page 1 Lead Story / Weather header (must start at Y >= 142 mm).');
+        fixFn = () => applyQuickBox(rect.x, 144, rect.w, Math.min(rect.h, 283 - 144));
+      }
+
+      const hit = existingList.find(({ r }) =>
+        rect.x < r.x + r.w + 2 && rect.x + rect.w + 2 > r.x &&
+        rect.y < r.y + r.h + 2 && rect.y + rect.h + 2 > r.y
+      );
+      if (hit) {
+        warnings.push(`Overlaps existing ad "${hit.a.title}" on Page ${rect.page}.`);
+      }
+
+      let spillCol = false;
+      let cleanW = 60, cleanX = rect.x;
+      for (let c = 0; c < 3; c++) {
+        const overlap = Math.min(rect.x + rect.w, COL_X[c] + COL_W) - Math.max(rect.x, COL_X[c]);
+        if (overlap > 1 && overlap < 22) {
+          spillCol = true;
+          const cols = getAffectedColumns(rect);
+          if (cols.length >= 2) {
+            if (rect.w < 92) { cleanW = 60; cleanX = COL_X[cols[0]]; }
+            else if (rect.w < 158) { cleanW = 125; cleanX = rect.x > 40 ? 75 : 10; }
+            else { cleanW = 190; cleanX = 10; }
+          }
+        }
+      }
+      if (spillCol) {
+        warnings.push(`Box edges poke slightly into an extra column, wasting horizontal space. Snap to ${cleanW} mm.`);
+        if (!fixFn) fixFn = () => applyQuickBox(cleanX, rect.y, cleanW, rect.h);
+      }
+
+      const aboveGap = rect.y - minTop;
+      const belowGap = maxBot - (rect.y + rect.h);
+      if (aboveGap > 4 && aboveGap < 26) {
+        warnings.push(`Only ${Math.round(aboveGap)} mm gap above ad (too short for a full story). Snap up to ${minTop} mm.`);
+        if (!fixFn) fixFn = () => applyQuickBox(rect.x, minTop, rect.w, rect.h);
+      } else if (belowGap > 4 && belowGap < 26) {
+        warnings.push(`Only ${Math.round(belowGap)} mm gap below ad. Snap to bottom (${Math.round(maxBot - rect.h)} mm) for zero empty space.`);
+        if (!fixFn) fixFn = () => applyQuickBox(rect.x, maxBot - rect.h, rect.w, rect.h);
+      }
+
+      const charCount = (adObj.backText || '').length + (adObj.title || '').length;
+      if (rect.h < 36 && charCount > 130) {
+        warnings.push('Long offer text for a short box — increase Height to ~46 mm or lower Text Size %.');
+      }
+
+      const advisor = document.getElementById('suitability-advisor');
+      window._tcFixCurrentBox = fixFn;
+      if (warnings.length === 0) {
+        advisor.className = 'p-2.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 text-xs flex items-center justify-between gap-2';
+        advisor.innerHTML = `<span><i class="fa-solid fa-circle-check mr-1.5"></i><b>Suitable Place &amp; Size:</b> Clean column alignment &amp; zero wasted gaps. Paragraphs will flow naturally around this box.</span>`;
+      } else {
+        advisor.className = 'p-2.5 rounded-xl border border-amber-500/40 bg-amber-500/15 text-amber-200 text-xs flex items-center justify-between gap-2 flex-wrap';
+        advisor.innerHTML = `
+          <span><i class="fa-solid fa-triangle-exclamation text-amber-400 mr-1.5"></i>${esc(warnings[0])}</span>
+          ${fixFn ? `<button type="button" onclick="window._tcFixCurrentBox && window._tcFixCurrentBox()" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-[11px] flex-shrink-0">Auto-Fix Position/Size</button>` : ''}
+        `;
+      }
+    }
+
     function renderBorderlessAdHtml(adObj, rect, isGhost = false) {
       const pct = (val, max) => `${(val / max) * 100}%`;
       const imgSrc = resolvePreviewImgSrc(adObj.media);
@@ -544,8 +549,7 @@
         adObj.promoCode ? `Promo: ${adObj.promoCode}` : ''
       ].filter(Boolean).join(' | ');
 
-      // Borderless newspaper style: clean hairlines top & bottom, small air padding, NO box border
-      const wrapStyle = `position:absolute; left:${pct(rect.x, 210)}; top:${pct(rect.y, 297)}; width:${pct(rect.w, 210)}; height:${pct(rect.h, 297)}; background:${isGhost ? 'rgba(254,243,199,0.55)' : '#fcfaf4'}; border-top:1px solid ${isGhost ? '#d97706' : '#afa89c'}; border-bottom:1px solid ${isGhost ? '#d97706' : '#afa89c'}; box-sizing:border-box; padding:6px 4px 4px 4px; overflow:visible; cursor:${isGhost ? 'default' : 'move'}; z-index:${isGhost ? 4 : 12}; opacity:${isGhost ? '0.65' : '1'};`;
+      const wrapStyle = `position:absolute; left:${pct(rect.x, 210)}; top:${pct(rect.y, 297)}; width:${pct(rect.w, 210)}; height:${pct(rect.h, 297)}; background:${isGhost ? 'rgba(254,243,199,0.60)' : '#fcfaf4'}; border-top:1px solid ${isGhost ? '#d97706' : '#afa89c'}; border-bottom:1px solid ${isGhost ? '#d97706' : '#afa89c'}; box-sizing:border-box; padding:5px 3px 4px 3px; overflow:visible; cursor:${isGhost ? 'default' : 'move'}; z-index:${isGhost ? 4 : 12}; opacity:${isGhost ? '0.68' : '1'};`;
 
       const tagHtml = `<div style="position:absolute;top:-5px;left:50%;transform:translateX(-50%);background:#fcfaf4;padding:0 5px;font-family:sans-serif;font-size:6px;font-weight:800;color:#736e66;white-space:nowrap;">${isGhost ? 'EXISTING AD' : 'ADVERTISEMENT'}</div>`;
       const handleHtml = isGhost ? '' : `<div class="resize-handle" data-resize="1" title="Drag corner to resize"></div>`;
@@ -589,29 +593,71 @@
       document.getElementById('preview-dim-badge').textContent = `${Math.round(box.w)} × ${Math.round(box.h)} mm (X:${Math.round(box.x)}, Y:${Math.round(box.y)})`;
 
       const existing = (loadedAdsFile?.ads || [])
-        .map((a, i) => ({ a, i, r: a.pdfBox || { page: 1, x: 10, y: 240, w: 190, h: 44 } }))
+        .map((a, i) => ({ a, i, r: a.pdfBox || { page: 1, x: 10, y: 238, w: 190, h: 44 } }))
         .filter(({ a, i, r }) => a.active && a.house !== true && i !== editingExistingIndex && Number(r.page) === p && (a.slots || []).includes('epaper'));
 
-      const warnEl = document.getElementById('collision-warning');
-      const hit = existing.find(({ r }) =>
-        box.x < r.x + r.w + 2 && box.x + box.w + 2 > r.x &&
-        box.y < r.y + r.h + 2 && box.y + box.h + 2 > r.y
-      );
-      if (hit) {
-        warnEl.textContent = `⚠ Your box overlaps existing ad "${hit.a.title}". Drag to a clear space on Page ${p} or another page.`;
-        warnEl.classList.remove('hidden');
-      } else {
-        warnEl.classList.add('hidden');
+      evaluateSuitability(adObj, box, existing);
+
+      const minTop = p === 1 ? 142 : 16;
+      const maxBot = 283;
+      const intervals = [
+        [{ top: minTop, bottom: maxBot }],
+        [{ top: minTop, bottom: maxBot }],
+        [{ top: minTop, bottom: maxBot }]
+      ];
+
+      const carve = (r) => {
+        const pt = r.y - 2.5, pb = r.y + r.h + 2.5;
+        for (let c = 0; c < 3; c++) {
+          const overlap = Math.min(r.x + r.w, COL_X[c] + COL_W) - Math.max(r.x, COL_X[c]);
+          if (overlap <= 2) continue;
+          const next = [];
+          for (const seg of intervals[c]) {
+            if (pb <= seg.top || pt >= seg.bottom) next.push(seg);
+            else {
+              if (pt - seg.top >= 18) next.push({ top: seg.top, bottom: pt });
+              if (seg.bottom - pb >= 18) next.push({ top: pb, bottom: seg.bottom });
+            }
+          }
+          intervals[c] = next;
+        }
+      };
+
+      existing.forEach(({ r }) => carve(r));
+      carve(box);
+
+      const pctX = (v) => `${(v / 210) * 100}%`;
+      const pctY = (v) => `${(v / 297) * 100}%`;
+
+      let reflowHtml = '';
+      let storyIdx = 1;
+      for (let c = 0; c < 3; c++) {
+        for (const seg of intervals[c]) {
+          let sy = seg.top;
+          while (sy + 26 <= seg.bottom) {
+            const withPic = (storyIdx % 5 !== 0) && (sy + 54 <= seg.bottom);
+            const blockH = withPic ? 52 : 26;
+            reflowHtml += `
+              <div style="position:absolute;left:${pctX(COL_X[c])};top:${pctY(sy)};width:${pctX(COL_W)};height:${pctY(blockH - 2)};border-bottom:1px solid #d6d0c4;overflow:hidden;pointer-events:none;">
+                <div style="font-family:sans-serif;font-size:5.8px;color:#64748b;">T&amp;C NEWS #${storyIdx}</div>
+                <div style="font-size:8.2px;font-weight:800;line-height:1.12;color:#1e293b;">Regional &amp; National Live Headline Flowing Around Your Ad</div>
+                ${withPic ? `<div style="height:22px;background:linear-gradient(135deg,#cbd5e1,#94a3b8);margin:2px 0;display:flex;align-items:center;justify-content:center;font-family:sans-serif;font-size:6px;color:#334155;">Story Photo</div>` : ''}
+                <div style="font-size:6.8px;line-height:1.2;color:#475569;">Story paragraphs automatically fill available column space cleanly.</div>
+              </div>
+            `;
+            sy += blockH;
+            storyIdx++;
+          }
+        }
       }
 
-      const newsBlock = (title, withPic = false) => `
-        <div style="border-bottom:1px solid #d6d0c4;padding-bottom:6px;margin-bottom:6px;">
-          <div style="font-family:sans-serif;font-size:6px;color:#64748b;text-transform:uppercase;">T&amp;C Wire</div>
-          <div style="font-size:9px;font-weight:800;line-height:1.15;color:#111;">${title}</div>
-          ${withPic ? `<div style="height:26px;background:linear-gradient(135deg,#cbd5e1,#94a3b8);margin:3px 0;display:flex;align-items:center;justify-content:center;font-family:sans-serif;font-size:6.5px;color:#334155;">Blended Story Photo</div>` : ''}
-          <div style="font-size:7px;line-height:1.25;color:#475569;margin-top:2px;">Stories and photos wrap cleanly around your drawn box.</div>
-        </div>
-      `;
+      const showGuides = document.getElementById('f-show-guides').checked;
+      const guidesHtml = showGuides ? `
+        <div style="position:absolute;left:${pctX(10)};top:${pctY(minTop)};width:${pctX(60)};height:${pctY(maxBot - minTop)};border:1px dashed rgba(37,99,235,0.22);pointer-events:none;z-index:2;"></div>
+        <div style="position:absolute;left:${pctX(75)};top:${pctY(minTop)};width:${pctX(60)};height:${pctY(maxBot - minTop)};border:1px dashed rgba(37,99,235,0.22);pointer-events:none;z-index:2;"></div>
+        <div style="position:absolute;left:${pctX(140)};top:${pctY(minTop)};width:${pctX(60)};height:${pctY(maxBot - minTop)};border:1px dashed rgba(37,99,235,0.22);pointer-events:none;z-index:2;"></div>
+        ${p === 1 ? `<div style="position:absolute;left:0;right:0;top:0;height:${pctY(140)};background:rgba(239,68,68,0.04);border-bottom:1px dashed rgba(239,68,68,0.45);pointer-events:none;z-index:2;"><span style="position:absolute;right:5%;bottom:2px;font-family:sans-serif;font-size:6px;font-weight:800;color:#dc2626;">Protected Header &amp; Lead Story Zone (Place ads below Y=142mm)</span></div>` : ''}
+      ` : '';
 
       const headerHtml = p === 1
         ? `
@@ -621,7 +667,7 @@
             </div>
             <div style="text-align:center;font-size:21px;font-weight:900;letter-spacing:-0.5px;margin:3px 0;">T&amp;C NEWS E-PAPER</div>
             <div style="background:#f0ece2;border:1px solid #b4aea2;text-align:center;font-family:sans-serif;font-size:6.5px;font-weight:700;padding:2px;border-bottom:2px solid #111;">
-              Sunrise: 06:44 AM | Sunset: 05:50 PM | Hyderabad: 24°C | Moon: 90%
+              Sunrise: 06:44 AM | Sunset: 05:50 PM | Hyderabad: 28°C | Moon: 82%
             </div>
             <div style="display:grid;grid-template-columns:64% 34%;gap:2%;padding:8px 0;border-bottom:1.5px solid #111;margin-top:4px;">
               <div style="border-right:1px solid #cbd5e1;padding-right:6px;">
@@ -644,32 +690,24 @@
         `
         : `<div style="padding:3% 4.8% 4px 4.8%;border-bottom:1.5px solid #111;display:flex;justify-content:space-between;font-family:sans-serif;font-size:7.5px;font-weight:800;pointer-events:none;"><span>T&amp;C NEWS E-PAPER</span><span>PAGE ${p}</span></div>`;
 
-      const colsHtml = `
-        <div style="padding:8px 4.8% 24px 4.8%;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;opacity:0.65;pointer-events:none;">
-          <div>${newsBlock('Regional News Story 1', true)}${newsBlock('Telangana Update 2')}${newsBlock('Civic Brief 3', true)}</div>
-          <div>${newsBlock('National Headlines 1', true)}${newsBlock('Policy &amp; Economy 2')}${newsBlock('Tech &amp; AI Brief 3', true)}</div>
-          <div>${newsBlock('World Desk Report 1', true)}${newsBlock('Jobs Classifieds 2')}${newsBlock('Reader &amp; Ad Caution 3')}</div>
-        </div>
-      `;
-
       const ghostsHtml = existing.map(({ a, r }) => renderBorderlessAdHtml(a, r, true)).join('');
       const myAdHtml = renderBorderlessAdHtml(adObj, box, false);
 
-      sheet.innerHTML = `${headerHtml}${colsHtml}${ghostsHtml}${myAdHtml}<div style="position:absolute;bottom:2.2%;left:4.8%;right:4.8%;border-top:1px solid #a09b91;padding-top:2px;display:flex;justify-content:space-between;font-family:sans-serif;font-size:6.5px;color:#64748b;pointer-events:none;"><span>T&amp;C News E-Paper</span><span>Page ${p}</span></div>`;
+      sheet.innerHTML = `${headerHtml}${guidesHtml}${reflowHtml}${ghostsHtml}${myAdHtml}<div style="position:absolute;bottom:2.2%;left:4.8%;right:4.8%;border-top:1px solid #a09b91;padding-top:2px;display:flex;justify-content:space-between;font-family:sans-serif;font-size:6.5px;color:#64748b;pointer-events:none;"><span>T&amp;C News E-Paper</span><span>Page ${p}</span></div>`;
     }
 
     function clientToMm(clientX, clientY) {
       const rect = document.getElementById('a4-preview-sheet').getBoundingClientRect();
       return {
         x: Math.max(10, Math.min(200, ((clientX - rect.left) / rect.width) * 210)),
-        y: Math.max(14, Math.min(284, ((clientY - rect.top) / rect.height) * 297))
+        y: Math.max(14, Math.min(283, ((clientY - rect.top) / rect.height) * 297))
       };
     }
 
     function snapXAndW(x, w) {
       if (!document.getElementById('f-snap-cols').checked) return { x, w };
       const snapEdge = (val, targets) => {
-        for (const t of targets) if (Math.abs(val - t) < 6) return t;
+        for (const t of targets) if (Math.abs(val - t) < 8) return t;
         return val;
       };
       const sx = snapEdge(x, [10, 75, 140]);
@@ -711,19 +749,19 @@
           box.x = snapped.x;
           box.y = ry;
           box.w = Math.min(200 - box.x, snapped.w);
-          box.h = Math.min(284 - box.y, rh);
+          box.h = Math.min(283 - box.y, rh);
         } else if (dragState.type === 'move') {
           const dx = pt.x - dragState.startX;
           const dy = pt.y - dragState.startY;
           let nx = Math.max(10, Math.min(200 - dragState.orig.w, dragState.orig.x + dx));
           if (document.getElementById('f-snap-cols').checked) {
-            for (const c of COL_X) if (Math.abs(nx - c) < 5) nx = c;
+            for (const c of COL_X) if (Math.abs(nx - c) < 6) nx = c;
           }
           box.x = nx;
-          box.y = Math.max(14, Math.min(284 - dragState.orig.h, dragState.orig.y + dy));
+          box.y = Math.max(currentPage === 1 ? 142 : 16, Math.min(283 - dragState.orig.h, dragState.orig.y + dy));
         } else if (dragState.type === 'resize') {
           const nw = Math.max(28, Math.min(200 - dragState.orig.x, dragState.orig.w + (pt.x - dragState.startX)));
-          const nh = Math.max(22, Math.min(284 - dragState.orig.y, dragState.orig.h + (pt.y - dragState.startY)));
+          const nh = Math.max(22, Math.min(283 - dragState.orig.y, dragState.orig.h + (pt.y - dragState.startY)));
           const snapped = snapXAndW(box.x, nw);
           box.w = Math.min(200 - box.x, snapped.w);
           box.h = nh;
@@ -918,7 +956,7 @@
       document.getElementById('f-tscale').value = String(Math.round((ad.pdfTextScale || 1) * 100));
 
       if (ad.pdfBox) box = { ...ad.pdfBox };
-      else box = { page: 1, x: 10, y: 240, w: 190, h: 44 };
+      else box = { page: 1, x: 10, y: 238, w: 190, h: 44 };
       setBoxPage(box.page);
     }
 
