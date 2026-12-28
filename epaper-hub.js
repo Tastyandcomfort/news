@@ -1,5 +1,5 @@
 
-/* epaper-hub.js — Multi-Page Broadsheet + 50%+ Blended Story Photos (Quick-Feed Image Sync) + Borderless Free-Box Ads */
+/* epaper-hub.js — Multi-Page Broadsheet + 8/10 Blended Story Photos Across All Pages + Borderless Free-Box Ads */
 (function () {
   const NEWS_API = 'https://news-lemon-two.vercel.app/api/news';
   const IMG_PROXY = 'https://news-lemon-two.vercel.app/api/img';
@@ -743,12 +743,12 @@
 
   function loadCanvasImage(url, opts = {}) {
     const {
-      longSide = 760,
+      longSide = 720,
       fit = 'cover',
       aspect = null,
-      quality = 0.88,
+      quality = 0.85,
       bg = '#fcfaf4',
-      timeoutMs = 3500,
+      timeoutMs = 4500,
       useProxyIfExternal = true
     } = opts;
 
@@ -1051,7 +1051,7 @@
             aspect,
             quality: 0.95,
             bg: '#fcfaf4',
-            timeoutMs: 3600,
+            timeoutMs: 4000,
             useProxyIfExternal: true
           });
         })
@@ -1061,7 +1061,7 @@
   }
 
   /* =========================================================================
-     DATA COMPILER (ENRICHES IMAGES FROM scope=quick FOR 50%+ PHOTO COVERAGE)
+     DATA COMPILER (PULLS QUICK PAGE 1+2 FOR 80%+ PHOTO COVERAGE ACROSS ALL PAGES)
      ========================================================================= */
   async function fetchNewsScope(scope) {
     try {
@@ -1101,16 +1101,16 @@
     }
   }
 
-  async function fetchQuickSection(category, limit = 15) {
+  async function fetchQuickSection(category, limit = 20, page = 1) {
     try {
-      const res = await fetch(`${NEWS_API}?scope=quick&category=${encodeURIComponent(category)}&page=1&pageSize=${limit}`, {
-        signal: AbortSignal.timeout(6000)
+      const res = await fetch(`${NEWS_API}?scope=quick&category=${encodeURIComponent(category)}&page=${page}&pageSize=${limit}`, {
+        signal: AbortSignal.timeout(7000)
       });
       if (!res.ok) return [];
       const data = await res.json();
       const items = Array.isArray(data?.items) ? data.items : [];
       return items.map((x, i) => ({
-        id: `${category}-${i}`,
+        id: `${category}-${page}-${i}`,
         scope: category,
         title: stripTags(x.title || ''),
         summary: stripTags(x.summary || x.title || ''),
@@ -1135,9 +1135,9 @@
       }
     });
 
-    // 1) Attach matching og:image + fuller 60-word summary to base stories
-    const existingKeys = new Set(baseList.map((b) => normTitleKey(b.title)));
+    const seenKeys = new Set();
     const enriched = baseList.map((item) => {
+      seenKeys.add(normTitleKey(item.title));
       const match = (item.link && byLink.get(item.link)) || byTitle.get(normTitleKey(item.title));
       if (!match) return item;
       return {
@@ -1147,13 +1147,25 @@
       };
     });
 
-    // 2) If fewer than 50% have images, interleave photo-rich quick stories from the same desk
-    const extras = quickList.filter((q) => q.image && !existingKeys.has(normTitleKey(q.title)));
-    extras.forEach((ex, i) => {
-      const pos = Math.min(enriched.length, i * 2 + 1);
-      enriched.splice(pos, 0, ex);
-    });
-    return enriched;
+    // Interleave photo-rich quick items + bring photo stories forward so >= 8/10 have photos across every page
+    const extras = quickList.filter((q) => q.image && !seenKeys.has(normTitleKey(q.title)));
+    extras.forEach((ex) => seenKeys.add(normTitleKey(ex.title)));
+
+    const combined = [...enriched, ...extras];
+    const withPic = combined.filter((x) => Boolean(x.image));
+    const noPic = combined.filter((x) => !x.image);
+
+    // Keep 8-to-2 ratio (4 photo stories followed by 1 text-only story) preserving order within each group
+    const out = [];
+    let wi = 0, ni = 0;
+    while (wi < withPic.length || ni < noPic.length) {
+      for (let k = 0; k < 4 && wi < withPic.length; k++) out.push(withPic[wi++]);
+      if (ni < noPic.length) out.push(noPic[ni++]);
+      if (wi >= withPic.length) {
+        while (ni < noPic.length) out.push(noPic[ni++]);
+      }
+    }
+    return out;
   }
 
   async function fetchBulletinsAndJobs() {
@@ -1191,7 +1203,7 @@
 
   function saveLocalEditionCache(dateStr, edition) {
     try {
-      localStorage.setItem(`tc_epaper_v3_${dateStr}`, JSON.stringify(edition));
+      localStorage.setItem(`tc_epaper_v4_${dateStr}`, JSON.stringify(edition));
       const dates = JSON.parse(localStorage.getItem('tc_epaper_dates') || '[]');
       if (!dates.includes(dateStr)) {
         dates.unshift(dateStr);
@@ -1228,7 +1240,7 @@
       } catch {}
 
       try {
-        const cachedRaw = localStorage.getItem(`tc_epaper_v3_${dateStr}`) || localStorage.getItem(`tc_epaper_v2_${dateStr}`) || localStorage.getItem(`tc_epaper_v1_${dateStr}`);
+        const cachedRaw = localStorage.getItem(`tc_epaper_v4_${dateStr}`) || localStorage.getItem(`tc_epaper_v3_${dateStr}`) || localStorage.getItem(`tc_epaper_v2_${dateStr}`);
         if (cachedRaw) {
           const cached = JSON.parse(cachedRaw);
           if (!cached.almanac) cached.almanac = await fetchSunWeatherForDate(dateStr);
@@ -1240,23 +1252,30 @@
       } catch {}
     }
 
-    const [localAll, natAll, worldAll, qTel, qInd, qWld, bizAll, techAll, sportsAll, bj, almanac] = await Promise.all([
+    const [
+      localAll, natAll, worldAll,
+      qTel1, qTel2, qInd1, qInd2, qWld1, qWld2,
+      bizAll, techAll, sportsAll, bj, almanac
+    ] = await Promise.all([
       fetchNewsScope('local'),
       fetchNewsScope('national'),
       fetchNewsScope('world'),
-      dateStr === todayStr ? fetchQuickSection('telangana', 14) : Promise.resolve([]),
-      dateStr === todayStr ? fetchQuickSection('india', 14) : Promise.resolve([]),
-      dateStr === todayStr ? fetchQuickSection('world', 14) : Promise.resolve([]),
-      dateStr === todayStr ? fetchQuickSection('business', 10) : Promise.resolve([]),
-      dateStr === todayStr ? fetchQuickSection('tech', 10) : Promise.resolve([]),
-      dateStr === todayStr ? fetchQuickSection('sports', 10) : Promise.resolve([]),
+      dateStr === todayStr ? fetchQuickSection('telangana', 18, 1) : Promise.resolve([]),
+      dateStr === todayStr ? fetchQuickSection('telangana', 18, 2) : Promise.resolve([]),
+      dateStr === todayStr ? fetchQuickSection('india', 18, 1) : Promise.resolve([]),
+      dateStr === todayStr ? fetchQuickSection('india', 18, 2) : Promise.resolve([]),
+      dateStr === todayStr ? fetchQuickSection('world', 18, 1) : Promise.resolve([]),
+      dateStr === todayStr ? fetchQuickSection('world', 18, 2) : Promise.resolve([]),
+      dateStr === todayStr ? fetchQuickSection('business', 12, 1) : Promise.resolve([]),
+      dateStr === todayStr ? fetchQuickSection('tech', 12, 1) : Promise.resolve([]),
+      dateStr === todayStr ? fetchQuickSection('sports', 12, 1) : Promise.resolve([]),
       fetchBulletinsAndJobs(),
       fetchSunWeatherForDate(dateStr)
     ]);
 
-    let local = dateStr === todayStr ? mergeQuickPhotosIntoList(localAll, qTel) : localAll;
-    let national = dateStr === todayStr ? mergeQuickPhotosIntoList(natAll, qInd) : natAll;
-    let world = dateStr === todayStr ? mergeQuickPhotosIntoList(worldAll, qWld) : worldAll;
+    let local = dateStr === todayStr ? mergeQuickPhotosIntoList(localAll, [...qTel1, ...qTel2]) : localAll;
+    let national = dateStr === todayStr ? mergeQuickPhotosIntoList(natAll, [...qInd1, ...qInd2]) : natAll;
+    let world = dateStr === todayStr ? mergeQuickPhotosIntoList(worldAll, [...qWld1, ...qWld2]) : worldAll;
     let sourceMode = dateStr === todayStr ? 'Live Daily Broadsheet' : 'Date-Filtered Feed';
 
     if (dateStr !== todayStr) {
@@ -1280,9 +1299,9 @@
       generatedAt: new Date().toISOString(),
       sourceMode,
       almanac,
-      local: local.slice(0, 22),
-      national: national.slice(0, 24),
-      world: world.slice(0, 24),
+      local: local.slice(0, 20),
+      national: national.slice(0, 22),
+      world: world.slice(0, 22),
       business: bizAll.slice(0, 8),
       tech: techAll.slice(0, 8),
       sports: sportsAll.slice(0, 8),
@@ -1822,7 +1841,6 @@
     const iw = w - padX * 2;
     const ih = h - padY * 2;
 
-    // Borderless newspaper air-space + delicate top & bottom rules
     doc.setDrawColor(175, 168, 156);
     doc.setLineWidth(0.25);
     doc.line(ix, iy, ix + iw, iy);
@@ -2060,29 +2078,36 @@
   window.downloadEpaperPdf = async function (btnEl) {
     if (!currentEditionData) return;
     const oldHtml = btnEl ? btnEl.innerHTML : '';
+    const setProgress = (txt) => {
+      if (btnEl) btnEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${txt}`;
+    };
     if (btnEl) {
       btnEl.disabled = true;
-      btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Building Broadsheet...';
+      setProgress('Loading Feeds & Ads...');
     }
 
     let ed = currentEditionData;
     const filename = `TC-News-Epaper-${ed.date}.pdf`;
 
     try {
-      if (ed.date === getTodayIstStr() && (!ed.business?.length || !ed.tech?.length || !ed.sports?.length)) {
-        const [qTel, qInd, qWld, biz, tech, sports] = await Promise.all([
-          fetchQuickSection('telangana', 14),
-          fetchQuickSection('india', 14),
-          fetchQuickSection('world', 14),
-          ed.business?.length ? Promise.resolve(ed.business) : fetchQuickSection('business', 10),
-          ed.tech?.length ? Promise.resolve(ed.tech) : fetchQuickSection('tech', 10),
-          ed.sports?.length ? Promise.resolve(ed.sports) : fetchQuickSection('sports', 10)
+      // Force fresh quick-feed image enrichment for today's edition
+      if (ed.date === getTodayIstStr()) {
+        const [qTel1, qTel2, qInd1, qInd2, qWld1, qWld2, biz, tech, sports] = await Promise.all([
+          fetchQuickSection('telangana', 18, 1),
+          fetchQuickSection('telangana', 18, 2),
+          fetchQuickSection('india', 18, 1),
+          fetchQuickSection('india', 18, 2),
+          fetchQuickSection('world', 18, 1),
+          fetchQuickSection('world', 18, 2),
+          ed.business?.length ? Promise.resolve(ed.business) : fetchQuickSection('business', 12, 1),
+          ed.tech?.length ? Promise.resolve(ed.tech) : fetchQuickSection('tech', 12, 1),
+          ed.sports?.length ? Promise.resolve(ed.sports) : fetchQuickSection('sports', 12, 1)
         ]);
         ed = {
           ...ed,
-          local: mergeQuickPhotosIntoList(ed.local || [], qTel).slice(0, 22),
-          national: mergeQuickPhotosIntoList(ed.national || [], qInd).slice(0, 24),
-          world: mergeQuickPhotosIntoList(ed.world || [], qWld).slice(0, 24),
+          local: mergeQuickPhotosIntoList(ed.local || [], [...qTel1, ...qTel2]).slice(0, 20),
+          national: mergeQuickPhotosIntoList(ed.national || [], [...qInd1, ...qInd2]).slice(0, 22),
+          world: mergeQuickPhotosIntoList(ed.world || [], [...qWld1, ...qWld2]).slice(0, 22),
           business: biz.slice(0, 8),
           tech: tech.slice(0, 8),
           sports: sports.slice(0, 8)
@@ -2095,7 +2120,7 @@
         resolveEpaperPdfAds()
       ]);
 
-      // Preload blended photos for news stories via /api/img
+      // Batched loading for ALL pages (up to 80 story photos across Page 1, 2, 3, 4+)
       const allFeedItems = [
         ...(ed.local || []),
         ...(ed.national || []),
@@ -2110,22 +2135,29 @@
         if (!item.image || seenImgUrls.has(item.image)) return false;
         seenImgUrls.add(item.image);
         return true;
-      }).slice(0, 34);
+      }).slice(0, 80);
 
-      await Promise.allSettled(
-        photoCandidates.map(async (item) => {
-          const pack = await loadCanvasImage(item.image, {
-            longSide: 760,
-            fit: 'cover',
-            aspect: 1.65,
-            quality: 0.85,
-            bg: '#fcfaf4',
-            timeoutMs: 3200,
-            useProxyIfExternal: true
-          });
-          if (pack) photoMap.set(item, pack);
-        })
-      );
+      const BATCH_SIZE = 14;
+      for (let i = 0; i < photoCandidates.length; i += BATCH_SIZE) {
+        setProgress(`Photos ${Math.min(i + BATCH_SIZE, photoCandidates.length)}/${photoCandidates.length}...`);
+        const batch = photoCandidates.slice(i, i + BATCH_SIZE);
+        await Promise.allSettled(
+          batch.map(async (item) => {
+            const pack = await loadCanvasImage(item.image, {
+              longSide: 720,
+              fit: 'cover',
+              aspect: 1.65,
+              quality: 0.84,
+              bg: '#fcfaf4',
+              timeoutMs: 4500,
+              useProxyIfExternal: true
+            });
+            if (pack) photoMap.set(item, pack);
+          })
+        );
+      }
+
+      setProgress('Building Broadsheet...');
 
       const findSlotAd = (p, pos) => allPdfAds.find((a) => !a.pdfBox && a.page === p && a.pos === pos) || null;
 
@@ -2659,7 +2691,7 @@
           let usePhoto = null;
           if (availPhoto) {
             const ratioSoFar = drawnTextStoriesCount > 0 ? (drawnPhotoStoriesCount / drawnTextStoriesCount) : 0;
-            if (ratioSoFar < 0.72 || drawnPhotoStoriesCount < 8) {
+            if (ratioSoFar < 0.86 || drawnPhotoStoriesCount < 10) {
               usePhoto = availPhoto;
               drawnPhotoStoriesCount++;
             }
