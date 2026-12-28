@@ -1,5 +1,5 @@
 {
-  "lastRunIst": "2026-12-28 10:30:27 IST",
+  "lastRunIst": "2026-12-28 10:56:22 IST",
   "endpoints": {
     "GitHub Pages": {
       "ok": true,
@@ -24,17 +24,17 @@
     "Main Website (GitHub Pages)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 192
+      "latencyMs": 289
     },
     "News Server (Vercel)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2065
+      "latencyMs": 2591
     },
     "Backup News Server (tc-news)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2080
+      "latencyMs": 2618
     }
   },
   "history": {
@@ -245,6 +245,14 @@
         "target": "epaper/2026-12-28.json",
         "issue": "Today E-Paper was missing",
         "resolution": "Generated today E-Paper automatically",
+        "result": "RESOLVED"
+      },
+      {
+        "timeIst": "10:56:23",
+        "type": "Code Repair",
+        "target": "epaper-hub.js",
+        "issue": "Code syntax error: Command failed: node --check",
+        "resolution": "Restored working script (c519748)",
         "result": "RESOLVED"
       }
     ]
@@ -955,10 +963,10 @@
       "samples": 56
     },
     "2026-12-28": {
-      "checks": 6,
-      "okChecks": 6,
-      "totalLatencyMs": 10375,
-      "samples": 6
+      "checks": 7,
+      "okChecks": 7,
+      "totalLatencyMs": 12208,
+      "samples": 7
     }
   }
 }

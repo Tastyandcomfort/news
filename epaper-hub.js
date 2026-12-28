@@ -1,5 +1,5 @@
 
-/* epaper-hub.js — Multi-Page Broadsheet + Free-Draw Print Ads + Blended News Photos (PART 1 OF 2) */
+/* epaper-hub.js — Full 3-Page Broadsheet + Any-Size/Any-Place Print Ads (Portrait & Landscape, Full-HD) */
 (function () {
   const NEWS_API = 'https://news-lemon-two.vercel.app/api/news';
   const BASE_URL = 'https://tastyandcomfort.github.io/news/';
@@ -26,22 +26,6 @@
   let epaperInitialized = false;
   let lastViewportIsDesktop = null;
   let activeIntentTab = 'news';
-
-  // Free-Draw Ad Box Designer State
-  let drawAdMode = false;
-  let drawnAdRect = {
-    page: 1,
-    pdfX: 10,
-    pdfY: 225,
-    pdfWidthMm: 190,
-    pdfHeightMm: 45,
-    layoutMode: 'auto', // 'auto' | 'custom'
-    textPos: 'right',   // 'right' | 'bottom' | 'overlay' | 'none'
-    imgShare: 48,       // % of ad box occupied by photo
-    imgZoom: 100,       // % zoom
-    imgPanX: 0,         // -50 to +50
-    imgPanY: 0          // -50 to +50
-  };
 
   const MORE_TAB_LABELS = {
     epaper: 'E-Paper',
@@ -561,7 +545,6 @@
 
   function isTargetInsideHorizontalScroller(target) {
     if (!target || target.nodeType !== 1) return false;
-    if (drawAdMode && target.closest('#tc-epaper-paper-canvas')) return true;
     if (
       target.closest(
         '.channel-carousel, .wanted-strip-carousel, .desktop-scrollbar, .no-scrollbar, .leaflet-container, #osint-map, #radar-frame-weather, #radar-frame-flight, #active-video-container, #tc-more-menu, input, textarea, select, iframe, video'
@@ -701,7 +684,6 @@
     const endpoint = diffDays > 5
       ? `https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min,weathercode&start_date=${dateStr}&end_date=${dateStr}&timezone=Asia%2FKolkata`
       : `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min,weathercode,uv_index_max&current=temperature_2m,weathercode,windspeed_10m&start_date=${dateStr}&end_date=${dateStr}&timezone=Asia%2FKolkata`;
-    
 
     let sun = {
       city,
@@ -743,7 +725,7 @@
   }
 
   /* =========================================================================
-     UNIVERSAL ANY-SIZE, FREE-DRAW & BORDERLESS PRINT AD SYSTEM
+     UNIVERSAL ANY-SIZE, ANY-PLACE PRINT AD SYSTEM (ALL 3 PAGES, PORTRAIT & LANDSCAPE)
      ========================================================================= */
   const PDF_SIZE_PRESETS = {
     banner: { cols: 3, heightMm: 38 },
@@ -778,6 +760,7 @@
     return true;
   }
 
+  /* Normalizes ANY slot name & common spelling variations into { page: 1|2|3, pos: ... } */
   function parsePdfPlacement(rawSlot) {
     let s = String(rawSlot || '').trim().toLowerCase()
       .replace(/^epaper-/, '')
@@ -809,10 +792,6 @@
     } else if (/^(page3|p3)(-|$)/.test(s)) {
       page = 3;
       pos = s.replace(/^(page3|p3)-?/, '') || 'bottom';
-    } else if (/^(page|p)(\d+)(-|$)/.test(s)) {
-      const m = s.match(/^(?:page|p)(\d+)-?(.*)$/);
-      page = Math.max(1, Number(m?.[1] || 1));
-      pos = m?.[2] || 'bottom';
     } else {
       return { page: 1, pos: 'bottom' };
     }
@@ -824,7 +803,7 @@
   function extractSlotRaw(ad) {
     if (ad.pdfSlot && String(ad.pdfSlot).trim()) return String(ad.pdfSlot).trim();
     const slots = Array.isArray(ad.slots) ? ad.slots.map((s) => String(s).trim()) : [];
-    const customSlot = slots.find((s) => /^(epaper-|front-|page\d+-|p\d+-)/i.test(s));
+    const customSlot = slots.find((s) => /^(epaper-|front-|page[123]-|p[123]-)/i.test(s));
     return customSlot || 'front-bottom';
   }
 
@@ -859,8 +838,6 @@
 
     const rawSlot = extractSlotRaw(ad);
     const placement = parsePdfPlacement(rawSlot);
-    const pageNum = ad.pdfPage != null ? Math.max(1, Number(ad.pdfPage)) : placement.page;
-
     const sizeKey = String(ad.pdfSize || '').trim().toLowerCase()
       .replace(/plam/g, 'palm')
       .replace(/potr[ai]te?/g, 'portrait')
@@ -890,30 +867,18 @@
     }
 
     const cols = Math.min(3, Math.max(1, Number(ad.pdfCols || preset?.cols || defaultCols)));
-    const heightMm = Math.min(250, Math.max(20, Number(ad.pdfHeightMm || preset?.heightMm || defaultH)));
-    const customX = ad.pdfX != null && Number.isFinite(Number(ad.pdfX)) ? Number(ad.pdfX) : null;
-    const customY = ad.pdfY != null && Number.isFinite(Number(ad.pdfY)) ? Number(ad.pdfY) : null;
-    const customW = ad.pdfWidthMm != null && Number.isFinite(Number(ad.pdfWidthMm)) ? Number(ad.pdfWidthMm) : null;
-    const isFreeform = customX !== null && customY !== null && customW !== null;
+    const heightMm = Math.min(145, Math.max(24, Number(ad.pdfHeightMm || preset?.heightMm || defaultH)));
+    const customY = ad.pdfY != null ? Number(ad.pdfY) : null;
 
     return {
       id: ad.id || ad.title,
-      page: pageNum,
-      pos: isFreeform ? 'freeform' : pos,
-      slotKey: isFreeform ? `${pageNum}:freeform:${ad.id || Math.random()}` : `${pageNum}:${pos}`,
-      isFreeform,
-      customX,
-      customY,
-      customW,
+      page: placement.page,
+      pos,
+      slotKey: `${placement.page}:${pos}`,
       cols,
       heightMm,
+      customY: Number.isFinite(customY) ? customY : null,
       aspect: aspectHint,
-      layoutMode: ad.layoutMode === 'custom' ? 'custom' : 'auto',
-      textPos: ad.textPos || 'auto', // 'auto' | 'right' | 'bottom' | 'overlay' | 'none'
-      imgShare: Math.min(100, Math.max(20, Number(ad.imgShare || 50))),
-      imgZoom: Math.min(250, Math.max(50, Number(ad.imgZoom || 100))),
-      imgPanX: Math.min(50, Math.max(-50, Number(ad.imgPanX || 0))),
-      imgPanY: Math.min(50, Math.max(-50, Number(ad.imgPanY || 0))),
       title: ad.title || '',
       subtitle: ad.text || '',
       details: ad.backText || ad.text || '',
@@ -929,8 +894,8 @@
     };
   }
 
-  /* Loads Full-HD image with optional Zoom & Pan adjustments */
-  function loadHdAdImage(url, aspectHint = 'auto', preferLandscapeWide = false, zoomPct = 100, panX = 0, panY = 0, timeoutMs = 4000) {
+  /* Loads Full-HD image preserving natural portrait OR landscape ratio (zero haze, zero unwanted crop) */
+  function loadHdAdImage(url, aspectHint = 'auto', preferLandscapeWide = false, timeoutMs = 3500) {
     return new Promise((resolve) => {
       if (!url) { resolve(null); return; }
       const img = new Image();
@@ -962,7 +927,7 @@
           canvas.height = h;
           const ctx = canvas.getContext('2d');
 
-          ctx.fillStyle = '#fcfaf4';
+          ctx.fillStyle = '#f8f5ec';
           ctx.fillRect(0, 0, w, h);
 
           let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
@@ -973,71 +938,8 @@
             sh = img.naturalWidth / targetRatio;
             sy = (img.naturalHeight - sh) / 2;
           }
-
-          // Apply custom Zoom & Pan if configured
-          const z = Math.max(0.5, (zoomPct || 100) / 100);
-          if (z > 1) {
-            const zoomedW = sw / z;
-            const zoomedH = sh / z;
-            sx += (sw - zoomedW) / 2;
-            sy += (sh - zoomedH) / 2;
-            sw = zoomedW;
-            sh = zoomedH;
-          }
-          const shiftX = ((panX || 0) / 100) * sw;
-          const shiftY = ((panY || 0) / 100) * sh;
-          sx = Math.max(0, Math.min(img.naturalWidth - sw, sx - shiftX));
-          sy = Math.max(0, Math.min(img.naturalHeight - sh, sy - shiftY));
-
           ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
-          finish({ dataUrl: canvas.toDataURL('image/jpeg', 0.94), ratio: w / h, isPortrait: targetRatio < 1.0 });
-        } catch {
-          finish(null);
-        }
-      };
-      img.onerror = () => { clearTimeout(timer); finish(null); };
-      img.src = url;
-    });
-  }
-
-  /* Loads news story images to blend directly inside news paragraphs */
-  function loadStoryPhoto(url, timeoutMs = 3000) {
-    return new Promise((resolve) => {
-      if (!url) { resolve(null); return; }
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      let done = false;
-      const finish = (val) => { if (!done) { done = true; resolve(val); } };
-      const timer = setTimeout(() => finish(null), timeoutMs);
-
-      img.onload = () => {
-        clearTimeout(timer);
-        try {
-          if ((img.naturalWidth || 0) < 120 || (img.naturalHeight || 0) < 80) {
-            finish(null);
-            return;
-          }
-          const targetRatio = 16 / 9;
-          const w = 960;
-          const h = 540;
-          const canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          ctx.fillStyle = '#f2efe6';
-          ctx.fillRect(0, 0, w, h);
-
-          const natRatio = img.naturalWidth / img.naturalHeight;
-          let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
-          if (natRatio > targetRatio) {
-            sw = img.naturalHeight * targetRatio;
-            sx = (img.naturalWidth - sw) / 2;
-          } else {
-            sh = img.naturalWidth / targetRatio;
-            sy = (img.naturalHeight - sh) / 2;
-          }
-          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
-          finish({ dataUrl: canvas.toDataURL('image/jpeg', 0.88), ratio: targetRatio });
+          finish({ dataUrl: canvas.toDataURL('image/jpeg', 0.95), ratio: w / h, isPortrait: targetRatio < 1.0 });
         } catch {
           finish(null);
         }
@@ -1066,8 +968,8 @@
       const slots = Array.isArray(ad.slots)
         ? ad.slots.map((s) => String(s).trim().toLowerCase())
         : [String(ad.slot || '').trim().toLowerCase()];
-      const hasPdfSlot = Boolean(ad.pdfSlot && String(ad.pdfSlot).trim()) || ad.pdfX != null;
-      return hasPdfSlot || slots.includes('epaper') || slots.some((s) => /^(epaper-|front-|page\d+-|p\d+-)/.test(s));
+      const hasPdfSlot = Boolean(ad.pdfSlot && String(ad.pdfSlot).trim());
+      return hasPdfSlot || slots.includes('epaper') || slots.some((s) => /^(epaper-|front-|page[123]-|p[123]-)/.test(s));
     });
 
     const paid = eligible.filter((a) => a.house !== true);
@@ -1098,15 +1000,8 @@
       preparedList
         .filter((ad) => ad.imageUrl)
         .map(async (ad) => {
-          const preferWide = (ad.customW ? ad.customW >= 130 : ad.cols === 3) && ad.heightMm <= 54 && ad.aspect !== 'portrait';
-          ad.imagePack = await loadHdAdImage(
-            ad.imageUrl,
-            ad.aspect,
-            preferWide,
-            ad.imgZoom,
-            ad.imgPanX,
-            ad.imgPanY
-          );
+          const preferWide = ad.cols === 3 && ad.heightMm <= 54 && ad.aspect !== 'portrait';
+          ad.imagePack = await loadHdAdImage(ad.imageUrl, ad.aspect, preferWide);
         })
     );
 
@@ -1304,216 +1199,275 @@
       tech: techAll.slice(0, 8),
       sports: sportsAll.slice(0, 8),
       bulletins: bj.bulletins.slice(0, 8),
-      jobs: bj.jobs.slice
-Use code with caution.
-(0, 8)
-};
-if (dateStr === todayStr && (edition.local.length || edition.national.length || edition.world.length)) {
-saveLocalEditionCache(dateStr, edition);
-}
-currentEditionData = edition;
-return edition;
-}
-/* =========================================================================
-IN-APP STYLES + BROADSHEET RENDERER + INTERACTIVE FREE-DRAW AD BOX TOOL
-========================================================================= */
-function injectEpaperStyles() {
-if (document.getElementById('tc-epaper-styles')) return;
-const style = document.createElement('style');
-style.id = 'tc-epaper-styles';
-style.textContent = #tc-more-menu > button, #tc-more-menu > a { display: flex !important; width: 100% !important; justify-content: flex-start !important; align-items: center !important; text-align: left !important; padding: 8px 12px !important; border-radius: 12px !important; gap: 0 !important; } #tc-more-menu > button > i, #tc-more-menu > a > i { width: 16px !important; text-align: center !important; margin-right: 8px !important; flex-shrink: 0 !important; } #tc-main-nav .tab-btn.active-tab, #tc-main-nav .tab-btn.active-tab *, #tc-more-menu .tab-btn.active-tab, #tc-more-menu .tab-btn.active-tab * { color: #ffffff !important; } #tc-main-nav .tab-btn.active-tab-red, #tc-main-nav .tab-btn.active-tab-red * { color: #ffffff !important; } .tc-epaper-paper { background-color: #fcfaf4; color: #161616; border: 1px solid #d6d0c4; font-family: 'Georgia', 'Times New Roman', serif; box-shadow: 0 12px 36px rgba(15, 23, 42, 0.12); position: relative; } .dark .tc-epaper-paper { background-color: #13151a; color: #eceff4; border-color: rgba(255, 255, 255, 0.14); } .tc-epaper-masthead { border-top: 3px solid currentColor; border-bottom: 3px double currentColor; } .tc-epaper-rule { border-color: rgba(100, 116, 139, 0.35); } .tc-epaper-dropcap::first-letter { float: left; font-size: 2.5em; line-height: 0.85; font-weight: 800; padding-right: 6px; padding-top: 3px; } .tc-epaper-story { cursor: pointer; transition: background-color 0.15s ease; border-radius: 6px; padding: 6px; margin: -6px; } .tc-epaper-story:hover { background-color: rgba(0, 113, 227, 0.07); } .tc-draw-overlay { position: absolute; inset: 0; z-index: 35; cursor: crosshair; background: rgba(0, 113, 227, 0.04); touch-action: none; } .tc-drawn-ad-box { position: absolute; border: 2px dashed #0071e3; background: rgba(0, 113, 227, 0.14); border-radius: 4px; pointer-events: none; display: flex; align-items: center; justify-content: center; font-family: system-ui, -apple-system, sans-serif; font-size: 11px; font-weight: 800; color: #0052a5; text-shadow: 0 1px 0 rgba(255,255,255,0.85); };
-document.head.appendChild(style);
-}
-function injectEpaperReaderModal() {
-if (document.getElementById('tc-epaper-reader-modal')) return;
-document.body.insertAdjacentHTML('beforeend', `
-Broadsheet
-T&C News E-Paper • Reader
-A-
-A+
-Share
-PDF
-`);
-}
-function renderArticleCard(art, listIndex, showPhoto = false) {
-return `
-${esc(art.source)}
-${esc(art.scope)}
-${esc(art.title)}
-${showPhoto && art.image ? <img src="${esc(art.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'" class="w-full h-32 object-cover rounded-md mb-2"> : ''}
-${esc(art.summary)}
-Read in E-Paper →
-`;
-}
-function buildFlatStoriesList(edition) {
-return [
-...(edition.local || []),
-...(edition.national || []),
-...(edition.world || []),
-...(edition.business || []),
-...(edition.tech || []),
-...(edition.sports || []),
-...(edition.bulletins || []).map(b => ({
-scope: 'bulletin',
-source: b.category || 'T&C Bulletin',
-title: b.title,
-summary: b.summary,
-pubDate: b.date,
-link: '',
-image: ''
-}))
-];
-}
-function getDrawnAdJsonSnippet() {
-const r = drawnAdRect;
-const obj = {
-pdfPage: r.page,
-pdfX: r.pdfX,
-pdfY: r.pdfY,
-pdfWidthMm: r.pdfWidthMm,
-pdfHeightMm: r.pdfHeightMm,
-layoutMode: r.layoutMode,
-...(r.layoutMode === 'custom' ? {
-textPos: r.textPos,
-imgShare: r.imgShare,
-imgZoom: r.imgZoom,
-imgPanX: r.imgPanX,
-imgPanY: r.imgPanY
-} : {})
-};
-return JSON.stringify(obj, null, 2);
-}
-function renderDrawAdDesignerPanel() {
-if (!drawAdMode) return '';
-const r = drawnAdRect;
-return `
-Free-Draw Ad Box & Custom Layout Studio
-Drag anywhere on the newspaper page below to draw your exact square/rectangle
-Target Page
-X Pos (mm)
-Y Pos (mm)
-Width (mm)
-Height (mm)
-Image & Text Fit:
-Auto Fit
-Custom Adjust
-${r.layoutMode === 'custom' ? `
-Text Position
-Right of Photo
-Below Photo
-Overlay Bottom
-Photo Only (100%)
-Photo Share (${r.imgShare}%)
-Photo Zoom (${r.imgZoom}%)
-Pan X (${r.imgPanX}%)
-Pan Y (${r.imgPanY}%)
-` : ''}
-${esc(getDrawnAdJsonSnippet())}
-Copy Box JSON
-`;
-}
-function renderBroadsheetHtml(edition) {
-const allStories = buildFlatStoriesList(edition);
-window._tcEpaperStories = allStories;
-// Ensure at least 5 of the first 10 stories display blended photos in web broadsheet too
-let photoShownCount = 0;
-const shouldShowPhotoFor = (art, idx) => {
-if (!art?.image) return false;
-if (idx < 10 && photoShownCount < 6) {
-photoShownCount++;
-return true;
-}
-return false;
-};
-const lead = allStories [0] || null;
-const leadHasPhoto = lead ? shouldShowPhotoFor(lead, 0) : false;
-const localRest = (edition.local || []).filter(a => a !== lead);
-const natList = (edition.national || []).filter(a => a !== lead);
-const worldList = (edition.world || []).filter(a => a !== lead);
-const findIdx = (item) => allStories.indexOf(item);
-const { sun, moon } = edition.almanac || {
-sun: { city: 'Hyderabad', sunrise: '--', sunset: '--', daylight: '--', tempMax: '--', tempMin: '--', currentTemp: '--', condition: 'Fair', uv: '--', wind: '--' },
-moon: getLunarInfo(edition.date)
-};
-const hasStories = allStories.length > 0;
-const r = drawnAdRect;
-const boxStyle = left:\({(r.pdfX / 210) * 100}\%;top:\){(r.pdfY / 297) * 100}%;width:\({(r.pdfWidthMm / 210) * 100}\%;height:\){(r.pdfHeightMm / 297) * 100}%;;
-return `
-${drawAdMode ? `
-Ad Box: Page ${r.page} • r.pdfWidthMm×{r.pdfHeightMm} mm (X:r.pdfX, Y:{r.pdfY})
-` : ''}
-HYDERABAD • TELANGANA • INDIA • WORLD
-${esc(edition.sourceMode)}
-${esc(formatDisplayDate(edition.date))}
-T&C NEWS E-PAPER
-☀️ Sunrise: ${esc(sun.sunrise)}
-🌇 Sunset: ${esc(sun.sunset)}
-🕒 Daylight: ${esc(sun.daylight)}
-🌡️ ${esc(sun.city)}: esc(sun.currentTemp !== '--' ? sun.currentTemp : sun.tempMax) ({esc(sun.condition)})
-moon.icon {esc(moon.phaseName)} (\({moon.illumination}\% Lit • \){esc(moon.fullNote)})
-${!hasStories ? `
-No Archived Newspaper Found for ${esc(formatShortDate(edition.date))}
-Past editions load from /epaper/${esc(edition.date)}.json or editions you previously opened on this device. Sun & Moon Almanac for this date is shown below.
-Open Today's Live E-Paper
-:
-${lead ? `
-LEAD STORY • esc(lead.scope) • {esc(lead.source)}
-${esc(lead.title)}
-${leadHasPhoto && lead.image ? <img src="${esc(lead.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'" class="w-full max-h-60 object-cover rounded-lg mb-2.5"> : ''}
-${esc(lead.summary)}
-Tap to Read Full Story Inside App →
-` : ''}
-Telangana & Local
-${localRest.length ? localRest.slice(0, 4).map(a => {
-const idx = findIdx(a);
-return renderArticleCard(a, idx, shouldShowPhotoFor(a, idx));
-}).join('') : 'No extra local stories.'}
-India & National
-${natList.length ? natList.slice(0, 5).map(a => {
-const idx = findIdx(a);
-return renderArticleCard(a, idx, shouldShowPhotoFor(a, idx));
-}).join('') : 'No national stories in this snapshot.'}
-World Desk
-${worldList.length ? worldList.slice(0, 5).map(a => {
-const idx = findIdx(a);
-return renderArticleCard(a, idx, shouldShowPhotoFor(a, idx));
-}).join('') : 'No world stories in this snapshot.'}
-`}
- T&C Bulletins
-${(edition.bulletins || []).length ? edition.bulletins.slice(0, 4).map(b => {
-const idx = allStories.findIndex(s => s.title === b.title && s.scope === 'bulletin');
-return `
-${esc(b.title)}
-${esc(b.summary)}
-`;
-}).join('') : 'No bulletins listed.'}
- Jobs Classifieds
-${(edition.jobs || []).length ? edition.jobs.slice(0, 4).map(j => `
-${esc(j.title)}
-esc(j.company) • {esc(j.location)}
-\({esc(j.eligibility)} \vert{}\){esc(j.salary)}
-`).join('') : 'No active job classifieds.'}
- Weather, Sun & Moon
-Location:${esc(sun.city)}, Telangana
-High / Low:esc(sun.tempMax) / {esc(sun.tempMin)}
-Sunrise / Sunset:esc(sun.sunrise) / {esc(sun.sunset)}
-Daylight Span:${esc(sun.daylight)}
-moon.icon {esc(moon.phaseName)}
-${moon.illumination}% Lit
-Lunar Age:moon.ageDaysd • {esc(moon.fullNote)}
-Next Cycle:${esc(moon.newNote)}
-Advertisement Caution:
-Advertisements in T&C News E-Paper are published in good faith as provided by third-party advertisers. Readers are advised to independently verify claims, offers, and credentials before making payments or commitments.
-`;}
+      jobs: bj.jobs.slice(0, 8)
+    };
 
-Here is Part 2 of 2 of epaper-hub.js—append this directly after Part 1 (right below the closing } of renderBroadsheetHtml). Together, Part 1 + Part 2 form the complete, valid epaper-hub.js file.
+    if (dateStr === todayStr && (edition.local.length || edition.national.length || edition.world.length)) {
+      saveLocalEditionCache(dateStr, edition);
+    }
 
-epaper-hub.js — Part 2 of 2 (Append Directly After Part 1)
+    currentEditionData = edition;
+    return edition;
+  }
 
-javascript
   /* =========================================================================
-     E-PAPER SHELL + FREE-DRAW AD BOX INTERACTION HANDLERS
+     IN-APP STYLES + BROADSHEET RENDERER
      ========================================================================= */
+  function injectEpaperStyles() {
+    if (document.getElementById('tc-epaper-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'tc-epaper-styles';
+    style.textContent = `
+      #tc-more-menu > button,
+      #tc-more-menu > a {
+        display: flex !important;
+        width: 100% !important;
+        justify-content: flex-start !important;
+        align-items: center !important;
+        text-align: left !important;
+        padding: 8px 12px !important;
+        border-radius: 12px !important;
+        gap: 0 !important;
+      }
+      #tc-more-menu > button > i,
+      #tc-more-menu > a > i {
+        width: 16px !important;
+        text-align: center !important;
+        margin-right: 8px !important;
+        flex-shrink: 0 !important;
+      }
+      #tc-main-nav .tab-btn.active-tab,
+      #tc-main-nav .tab-btn.active-tab *,
+      #tc-more-menu .tab-btn.active-tab,
+      #tc-more-menu .tab-btn.active-tab * {
+        color: #ffffff !important;
+      }
+      #tc-main-nav .tab-btn.active-tab-red,
+      #tc-main-nav .tab-btn.active-tab-red * {
+        color: #ffffff !important;
+      }
+      .tc-epaper-paper {
+        background-color: #fcfaf4;
+        color: #161616;
+        border: 1px solid #d6d0c4;
+        font-family: 'Georgia', 'Times New Roman', serif;
+        box-shadow: 0 12px 36px rgba(15, 23, 42, 0.12);
+      }
+      .dark .tc-epaper-paper {
+        background-color: #13151a;
+        color: #eceff4;
+        border-color: rgba(255, 255, 255, 0.14);
+      }
+      .tc-epaper-masthead {
+        border-top: 3px solid currentColor;
+        border-bottom: 3px double currentColor;
+      }
+      .tc-epaper-rule {
+        border-color: rgba(100, 116, 139, 0.35);
+      }
+      .tc-epaper-dropcap::first-letter {
+        float: left;
+        font-size: 2.5em;
+        line-height: 0.85;
+        font-weight: 800;
+        padding-right: 6px;
+        padding-top: 3px;
+      }
+      .tc-epaper-story {
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+        border-radius: 6px;
+        padding: 6px;
+        margin: -6px;
+      }
+      .tc-epaper-story:hover {
+        background-color: rgba(0, 113, 227, 0.07);
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function injectEpaperReaderModal() {
+    if (document.getElementById('tc-epaper-reader-modal')) return;
+    document.body.insertAdjacentHTML('beforeend', `
+      <div id="tc-epaper-reader-modal" class="hidden fixed inset-0 z-[140] bg-black/75 backdrop-blur-md flex flex-col">
+        <div class="flex items-center justify-between gap-2 px-3 sm:px-5 py-3 border-b" style="background-color: var(--header-bg); border-color: var(--border-color);">
+          <div class="flex items-center gap-2 min-w-0">
+            <button type="button" id="ep-reader-back-btn" onclick="backToBroadsheetInReader()" class="hidden px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-600 text-white">
+              <i class="fa-solid fa-arrow-left mr-1"></i>Broadsheet
+            </button>
+            <span id="ep-reader-title" class="text-xs sm:text-sm font-extrabold truncate" style="color: var(--text-main);">T&amp;C News E-Paper • Reader</span>
+          </div>
+          <div class="flex items-center gap-1.5 flex-shrink-0">
+            <button type="button" onclick="adjustReaderFont(-10)" class="px-2 py-1 rounded-lg text-xs font-bold border" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">A-</button>
+            <button type="button" onclick="adjustReaderFont(10)" class="px-2 py-1 rounded-lg text-xs font-bold border" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">A+</button>
+            <button type="button" onclick="toggleReaderTone()" class="px-2.5 py-1 rounded-lg text-xs font-bold border" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);" title="Paper / Dark Theme"><i class="fa-solid fa-circle-half-stroke"></i></button>
+            <button type="button" onclick="shareEpaperEdition(this)" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-600 text-white"><i class="fa-solid fa-share-nodes mr-1"></i>Share</button>
+            <button type="button" onclick="downloadEpaperPdf(this)" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white"><i class="fa-solid fa-download mr-1"></i>PDF</button>
+            <button type="button" onclick="closeEpaperReader()" class="w-8 h-8 rounded-full flex items-center justify-center text-xs" style="background-color: var(--bg-sub); color: var(--text-main);"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+        </div>
+        <div id="ep-reader-scroll" class="flex-1 overflow-y-auto p-3 sm:p-6">
+          <div id="ep-reader-content" class="max-w-4xl mx-auto"></div>
+        </div>
+      </div>
+    `);
+  }
+
+  function renderArticleCard(art, listIndex) {
+    return `
+      <article class="tc-epaper-story pb-3 mb-3 border-b tc-epaper-rule" onclick="openEpaperStoryInReader(${listIndex})">
+        <div class="flex items-center justify-between gap-2 text-[10px] font-sans uppercase tracking-wider opacity-70 mb-1">
+          <span>${esc(art.source)}</span>
+          <span>${esc(art.scope)}</span>
+        </div>
+        <h4 class="text-sm font-bold leading-snug mb-1">${esc(art.title)}</h4>
+        <p class="text-[11.5px] leading-relaxed opacity-85 line-clamp-3">${esc(art.summary)}</p>
+        <span class="inline-block mt-1 text-[10px] font-sans font-bold text-blue-600 dark:text-blue-400">Read in E-Paper →</span>
+      </article>
+    `;
+  }
+
+  function buildFlatStoriesList(edition) {
+    return [
+      ...(edition.local || []),
+      ...(edition.national || []),
+      ...(edition.world || []),
+      ...(edition.business || []),
+      ...(edition.tech || []),
+      ...(edition.sports || []),
+      ...(edition.bulletins || []).map(b => ({
+        scope: 'bulletin',
+        source: b.category || 'T&C Bulletin',
+        title: b.title,
+        summary: b.summary,
+        pubDate: b.date,
+        link: '',
+        image: ''
+      }))
+    ];
+  }
+
+  function renderBroadsheetHtml(edition) {
+    const allStories = buildFlatStoriesList(edition);
+    window._tcEpaperStories = allStories;
+
+    const lead = allStories[0] || null;
+    const localRest = (edition.local || []).filter(a => a !== lead);
+    const natList = (edition.national || []).filter(a => a !== lead);
+    const worldList = (edition.world || []).filter(a => a !== lead);
+
+    const findIdx = (item) => allStories.indexOf(item);
+    const { sun, moon } = edition.almanac || {
+      sun: { city: 'Hyderabad', sunrise: '--', sunset: '--', daylight: '--', tempMax: '--', tempMin: '--', currentTemp: '--', condition: 'Fair', uv: '--', wind: '--' },
+      moon: getLunarInfo(edition.date)
+    };
+
+    const hasStories = allStories.length > 0;
+
+    return `
+      <div class="tc-epaper-paper p-4 sm:p-7 rounded-xl">
+        <div class="tc-epaper-masthead py-3 mb-4 text-center">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] font-sans font-bold uppercase tracking-widest opacity-75 pb-2 border-b tc-epaper-rule">
+            <span>HYDERABAD • TELANGANA • INDIA • WORLD</span>
+            <span>${esc(edition.sourceMode)}</span>
+            <span>${esc(formatDisplayDate(edition.date))}</span>
+          </div>
+
+          <h1 class="text-2xl sm:text-4xl font-black tracking-tight my-2.5">T&amp;C NEWS E-PAPER</h1>
+
+          <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] font-sans pt-2 border-t tc-epaper-rule">
+            <span>☀️ Sunrise: <b>${esc(sun.sunrise)}</b></span>
+            <span>🌇 Sunset: <b>${esc(sun.sunset)}</b></span>
+            <span>🕒 Daylight: <b>${esc(sun.daylight)}</b></span>
+            <span>🌡️ ${esc(sun.city)}: <b>${esc(sun.currentTemp !== '--' ? sun.currentTemp : sun.tempMax)}</b> (${esc(sun.condition)})</span>
+            <span>${moon.icon} <b>${esc(moon.phaseName)}</b> (${moon.illumination}% Lit • ${esc(moon.fullNote)})</span>
+          </div>
+        </div>
+
+        ${!hasStories ? `
+          <div class="p-6 text-center border tc-epaper-rule rounded-lg my-4 font-sans">
+            <p class="text-sm font-bold mb-1">No Archived Newspaper Found for ${esc(formatShortDate(edition.date))}</p>
+            <p class="text-xs opacity-75 mb-3">Past editions load from <code>/epaper/${esc(edition.date)}.json</code> or editions you previously opened on this device. Sun &amp; Moon Almanac for this date is shown below.</p>
+            <button type="button" onclick="selectEpaperDate('${getTodayIstStr()}')" class="px-4 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold">Open Today's Live E-Paper</button>
+          </div>
+        ` : `
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-5 pb-5 mb-5 border-b-2 tc-epaper-rule">
+            <div class="md:col-span-8 md:pr-4 md:border-r tc-epaper-rule">
+              ${lead ? `
+                <article class="tc-epaper-story" onclick="openEpaperStoryInReader(${findIdx(lead)})">
+                  <div class="text-[10px] font-sans font-extrabold uppercase tracking-widest text-red-600 mb-1">LEAD STORY • ${esc(lead.scope)} • ${esc(lead.source)}</div>
+                  <h2 class="text-xl sm:text-2xl font-black leading-tight mb-2">${esc(lead.title)}</h2>
+                  ${lead.image ? `<img src="${esc(lead.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'" class="w-full max-h-60 object-cover rounded-lg mb-2.5 border tc-epaper-rule">` : ''}
+                  <p class="tc-epaper-dropcap text-xs sm:text-[13px] leading-relaxed opacity-90">${esc(lead.summary)}</p>
+                  <span class="inline-block mt-2 text-[11px] font-sans font-bold text-blue-600 dark:text-blue-400">Tap to Read Full Story Inside App →</span>
+                </article>
+              ` : ''}
+            </div>
+
+            <div class="md:col-span-4">
+              <h3 class="text-xs font-sans font-black uppercase tracking-widest pb-1.5 mb-2.5 border-b-2 border-current">Telangana &amp; Local</h3>
+              ${localRest.length ? localRest.slice(0, 4).map(a => renderArticleCard(a, findIdx(a))).join('') : '<p class="text-xs opacity-70">No extra local stories.</p>'}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pb-5 mb-5 border-b-2 tc-epaper-rule">
+            <div class="md:pr-4 md:border-r tc-epaper-rule">
+              <h3 class="text-xs font-sans font-black uppercase tracking-widest pb-1.5 mb-3 border-b-2 border-current">India &amp; National</h3>
+              ${natList.length ? natList.slice(0, 5).map(a => renderArticleCard(a, findIdx(a))).join('') : '<p class="text-xs opacity-70">No national stories in this snapshot.</p>'}
+            </div>
+            <div>
+              <h3 class="text-xs font-sans font-black uppercase tracking-widest pb-1.5 mb-3 border-b-2 border-current">World Desk</h3>
+              ${worldList.length ? worldList.slice(0, 5).map(a => renderArticleCard(a, findIdx(a))).join('') : '<p class="text-xs opacity-70">No world stories in this snapshot.</p>'}
+            </div>
+          </div>
+        `}
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 font-sans">
+          <div class="p-3.5 rounded-lg border tc-epaper-rule">
+            <h4 class="text-[11px] font-black uppercase tracking-wider mb-2 text-amber-600"><i class="fa-solid fa-newspaper mr-1"></i> T&amp;C Bulletins</h4>
+            ${(edition.bulletins || []).length ? edition.bulletins.slice(0, 4).map(b => {
+              const idx = allStories.findIndex(s => s.title === b.title && s.scope === 'bulletin');
+              return `
+                <div class="py-1.5 border-b tc-epaper-rule last:border-b-0 cursor-pointer hover:text-blue-600" onclick="openEpaperStoryInReader(${idx})">
+                  <div class="text-xs font-bold leading-snug">${esc(b.title)}</div>
+                  <div class="text-[10.5px] opacity-75 line-clamp-2 mt-0.5">${esc(b.summary)}</div>
+                </div>
+              `;
+            }).join('') : '<p class="text-[11px] opacity-70">No bulletins listed.</p>'}
+          </div>
+
+          <div class="p-3.5 rounded-lg border tc-epaper-rule">
+            <h4 class="text-[11px] font-black uppercase tracking-wider mb-2 text-emerald-600"><i class="fa-solid fa-briefcase mr-1"></i> Jobs Classifieds</h4>
+            ${(edition.jobs || []).length ? edition.jobs.slice(0, 4).map(j => `
+              <div class="py-1.5 border-b tc-epaper-rule last:border-b-0">
+                <div class="text-xs font-bold leading-snug">${esc(j.title)}</div>
+                <div class="text-[10.5px] opacity-80">${esc(j.company)} • ${esc(j.location)}</div>
+                <div class="text-[10px] opacity-70">${esc(j.eligibility)} | ${esc(j.salary)}</div>
+              </div>
+            `).join('') : '<p class="text-[11px] opacity-70">No active job classifieds.</p>'}
+          </div>
+
+          <div class="p-3.5 rounded-lg border tc-epaper-rule">
+            <h4 class="text-[11px] font-black uppercase tracking-wider mb-2 text-blue-600"><i class="fa-solid fa-sun mr-1"></i> Weather, Sun &amp; Moon</h4>
+            <div class="space-y-1.5 text-[11px]">
+              <div class="flex justify-between"><span>Location:</span><b>${esc(sun.city)}, Telangana</b></div>
+              <div class="flex justify-between"><span>High / Low:</span><b>${esc(sun.tempMax)} / ${esc(sun.tempMin)}</b></div>
+              <div class="flex justify-between"><span>Sunrise / Sunset:</span><b>${esc(sun.sunrise)} / ${esc(sun.sunset)}</b></div>
+              <div class="flex justify-between"><span>Daylight Span:</span><b>${esc(sun.daylight)}</b></div>
+              <div class="pt-1.5 mt-1.5 border-t tc-epaper-rule flex items-center justify-between">
+                <span>${moon.icon} <b>${esc(moon.phaseName)}</b></span>
+                <b>${moon.illumination}% Lit</b>
+              </div>
+              <div class="flex justify-between opacity-80"><span>Lunar Age:</span><span>${moon.ageDays}d • ${esc(moon.fullNote)}</span></div>
+              <div class="flex justify-between opacity-80"><span>Next Cycle:</span><span>${esc(moon.newNote)}</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function renderEpaperShell(edition) {
     const container = ensureEpaperSection();
     if (!container) return;
@@ -1529,7 +1483,7 @@ javascript
             <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center text-sm font-bold shadow-sm"><i class="fa-solid fa-newspaper"></i></div>
             <div>
               <h2 class="text-sm sm:text-base font-extrabold" style="color: var(--text-main);">T&amp;C News E-Paper</h2>
-              <p class="text-[10.5px]" style="color: var(--text-sub);">Multi-Page Broadsheet • Blended Story Photos &amp; Free-Draw Print Ads</p>
+              <p class="text-[10.5px]" style="color: var(--text-sub);">Daily E-Paper • Local | National | World &amp; More</p>
             </div>
           </div>
 
@@ -1548,9 +1502,6 @@ javascript
           </div>
 
           <div class="flex items-center gap-1.5 flex-wrap">
-            <button type="button" onclick="toggleDrawAdMode()" class="px-2.5 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 ${drawAdMode ? 'bg-blue-600 text-white border-blue-600' : ''}" style="${drawAdMode ? '' : 'background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);'}">
-              <i class="fa-solid fa-vector-square text-[11px]"></i> ${drawAdMode ? 'Exit Ad Box' : 'Draw Ad Box'}
-            </button>
             <div class="hidden sm:inline-flex items-center rounded-xl border overflow-hidden" style="background-color: var(--bg-sub); border-color: var(--border-color);">
               <button type="button" onclick="setEpaperZoom(-10)" class="px-2 py-1 text-xs font-bold" style="color: var(--text-main);">-</button>
               <span id="epaper-zoom-label" class="px-2 text-[11px] font-bold" style="color: var(--text-sub);">${currentZoom}%</span>
@@ -1562,8 +1513,6 @@ javascript
           </div>
         </div>
 
-        ${renderDrawAdDesignerPanel()}
-
         <div class="overflow-x-auto">
           <div id="tc-epaper-zoom-wrap" style="transform: scale(${currentZoom / 100}); transform-origin: top left; width: ${10000 / currentZoom}%;">
             ${renderBroadsheetHtml(edition)}
@@ -1573,74 +1522,8 @@ javascript
     `;
   }
 
-  window.toggleDrawAdMode = function () {
-    drawAdMode = !drawAdMode;
-    if (currentEditionData) renderEpaperShell(currentEditionData);
-  };
-
-  window.updateDrawnAdProp = function (key, val) {
-    drawnAdRect[key] = val;
-    if (currentEditionData) renderEpaperShell(currentEditionData);
-  };
-
-  window.copyDrawnAdJson = async function (btnEl) {
-    try {
-      await navigator.clipboard.writeText(getDrawnAdJsonSnippet());
-      if (btnEl) {
-        const old = btnEl.innerHTML;
-        btnEl.innerHTML = '<i class="fa-solid fa-check mr-1"></i>Copied!';
-        setTimeout(() => { btnEl.innerHTML = old; }, 1600);
-      }
-    } catch {}
-  };
-
-  window.startDrawingAdBox = function (e) {
-    const overlay = document.getElementById('tc-draw-overlay');
-    const boxEl = document.getElementById('tc-drawn-ad-box');
-    if (!overlay || !boxEl) return;
-
-    const rect = overlay.getBoundingClientRect();
-    const startX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
-    const startY = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
-
-    const onMove = (ev) => {
-      const curX = Math.max(0, Math.min(rect.width, ev.clientX - rect.left));
-      const curY = Math.max(0, Math.min(rect.height, ev.clientY - rect.top));
-
-      const leftPx = Math.min(startX, curX);
-      const topPx = Math.min(startY, curY);
-      const widthPx = Math.max(12, Math.abs(curX - startX));
-      const heightPx = Math.max(12, Math.abs(curY - startY));
-
-      const mmX = Math.round(Math.max(10, Math.min(185, (leftPx / rect.width) * 210)));
-      const mmY = Math.round(Math.max(14, Math.min(272, (topPx / rect.height) * 297)));
-      const mmW = Math.round(Math.max(20, Math.min(200 - mmX, (widthPx / rect.width) * 210)));
-      const mmH = Math.round(Math.max(20, Math.min(284 - mmY, (heightPx / rect.height) * 297)));
-
-      drawnAdRect.pdfX = mmX;
-      drawnAdRect.pdfY = mmY;
-      drawnAdRect.pdfWidthMm = mmW;
-      drawnAdRect.pdfHeightMm = mmH;
-
-      boxEl.style.left = `${(mmX / 210) * 100}%`;
-      boxEl.style.top = `${(mmY / 297) * 100}%`;
-      boxEl.style.width = `${(mmW / 210) * 100}%`;
-      boxEl.style.height = `${(mmH / 297) * 100}%`;
-      boxEl.textContent = `Ad Box: Page ${drawnAdRect.page} • ${mmW}×${mmH} mm (X:${mmX}, Y:${mmY})`;
-    };
-
-    const onUp = () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      if (currentEditionData) renderEpaperShell(currentEditionData);
-    };
-
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-  };
-
   /* =========================================================================
-     ACTIONS: DATE, ZOOM, READER, SHARE & MULTI-PAGE BROADSHEET PDF
+     ACTIONS: DATE, ZOOM, READER, SHARE & 3-PAGE UNIVERSAL AD BROADSHEET PDF
      ========================================================================= */
   window.selectEpaperDate = async function (dateStr) {
     if (!dateStr) return;
@@ -1776,7 +1659,7 @@ javascript
       }
     } catch {}
 
-    window.open(`https://wa.me{encodeURIComponent(`${shareText} ${shareUrl}`)}`, '_blank', 'noopener');
+    window.open(`https://wa.me/?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`, '_blank', 'noopener');
   };
 
   function pdfSafeText(str) {
@@ -1797,7 +1680,7 @@ javascript
     if (window.jspdf && window.jspdf.jsPDF) return window.jspdf.jsPDF;
     await new Promise((resolve, reject) => {
       const s = document.createElement('script');
-      s.src = 'https://cloudflare.com';
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
       s.onload = resolve;
       s.onerror = reject;
       document.head.appendChild(s);
@@ -1842,124 +1725,96 @@ javascript
     return actions;
   }
 
-  /* BORDERLESS REAL-NEWSPAPER PRINT AD WITH BREATHING SPACE & CUSTOM IMAGE/TEXT ADJUSTMENT */
   function drawSeamlessPrintDisplayAd(doc, ad, x, y, w, h) {
-    // Clean newsprint breathing space (no heavy box border, subtle top micro-label)
-    doc.setFillColor(250, 248, 241);
-    doc.rect(x, y, w, h, 'F');
+    doc.setFillColor(248, 245, 236);
+    doc.setDrawColor(28, 28, 28);
+    doc.setLineWidth(0.55);
+    doc.rect(x, y, w, h, 'FD');
 
+    doc.setDrawColor(145, 138, 125);
+    doc.setLineWidth(0.2);
+    doc.rect(x + 1.1, y + 1.1, w - 2.2, h - 2.2, 'S');
+
+    doc.setFillColor(248, 245, 236);
+    doc.rect(x + w / 2 - 16, y - 1.4, 32, 2.8, 'F');
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(5.3);
-    doc.setTextColor(125, 120, 112);
-    doc.text('ADVERTISEMENT', x + w / 2, y + 2.2, { align: 'center' });
-
-    const topOffset = 3.2;
-    const innerY = y + topOffset;
-    const innerH = Math.max(14, h - topOffset);
+    doc.setFontSize(5.6);
+    doc.setTextColor(95, 95, 95);
+    doc.text('ADVERTISEMENT', x + w / 2, y + 0.7, { align: 'center' });
 
     const isPortraitImg = Boolean(ad.imagePack?.isPortrait || ad.aspect === 'portrait');
-    let mode = ad.layoutMode === 'custom' ? ad.textPos : 'auto';
-    if (mode === 'auto') {
-      mode = (w < 135 || (isPortraitImg && w < 150) || (h >= 72 && w < 150)) ? 'bottom' : 'right';
-    }
-
+    const isStacked = w < 135 || (isPortraitImg && w < 150) || (h >= 72 && w < 150);
     const actions = buildAdActionsList(ad);
-    const imgRatioPct = ad.layoutMode === 'custom' ? (ad.imgShare / 100) : 0.48;
 
-    // 1. FULL-BLEED PHOTO ONLY MODE
-    if (mode === 'none' && ad.imagePack?.dataUrl) {
-      try {
-        doc.addImage(ad.imagePack.dataUrl, 'JPEG', x, innerY, w, innerH, undefined, 'FAST');
-        if (ad.url) doc.link(x, innerY, w, innerH, { url: ad.url });
-      } catch {}
-      return;
-    }
-
-    // 2. OVERLAY MODE (Full image with crisp caption strip at bottom)
-    if (mode === 'overlay' && ad.imagePack?.dataUrl) {
-      try {
-        doc.addImage(ad.imagePack.dataUrl, 'JPEG', x, innerY, w, innerH, undefined, 'FAST');
-        if (ad.url) doc.link(x, innerY, w, innerH, { url: ad.url });
-      } catch {}
-      const stripH = Math.min(18, innerH * 0.34);
-      const stripY = innerY + innerH - stripH;
-      doc.setFillColor(252, 250, 244);
-      doc.rect(x, stripY, w, stripH, 'F');
-      doc.setFont('times', 'bold');
-      doc.setFontSize(10.5);
-      doc.setTextColor(15, 15, 15);
-      doc.text(doc.splitTextToSize(pdfSafeText(ad.title), w - 6)[0], x + 3, stripY + 4.8);
-      if (actions[0]) {
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(7.2);
-        doc.setTextColor(actions[0].color[0], actions[0].color[1], actions[0].color[2]);
-        doc.text(pdfSafeText(actions[0].label), x + 3, stripY + stripH - 2.5);
-      }
-      return;
-    }
-
-    // 3. SIDE-BY-SIDE MODE (Photo Left, Copy & Links Right)
-    if (mode === 'right') {
-      let contentX = x + 2.5;
+    if (!isStacked) {
+      // WIDE HORIZONTAL / HALF-PAGE PRINT AD (Photo Left, Full Copy & Clickable Links Right)
+      let contentX = x + 4.5;
       if (ad.imagePack?.dataUrl) {
-        const imgW = Math.min(w * imgRatioPct, Math.max(42, innerH * (ad.imagePack.ratio || 1.75)));
+        const imgX = x + 1.3;
+        const imgY = y + 1.3;
+        const imgH = h - 2.6;
+        const imgW = Math.min(w * 0.48, Math.max(52, imgH * (ad.imagePack.ratio || 1.85)));
         try {
-          doc.addImage(ad.imagePack.dataUrl, 'JPEG', x, innerY, imgW, innerH, undefined, 'FAST');
-          if (ad.url) doc.link(x, innerY, imgW, innerH, { url: ad.url });
-          contentX = x + imgW + 4.0;
+          doc.addImage(ad.imagePack.dataUrl, 'JPEG', imgX, imgY, imgW, imgH, undefined, 'FAST');
+          if (ad.url) doc.link(imgX, imgY, imgW, imgH, { url: ad.url });
+          contentX = imgX + imgW + 4.5;
         } catch {}
       }
 
-      const textW = Math.max(24, x + w - contentX - 2.5);
-      let ty = innerY + 3.5;
+      const textW = x + w - contentX - 4.5;
+      let ty = y + 6.5;
 
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(6.3);
+      doc.setFontSize(6.6);
       doc.setTextColor(180, 40, 28);
-      doc.text(pdfSafeText(`${(ad.badge || 'SPONSORED').toUpperCase()}  |  T&C NEWS E-PAPER`), contentX, ty);
-      ty += 4.8;
+      doc.text(pdfSafeText(`${(ad.badge || 'SPONSORED').toUpperCase()}  |  TODAY'S T&C NEWS E-PAPER`), contentX, ty);
+      ty += 5.5;
 
       const headlineStr = pdfSafeText(
         ad.subtitle && ad.subtitle !== ad.details ? `${ad.title} - ${ad.subtitle}` : ad.title
       );
       doc.setFont('times', 'bold');
-      doc.setFontSize(innerH >= 58 ? 16 : (innerH >= 38 ? 14.5 : 12.2));
+      doc.setFontSize(h >= 60 ? 17 : (h >= 40 ? 15.5 : 13.2));
       doc.setTextColor(15, 15, 15);
       const hLines = doc.splitTextToSize(headlineStr, textW).slice(0, 2);
       doc.text(hLines, contentX, ty);
-      ty += hLines.length * (innerH >= 58 ? 5.6 : (innerH >= 38 ? 5.0 : 4.3)) + 1.2;
+      ty += hLines.length * (h >= 60 ? 6.0 : (h >= 40 ? 5.3 : 4.6)) + 1.4;
 
       const offerBody = pdfSafeText(ad.details || ad.subtitle || '');
-      const footerReserved = 7.5;
-      const availBodyH = (innerY + innerH - footerReserved) - ty;
-      if (offerBody && availBodyH > 3.2) {
+      const footerReserved = 9.0;
+      const availBodyH = (y + h - footerReserved) - ty;
+      if (offerBody && availBodyH > 3.5) {
         doc.setFont('times', 'normal');
-        doc.setFontSize(innerH >= 58 ? 9.2 : 8.5);
+        doc.setFontSize(h >= 60 ? 9.6 : 8.9);
         doc.setTextColor(40, 40, 40);
-        const maxLines = Math.max(1, Math.min(8, Math.floor(availBodyH / 3.7)));
+        const maxLines = Math.max(1, Math.min(8, Math.floor(availBodyH / 3.9)));
         doc.text(doc.splitTextToSize(offerBody, textW).slice(0, maxLines), contentX, ty);
       }
 
-      const linksY = innerY + innerH - 2.4;
+      const linksY = y + h - 4.2;
+      doc.setDrawColor(195, 188, 175);
+      doc.setLineWidth(0.2);
+      doc.line(contentX, linksY - 3.6, x + w - 4.5, linksY - 3.6);
+
       let lx = contentX;
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(7.4);
+      doc.setFontSize(7.6);
       actions.forEach((act, idx) => {
-        if (lx > x + w - 14) return;
+        if (lx > x + w - 16) return;
         const lbl = pdfSafeText(act.label);
         const tw = doc.getTextWidth(lbl);
-        if (lx + tw > x + w - 2.5) return;
+        if (lx + tw > x + w - 4.5) return;
 
         doc.setTextColor(act.color[0], act.color[1], act.color[2]);
         doc.text(lbl, lx, linksY);
         if (act.url) {
           doc.setDrawColor(act.color[0], act.color[1], act.color[2]);
-          doc.setLineWidth(0.18);
-          doc.line(lx, linksY + 0.6, lx + tw, linksY + 0.6);
-          doc.link(lx, linksY - 3.0, tw, 4.2, { url: act.url });
+          doc.setLineWidth(0.2);
+          doc.line(lx, linksY + 0.7, lx + tw, linksY + 0.7);
+          doc.link(lx, linksY - 3.2, tw, 4.5, { url: act.url });
         }
         lx += tw;
-        if (idx < actions.length - 1 && lx + 5 < x + w - 2.5) {
+        if (idx < actions.length - 1 && lx + 5 < x + w - 4.5) {
           doc.setTextColor(130, 130, 130);
           doc.text('  |  ', lx, linksY);
           lx += doc.getTextWidth('  |  ');
@@ -1968,81 +1823,87 @@ javascript
       return;
     }
 
-    // 4. STACKED MODE (Photo Top, Details Below)
-    let cy = innerY + 1.0;
-    const padX = 2.0;
+    // STACKED PORTRAIT / PALM / CORNER / COLUMN DISPLAY AD (Crisp Photo on Top, Full Details Below)
+    let cy = y + 2.5;
+    const padX = 3.2;
     const innerW = w - padX * 2;
-    const footerSpace = actions.length > 1 && w < 85 ? 9.5 : 6.0;
+    const footerSpace = actions.length > 1 && w < 85 ? 10.5 : 7.0;
 
-    if (ad.imagePack?.dataUrl && innerH >= 36) {
+    if (ad.imagePack?.dataUrl && h >= 44) {
       const ratio = ad.imagePack.ratio || 1.5;
-      const share = ad.layoutMode === 'custom' ? imgRatioPct : (ratio < 1.05 ? 0.62 : 0.52);
-      const maxImgH = Math.max(18, (innerH - footerSpace - 18) * share * 1.35);
-      let imgW = w;
-      let imgH = Math.min(innerH * share, maxImgH, imgW / ratio);
+      const maxImgShare = ratio < 1.05 ? 0.62 : 0.50;
+      const maxImgH = Math.max(20, (h - footerSpace - 22) * (ratio < 1.05 ? 0.78 : 0.66));
+      let imgW = w - 2.6;
+      let imgH = Math.min(h * maxImgShare, maxImgH, imgW / ratio);
 
-      if (imgH * ratio < imgW - 3) {
+      // If portrait photo inside a wider box (e.g. 2-col palm), center cleanly without stretching
+      if (imgH * ratio < imgW - 4) {
         imgW = imgH * ratio;
       }
       const imgX = x + (w - imgW) / 2;
-      const imgY = innerY;
+      const imgY = y + 1.4;
 
       try {
         doc.addImage(ad.imagePack.dataUrl, 'JPEG', imgX, imgY, imgW, imgH, undefined, 'FAST');
         if (ad.url) doc.link(imgX, imgY, imgW, imgH, { url: ad.url });
-        cy = imgY + imgH + 3.8;
+        cy = imgY + imgH + 4.0;
       } catch {}
     } else {
-      cy = innerY + 4.0;
+      cy = y + 6.0;
     }
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(w >= 100 ? 6.4 : 5.7);
+    doc.setFontSize(w >= 100 ? 6.6 : 5.9);
     doc.setTextColor(180, 40, 28);
-    doc.text(pdfSafeText(`${(ad.badge || 'SPONSORED').toUpperCase()}  |  T&C NEWS E-PAPER`), x + padX, cy);
-    cy += 4.1;
+    doc.text(pdfSafeText(`${(ad.badge || 'SPONSORED').toUpperCase()}  |  TODAY'S T&C NEWS E-PAPER`), x + padX, cy);
+    cy += 4.4;
 
     const headlineStr = pdfSafeText(
       ad.subtitle && ad.subtitle !== ad.details ? `${ad.title} - ${ad.subtitle}` : ad.title
     );
     doc.setFont('times', 'bold');
-    doc.setFontSize(w >= 100 ? 12.5 : 10.2);
+    doc.setFontSize(w >= 100 ? 13 : 10.6);
     doc.setTextColor(15, 15, 15);
     const hLines = doc.splitTextToSize(headlineStr, innerW).slice(0, 2);
     doc.text(hLines, x + padX, cy);
-    cy += hLines.length * (w >= 100 ? 4.4 : 3.7) + 1.0;
+    cy += hLines.length * (w >= 100 ? 4.6 : 3.9) + 1.0;
 
     const offerBody = pdfSafeText(ad.details || ad.subtitle || '');
-    const footerLimit = innerY + innerH - footerSpace;
+    const footerLimit = y + h - footerSpace;
     if (offerBody && cy + 3 < footerLimit) {
       doc.setFont('times', 'normal');
-      doc.setFontSize(w >= 100 ? 8.3 : 7.4);
+      doc.setFontSize(w >= 100 ? 8.5 : 7.6);
       doc.setTextColor(40, 40, 40);
-      const maxL = Math.max(1, Math.floor((footerLimit - cy) / 3.3));
+      const maxL = Math.max(1, Math.floor((footerLimit - cy) / 3.4));
       doc.text(doc.splitTextToSize(offerBody, innerW).slice(0, maxL), x + padX, cy);
     }
 
-    const lineStartY = innerY + innerH - (footerSpace - 2.2);
+    // Contact / Link Strip at bottom (wraps cleanly to 2 lines in narrow 1-col portrait boxes!)
+    const lineStartY = y + h - (footerSpace - 2.6);
+    doc.setDrawColor(195, 188, 175);
+    doc.setLineWidth(0.2);
+    doc.line(x + padX, lineStartY - 3.0, x + w - padX, lineStartY - 3.0);
+
     let lx = x + padX;
     let ly = lineStartY;
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(w >= 100 ? 7.0 : 6.2);
+    doc.setFontSize(w >= 100 ? 7.2 : 6.4);
     actions.forEach((act, idx) => {
       const lbl = pdfSafeText(act.label);
       const tw = doc.getTextWidth(lbl);
       if (lx > x + padX && lx + tw > x + w - padX) {
         lx = x + padX;
-        ly += 3.6;
+        ly += 3.8;
       }
-      if (ly > innerY + innerH - 1.0 || tw > innerW + 2) return;
+      if (ly > y + h - 1.5 || tw > innerW + 2) return;
 
       doc.setTextColor(act.color[0], act.color[1], act.color[2]);
       doc.text(lbl, lx, ly);
       if (act.url) {
         doc.setDrawColor(act.color[0], act.color[1], act.color[2]);
-        doc.setLineWidth(0.16);
-        doc.line(lx, ly + 0.5, lx + tw, ly + 0.5);
-        doc.link(lx, ly - 2.6, tw, 3.6, { url: act.url });
+        doc.setLineWidth(0.18);
+        doc.line(lx, ly + 0.55, lx + tw, ly + 0.55);
+        doc.link(lx, ly - 2.8, tw, 3.8, { url: act.url });
       }
       lx += tw;
       if (idx < actions.length - 1 && lx + 4 < x + w - padX) {
@@ -2053,48 +1914,28 @@ javascript
     });
   }
 
-  /* Carves exact newspaper breathing margin (4 mm) around any column-based OR freeform drawn ad */
   function carveAdFromIntervals(colIntervals, cStart, cEnd, adTop, adBottom) {
-    const padTop = adTop - 4.0;
-    const padBot = adBottom + 4.0;
+    const padTop = adTop - 3.5;
+    const padBot = adBottom + 3.5;
     for (let c = cStart; c <= cEnd; c++) {
-      if (!colIntervals[c]) continue;
       const nextList = [];
       for (const seg of colIntervals[c]) {
         if (padBot <= seg.top || padTop >= seg.bottom) {
           nextList.push(seg);
         } else {
-          if (padTop - seg.top >= 15) nextList.push({ top: seg.top, bottom: padTop });
-          if (seg.bottom - padBot >= 15) nextList.push({ top: padBot, bottom: seg.bottom });
+          if (padTop - seg.top >= 16) nextList.push({ top: seg.top, bottom: padTop });
+          if (seg.bottom - padBot >= 16) nextList.push({ top: padBot, bottom: seg.bottom });
         }
       }
       colIntervals[c] = nextList;
     }
   }
 
-  function carveFreeformAdFromIntervals(colIntervals, adX, adY, adW, adH, M, colW, colGap) {
-    const adRight = adX + adW;
-    let cStart = 2;
-    let cEnd = 0;
-    for (let c = 0; c < 3; c++) {
-      const cx0 = M + c * (colW + colGap);
-      const cx1 = cx0 + colW;
-      if (adX < cx1 + 2 && adRight > cx0 - 2) {
-        cStart = Math.min(cStart, c);
-        cEnd = Math.max(cEnd, c);
-      }
-    }
-    if (cStart <= cEnd) {
-      carveAdFromIntervals(colIntervals, cStart, cEnd, adY, adY + adH);
-    }
-    return { cStart, cEnd };
-  }
-
   function drawPageColumnDividers(doc, pageAds, topY, maxY, M, colW, colGap) {
     const divBlocked = [[], []];
     pageAds.forEach((pAd) => {
-      if (pAd.cStart <= 0 && pAd.cEnd >= 1) divBlocked[0].push({ top: pAd.y - 3, bottom: pAd.y + pAd.h + 3 });
-      if (pAd.cStart <= 1 && pAd.cEnd >= 2) divBlocked[1].push({ top: pAd.y - 3, bottom: pAd.y + pAd.h + 3 });
+      if (pAd.cStart <= 0 && pAd.cEnd >= 1) divBlocked[0].push({ top: pAd.y - 2, bottom: pAd.y + pAd.h + 2 });
+      if (pAd.cStart <= 1 && pAd.cEnd >= 2) divBlocked[1].push({ top: pAd.y - 2, bottom: pAd.y + pAd.h + 2 });
     });
 
     [0, 1].forEach((dIdx) => {
@@ -2118,15 +1959,12 @@ javascript
     });
   }
 
-  /* =========================================================================
-     MULTI-PAGE (3+ PAGES) PDF GENERATOR WITH BLENDED STORY PHOTOS & AD CAUTION
-     ========================================================================= */
   window.downloadEpaperPdf = async function (btnEl) {
     if (!currentEditionData) return;
     const oldHtml = btnEl ? btnEl.innerHTML : '';
     if (btnEl) {
       btnEl.disabled = true;
-      btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Building Broadsheet PDF...';
+      btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Building 3-Page Broadsheet...';
     }
 
     let ed = currentEditionData;
@@ -2148,26 +1986,7 @@ javascript
         resolveEpaperPdfAds()
       ]);
 
-      // Preload up to 10 news story images so at least 5 of the first 10 stories have blended photos
-      const candidateStories = [
-        ...(ed.local || []),
-        ...(ed.national || []),
-        ...(ed.world || [])
-      ].slice(0, 12);
-
-      const storyPhotoMap = new Map();
-      await Promise.all(
-        candidateStories
-          .filter((a) => a.image)
-          .slice(0, 8)
-          .map(async (art) => {
-            const pack = await loadStoryPhoto(art.image);
-            if (pack) storyPhotoMap.set(art.id || art.title, pack);
-          })
-      );
-
-      const findSlotAd = (p, pos) => allPdfAds.find((a) => !a.isFreeform && a.page === p && a.pos === pos) || null;
-      const maxConfiguredAdPage = allPdfAds.reduce((mx, a) => Math.max(mx, a.page || 1), 3);
+      const findSlotAd = (p, pos) => allPdfAds.find((a) => a.page === p && a.pos === pos) || null;
 
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const pageW = doc.internal.pageSize.getWidth();
@@ -2178,30 +1997,17 @@ javascript
       const colW = (W - colGap * 2) / 3;
       const colX = (c) => M + c * (colW + colGap);
 
-      const paintNewsprintBg = (pageNum, hasAdsOnPage = false) => {
+      const paintNewsprintBg = (pageNum) => {
         doc.setFillColor(252, 250, 244);
         doc.rect(0, 0, pageW, pageH, 'F');
-
-        if (hasAdsOnPage) {
-          doc.setFont('helvetica', 'italic');
-          doc.setFontSize(6.2);
-          doc.setTextColor(115, 110, 102);
-          doc.text(
-            'Caution: Advertisements are published as supplied by advertisers. Readers should verify offers independently before making payments.',
-            pageW / 2,
-            pageH - 11.5,
-            { align: 'center' }
-          );
-        }
-
         doc.setDrawColor(160, 155, 145);
         doc.setLineWidth(0.25);
-        doc.line(M, pageH - 9.5, pageW - M, pageH - 9.5);
+        doc.line(M, pageH - 10, pageW - M, pageH - 10);
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(7.5);
         doc.setTextColor(95, 95, 95);
-        doc.text(`T&C News E-Paper  |  ${pdfSafeText(formatDisplayDate(ed.date))}`, M, pageH - 5.5);
-        doc.text(`Page ${pageNum}`, pageW - M, pageH - 5.5, { align: 'right' });
+        doc.text(`T&C News E-Paper  |  ${pdfSafeText(formatDisplayDate(ed.date))}`, M, pageH - 6);
+        doc.text(`Page ${pageNum}`, pageW - M, pageH - 6, { align: 'right' });
         doc.setTextColor(20, 20, 20);
       };
 
@@ -2219,8 +2025,7 @@ javascript
       const { sun, moon } = ed.almanac || { sun: {}, moon: getLunarInfo(ed.date) };
 
       /* ==================== PAGE 1 CHROME & UPPER ZONE ==================== */
-      const p1HasAnyAds = allPdfAds.some((a) => a.page === 1);
-      paintNewsprintBg(1, p1HasAnyAds);
+      paintNewsprintBg(1);
 
       let y = 11;
       doc.setDrawColor(22, 22, 22);
@@ -2283,8 +2088,6 @@ javascript
       const lead = allLocal[0] || (ed.national || [])[0] || (ed.world || [])[0];
       const localRest = allLocal.filter((a) => a !== lead);
 
-      let blendedPhotoCount = 0;
-
       let ly = zoneTop;
       if (frontTopLeftAd) {
         const ftlW = frontTopLeftAd.cols >= 2 ? leadW : colW;
@@ -2300,7 +2103,7 @@ javascript
         doc.setFontSize(7.5);
         doc.setTextColor(185, 28, 28);
         doc.text(pdfSafeText(`LEAD STORY  |  ${(lead.scope || 'LOCAL').toUpperCase()}  |  ${lead.source || ''}`), M, ly);
-        ly += 6.0;
+        ly += 6.5;
 
         doc.setFont('times', 'bold');
         doc.setFontSize(14.5);
@@ -2309,19 +2112,9 @@ javascript
         doc.text(leadTitleLines, M, ly);
         ly += leadTitleLines.length * 5.4 + 1.4;
 
-        const leadPhoto = storyPhotoMap.get(lead.id || lead.title);
-        if (leadPhoto?.dataUrl) {
-          const lpH = 38;
-          try {
-            doc.addImage(leadPhoto.dataUrl, 'JPEG', M, ly, leadW, lpH, undefined, 'FAST');
-            ly += lpH + 3.0;
-            blendedPhotoCount++;
-          } catch {}
-        }
-
         doc.setDrawColor(200, 195, 185);
         doc.line(M, ly, M + leadW, ly);
-        ly += 3.5;
+        ly += 3.8;
 
         const leadBody = pdfSafeText(lead.summary || '');
         if (leadBody && leadBody.toLowerCase() !== pdfSafeText(lead.title).toLowerCase()) {
@@ -2332,7 +2125,7 @@ javascript
           const half = Math.ceil(bodyLines.length / 2);
           const colA = bodyLines.slice(0, half);
           const colB = bodyLines.slice(half);
-          const maxAvail = (frontTopAd || frontTopLeftAd || leadPhoto) ? 10 : 16;
+          const maxAvail = (frontTopAd || frontTopLeftAd) ? 13 : 18;
           const rowsToDraw = Math.min(half, maxAvail);
           doc.text(colA.slice(0, rowsToDraw), M, ly);
           doc.text(colB.slice(0, rowsToDraw), M + miniW + 5, ly);
@@ -2341,7 +2134,7 @@ javascript
       }
 
       let usedBriefs = 0;
-      const briefsMaxBottom = (frontTopAd || frontTopLeftAd || frontTopRightAd) ? 190 : 155;
+      const briefsMaxBottom = (frontTopAd || frontTopLeftAd || frontTopRightAd) ? 180 : 140;
       if (ly + 24 <= briefsMaxBottom && localRest.length > 0) {
         doc.setDrawColor(25, 25, 25);
         doc.setLineWidth(0.4);
@@ -2458,99 +2251,55 @@ javascript
       doc.setLineWidth(0.5);
       doc.line(M, zoneBottom + 1.5, pageW - M, zoneBottom + 1.5);
 
-      /* ==================== UNIVERSAL AD PLACEMENT ENGINE (DYNAMIC 3+ PAGES) ==================== */
+      /* ==================== UNIVERSAL AD PLACEMENT ENGINE (PAGES 1, 2 & 3) ==================== */
       const p1LowerTop = zoneBottom + 5.5;
-      const pOtherTop = 16;
-      const pMaxBot = pageH - 16;
+      const p2Top = 16;
+      const p3Top = 16;
+      const pMaxBot = pageH - 14;
 
-      const pagePlacements = {};
-      const pageColIntervals = {};
-
-      function initPageIntervals(pNum) {
-        if (pagePlacements[pNum]) return;
-        const topY = pNum === 1 ? p1LowerTop : pOtherTop;
-        pagePlacements[pNum] = [];
-        pageColIntervals[pNum] = [
-          [{ top: topY, bottom: pMaxBot }],
-          [{ top: topY, bottom: pMaxBot }],
-          [{ top: topY, bottom: pMaxBot }]
-        ];
-      }
-
-      const totalPagesToInit = Math.max(4, maxConfiguredAdPage);
-      for (let p = 1; p <= totalPagesToInit; p++) {
-        initPageIntervals(p);
-      }
+      const pagePlacements = { 1: [], 2: [], 3: [] };
+      const pageColIntervals = {
+        1: [[{ top: p1LowerTop, bottom: pMaxBot }], [{ top: p1LowerTop, bottom: pMaxBot }], [{ top: p1LowerTop, bottom: pMaxBot }]],
+        2: [[{ top: p2Top, bottom: pMaxBot }], [{ top: p2Top, bottom: pMaxBot }], [{ top: p2Top, bottom: pMaxBot }]],
+        3: [[{ top: p3Top, bottom: pMaxBot }], [{ top: p3Top, bottom: pMaxBot }], [{ top: p3Top, bottom: pMaxBot }]]
+      };
 
       const upperHandled = new Set(['1:top', '1:top-left', '1:top-right', '1:side']);
 
-      function registerRectAdSafe(pNum, ad, cStart, cEnd, rawY, rawH, customX = null, customW = null) {
-        initPageIntervals(pNum);
-        const minTop = pNum === 1 ? p1LowerTop : pOtherTop;
-        const maxBot = pageH - 15;
+      function registerRectAdSafe(pNum, ad, cStart, cEnd, rawY, rawH) {
+        const minTop = pNum === 1 ? p1LowerTop : 16;
+        const maxBot = pageH - 13;
         let adY = Math.max(minTop, rawY);
         let adH = Math.min(rawH, maxBot - adY);
 
+        // Collision guard against any already-placed ad on the same page
         for (const ex of pagePlacements[pNum]) {
           if (cStart <= ex.cEnd && cEnd >= ex.cStart) {
-            if (adY < ex.y + ex.h + 4 && adY + adH + 4 > ex.y) {
+            if (adY < ex.y + ex.h + 3 && adY + adH + 3 > ex.y) {
               if (adY < ex.y) {
-                adH = Math.min(adH, ex.y - 4 - adY);
+                adH = Math.min(adH, ex.y - 3 - adY);
               } else {
-                adY = ex.y + ex.h + 4;
+                adY = ex.y + ex.h + 3;
                 adH = Math.min(adH, maxBot - adY);
               }
             }
           }
         }
-        if (adH < 18) return;
+        if (adH < 20) return;
 
-        const x = customX !== null ? customX : colX(cStart);
-        const w = customW !== null ? customW : ((cEnd - cStart + 1) * colW + (cEnd - cStart) * colGap);
+        const x = colX(cStart);
+        const w = (cEnd - cStart + 1) * colW + (cEnd - cStart) * colGap;
         pagePlacements[pNum].push({ ad, cStart, cEnd, x, y: adY, w, h: adH });
-
-        if (customX !== null && customW !== null) {
-          carveFreeformAdFromIntervals(pageColIntervals[pNum], x, adY, w, adH, M, colW, colGap);
-        } else {
-          carveAdFromIntervals(pageColIntervals[pNum], cStart, cEnd, adY, adY + adH);
-        }
+        carveAdFromIntervals(pageColIntervals[pNum], cStart, cEnd, adY, adY + adH);
       }
 
-      // 1. Place Freeform Drawn Ads first (exact coordinates from Draw Ad Box tool)
+      // Place ALL remaining ads across Page 1, Page 2 & Page 3 in priority order (corners/bottoms/middles/centers)
       allPdfAds
-        .filter((ad) => ad.isFreeform)
-        .forEach((ad) => {
-          initPageIntervals(ad.page);
-          const span = carveFreeformAdFromIntervals(
-            [[], [], []],
-            ad.customX,
-            ad.customY,
-            ad.customW,
-            ad.heightMm,
-            M,
-            colW,
-            colGap
-          );
-          registerRectAdSafe(
-            ad.page,
-            ad,
-            span.cStart,
-            span.cEnd,
-            ad.customY,
-            ad.heightMm,
-            ad.customX,
-            ad.customW
-          );
-        });
-
-      // 2. Place Slot-based Ads across all pages
-      allPdfAds
-        .filter((ad) => !ad.isFreeform && !upperHandled.has(ad.slotKey) && ad.pos !== 'col')
+        .filter((ad) => !upperHandled.has(ad.slotKey) && ad.pos !== 'col')
         .forEach((ad) => {
           const p = ad.page;
-          initPageIntervals(p);
-          const minTop = p === 1 ? p1LowerTop : pOtherTop;
-          const maxBot = pageH - 15;
+          const minTop = p === 1 ? p1LowerTop : 16;
+          const maxBot = pageH - 13;
           const pos = ad.pos;
           const cols = ad.cols;
           const adH = ad.heightMm;
@@ -2592,6 +2341,7 @@ javascript
             cEnd = cols === 1 ? 1 : (cols === 2 ? 1 : 2);
             if (adY == null) adY = Math.max(minTop, Math.round((minTop + maxBot - adH) / 2));
           } else {
+            // 'middle'
             cStart = 0;
             cEnd = cols - 1;
             if (adY == null) adY = Math.max(minTop, Math.round((minTop + maxBot - adH) / 2));
@@ -2603,23 +2353,15 @@ javascript
       pagePlacements[1].forEach((pAd) => drawSeamlessPrintDisplayAd(doc, pAd.ad, pAd.x, pAd.y, pAd.w, pAd.h));
       drawPageColumnDividers(doc, pagePlacements[1], p1LowerTop, pMaxBot, M, colW, colGap);
 
-      /* ==================== DYNAMIC MULTI-PAGE COLUMN STREAM ==================== */
+      /* ==================== 3-PAGE COLUMN SEGMENT STREAM ==================== */
       const allSegs = [];
-      let highestAllocatedPage = 0;
-
-      function appendPageSegments(pNum) {
-        initPageIntervals(pNum);
+      [1, 2, 3].forEach((p) => {
         [0, 1, 2].forEach((c) => {
-          pageColIntervals[pNum][c].forEach((iv) => {
-            allSegs.push({ page: pNum, col: c, top: iv.top, bottom: iv.bottom });
+          pageColIntervals[p][c].forEach((iv) => {
+            allSegs.push({ page: p, col: c, top: iv.top, bottom: iv.bottom });
           });
         });
-        highestAllocatedPage = Math.max(highestAllocatedPage, pNum);
-      }
-
-      for (let p = 1; p <= totalPagesToInit; p++) {
-        appendPageSegments(p);
-      }
+      });
 
       let segIdx = 0;
       let curY = allSegs[0]?.top || p1LowerTop;
@@ -2628,286 +2370,331 @@ javascript
       const ensurePageRendered = (pNum) => {
         if (paintedPages.has(pNum)) return;
         paintedPages.add(pNum);
-        initPageIntervals(pNum);
-        const hasAds = pagePlacements[pNum].length > 0;
         doc.addPage();
-        paintNewsprintBg(pNum, hasAds);
+        paintNewsprintBg(pNum);
         paintContinuationHeader();
         pagePlacements[pNum].forEach((pAd) => drawSeamlessPrintDisplayAd(doc, pAd.ad, pAd.x, pAd.y, pAd.w, pAd.h));
-        drawPageColumnDividers(doc, pagePlacements[pNum], pOtherTop, pMaxBot, M, colW, colGap);
+        drawPageColumnDividers(doc, pagePlacements[pNum], 16, pMaxBot, M, colW, colGap);
       };
 
       const ensureSpace = (neededH) => {
-        while (true) {
-          if (segIdx >= all
-Use code with caution.
-Segs.length) {
-appendPageSegments(highestAllocatedPage + 1);
-}
-const seg = allSegs[segIdx];
-if (curY + neededH <= seg.bottom) {
-ensurePageRendered(seg.page);
-return true;
-}
-segIdx++;
-if (segIdx < allSegs.length) {
-curY = allSegs[segIdx].top;
-}
-}
-};
-const measureStory = (title, body, meta, boxed = false, maxBodyLines = 6, photoPack = null) => {
-const safeT = pdfSafeText(title);
-const safeB = pdfSafeText(body);
-const showBody = safeB && safeB.toLowerCase() !== safeT.toLowerCase();
-const innerW = boxed ? colW - 4 : colW;
-doc.setFont('times', 'bold');
-doc.setFontSize(9.0);
-const tLines = doc.splitTextToSize(safeT, innerW).slice(0, 4);
-const photoH = photoPack?.dataUrl ? Math.round((innerW / (photoPack.ratio || 1.78)) * 10) / 10 : 0;
-doc.setFont('times', 'normal');
-doc.setFontSize(7.8);
-const bLines = showBody ? doc.splitTextToSize(safeB, innerW).slice(0, maxBodyLines) : [];
-const contentH =
-(meta ? 3.2 : 0) +
-tLines.length * 3.6 +
-(photoH > 0 ? photoH + 2.4 : 0) +
-(bLines.length ? bLines.length * 3.1 + 0.8 : 0);
-return {
-tLines,
-bLines,
-photoH,
-contentH,
-totalH: contentH + (boxed ? 5.0 : 3.8)
-};
-};
-const drawSectionHeader = (label, r, g, b) => {
-if (!ensureSpace(22)) return false;
-const cx = colX(allSegs[segIdx].col);
-doc.setFont('helvetica', 'bold');
-doc.setFontSize(8.1);
-doc.setTextColor(r, g, b);
-doc.text(pdfSafeText(label), cx, curY + 2);
-doc.setDrawColor(r, g, b);
-doc.setLineWidth(0.45);
-doc.line(cx, curY + 3.4, cx + colW, curY + 3.4);
-curY += 7.2;
-return true;
-};
-const drawStory = (title, body, meta, boxed = false, maxBodyLines = 6, photoPack = null) => {
-const m = measureStory(title, body, meta, boxed, maxBodyLines, photoPack);
-if (!ensureSpace(m.totalH)) return false;
-const cx = colX(allSegs[segIdx].col);
-if (boxed) {
-doc.setFillColor(244, 240, 230);
-doc.setDrawColor(165, 160, 150);
-doc.setLineWidth(0.25);
-doc.rect(cx, curY - 1.8, colW, m.contentH + 3.2, 'FD');
-}
-const tx = boxed ? cx + 2 : cx;
-let ty = boxed ? curY + 0.9 : curY;
-if (meta) {
-doc.setFont('helvetica', 'bold');
-doc.setFontSize(6.4);
-doc.setTextColor(110, 110, 110);
-doc.text(doc.splitTextToSize(pdfSafeText(meta), boxed ? colW - 4 : colW) [0], tx, ty);
-ty += 3.2;
-}
-doc.setFont('times', 'bold');
-doc.setFontSize(9.0);
-doc.setTextColor(18, 18, 18);
-doc.text(m.tLines, tx, ty);
-ty += m.tLines.length * 3.6 + 0.8;
-if (photoPack?.dataUrl && m.photoH > 0) {
-try {
-doc.addImage(photoPack.dataUrl, 'JPEG', tx, ty, boxed ? colW - 4 : colW, m.photoH, undefined, 'FAST');
-ty += m.photoH + 2.2;
-} catch {}
-}
-if (m.bLines.length) {
-doc.setFont('times', 'normal');
-doc.setFontSize(7.8);
-doc.setTextColor(48, 48, 48);
-doc.text(m.bLines, tx, ty);
-ty += m.bLines.length * 3.1 + 0.3;
-}
-if (!boxed) {
-doc.setDrawColor(215, 210, 200);
-doc.setLineWidth(0.2);
-doc.line(cx, ty + 0.6, cx + colW, ty + 0.6);
-curY = ty + 3.4;
-} else {
-curY = ty + 3.4;
-}
-return true;
-};
-let storySerial = 1;
-const drawFeedList = (items, label, r, g, b, maxLines = 6) => {
-if (!items.length) return;
-if (!drawSectionHeader(label, r, g, b)) return;
-for (const a of items) {
-let photoPack = null;
-// Blend photos into at least 5 of the first 10 stories
-if (storySerial < 10 && blendedPhotoCount < 6) {
-photoPack = storyPhotoMap.get(a.id || a.title) || null;
-if (photoPack) blendedPhotoCount++;
-}
-storySerial++;
-if (!drawStory(a.title, a.summary, a.source, false, maxLines, photoPack)) break;}
-};
-const remainingLocal = localRest.slice(usedBriefs);
-drawFeedList(remainingLocal, 'TELANGANA & LOCAL', 0, 88, 175, 6);
-const natList = (ed.national || []).filter((a) => a !== lead);
-drawFeedList(natList, 'INDIA & NATIONAL DESK', 0, 88, 175, 6);
-const worldList = (ed.world || []).filter((a) => a !== lead);
-drawFeedList(worldList, 'WORLD AFFAIRS', 15, 118, 110, 6);
-drawFeedList(ed.business || [], 'BUSINESS & ECONOMY', 124, 45, 18, 5);
-drawFeedList(ed.tech || [], 'TECH & INNOVATION', 37, 99, 235, 5);
-drawFeedList(ed.sports || [], 'SPORTS DESK', 22, 163, 74, 5);
-const bulletinsList = (ed.bulletins || []).slice(0, 6);
-const jobsList = (ed.jobs || []).slice(0, 6);
-const inlineCol2Ad = findSlotAd(2, 'col');
-const inlineCol3Ad = findSlotAd(3, 'col');
-if (inlineCol2Ad && ensureSpace(inlineCol2Ad.heightMm + 4)) {
-const seg = allSegs[segIdx];
-drawSeamlessPrintDisplayAd(doc, inlineCol2Ad, colX(seg.col), curY, colW, inlineCol2Ad.heightMm);
-curY += inlineCol2Ad.heightMm + 4;
-}
-if (bulletinsList.length && drawSectionHeader('T&C SPECIAL BULLETINS', 180, 95, 6)) {
-bulletinsList.forEach((b) => drawStory(b.title, b.summary, b.category || 'OFFICIAL BULLETIN', false, 4));
-}
-if (inlineCol3Ad && ensureSpace(inlineCol3Ad.heightMm + 4)) {
-const seg = allSegs[segIdx];
-drawSeamlessPrintDisplayAd(doc, inlineCol3Ad, colX(seg.col), curY, colW, inlineCol3Ad.heightMm);
-curY += inlineCol3Ad.heightMm + 4;
-}
-if (jobsList.length && drawSectionHeader('CAREER & JOBS CLASSIFIEDS', 5, 150, 105)) {
-jobsList.forEach((j) => {
-const info = ${j.company || ''} | ${j.location || ''} | ${j.eligibility || ''} | ${j.salary || ''};
-drawStory(j.title, info, 'VERIFIED OPENING', true, 4);
-});
-}
-const fxUsd = document.getElementById('side-usdinr')?.textContent?.trim();
-const fxEur = document.getElementById('side-eurinr')?.textContent?.trim();
-if ((fxUsd || fxEur) && drawSectionHeader('MARKETS & ADVISORY', 51, 65, 85)) {
-drawStory(
-'Daily Forex & Public Notice',
-USD / INR: ${fxUsd || '--'} | EUR / INR: ${fxEur || '--'}. Verify all job listings independently before applying; do not pay any amount.,
-'T&C DESK',
-true,
-4
-);
-}
-if (ensureSpace(32)) {
-drawSectionHeader('PUBLIC HELPLINES & DIGITAL DESK', 185, 28, 28);
-drawStory(
-'24x7 Essential Helplines',
-'Emergency: 112 | Ambulance: 108 | Women: 181 | Cyber Fraud: 1930 | Railway: 139 | HYDRAA: 1070 | Power: 1912 | Water: 155313.',
-'PUBLIC SAFETY',
-true,
-4
-);
-drawStory(
-'Advertisement Caution & Edition Desk',
-'Advertisements in T&C News E-Paper are provided by third-party advertisers. Verify offers independently before making payments. Contact: muralimanohar.in@gmail.com | WA: +91 95539 04524.',
-'T&C EDITION DESK',
-true,
-4
-);
-}
-doc.save(filename);} catch {
-const htmlDoc = <!DOCTYPE html><html><head><meta charset="utf-8"><title>T&C News E-Paper (${esc(ed.date)})</title></head><body style="max-width:900px;margin:24px auto;font-family:Georgia,serif;">${renderBroadsheetHtml(ed)}</body></html>;
-const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
-const a = document.createElement('a');
-a.href = URL.createObjectURL(blob);
-a.download = TC-News-Epaper-${ed.date}.html;
-a.click();
-setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-} finally {
-if (btnEl) {
-btnEl.disabled = false;
-btnEl.innerHTML = oldHtml;
-}
-}
-};
-/* =========================================================================
-INIT & DEEP LINK (?epaper=YYYY-MM-DD)
-========================================================================= */
-window.initOrRefreshEpaperTab = async function () {
-injectEpaperStyles();
-injectEpaperReaderModal();
-hideDynamicAddonViews();
-if (epaperInitialized && currentEditionData) {
-renderEpaperShell(currentEditionData);
-return;
-}
-epaperInitialized = true;
-await window.selectEpaperDate(currentEditionDate);
-};
-function openDeepLinkIfPresent() {
-const params = new URLSearchParams(window.location.search);
-const epDate = params.get('epaper');
-const tabParam = params.get('tab');
-if (epDate || tabParam === 'epaper') {
-if (epDate && /^\d{4}-\d{2}-\d{2}$/.test(epDate)) {
-const today = getTodayIstStr();
-currentEditionDate = epDate <= today ? epDate : today;
-}
-if (typeof window.switchMainTab === 'function') {
-window.switchMainTab('epaper');
-} else {
-activateEpaperTabDirectly();
-}
-}
-}
-function init() {
-injectEpaperStyles();
-injectEpaperReaderModal();
-installSwitchMainTabGuard();
-syncResponsiveNavLayout();
-observeInjectedNavTabs();
-setupTabSwipeGesture();
-openDeepLinkIfPresent();
-window.addEventListener('load', () => {
-installSwitchMainTabGuard();
-setTimeout(() => {
-installSwitchMainTabGuard();
-syncResponsiveNavLayout();
-const params = new URLSearchParams(window.location.search);
-if (params.get('epaper') || params.get('tab') === 'epaper') {
-const viewEp = document.getElementById('view-epaper');
-if (!viewEp || viewEp.classList.contains('hidden')) {
-openDeepLinkIfPresent();
-}
-}
-}, 280);
-});
-document.addEventListener('click', (e) => {
-const menu = document.getElementById('tc-more-menu');
-const btn = document.getElementById('tab-btn-more');
-if (menu && !menu.classList.contains('hidden')) {
-if (!menu.contains(e.target) && (!btn || !btn.contains(e.target))) {
-window.closeMoreNavMenu();
-}
-}
-});
-window.addEventListener('resize', () => {
-const isDesk = window.innerWidth >= DESKTOP_BP;
-if (isDesk !== lastViewportIsDesktop) {
-syncResponsiveNavLayout();
-}
-const menu = document.getElementById('tc-more-menu');
-if (menu && !menu.classList.contains('hidden')) positionMoreMenu();
-});
-document.addEventListener('keydown', (e) => {
-if (e.key === 'Escape') {
-window.closeMoreNavMenu();
-window.closeEpaperReader();
-}
-});
-}
-if (document.readyState === 'loading') {
-document.addEventListener('DOMContentLoaded', init);
-} else {
-init();
-}
+        while (segIdx < allSegs.length) {
+          const seg = allSegs[segIdx];
+          if (curY + neededH <= seg.bottom) {
+            ensurePageRendered(seg.page);
+            return true;
+          }
+          segIdx++;
+          if (segIdx < allSegs.length) curY = allSegs[segIdx].top;
+        }
+        return false;
+      };
+
+      const getRemainingMm = () => {
+        if (segIdx >= allSegs.length) return 0;
+        let rem = Math.max(0, allSegs[segIdx].bottom - curY);
+        for (let i = segIdx + 1; i < allSegs.length; i++) {
+          rem += Math.max(0, allSegs[i].bottom - allSegs[i].top);
+        }
+        return rem;
+      };
+
+      const measureStory = (title, body, meta, boxed = false, maxBodyLines = 6) => {
+        const safeT = pdfSafeText(title);
+        const safeB = pdfSafeText(body);
+        const showBody = safeB && safeB.toLowerCase() !== safeT.toLowerCase();
+        const innerW = boxed ? colW - 4 : colW;
+
+        doc.setFont('times', 'bold');
+        doc.setFontSize(9.0);
+        const tLines = doc.splitTextToSize(safeT, innerW).slice(0, 4);
+
+        doc.setFont('times', 'normal');
+        doc.setFontSize(7.8);
+        const bLines = showBody ? doc.splitTextToSize(safeB, innerW).slice(0, maxBodyLines) : [];
+
+        const contentH =
+          (meta ? 3.2 : 0) +
+          tLines.length * 3.6 +
+          (bLines.length ? bLines.length * 3.1 + 0.8 : 0);
+
+        return {
+          tLines,
+          bLines,
+          contentH,
+          totalH: contentH + (boxed ? 5.0 : 3.6)
+        };
+      };
+
+      const drawSectionHeader = (label, r, g, b) => {
+        if (!ensureSpace(22)) return false;
+        const cx = colX(allSegs[segIdx].col);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.1);
+        doc.setTextColor(r, g, b);
+        doc.text(pdfSafeText(label), cx, curY + 2);
+        doc.setDrawColor(r, g, b);
+        doc.setLineWidth(0.45);
+        doc.line(cx, curY + 3.4, cx + colW, curY + 3.4);
+        curY += 7.2;
+        return true;
+      };
+
+      const drawStory = (title, body, meta, boxed = false, maxBodyLines = 6) => {
+        const m = measureStory(title, body, meta, boxed, maxBodyLines);
+        if (!ensureSpace(m.totalH)) return false;
+
+        const cx = colX(allSegs[segIdx].col);
+        if (boxed) {
+          doc.setFillColor(244, 240, 230);
+          doc.setDrawColor(165, 160, 150);
+          doc.setLineWidth(0.25);
+          doc.rect(cx, curY - 1.8, colW, m.contentH + 3.2, 'FD');
+        }
+
+        const tx = boxed ? cx + 2 : cx;
+        let ty = boxed ? curY + 0.9 : curY;
+
+        if (meta) {
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(6.4);
+          doc.setTextColor(110, 110, 110);
+          doc.text(doc.splitTextToSize(pdfSafeText(meta), boxed ? colW - 4 : colW)[0], tx, ty);
+          ty += 3.2;
+        }
+
+        doc.setFont('times', 'bold');
+        doc.setFontSize(9.0);
+        doc.setTextColor(18, 18, 18);
+        doc.text(m.tLines, tx, ty);
+        ty += m.tLines.length * 3.6 + 0.6;
+
+        if (m.bLines.length) {
+          doc.setFont('times', 'normal');
+          doc.setFontSize(7.8);
+          doc.setTextColor(48, 48, 48);
+          doc.text(m.bLines, tx, ty);
+          ty += m.bLines.length * 3.1 + 0.3;
+        }
+
+        if (!boxed) {
+          doc.setDrawColor(215, 210, 200);
+          doc.setLineWidth(0.2);
+          doc.line(cx, ty + 0.6, cx + colW, ty + 0.6);
+          curY = ty + 3.2;
+        } else {
+          curY = ty + 3.4;
+        }
+        return true;
+      };
+
+      const fxUsd = document.getElementById('side-usdinr')?.textContent?.trim();
+      const fxEur = document.getElementById('side-eurinr')?.textContent?.trim();
+      const bulletinsList = (ed.bulletins || []).slice(0, 6);
+      const jobsList = (ed.jobs || []).slice(0, 6);
+      const inlineCol2Ad = findSlotAd(2, 'col');
+      const inlineCol3Ad = findSlotAd(3, 'col');
+
+      let reservedTailMm = 0;
+      if (bulletinsList.length) {
+        reservedTailMm += 9;
+        bulletinsList.forEach((b) => {
+          reservedTailMm += measureStory(b.title, b.summary, b.category || 'OFFICIAL BULLETIN', false, 4).totalH;
+        });
+      }
+      [inlineCol2Ad, inlineCol3Ad].filter(Boolean).forEach((ad) => { reservedTailMm += ad.heightMm + 6; });
+      if (jobsList.length) {
+        reservedTailMm += 9;
+        jobsList.forEach((j) => {
+          const info = `${j.company || ''} | ${j.location || ''} | ${j.eligibility || ''} | ${j.salary || ''}`;
+          reservedTailMm += measureStory(j.title, info, 'VERIFIED OPENING', true, 4).totalH;
+        });
+      }
+      if (fxUsd || fxEur) reservedTailMm += 26;
+      reservedTailMm += 36;
+
+      const drawFeedList = (items, label, r, g, b, maxLines = 6) => {
+        if (!items.length) return;
+        const firstM = measureStory(items[0].title, items[0].summary, items[0].source, false, maxLines);
+        if (getRemainingMm() - (firstM.totalH + 10) < reservedTailMm) return;
+        if (!drawSectionHeader(label, r, g, b)) return;
+
+        for (const a of items) {
+          const m = measureStory(a.title, a.summary, a.source, false, maxLines);
+          if (getRemainingMm() - m.totalH < reservedTailMm) break;
+          if (!drawStory(a.title, a.summary, a.source, false, maxLines)) break;
+        }
+      };
+
+      const remainingLocal = localRest.slice(usedBriefs);
+      drawFeedList(remainingLocal, 'TELANGANA & LOCAL', 0, 88, 175, 6);
+
+      const natList = (ed.national || []).filter((a) => a !== lead);
+      drawFeedList(natList, 'INDIA & NATIONAL DESK', 0, 88, 175, 6);
+
+      const worldList = (ed.world || []).filter((a) => a !== lead);
+      drawFeedList(worldList, 'WORLD AFFAIRS', 15, 118, 110, 6);
+
+      drawFeedList(ed.business || [], 'BUSINESS & ECONOMY', 124, 45, 18, 5);
+      drawFeedList(ed.tech || [], 'TECH & INNOVATION', 37, 99, 235, 5);
+      drawFeedList(ed.sports || [], 'SPORTS DESK', 22, 163, 74, 5);
+
+      if (inlineCol2Ad && ensureSpace(inlineCol2Ad.heightMm + 4)) {
+        const seg = allSegs[segIdx];
+        drawSeamlessPrintDisplayAd(doc, inlineCol2Ad, colX(seg.col), curY, colW, inlineCol2Ad.heightMm);
+        curY += inlineCol2Ad.heightMm + 4;
+      }
+
+      if (bulletinsList.length && drawSectionHeader('T&C SPECIAL BULLETINS', 180, 95, 6)) {
+        bulletinsList.forEach((b) => drawStory(b.title, b.summary, b.category || 'OFFICIAL BULLETIN', false, 4));
+      }
+
+      if (inlineCol3Ad && ensureSpace(inlineCol3Ad.heightMm + 4)) {
+        const seg = allSegs[segIdx];
+        drawSeamlessPrintDisplayAd(doc, inlineCol3Ad, colX(seg.col), curY, colW, inlineCol3Ad.heightMm);
+        curY += inlineCol3Ad.heightMm + 4;
+      }
+
+      if (jobsList.length && drawSectionHeader('CAREER & JOBS CLASSIFIEDS', 5, 150, 105)) {
+        jobsList.forEach((j) => {
+          const info = `${j.company || ''} | ${j.location || ''} | ${j.eligibility || ''} | ${j.salary || ''}`;
+          drawStory(j.title, info, 'VERIFIED OPENING', true, 4);
+        });
+      }
+
+      if ((fxUsd || fxEur) && drawSectionHeader('MARKETS & ADVISORY', 51, 65, 85)) {
+        drawStory(
+          'Daily Forex & Public Notice',
+          `USD / INR: ${fxUsd || '--'} | EUR / INR: ${fxEur || '--'}. Verify all job listings independently before applying; do not pay any amount.`,
+          'T&C DESK',
+          true,
+          4
+        );
+      }
+
+      if (ensureSpace(32)) {
+        drawSectionHeader('PUBLIC HELPLINES & DIGITAL DESK', 185, 28, 28);
+        drawStory(
+          '24x7 Essential Helplines',
+          'Emergency: 112 | Ambulance: 108 | Women: 181 | Cyber Fraud: 1930 | Railway: 139 | HYDRAA: 1070 | Power: 1912 | Water: 155313.',
+          'PUBLIC SAFETY',
+          true,
+          4
+        );
+        if (getRemainingMm() > 24) {
+          drawStory(
+            'Read & Advertise on T&C News Hub',
+            'Visit tastyandcomfort.github.io/news for live updates, E-Paper archives, jobs & flight radar. Email: muralimanohar.in@gmail.com | WA: +91 95539 04524.',
+            'T&C EDITION DESK',
+            true,
+            4
+          );
+        }
+      }
+
+      doc.save(filename);
+    } catch {
+      const htmlDoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>T&C News E-Paper (${esc(ed.date)})</title></head><body style="max-width:900px;margin:24px auto;font-family:Georgia,serif;">${renderBroadsheetHtml(ed)}</body></html>`;
+      const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `TC-News-Epaper-${ed.date}.html`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    } finally {
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.innerHTML = oldHtml;
+      }
+    }
+  };
+
+  /* =========================================================================
+     INIT & DEEP LINK (?epaper=YYYY-MM-DD)
+     ========================================================================= */
+  window.initOrRefreshEpaperTab = async function () {
+    injectEpaperStyles();
+    injectEpaperReaderModal();
+    hideDynamicAddonViews();
+    if (epaperInitialized && currentEditionData) {
+      renderEpaperShell(currentEditionData);
+      return;
+    }
+    epaperInitialized = true;
+    await window.selectEpaperDate(currentEditionDate);
+  };
+
+  function openDeepLinkIfPresent() {
+    const params = new URLSearchParams(window.location.search);
+    const epDate = params.get('epaper');
+    const tabParam = params.get('tab');
+    if (epDate || tabParam === 'epaper') {
+      if (epDate && /^\d{4}-\d{2}-\d{2}$/.test(epDate)) {
+        const today = getTodayIstStr();
+        currentEditionDate = epDate <= today ? epDate : today;
+      }
+      if (typeof window.switchMainTab === 'function') {
+        window.switchMainTab('epaper');
+      } else {
+        activateEpaperTabDirectly();
+      }
+    }
+  }
+
+  function init() {
+    injectEpaperStyles();
+    injectEpaperReaderModal();
+    installSwitchMainTabGuard();
+    syncResponsiveNavLayout();
+    observeInjectedNavTabs();
+    setupTabSwipeGesture();
+    openDeepLinkIfPresent();
+
+    window.addEventListener('load', () => {
+      installSwitchMainTabGuard();
+      setTimeout(() => {
+        installSwitchMainTabGuard();
+        syncResponsiveNavLayout();
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('epaper') || params.get('tab') === 'epaper') {
+          const viewEp = document.getElementById('view-epaper');
+          if (!viewEp || viewEp.classList.contains('hidden')) {
+            openDeepLinkIfPresent();
+          }
+        }
+      }, 280);
+    });
+
+    document.addEventListener('click', (e) => {
+      const menu = document.getElementById('tc-more-menu');
+      const btn = document.getElementById('tab-btn-more');
+      if (menu && !menu.classList.contains('hidden')) {
+        if (!menu.contains(e.target) && (!btn || !btn.contains(e.target))) {
+          window.closeMoreNavMenu();
+        }
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      const isDesk = window.innerWidth >= DESKTOP_BP;
+      if (isDesk !== lastViewportIsDesktop) {
+        syncResponsiveNavLayout();
+      }
+      const menu = document.getElementById('tc-more-menu');
+      if (menu && !menu.classList.contains('hidden')) positionMoreMenu();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        window.closeMoreNavMenu();
+        window.closeEpaperReader();
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
 })();
