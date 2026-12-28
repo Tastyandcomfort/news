@@ -240,18 +240,20 @@
 
     {
   "id": "sample-img-ad",
-  "slots": ["epaper"],
+  "slots": [
+    "epaper"
+  ],
   "pdfBox": {
     "page": 1,
     "x": 10,
-    "y": 195,
+    "y": 197,
     "w": 190,
-    "h": 89
+    "h": 86
   },
   "pdfLayout": "img-top",
   "pdfImgPct": 80,
   "pdfImgFit": "cover",
-  "pdfTextScale": 0.9,
+  "pdfTextScale": 0.88,
   "badge": "Sponsored",
   "tag": "Today's T&C NEWS E-Paper",
   "mediaType": "image",
@@ -279,18 +281,20 @@
     
  {
   "id": "Gymlady-img-ad",
-  "slots": ["epaper"],
+  "slots": [
+    "epaper"
+  ],
   "pdfBox": {
     "page": 2,
     "x": 75,
-    "y": 70,
+    "y": 99,
     "w": 125,
-    "h": 91
+    "h": 70
   },
   "pdfLayout": "auto",
-  "pdfImgPct": 76,
+  "pdfImgPct": 67,
   "pdfImgFit": "cover",
-  "pdfTextScale": 0.8,
+  "pdfTextScale": 0.87,
   "badge": "Sponsored",
   "tag": "Today's T&C NEWS E-Paper",
   "mediaType": "image",
@@ -315,10 +319,11 @@
   "repeatEverySeconds": 0,
   "active": true
 },
-    
-{
+    {
   "id": "gucci-img-ad",
-  "slots": ["epaper"],
+  "slots": [
+    "epaper"
+  ],
   "pdfBox": {
     "page": 3,
     "x": 140,
@@ -327,9 +332,9 @@
     "h": 130
   },
   "pdfLayout": "auto",
-  "pdfImgPct": 66,
+  "pdfImgPct": 65,
   "pdfImgFit": "cover",
-  "pdfTextScale": 1.1,
+  "pdfTextScale": 1.09,
   "badge": "Sponsored",
   "tag": "Today's T&C NEWS E-Paper",
   "mediaType": "image",
@@ -342,7 +347,7 @@
   "url": "https://www.gucci.com/int/en/",
   "secondaryCta": "WhatsApp",
   "secondaryUrl": "https://wa.me/918044350321",
-  "phone": "+91 8044350321",
+  "phone": "",
   "promoCode": "",
   "startsAt": "2026-12-28",
   "expiresAt": "2027-12-30",
