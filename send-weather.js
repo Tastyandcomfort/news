@@ -96,7 +96,7 @@ async function runWeatherNotificationTask() {
         const roundedLon = prefs.gpsCoords.lon.toFixed(2);
         locationKey = `gps_${roundedLat}_${roundedLon}`;
         coords = { lat: prefs.gpsCoords.lat, lon: prefs.gpsCoords.lon };
-        displayLabel = 'Local Area (GPS 📍)';
+        displayLabel = '';
       } else if (prefs.weatherCity && CITY_COORDINATES[prefs.weatherCity]) {
         locationKey = prefs.weatherCity;
         coords = CITY_COORDINATES[prefs.weatherCity];
