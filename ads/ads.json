@@ -304,7 +304,7 @@
   "id": "gucci-img-ad",
   "slots": ["epaper"],
   "pdfSlot": "page3-right-mid",
-  "pdfSize": "portrait",
+  "pdfSize": "auto",
   "pdfCols": 1,
   "pdfHeightMm": 112,
   "badge": "Sponsored",
