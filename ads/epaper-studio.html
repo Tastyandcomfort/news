@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>T&amp;C E-Paper Ad Studio (Smart Reflow &amp; Suitability Advisor)</title>
+  <title>T&amp;C Ad Studio E-Paper</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
@@ -50,14 +50,14 @@
       position: absolute;
       right: -6px;
       bottom: -6px;
-      width: 15px;
-      height: 15px;
+      width: 16px;
+      height: 16px;
       border-radius: 9999px;
       background: #2563eb;
       border: 2px solid #ffffff;
       cursor: nwse-resize;
-      z-index: 25;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+      z-index: 30;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.5);
     }
   </style>
 </head>
@@ -68,7 +68,7 @@
       <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-black text-sm shadow">T&amp;C</div>
         <div>
-          <h1 class="text-sm sm:text-base font-extrabold text-white leading-tight">E-Paper Ad Studio (Live Paragraph Reflow + Suitability Check)</h1>
+          <h1 class="text-sm sm:text-base font-extrabold text-white leading-tight">E-Paper Ad Studio (Clear Borders &amp; News Boundaries)</h1>
           <p id="ads-load-status" class="text-[11px] text-slate-400">Checking ./ads.json...</p>
         </div>
       </div>
@@ -138,7 +138,7 @@
             <input type="checkbox" id="f-snap-cols" checked onchange="renderA4Preview()" /> Snap Cols
           </label>
           <label class="inline-flex items-center gap-1 text-[11px] text-slate-300 cursor-pointer">
-            <input type="checkbox" id="f-show-guides" checked onchange="renderA4Preview()" /> Col Guides
+            <input type="checkbox" id="f-show-guides" checked onchange="renderA4Preview()" /> Borders &amp; Labels
           </label>
         </div>
 
@@ -293,8 +293,8 @@
       <h3 class="text-sm font-extrabold text-emerald-400">1. Best Sizes to Avoid Blank Gaps</h3>
       <ul class="list-disc pl-5 space-y-1.5">
         <li><b>Match Column Widths:</b> Use <b>60 mm</b> (1 Col), <b>125 mm</b> (2 Cols), or <b>190 mm</b> (3 Cols). Avoid widths like <code>70 mm</code> which poke 5 mm into the next column and leave empty vertical space.</li>
-        <li><b>Respect Page 1 Upper Zone:</b> On Page 1, Lead Story + Weather occupy <code>Y = 11–140 mm</code>. Draw Page 1 ads starting at <b><code>Y ≥ 142 mm</code></b>.</li>
-        <li><b>Look at the Green Suitability Advisor:</b> When it turns green (<code>Suitable Place &amp; Size</code>), paragraphs flow cleanly above, beside, and below your ad with zero wasted space.</li>
+        <li><b>Respect Page 1 Upper Zone:</b> On Page 1, Lead Story + Weather occupy <code>Y = 11–140 mm</code>. Draw Page 1 ads starting at <b><code>Y &ge; 142 mm</code></b>.</li>
+        <li><b>Watch the Blue/Green Boundary Markers:</b> While dragging or stretching, the sheet displays exact <code>▼ News starts</code> and <code>▲ News ends</code> lines plus highlights any thin wasted gap in red.</li>
       </ul>
     </div>
 
@@ -493,17 +493,17 @@
         }
       }
       if (spillCol) {
-        warnings.push(`Box edges poke slightly into an extra column, wasting horizontal space. Snap to ${cleanW} mm.`);
+        warnings.push(`Box edges poke into another column, leaving wasted side space. Snap cleanly to ${cleanW} mm.`);
         if (!fixFn) fixFn = () => applyQuickBox(cleanX, rect.y, cleanW, rect.h);
       }
 
       const aboveGap = rect.y - minTop;
       const belowGap = maxBot - (rect.y + rect.h);
-      if (aboveGap > 4 && aboveGap < 26) {
-        warnings.push(`Only ${Math.round(aboveGap)} mm gap above ad (too short for a full story). Snap up to ${minTop} mm.`);
+      if (aboveGap > 4 && aboveGap < 24) {
+        warnings.push(`Only ${Math.round(aboveGap)} mm gap above ad (too short for a story). Snap up to ${minTop} mm.`);
         if (!fixFn) fixFn = () => applyQuickBox(rect.x, minTop, rect.w, rect.h);
-      } else if (belowGap > 4 && belowGap < 26) {
-        warnings.push(`Only ${Math.round(belowGap)} mm gap below ad. Snap to bottom (${Math.round(maxBot - rect.h)} mm) for zero empty space.`);
+      } else if (belowGap > 4 && belowGap < 24) {
+        warnings.push(`Only ${Math.round(belowGap)} mm gap below ad. Snap to bottom (${Math.round(maxBot - rect.h)} mm).`);
         if (!fixFn) fixFn = () => applyQuickBox(rect.x, maxBot - rect.h, rect.w, rect.h);
       }
 
@@ -516,7 +516,7 @@
       window._tcFixCurrentBox = fixFn;
       if (warnings.length === 0) {
         advisor.className = 'p-2.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 text-xs flex items-center justify-between gap-2';
-        advisor.innerHTML = `<span><i class="fa-solid fa-circle-check mr-1.5"></i><b>Suitable Place &amp; Size:</b> Clean column alignment &amp; zero wasted gaps. Paragraphs will flow naturally around this box.</span>`;
+        advisor.innerHTML = `<span><i class="fa-solid fa-circle-check mr-1.5"></i><b>Suitable Place &amp; Size:</b> Clean column alignment &amp; clear news boundaries.</span>`;
       } else {
         advisor.className = 'p-2.5 rounded-xl border border-amber-500/40 bg-amber-500/15 text-amber-200 text-xs flex items-center justify-between gap-2 flex-wrap';
         advisor.innerHTML = `
@@ -549,9 +549,17 @@
         adObj.promoCode ? `Promo: ${adObj.promoCode}` : ''
       ].filter(Boolean).join(' | ');
 
-      const wrapStyle = `position:absolute; left:${pct(rect.x, 210)}; top:${pct(rect.y, 297)}; width:${pct(rect.w, 210)}; height:${pct(rect.h, 297)}; background:${isGhost ? 'rgba(254,243,199,0.60)' : '#fcfaf4'}; border-top:1px solid ${isGhost ? '#d97706' : '#afa89c'}; border-bottom:1px solid ${isGhost ? '#d97706' : '#afa89c'}; box-sizing:border-box; padding:5px 3px 4px 3px; overflow:visible; cursor:${isGhost ? 'default' : 'move'}; z-index:${isGhost ? 4 : 12}; opacity:${isGhost ? '0.68' : '1'};`;
+      const showGuides = document.getElementById('f-show-guides').checked;
+      const borderStyle = isGhost
+        ? 'border:1.5px dashed #d97706;'
+        : (showGuides ? 'border:2px solid #2563eb; box-shadow:0 0 0 2px rgba(37,99,235,0.22);' : 'border-top:1px solid #afa89c; border-bottom:1px solid #afa89c;');
 
-      const tagHtml = `<div style="position:absolute;top:-5px;left:50%;transform:translateX(-50%);background:#fcfaf4;padding:0 5px;font-family:sans-serif;font-size:6px;font-weight:800;color:#736e66;white-space:nowrap;">${isGhost ? 'EXISTING AD' : 'ADVERTISEMENT'}</div>`;
+      const wrapStyle = `position:absolute; left:${pct(rect.x, 210)}; top:${pct(rect.y, 297)}; width:${pct(rect.w, 210)}; height:${pct(rect.h, 297)}; background:${isGhost ? 'rgba(254,243,199,0.60)' : '#fcfaf4'}; ${borderStyle} box-sizing:border-box; padding:5px 3px 4px 3px; overflow:visible; cursor:${isGhost ? 'default' : 'move'}; z-index:${isGhost ? 4 : 15}; opacity:${isGhost ? '0.68' : '1'};`;
+
+      const hudHtml = !isGhost && showGuides
+        ? `<div style="position:absolute;top:-11px;left:0;background:#2563eb;color:#fff;padding:1px 5px;border-radius:4px;font-family:monospace;font-size:6.5px;font-weight:800;white-space:nowrap;z-index:26;">AD BOX: ${Math.round(rect.w)}×${Math.round(rect.h)}mm (Y:${Math.round(rect.y)})</div>`
+        : `<div style="position:absolute;top:-5px;left:50%;transform:translateX(-50%);background:#fcfaf4;padding:0 5px;font-family:sans-serif;font-size:6px;font-weight:800;color:#736e66;white-space:nowrap;">${isGhost ? 'EXISTING AD' : 'ADVERTISEMENT'}</div>`;
+
       const handleHtml = isGhost ? '' : `<div class="resize-handle" data-resize="1" title="Drag corner to resize"></div>`;
 
       const textBlock = (fontTitlePx, fontBodyPx) => `
@@ -583,7 +591,7 @@
         </div>`;
       }
 
-      return `<div ${isGhost ? '' : 'id="active-drawn-ad"'} style="${wrapStyle}">${tagHtml}${inner}${handleHtml}</div>`;
+      return `<div ${isGhost ? '' : 'id="active-drawn-ad"'} style="${wrapStyle}">${hudHtml}${inner}${handleHtml}</div>`;
     }
 
     function renderA4Preview() {
@@ -605,6 +613,7 @@
         [{ top: minTop, bottom: maxBot }],
         [{ top: minTop, bottom: maxBot }]
       ];
+      const tightGaps = [];
 
       const carve = (r) => {
         const pt = r.y - 2.5, pb = r.y + r.h + 2.5;
@@ -615,8 +624,13 @@
           for (const seg of intervals[c]) {
             if (pb <= seg.top || pt >= seg.bottom) next.push(seg);
             else {
-              if (pt - seg.top >= 18) next.push({ top: seg.top, bottom: pt });
-              if (seg.bottom - pb >= 18) next.push({ top: pb, bottom: seg.bottom });
+              const topLen = pt - seg.top;
+              const botLen = seg.bottom - pb;
+              if (topLen >= 22) next.push({ top: seg.top, bottom: pt });
+              else if (topLen > 4) tightGaps.push({ c, top: seg.top, h: topLen });
+
+              if (botLen >= 22) next.push({ top: pb, bottom: seg.bottom });
+              else if (botLen > 4) tightGaps.push({ c, top: pb, h: botLen });
             }
           }
           intervals[c] = next;
@@ -628,21 +642,46 @@
 
       const pctX = (v) => `${(v / 210) * 100}%`;
       const pctY = (v) => `${(v / 297) * 100}%`;
+      const showGuides = document.getElementById('f-show-guides').checked;
 
       let reflowHtml = '';
+      let boundaryTagsHtml = '';
       let storyIdx = 1;
+
       for (let c = 0; c < 3; c++) {
         for (const seg of intervals[c]) {
-          let sy = seg.top;
-          while (sy + 26 <= seg.bottom) {
-            const withPic = (storyIdx % 5 !== 0) && (sy + 54 <= seg.bottom);
-            const blockH = withPic ? 52 : 26;
+          if (showGuides) {
+            boundaryTagsHtml += `
+              <div style="position:absolute;left:${pctX(COL_X[c])};top:${pctY(seg.top)};width:${pctX(COL_W)};border-top:1.5px solid #059669;pointer-events:none;z-index:9;">
+                <span style="background:#059669;color:#fff;font-family:sans-serif;font-size:6px;font-weight:800;padding:0 3px;border-radius:0 0 3px 0;display:inline-block;">▼ News starts Y:${Math.round(seg.top)}</span>
+              </div>
+              <div style="position:absolute;left:${pctX(COL_X[c])};top:${pctY(seg.bottom - 3.5)};width:${pctX(COL_W)};border-bottom:1.5px solid #0284c7;pointer-events:none;z-index:9;text-align:right;">
+                <span style="background:#0284c7;color:#fff;font-family:sans-serif;font-size:6px;font-weight:800;padding:0 3px;border-radius:3px 0 0 0;display:inline-block;">▲ Ends Y:${Math.round(seg.bottom)}</span>
+              </div>
+            `;
+          }
+
+          let sy = seg.top + 3.5;
+          while (sy + 20 <= seg.bottom - 2) {
+            const mode = storyIdx % 3; // Varied photo sizes!
+            const canWide = (mode === 0) && (sy + 48 <= seg.bottom - 2);
+            const canInline = (mode !== 0) && (sy + 32 <= seg.bottom - 2);
+            const blockH = canWide ? 46 : (canInline ? 30 : 21);
+
+            let mediaBlock = '';
+            if (canWide) {
+              mediaBlock = `<div style="height:20px;background:linear-gradient(135deg,#cbd5e1,#94a3b8);margin:2px 0;display:flex;align-items:center;justify-content:center;font-family:sans-serif;font-size:5.8px;color:#1e293b;">Wide Story Photo</div>`;
+            } else if (canInline) {
+              const sideFloat = mode === 1 ? 'left' : 'right';
+              mediaBlock = `<div style="float:${sideFloat};width:44%;height:18px;background:linear-gradient(135deg,#cbd5e1,#94a3b8);margin:${mode === 1 ? '2px 4px 1px 0' : '2px 0 1px 4px'};display:flex;align-items:center;justify-content:center;font-family:sans-serif;font-size:5px;color:#1e293b;">Inline Pic</div>`;
+            }
+
             reflowHtml += `
-              <div style="position:absolute;left:${pctX(COL_X[c])};top:${pctY(sy)};width:${pctX(COL_W)};height:${pctY(blockH - 2)};border-bottom:1px solid #d6d0c4;overflow:hidden;pointer-events:none;">
-                <div style="font-family:sans-serif;font-size:5.8px;color:#64748b;">T&amp;C NEWS #${storyIdx}</div>
-                <div style="font-size:8.2px;font-weight:800;line-height:1.12;color:#1e293b;">Regional &amp; National Live Headline Flowing Around Your Ad</div>
-                ${withPic ? `<div style="height:22px;background:linear-gradient(135deg,#cbd5e1,#94a3b8);margin:2px 0;display:flex;align-items:center;justify-content:center;font-family:sans-serif;font-size:6px;color:#334155;">Story Photo</div>` : ''}
-                <div style="font-size:6.8px;line-height:1.2;color:#475569;">Story paragraphs automatically fill available column space cleanly.</div>
+              <div style="position:absolute;left:${pctX(COL_X[c])};top:${pctY(sy)};width:${pctX(COL_W)};height:${pctY(blockH - 2)};border:1px solid rgba(148,163,184,0.45);background:rgba(255,255,255,0.45);padding:1.5px 2.5px;box-sizing:border-box;overflow:hidden;pointer-events:none;z-index:3;">
+                <div style="font-family:sans-serif;font-size:5.5px;color:#475569;font-weight:700;">NEWS STORY #${storyIdx}</div>
+                <div style="font-size:7.6px;font-weight:800;line-height:1.1;color:#0f172a;">Headline Wraps Cleanly Around Ad</div>
+                ${mediaBlock}
+                <div style="font-size:6.4px;line-height:1.18;color:#334155;">News paragraph text fills column cleanly with varied image sizes.</div>
               </div>
             `;
             sy += blockH;
@@ -651,12 +690,23 @@
         }
       }
 
-      const showGuides = document.getElementById('f-show-guides').checked;
+      const tightHtml = showGuides ? tightGaps.map((tg) => `
+        <div style="position:absolute;left:${pctX(COL_X[tg.c])};top:${pctY(tg.top)};width:${pctX(COL_W)};height:${pctY(tg.h)};background:rgba(239,68,68,0.16);border:1px dashed #dc2626;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:9;">
+          <span style="background:#dc2626;color:#fff;font-family:sans-serif;font-size:5.8px;font-weight:800;padding:1px 4px;border-radius:3px;">⚠ Wasted Gap (${Math.round(tg.h)}mm)</span>
+        </div>
+      `).join('') : '';
+
       const guidesHtml = showGuides ? `
-        <div style="position:absolute;left:${pctX(10)};top:${pctY(minTop)};width:${pctX(60)};height:${pctY(maxBot - minTop)};border:1px dashed rgba(37,99,235,0.22);pointer-events:none;z-index:2;"></div>
-        <div style="position:absolute;left:${pctX(75)};top:${pctY(minTop)};width:${pctX(60)};height:${pctY(maxBot - minTop)};border:1px dashed rgba(37,99,235,0.22);pointer-events:none;z-index:2;"></div>
-        <div style="position:absolute;left:${pctX(140)};top:${pctY(minTop)};width:${pctX(60)};height:${pctY(maxBot - minTop)};border:1px dashed rgba(37,99,235,0.22);pointer-events:none;z-index:2;"></div>
-        ${p === 1 ? `<div style="position:absolute;left:0;right:0;top:0;height:${pctY(140)};background:rgba(239,68,68,0.04);border-bottom:1px dashed rgba(239,68,68,0.45);pointer-events:none;z-index:2;"><span style="position:absolute;right:5%;bottom:2px;font-family:sans-serif;font-size:6px;font-weight:800;color:#dc2626;">Protected Header &amp; Lead Story Zone (Place ads below Y=142mm)</span></div>` : ''}
+        <div style="position:absolute;left:${pctX(10)};top:${pctY(minTop)};width:${pctX(60)};height:${pctY(maxBot - minTop)};border:1.5px dashed rgba(37,99,235,0.45);pointer-events:none;z-index:5;">
+          <span style="position:absolute;top:-9px;left:0;font-family:sans-serif;font-size:5.8px;font-weight:800;color:#2563eb;background:#fcfaf4;padding:0 2px;">Col 1 (10–70mm)</span>
+        </div>
+        <div style="position:absolute;left:${pctX(75)};top:${pctY(minTop)};width:${pctX(60)};height:${pctY(maxBot - minTop)};border:1.5px dashed rgba(37,99,235,0.45);pointer-events:none;z-index:5;">
+          <span style="position:absolute;top:-9px;left:0;font-family:sans-serif;font-size:5.8px;font-weight:800;color:#2563eb;background:#fcfaf4;padding:0 2px;">Col 2 (75–135mm)</span>
+        </div>
+        <div style="position:absolute;left:${pctX(140)};top:${pctY(minTop)};width:${pctX(60)};height:${pctY(maxBot - minTop)};border:1.5px dashed rgba(37,99,235,0.45);pointer-events:none;z-index:5;">
+          <span style="position:absolute;top:-9px;left:0;font-family:sans-serif;font-size:5.8px;font-weight:800;color:#2563eb;background:#fcfaf4;padding:0 2px;">Col 3 (140–200mm)</span>
+        </div>
+        ${p === 1 ? `<div style="position:absolute;left:0;right:0;top:0;height:${pctY(140)};background:rgba(239,68,68,0.05);border-bottom:2px dashed #dc2626;pointer-events:none;z-index:5;"><span style="position:absolute;right:5%;bottom:2px;font-family:sans-serif;font-size:6px;font-weight:800;color:#dc2626;background:#fcfaf4;padding:0 4px;">Protected Lead Zone (Draw ads below Y=142mm)</span></div>` : ''}
       ` : '';
 
       const headerHtml = p === 1
@@ -693,7 +743,7 @@
       const ghostsHtml = existing.map(({ a, r }) => renderBorderlessAdHtml(a, r, true)).join('');
       const myAdHtml = renderBorderlessAdHtml(adObj, box, false);
 
-      sheet.innerHTML = `${headerHtml}${guidesHtml}${reflowHtml}${ghostsHtml}${myAdHtml}<div style="position:absolute;bottom:2.2%;left:4.8%;right:4.8%;border-top:1px solid #a09b91;padding-top:2px;display:flex;justify-content:space-between;font-family:sans-serif;font-size:6.5px;color:#64748b;pointer-events:none;"><span>T&amp;C News E-Paper</span><span>Page ${p}</span></div>`;
+      sheet.innerHTML = `${headerHtml}${guidesHtml}${reflowHtml}${tightHtml}${boundaryTagsHtml}${ghostsHtml}${myAdHtml}<div style="position:absolute;bottom:2.2%;left:4.8%;right:4.8%;border-top:1px solid #a09b91;padding-top:2px;display:flex;justify-content:space-between;font-family:sans-serif;font-size:6.5px;color:#64748b;pointer-events:none;"><span>T&amp;C News E-Paper</span><span>Page ${p}</span></div>`;
     }
 
     function clientToMm(clientX, clientY) {
@@ -994,7 +1044,7 @@
           const res = await fetch(path, { cache: 'no-store' });
           if (res.ok) {
             loadedAdsFile = await res.json();
-            statusEl.textContent = `Synced live ads.json (${(loadedAdsFile.ads || []).length} ads loaded)`;
+            statusEl.textContent = `Synced live ads (${(loadedAdsFile.ads || []).length} ads loaded)`;
             populateExistingDropdown();
             renderA4Preview();
             return;
