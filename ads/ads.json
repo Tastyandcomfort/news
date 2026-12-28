@@ -267,7 +267,7 @@
       "active": true
     },
     
-    {
+  {
   "id": "Gymlady-img-ad",
   "slots": [
     "epaper"
@@ -275,7 +275,8 @@
   "pdfSlot": "page2-center",
   "pdfSize": "box",
   "pdfCols": 1,
-  "pdfHeightMm": 52,
+  "pdfHeightMm": 61,
+  "pdfY": 189,
   "badge": "Sponsored",
   "tag": "Today's T&C NEWS E-Paper",
   "mediaType": "image",
@@ -283,7 +284,7 @@
   "media": "Gympic2land.jpg",
   "title": "Elite Gym (Unisex)",
   "text": "Vanasthalipuram-Hyderabad",
-  "backText": "",
+  "backText": "Accessibility Wheelchair-accessible car park Wheelchair-accessible entrance Service options Online",
   "cta": "Visit Website",
   "url": "https://gymhyderabadcentral.in/",
   "secondaryCta": "WhatsApp",
