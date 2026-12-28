@@ -1,5 +1,5 @@
 {
-  "lastRunIst": "2026-12-28 18:31:37 IST",
+  "lastRunIst": "2026-12-28 20:37:24 IST",
   "endpoints": {
     "GitHub Pages": {
       "ok": true,
@@ -24,17 +24,17 @@
     "Main Website (GitHub Pages)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 327
+      "latencyMs": 261
     },
     "News Server (Vercel)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2425
+      "latencyMs": 1795
     },
     "Backup News Server (tc-news)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2500
+      "latencyMs": 2772
     }
   },
   "history": {
@@ -269,6 +269,22 @@
         "target": "epaper-hub.js",
         "issue": "Code syntax error: Command failed: node --input-type=module --check",
         "resolution": "Restored working script (d8cd8d2)",
+        "result": "RESOLVED"
+      },
+      {
+        "timeIst": "20:37:24",
+        "type": "Code Repair",
+        "target": "ai-agent.js",
+        "issue": "Code syntax error: Command failed: node --check",
+        "resolution": "Please check script manually",
+        "result": "FAILED"
+      },
+      {
+        "timeIst": "20:37:31",
+        "type": "GitHub Action Retry",
+        "target": "🛰️ T&C Space - ISS Flyover Alerts",
+        "issue": "Job #1161 failed",
+        "resolution": "Automatically restarted the failed job",
         "result": "RESOLVED"
       }
     ]
@@ -979,10 +995,10 @@
       "samples": 56
     },
     "2026-12-28": {
-      "checks": 45,
-      "okChecks": 45,
-      "totalLatencyMs": 63574,
-      "samples": 45
+      "checks": 46,
+      "okChecks": 46,
+      "totalLatencyMs": 65183,
+      "samples": 46
     }
   }
 }
