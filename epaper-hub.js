@@ -1,16 +1,3 @@
-*(Quick note: no E-Paper file came through attached in your message, so I built `epaper-hub.js` directly on top of the latest version we worked on. If you made other local edits, paste them anytime and I can merge them.)*
-
-Here are your **4 separate files**:
-1. **`api/img.js`** *(Vercel CORS image proxy for news & ad photos)*
-2. **`epaper-hub.js`** *(Blended news photos via `/api/img`, borderless newspaper ads with clean breathing space, `pdfBox` free-draw coordinates, `pdfLayout` / `pdfImgPct` / `pdfImgFit` / `pdfTextScale` adjustments, Ad Caution notice, and unlimited dynamic pages 3+)*
-3. **`ads/epaper-studio.html`** *(Draw-a-Box freehand square/rectangle tool on A4 preview + Drag/Resize + Image/Text adjustments + Guide Book + Test PDF + `ads.json` exporter)*
-4. **`HANDOFF.md`** *(Complete handoff note)*
-
----
-
-### File 1: `api/img.js` (upload to `api/img.js` in your repo)
-
-```javascript
 // api/img.js — CORS-Safe Image Proxy for E-Paper PDF Broadsheet Photos
 const BLOCKED_HOSTS = /^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.0\.0\.0|\[?::1\]?|172\.(1[6-9]|2\d|3[01])\.)/i;
 
