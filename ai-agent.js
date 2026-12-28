@@ -1,9 +1,10 @@
+
 (function() {
   const STORAGE_KEY = 'ai_agent_pos';
   const HEADER_SELECTOR = 'header';
   const TIMEOUT_MS = 60000;
 
-  // 1. Create and inject clean styles (zero blur, solid theme)
+  // 1. Create and inject clean styles (solid theme, no blur)
   const style = document.createElement('style');
   style.textContent = `
     #ai-agent-btn {
@@ -43,7 +44,7 @@
   // 2. Create button
   const btn = document.createElement('div');
   btn.id = 'ai-agent-btn';
-  btn.innerHTML = '⚡'; // Clean icon
+  btn.innerHTML = '⚡';
   document.body.appendChild(btn);
 
   function getHeaderHeight() {
@@ -69,6 +70,10 @@
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ x: snapX, y: clampedY }));
   }
 
+  function applyHeaderDefault() {
+    applyPosition(window.innerWidth - btn.offsetWidth - 12, getHeaderHeight() + 12);
+  }
+
   // Restore saved position or default to right side below header
   const saved = localStorage.getItem(STORAGE_KEY);
   if (saved) {
@@ -80,10 +85,6 @@
     }
   } else {
     applyHeaderDefault();
-  }
-
-  function applyHeaderDefault() {
-    applyPosition(window.innerWidth - btn.offsetWidth - 12, getHeaderHeight() + 12);
   }
 
   // 4. Drag and Drop Handling (tap vs drag)
@@ -143,10 +144,9 @@
   btn.addEventListener('mousedown', onPointerDown);
   btn.addEventListener('touchstart', onPointerDown, { passive: true });
 
-  window.toggleChatDrawer = function() {
+  function toggleChatDrawer() {
     console.log("Toggling AI Agent Chat Drawer");
-    // Add custom drawer open/close logic here
-  };
+  }
 
   // 5. LLM Request Timeout (60 seconds)
   window.aiAgentRequest = async function(url, options = {}) {
@@ -170,3 +170,4 @@
     }
   };
 })();
+
