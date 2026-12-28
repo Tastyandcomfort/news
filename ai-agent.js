@@ -4,7 +4,7 @@
   const HEADER_SELECTOR = 'header';
   const TIMEOUT_MS = 60000;
 
-  // 1. Create and inject clean styles (solid theme, no blur)
+  // స్టైల్స్ జోడించడం
   const style = document.createElement('style');
   style.textContent = `
     #ai-agent-btn {
@@ -41,7 +41,7 @@
   `;
   document.head.appendChild(style);
 
-  // 2. Create button
+  // బటన్ క్రియేట్ చేయడం
   const btn = document.createElement('div');
   btn.id = 'ai-agent-btn';
   btn.innerHTML = '⚡';
@@ -52,7 +52,7 @@
     return header ? header.offsetHeight : 60;
   }
 
-  // 3. Position and Magnetic Snap Logic
+  // పొజిషన్ మరియు సైడ్ స్నాప్ లాజిక్
   function applyPosition(x, y) {
     const headerBottom = getHeaderHeight();
     const minY = headerBottom + 12;
@@ -60,7 +60,7 @@
 
     const clampedY = Math.max(minY, Math.min(y, maxY));
     
-    // Strictly snap to left or right side only
+    // కేవలం ఎడమ లేదా కుడి అంచులకు మాత్రమే స్నాప్ అవుతుంది
     const midX = window.innerWidth / 2;
     const snapX = (x + btn.offsetWidth / 2) < midX ? 12 : window.innerWidth - btn.offsetWidth - 12;
 
@@ -74,7 +74,7 @@
     applyPosition(window.innerWidth - btn.offsetWidth - 12, getHeaderHeight() + 12);
   }
 
-  // Restore saved position or default to right side below header
+  // సేవ్ చేసిన పొజిషన్ రీస్టోర్ చేయడం
   const saved = localStorage.getItem(STORAGE_KEY);
   if (saved) {
     try {
@@ -87,7 +87,7 @@
     applyHeaderDefault();
   }
 
-  // 4. Drag and Drop Handling (tap vs drag)
+  // డ్రాగ్ మరియు ట్యాప్ హ్యాండ్లింగ్
   let isDragging = false;
   let startX, startY;
   let initialMouseX, initialMouseY;
@@ -148,7 +148,7 @@
     console.log("Toggling AI Agent Chat Drawer");
   }
 
-  // 5. LLM Request Timeout (60 seconds)
+  // 60 సెకన్ల టైమ్‌అవుట్ లాజిక్
   window.aiAgentRequest = async function(url, options = {}) {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS);
