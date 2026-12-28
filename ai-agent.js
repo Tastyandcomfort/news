@@ -1,33 +1,33 @@
-
-// ai-agent.js with magnetic snap and 60s timeout
 (function() {
   const STORAGE_KEY = 'ai_agent_pos';
   const HEADER_SELECTOR = 'header';
   const TIMEOUT_MS = 60000;
 
+  // 1. Create and inject clean styles (zero blur, solid theme)
   const style = document.createElement('style');
   style.textContent = `
     #ai-agent-btn {
       position: fixed;
       z-index: 999999;
-      width: 56px;
-      height: 56px;
+      width: 52px;
+      height: 52px;
       border-radius: 50%;
       background-color: #1a73e8;
       color: #fff;
       border: 2px solid #fff;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
       cursor: grab;
       display: flex;
       align-items: center;
       justify-content: center;
       user-select: none;
       touch-action: none;
-      transition: box-shadow 0.2s ease, transform 0.2s ease;
+      font-size: 24px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
     #ai-agent-btn:hover {
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
-      transform: scale(1.05);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
+      transform: scale(1.03);
     }
     #ai-agent-btn:active {
       cursor: grabbing;
@@ -35,13 +35,15 @@
     .ai-agent-drawer {
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
     }
   `;
   document.head.appendChild(style);
 
+  // 2. Create button
   const btn = document.createElement('div');
   btn.id = 'ai-agent-btn';
-  btn.innerHTML = '🤖';
+  btn.innerHTML = '⚡'; // Clean icon
   document.body.appendChild(btn);
 
   function getHeaderHeight() {
@@ -49,6 +51,7 @@
     return header ? header.offsetHeight : 60;
   }
 
+  // 3. Position and Magnetic Snap Logic
   function applyPosition(x, y) {
     const headerBottom = getHeaderHeight();
     const minY = headerBottom + 12;
@@ -56,6 +59,7 @@
 
     const clampedY = Math.max(minY, Math.min(y, maxY));
     
+    // Strictly snap to left or right side only
     const midX = window.innerWidth / 2;
     const snapX = (x + btn.offsetWidth / 2) < midX ? 12 : window.innerWidth - btn.offsetWidth - 12;
 
@@ -65,18 +69,28 @@
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ x: snapX, y: clampedY }));
   }
 
+  // Restore saved position or default to right side below header
   const saved = localStorage.getItem(STORAGE_KEY);
   if (saved) {
-    const pos = JSON.parse(saved);
-    applyPosition(pos.x, pos.y);
+    try {
+      const pos = JSON.parse(saved);
+      applyPosition(pos.x, pos.y);
+    } catch (e) {
+      applyHeaderDefault();
+    }
   } else {
-    applyPosition(window.innerWidth - btn.offsetWidth - 12, window.innerHeight - btn.offsetHeight - 12);
+    applyHeaderDefault();
   }
 
+  function applyHeaderDefault() {
+    applyPosition(window.innerWidth - btn.offsetWidth - 12, getHeaderHeight() + 12);
+  }
+
+  // 4. Drag and Drop Handling (tap vs drag)
   let isDragging = false;
   let startX, startY;
   let initialMouseX, initialMouseY;
-  const clickThreshold = 5;
+  const clickThreshold = 6;
 
   function onPointerDown(e) {
     isDragging = false;
@@ -94,6 +108,8 @@
   function onPointerMove(e) {
     const clientX = e.clientX || (e.touches && e.touches[0].clientX);
     const clientY = e.clientY || (e.touches && e.touches[0].clientY);
+
+    if (clientX === undefined || clientY === undefined) return;
 
     const deltaX = Math.abs(clientX - initialMouseX);
     const deltaY = Math.abs(clientY - initialMouseY);
@@ -127,10 +143,12 @@
   btn.addEventListener('mousedown', onPointerDown);
   btn.addEventListener('touchstart', onPointerDown, { passive: true });
 
-  function toggleChatDrawer() {
+  window.toggleChatDrawer = function() {
     console.log("Toggling AI Agent Chat Drawer");
-  }
+    // Add custom drawer open/close logic here
+  };
 
+  // 5. LLM Request Timeout (60 seconds)
   window.aiAgentRequest = async function(url, options = {}) {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -152,4 +170,3 @@
     }
   };
 })();
-
