@@ -1,5 +1,4 @@
-
-/* epaper-hub.js — Multi-Page Broadsheet + 8/10 Blended Story Photos Across All Pages + Borderless Free-Box Ads */
+/* epaper-hub.js — Zero-Gap Smart Reflow Broadsheet + 120-Photo Loader + Borderless Free-Box Ads */
 (function () {
   const NEWS_API = 'https://news-lemon-two.vercel.app/api/news';
   const IMG_PROXY = 'https://news-lemon-two.vercel.app/api/img';
@@ -746,7 +745,7 @@
       longSide = 720,
       fit = 'cover',
       aspect = null,
-      quality = 0.85,
+      quality = 0.84,
       bg = '#fcfaf4',
       timeoutMs = 4500,
       useProxyIfExternal = true
@@ -1061,7 +1060,7 @@
   }
 
   /* =========================================================================
-     DATA COMPILER (PULLS QUICK PAGE 1+2 FOR 80%+ PHOTO COVERAGE ACROSS ALL PAGES)
+     DATA COMPILER (ENRICHES ALL DESKS INCLUDING BUSINESS, TECH, SPORTS, SCIENCE, ENT)
      ========================================================================= */
   async function fetchNewsScope(scope) {
     try {
@@ -1147,7 +1146,6 @@
       };
     });
 
-    // Interleave photo-rich quick items + bring photo stories forward so >= 8/10 have photos across every page
     const extras = quickList.filter((q) => q.image && !seenKeys.has(normTitleKey(q.title)));
     extras.forEach((ex) => seenKeys.add(normTitleKey(ex.title)));
 
@@ -1155,7 +1153,6 @@
     const withPic = combined.filter((x) => Boolean(x.image));
     const noPic = combined.filter((x) => !x.image);
 
-    // Keep 8-to-2 ratio (4 photo stories followed by 1 text-only story) preserving order within each group
     const out = [];
     let wi = 0, ni = 0;
     while (wi < withPic.length || ni < noPic.length) {
@@ -1203,7 +1200,7 @@
 
   function saveLocalEditionCache(dateStr, edition) {
     try {
-      localStorage.setItem(`tc_epaper_v4_${dateStr}`, JSON.stringify(edition));
+      localStorage.setItem(`tc_epaper_v5_${dateStr}`, JSON.stringify(edition));
       const dates = JSON.parse(localStorage.getItem('tc_epaper_dates') || '[]');
       if (!dates.includes(dateStr)) {
         dates.unshift(dateStr);
@@ -1240,7 +1237,7 @@
       } catch {}
 
       try {
-        const cachedRaw = localStorage.getItem(`tc_epaper_v4_${dateStr}`) || localStorage.getItem(`tc_epaper_v3_${dateStr}`) || localStorage.getItem(`tc_epaper_v2_${dateStr}`);
+        const cachedRaw = localStorage.getItem(`tc_epaper_v5_${dateStr}`) || localStorage.getItem(`tc_epaper_v4_${dateStr}`) || localStorage.getItem(`tc_epaper_v3_${dateStr}`);
         if (cachedRaw) {
           const cached = JSON.parse(cachedRaw);
           if (!cached.almanac) cached.almanac = await fetchSunWeatherForDate(dateStr);
@@ -1255,7 +1252,8 @@
     const [
       localAll, natAll, worldAll,
       qTel1, qTel2, qInd1, qInd2, qWld1, qWld2,
-      bizAll, techAll, sportsAll, bj, almanac
+      bizAll, techAll, sportsAll, sciAll, entAll,
+      bj, almanac
     ] = await Promise.all([
       fetchNewsScope('local'),
       fetchNewsScope('national'),
@@ -1266,9 +1264,11 @@
       dateStr === todayStr ? fetchQuickSection('india', 18, 2) : Promise.resolve([]),
       dateStr === todayStr ? fetchQuickSection('world', 18, 1) : Promise.resolve([]),
       dateStr === todayStr ? fetchQuickSection('world', 18, 2) : Promise.resolve([]),
-      dateStr === todayStr ? fetchQuickSection('business', 12, 1) : Promise.resolve([]),
-      dateStr === todayStr ? fetchQuickSection('tech', 12, 1) : Promise.resolve([]),
-      dateStr === todayStr ? fetchQuickSection('sports', 12, 1) : Promise.resolve([]),
+      dateStr === todayStr ? fetchQuickSection('business', 14, 1) : Promise.resolve([]),
+      dateStr === todayStr ? fetchQuickSection('tech', 14, 1) : Promise.resolve([]),
+      dateStr === todayStr ? fetchQuickSection('sports', 14, 1) : Promise.resolve([]),
+      dateStr === todayStr ? fetchQuickSection('science', 12, 1) : Promise.resolve([]),
+      dateStr === todayStr ? fetchQuickSection('entertainment', 12, 1) : Promise.resolve([]),
       fetchBulletinsAndJobs(),
       fetchSunWeatherForDate(dateStr)
     ]);
@@ -1299,12 +1299,14 @@
       generatedAt: new Date().toISOString(),
       sourceMode,
       almanac,
-      local: local.slice(0, 20),
-      national: national.slice(0, 22),
-      world: world.slice(0, 22),
-      business: bizAll.slice(0, 8),
-      tech: techAll.slice(0, 8),
-      sports: sportsAll.slice(0, 8),
+      local: local.slice(0, 22),
+      national: national.slice(0, 24),
+      world: world.slice(0, 24),
+      business: mergeQuickPhotosIntoList([], bizAll).slice(0, 10),
+      tech: mergeQuickPhotosIntoList([], techAll).slice(0, 10),
+      sports: mergeQuickPhotosIntoList([], sportsAll).slice(0, 10),
+      science: mergeQuickPhotosIntoList([], sciAll).slice(0, 10),
+      entertainment: mergeQuickPhotosIntoList([], entAll).slice(0, 10),
       bulletins: bj.bulletins.slice(0, 8),
       jobs: bj.jobs.slice(0, 8)
     };
@@ -1444,6 +1446,8 @@
       ...(edition.business || []),
       ...(edition.tech || []),
       ...(edition.sports || []),
+      ...(edition.science || []),
+      ...(edition.entertainment || []),
       ...(edition.bulletins || []).map(b => ({
         scope: 'bulletin',
         source: b.category || 'T&C Bulletin',
@@ -1635,7 +1639,7 @@
   }
 
   /* =========================================================================
-     ACTIONS & MULTI-PAGE DYNAMIC BROADSHEET PDF GENERATOR
+     ACTIONS & ZERO-GAP SMART REFLOW BROADSHEET PDF GENERATOR
      ========================================================================= */
   window.selectEpaperDate = async function (dateStr) {
     if (!dateStr) return;
@@ -1834,8 +1838,8 @@
   }
 
   function drawBorderlessNewspaperAd(doc, ad, x, y, w, h) {
-    const padX = 2.0;
-    const padY = 2.0;
+    const padX = 1.5;
+    const padY = 1.5;
     const ix = x + padX;
     const iy = y + padY;
     const iw = w - padX * 2;
@@ -1863,8 +1867,8 @@
       else layout = 'img-top';
     }
 
-    const contentTop = iy + 2.8;
-    const contentBot = iy + ih - 1.2;
+    const contentTop = iy + 2.6;
+    const contentBot = iy + ih - 1.0;
     const contentH = Math.max(16, contentBot - contentTop);
 
     if (layout === 'img-only' && ad.imagePack?.dataUrl) {
@@ -1912,7 +1916,7 @@
       ty += hLines.length * (ih >= 58 ? 5.6 : 4.8) * tScale + 1.2;
 
       const offerBody = pdfSafeText(ad.details || ad.subtitle || '');
-      const linksY = contentBot - 2.2;
+      const linksY = contentBot - 2.0;
       const availBodyH = (linksY - 4.5) - ty;
       if (offerBody && availBodyH > 3) {
         doc.setFont('times', 'normal');
@@ -1929,7 +1933,7 @@
       return;
     }
 
-    const hasImg = layout !== 'text-only' && Boolean(ad.imagePack?.dataUrl) && contentH >= 36;
+    const hasImg = layout !== 'text-only' && Boolean(ad.imagePack?.dataUrl) && contentH >= 34;
     const ratio = ad.imagePack?.ratio || 1.4;
     const defaultPct = ratio < 1.05 ? 56 : 48;
     const pct = (ad.imgPct || defaultPct) / 100;
@@ -1951,7 +1955,7 @@
     if (layout === 'img-bottom' && hasImg) {
       imgY = contentBot - imgH;
     } else if (hasImg) {
-      cy = contentTop + imgH + 4.0;
+      cy = contentTop + imgH + 3.8;
     } else {
       cy = contentTop + 3.2;
     }
@@ -2031,16 +2035,16 @@
   }
 
   function carveAdFromIntervals(colIntervals, cStart, cEnd, adTop, adBottom) {
-    const padTop = adTop - 3.5;
-    const padBot = adBottom + 3.5;
+    const padTop = adTop - 2.5;
+    const padBot = adBottom + 2.5;
     for (let c = cStart; c <= cEnd; c++) {
       const nextList = [];
       for (const seg of colIntervals[c]) {
         if (padBot <= seg.top || padTop >= seg.bottom) {
           nextList.push(seg);
         } else {
-          if (padTop - seg.top >= 16) nextList.push({ top: seg.top, bottom: padTop });
-          if (seg.bottom - padBot >= 16) nextList.push({ top: padBot, bottom: seg.bottom });
+          if (padTop - seg.top >= 18) nextList.push({ top: seg.top, bottom: padTop });
+          if (seg.bottom - padBot >= 18) nextList.push({ top: padBot, bottom: seg.bottom });
         }
       }
       colIntervals[c] = nextList;
@@ -2050,8 +2054,8 @@
   function drawPageColumnDividers(doc, pageAds, topY, maxY, M, colW, colGap) {
     const divBlocked = [[], []];
     pageAds.forEach((pAd) => {
-      if (pAd.cStart <= 0 && pAd.cEnd >= 1) divBlocked[0].push({ top: pAd.y - 2, bottom: pAd.y + pAd.h + 2 });
-      if (pAd.cStart <= 1 && pAd.cEnd >= 2) divBlocked[1].push({ top: pAd.y - 2, bottom: pAd.y + pAd.h + 2 });
+      if (pAd.cStart <= 0 && pAd.cEnd >= 1) divBlocked[0].push({ top: pAd.y - 1.5, bottom: pAd.y + pAd.h + 1.5 });
+      if (pAd.cStart <= 1 && pAd.cEnd >= 2) divBlocked[1].push({ top: pAd.y - 1.5, bottom: pAd.y + pAd.h + 1.5 });
     });
 
     [0, 1].forEach((dIdx) => {
@@ -2090,27 +2094,30 @@
     const filename = `TC-News-Epaper-${ed.date}.pdf`;
 
     try {
-      // Force fresh quick-feed image enrichment for today's edition
       if (ed.date === getTodayIstStr()) {
-        const [qTel1, qTel2, qInd1, qInd2, qWld1, qWld2, biz, tech, sports] = await Promise.all([
+        const [qTel1, qTel2, qInd1, qInd2, qWld1, qWld2, biz, tech, sports, sci, ent] = await Promise.all([
           fetchQuickSection('telangana', 18, 1),
           fetchQuickSection('telangana', 18, 2),
           fetchQuickSection('india', 18, 1),
           fetchQuickSection('india', 18, 2),
           fetchQuickSection('world', 18, 1),
           fetchQuickSection('world', 18, 2),
-          ed.business?.length ? Promise.resolve(ed.business) : fetchQuickSection('business', 12, 1),
-          ed.tech?.length ? Promise.resolve(ed.tech) : fetchQuickSection('tech', 12, 1),
-          ed.sports?.length ? Promise.resolve(ed.sports) : fetchQuickSection('sports', 12, 1)
+          ed.business?.length ? Promise.resolve(ed.business) : fetchQuickSection('business', 14, 1),
+          ed.tech?.length ? Promise.resolve(ed.tech) : fetchQuickSection('tech', 14, 1),
+          ed.sports?.length ? Promise.resolve(ed.sports) : fetchQuickSection('sports', 14, 1),
+          ed.science?.length ? Promise.resolve(ed.science) : fetchQuickSection('science', 12, 1),
+          ed.entertainment?.length ? Promise.resolve(ed.entertainment) : fetchQuickSection('entertainment', 12, 1)
         ]);
         ed = {
           ...ed,
-          local: mergeQuickPhotosIntoList(ed.local || [], [...qTel1, ...qTel2]).slice(0, 20),
-          national: mergeQuickPhotosIntoList(ed.national || [], [...qInd1, ...qInd2]).slice(0, 22),
-          world: mergeQuickPhotosIntoList(ed.world || [], [...qWld1, ...qWld2]).slice(0, 22),
-          business: biz.slice(0, 8),
-          tech: tech.slice(0, 8),
-          sports: sports.slice(0, 8)
+          local: mergeQuickPhotosIntoList(ed.local || [], [...qTel1, ...qTel2]).slice(0, 22),
+          national: mergeQuickPhotosIntoList(ed.national || [], [...qInd1, ...qInd2]).slice(0, 24),
+          world: mergeQuickPhotosIntoList(ed.world || [], [...qWld1, ...qWld2]).slice(0, 24),
+          business: mergeQuickPhotosIntoList([], biz).slice(0, 10),
+          tech: mergeQuickPhotosIntoList([], tech).slice(0, 10),
+          sports: mergeQuickPhotosIntoList([], sports).slice(0, 10),
+          science: mergeQuickPhotosIntoList([], sci).slice(0, 10),
+          entertainment: mergeQuickPhotosIntoList([], ent).slice(0, 10)
         };
         currentEditionData = ed;
       }
@@ -2120,14 +2127,16 @@
         resolveEpaperPdfAds()
       ]);
 
-      // Batched loading for ALL pages (up to 80 story photos across Page 1, 2, 3, 4+)
+      // Load up to 120 photos across ALL desks & pages (including Business, Tech, Sports, Science, Ent)
       const allFeedItems = [
         ...(ed.local || []),
         ...(ed.national || []),
         ...(ed.world || []),
         ...(ed.business || []),
         ...(ed.tech || []),
-        ...(ed.sports || [])
+        ...(ed.sports || []),
+        ...(ed.science || []),
+        ...(ed.entertainment || [])
       ];
       const photoMap = new Map();
       const seenImgUrls = new Set();
@@ -2135,9 +2144,9 @@
         if (!item.image || seenImgUrls.has(item.image)) return false;
         seenImgUrls.add(item.image);
         return true;
-      }).slice(0, 80);
+      }).slice(0, 120);
 
-      const BATCH_SIZE = 14;
+      const BATCH_SIZE = 15;
       for (let i = 0; i < photoCandidates.length; i += BATCH_SIZE) {
         setProgress(`Photos ${Math.min(i + BATCH_SIZE, photoCandidates.length)}/${photoCandidates.length}...`);
         const batch = photoCandidates.slice(i, i + BATCH_SIZE);
@@ -2157,7 +2166,7 @@
         );
       }
 
-      setProgress('Building Broadsheet...');
+      setProgress('Laying out Broadsheet...');
 
       const findSlotAd = (p, pos) => allPdfAds.find((a) => !a.pdfBox && a.page === p && a.pos === pos) || null;
 
@@ -2326,48 +2335,6 @@
         }
       }
 
-      let usedBriefs = 0;
-      const briefsMaxBottom = (frontTopAd || frontTopLeftAd || frontTopRightAd) ? 182 : 144;
-      if (ly + 22 <= briefsMaxBottom && localRest.length > 0) {
-        doc.setDrawColor(25, 25, 25);
-        doc.setLineWidth(0.4);
-        doc.line(M, ly, M + leadW, ly);
-        ly += 4;
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(8);
-        doc.setTextColor(0, 88, 175);
-        doc.text('TELANGANA BRIEFS', M, ly);
-        ly += 4.2;
-
-        usedBriefs = Math.min(2, localRest.length);
-        let maxBriefEnd = ly;
-        for (let i = 0; i < usedBriefs; i++) {
-          const item = localRest[i];
-          const cx = M + i * (miniW + 5);
-          let cy = ly;
-          doc.setFont('times', 'bold');
-          doc.setFontSize(8.8);
-          doc.setTextColor(18, 18, 18);
-          const tLines = doc.splitTextToSize(pdfSafeText(item.title), miniW).slice(0, 3);
-          doc.text(tLines, cx, cy);
-          cy += tLines.length * 3.5 + 0.8;
-          const bTxt = pdfSafeText(item.summary);
-          if (bTxt && bTxt.toLowerCase() !== pdfSafeText(item.title).toLowerCase()) {
-            doc.setFont('times', 'normal');
-            doc.setFontSize(7.8);
-            doc.setTextColor(55, 55, 55);
-            const maxLines = Math.max(0, Math.min(4, Math.floor((briefsMaxBottom - cy) / 3.2)));
-            if (maxLines > 0) {
-              const drawn = doc.splitTextToSize(bTxt, miniW).slice(0, maxLines);
-              doc.text(drawn, cx, cy);
-              cy += drawn.length * 3.2;
-            }
-          }
-          if (cy > maxBriefEnd) maxBriefEnd = cy;
-        }
-        ly = maxBriefEnd + 2;
-      }
-
       let sy = zoneTop;
       if (frontTopRightAd) {
         const ftrH = Math.min(72, frontTopRightAd.heightMm);
@@ -2400,7 +2367,7 @@
       });
       sy += 40.5;
 
-      const sideLimit = Math.max(ly, sy + 46, briefsMaxBottom);
+      const sideLimit = Math.max(ly, sy + 46, 138);
       if (frontSideAd) {
         const fsH = Math.max(46, Math.min(frontSideAd.heightMm, sideLimit - sy));
         drawBorderlessNewspaperAd(doc, frontSideAd, sideX, sy, sideW, fsH);
@@ -2494,17 +2461,21 @@
         .forEach((ad) => {
           if (ad.pdfBox) {
             const b = ad.pdfBox;
+            // Smart column intersection (ignores tiny <= 6mm nudge so adjacent columns aren't needlessly wasted)
             let cStart = 2, cEnd = 0;
             for (let c = 0; c < 3; c++) {
               const cx1 = colX(c);
               const cx2 = cx1 + colW;
-              if (b.x - 1 < cx2 && b.x + b.w + 1 > cx1) {
+              const overlap = Math.min(b.x + b.w, cx2) - Math.max(b.x, cx1);
+              if (overlap > 8) {
                 if (c < cStart) cStart = c;
                 if (c > cEnd) cEnd = c;
               }
             }
             if (cStart > cEnd) { cStart = 0; cEnd = 2; }
-            registerRectAdSafe(b.page, ad, cStart, cEnd, b.x, b.w, b.y, b.h);
+            const cleanW = Math.min(b.w, (cEnd - cStart + 1) * colW + (cEnd - cStart) * colGap);
+            const cleanX = Math.max(colX(cStart), Math.min(b.x, colX(cEnd) + colW - cleanW));
+            registerRectAdSafe(b.page, ad, cStart, cEnd, cleanX, cleanW, b.y, b.h);
             return;
           }
 
@@ -2534,7 +2505,7 @@
       pagePlacements[1].forEach((pAd) => drawBorderlessNewspaperAd(doc, pAd.ad, pAd.x, pAd.y, pAd.w, pAd.h));
       drawPageColumnDividers(doc, pagePlacements[1], p1LowerTop, pMaxBot, M, colW, colGap);
 
-      /* ==================== UNLIMITED DYNAMIC MULTI-PAGE STREAM ==================== */
+      /* ==================== ZERO-GAP SMART REFLOW MULTI-PAGE STREAM ==================== */
       const allSegs = [];
       let nextDynamicPage = 1;
       const appendPageSegments = (pNum) => {
@@ -2561,6 +2532,11 @@
         paintContinuationHeader();
         pagePlacements[pNum].forEach((pAd) => drawBorderlessNewspaperAd(doc, pAd.ad, pAd.x, pAd.y, pAd.w, pAd.h));
         drawPageColumnDividers(doc, pagePlacements[pNum], 16, pMaxBot, M, colW, colGap);
+      };
+
+      const getSegSpace = () => {
+        if (segIdx >= allSegs.length) appendPageSegments(nextDynamicPage);
+        return allSegs[segIdx].bottom - curY;
       };
 
       const ensureSpace = (neededH) => {
@@ -2594,7 +2570,7 @@
         doc.setFontSize(9.0);
         const tLines = doc.splitTextToSize(safeT, innerW).slice(0, 4);
 
-        const photoH = photoPack ? Math.min(34, Math.max(24, innerW / (photoPack.ratio || 1.65))) : 0;
+        const photoH = photoPack ? Math.min(30, Math.max(21, innerW / (photoPack.ratio || 1.65))) : 0;
 
         doc.setFont('times', 'normal');
         doc.setFontSize(7.8);
@@ -2603,7 +2579,7 @@
         const contentH =
           (safeMeta ? 3.2 : 0) +
           tLines.length * 3.6 +
-          (photoH > 0 ? photoH + 2.5 : 0) +
+          (photoH > 0 ? photoH + 2.2 : 0) +
           (bLines.length ? bLines.length * 3.1 + 0.8 : 0);
 
         return {
@@ -2612,12 +2588,13 @@
           bLines,
           photoH,
           contentH,
-          totalH: contentH + (boxed ? 5.0 : 3.6)
+          totalH: contentH + (boxed ? 4.8 : 3.4)
         };
       };
 
-      const drawSectionHeader = (label, r, g, b) => {
-        ensureSpace(22);
+      const drawSectionHeader = (label, r, g, b, firstStoryMinH = 26) => {
+        // Never orphan a section header at the bottom of a column
+        ensureSpace(7.5 + firstStoryMinH);
         const cx = colX(allSegs[segIdx].col);
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(8.1);
@@ -2661,7 +2638,7 @@
         if (photoPack && m.photoH > 0) {
           try {
             doc.addImage(photoPack.dataUrl, 'JPEG', tx, ty, boxed ? colW - 4 : colW, m.photoH, undefined, 'FAST');
-            ty += m.photoH + 2.4;
+            ty += m.photoH + 2.2;
           } catch {}
         }
 
@@ -2676,33 +2653,75 @@
         if (!boxed) {
           doc.setDrawColor(215, 210, 200);
           doc.setLineWidth(0.2);
-          doc.line(cx, ty + 0.6, cx + colW, ty + 0.6);
-          curY = ty + 3.4;
+          doc.line(cx, ty + 0.5, cx + colW, ty + 0.5);
+          curY = ty + 3.1;
         } else {
-          curY = ty + 3.6;
+          curY = ty + 3.4;
         }
       };
 
+      /* Smart Zero-Gap Feed Renderer: fills short gaps above ads/bottoms with a compact text brief so zero blank space remains */
       const drawFeedList = (items, label, r, g, b, maxLines = 6) => {
         if (!items.length) return;
-        drawSectionHeader(label, r, g, b);
-        for (const a of items) {
-          const availPhoto = photoMap.get(a) || null;
-          let usePhoto = null;
-          if (availPhoto) {
-            const ratioSoFar = drawnTextStoriesCount > 0 ? (drawnPhotoStoriesCount / drawnTextStoriesCount) : 0;
-            if (ratioSoFar < 0.86 || drawnPhotoStoriesCount < 10) {
-              usePhoto = availPhoto;
-              drawnPhotoStoriesCount++;
+        const queue = [...items];
+        const firstTextH = measureStory(queue[0].title, queue[0].summary, queue[0].source, null, false, 4).totalH;
+        drawSectionHeader(label, r, g, b, firstTextH);
+
+        while (queue.length > 0) {
+          const avail = getSegSpace();
+          if (avail < 22) {
+            ensureSpace(24);
+            continue;
+          }
+
+          // Check if the next story with its photo fits cleanly
+          const head = queue[0];
+          const headPhoto = photoMap.get(head) || null;
+          const ratioSoFar = drawnTextStoriesCount > 0 ? (drawnPhotoStoriesCount / drawnTextStoriesCount) : 0;
+          const wantsPhoto = Boolean(headPhoto && (ratioSoFar < 0.85 || drawnPhotoStoriesCount < 10));
+
+          const mWithPic = wantsPhoto ? measureStory(head.title, head.summary, head.source, headPhoto, false, maxLines) : null;
+          if (mWithPic && mWithPic.totalH <= avail) {
+            queue.shift();
+            drawnPhotoStoriesCount++;
+            drawnTextStoriesCount++;
+            drawStory(head.title, head.summary, head.source, headPhoto, false, maxLines);
+            continue;
+          }
+
+          // If photo story is too tall for this gap, look ahead for a story that fits in text-only form (or shrink lines to 4)
+          let pickedIdx = -1;
+          let pickedLines = maxLines;
+          for (let i = 0; i < Math.min(queue.length, 6); i++) {
+            const cand = queue[i];
+            for (const tryL of [maxLines, 4, 3]) {
+              const mTxt = measureStory(cand.title, cand.summary, cand.source, null, false, tryL);
+              if (mTxt.totalH <= avail) {
+                pickedIdx = i;
+                pickedLines = tryL;
+                break;
+              }
+            }
+            if (pickedIdx >= 0) break;
+          }
+
+          if (pickedIdx >= 0) {
+            const chosen = queue.splice(pickedIdx, 1)[0];
+            drawnTextStoriesCount++;
+            drawStory(chosen.title, chosen.summary, chosen.source, null, false, pickedLines);
+          } else {
+            // Gap is smaller than even a 3-line story: advance cleanly to next column/segment
+            segIdx++;
+            if (segIdx < allSegs.length) curY = allSegs[segIdx].top;
+            else {
+              appendPageSegments(nextDynamicPage);
+              curY = allSegs[segIdx].top;
             }
           }
-          drawnTextStoriesCount++;
-          drawStory(a.title, a.summary, a.source, usePhoto, false, maxLines);
         }
       };
 
-      const remainingLocal = localRest.slice(usedBriefs);
-      drawFeedList(remainingLocal, 'TELANGANA & LOCAL', 0, 88, 175, 6);
+      drawFeedList(localRest, 'TELANGANA & LOCAL', 0, 88, 175, 6);
 
       const natList = (ed.national || []).filter((a) => a !== lead);
       drawFeedList(natList, 'INDIA & NATIONAL DESK', 0, 88, 175, 6);
@@ -2724,7 +2743,7 @@
 
       const bulletinsList = (ed.bulletins || []).slice(0, 6);
       if (bulletinsList.length) {
-        drawSectionHeader('T&C SPECIAL BULLETINS', 180, 95, 6);
+        drawSectionHeader('T&C SPECIAL BULLETINS', 180, 95, 6, 18);
         bulletinsList.forEach((b) => {
           const cat = (b.category && b.category.trim().toLowerCase() !== (b.title || '').trim().toLowerCase())
             ? b.category
@@ -2743,16 +2762,52 @@
 
       const jobsList = (ed.jobs || []).slice(0, 6);
       if (jobsList.length) {
-        drawSectionHeader('CAREER & JOBS CLASSIFIEDS', 5, 150, 105);
+        drawSectionHeader('CAREER & JOBS CLASSIFIEDS', 5, 150, 105, 22);
         jobsList.forEach((j) => {
           const info = `${j.company || ''} | ${j.location || ''} | ${j.eligibility || ''} | ${j.salary || ''}`;
           drawStory(j.title, info, 'VERIFIED OPENING', null, true, 4);
         });
       }
 
+      // Fill remaining columns on the final page with Science & Entertainment before closing Advisory
+      const lastPageActive = allSegs[segIdx]?.page || 1;
+      const tailNeededMm = 95;
+      const remOnLastPage = () => {
+        let r = Math.max(0, allSegs[segIdx].bottom - curY);
+        for (let i = segIdx + 1; i < allSegs.length && allSegs[i].page === allSegs[segIdx].page; i++) {
+          r += Math.max(0, allSegs[i].bottom - allSegs[i].top);
+        }
+        return r;
+      };
+
+      const extraDesks = [
+        ...(ed.science || []).map((x) => ({ ...x, _desk: 'SCIENCE & HEALTH' })),
+        ...(ed.entertainment || []).map((x) => ({ ...x, _desk: 'ARTS & CULTURE' }))
+      ];
+      if (extraDesks.length && remOnLastPage() > tailNeededMm + 35) {
+        drawSectionHeader('SCIENCE, HEALTH & CULTURE', 109, 40, 217, 24);
+        for (const item of extraDesks) {
+          const avail = getSegSpace();
+          const pPack = photoMap.get(item) || null;
+          const m = measureStory(item.title, item.summary, item.source, pPack, false, 5);
+          if (allSegs[segIdx].page > lastPageActive && segIdx > 0) break;
+          if (remOnLastPage() - m.totalH < tailNeededMm) {
+            const mTxt = measureStory(item.title, item.summary, item.source, null, false, 4);
+            if (remOnLastPage() - mTxt.totalH < tailNeededMm) break;
+            if (mTxt.totalH <= avail) drawStory(item.title, item.summary, item.source, null, false, 4);
+            continue;
+          }
+          if (m.totalH <= avail) drawStory(item.title, item.summary, item.source, pPack, false, 5);
+          else {
+            const mTxt = measureStory(item.title, item.summary, item.source, null, false, 4);
+            if (mTxt.totalH <= avail) drawStory(item.title, item.summary, item.source, null, false, 4);
+          }
+        }
+      }
+
       const fxUsd = document.getElementById('side-usdinr')?.textContent?.trim();
       const fxEur = document.getElementById('side-eurinr')?.textContent?.trim();
-      drawSectionHeader('MARKETS, CAUTION & HELPLINES', 51, 65, 85);
+      drawSectionHeader('MARKETS, CAUTION & HELPLINES', 51, 65, 85, 24);
       if (fxUsd || fxEur) {
         drawStory(
           'Daily Forex Snapshot',
