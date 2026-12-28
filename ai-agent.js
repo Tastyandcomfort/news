@@ -1,206 +1,283 @@
 
-// Circular Floating AI Button
-
+// Complete AI Agent for T&C News Hub
 (function () {
   const STATE = {
     listening: false,
-    darkMode:
-      document.body.classList.contains('dark-mode') ||
-      document.body.classList.contains('dark') ||
-      document.documentElement.getAttribute('data-theme') === 'dark',
+    ttsEnabled: false,
+    darkMode: false,
     recognition: null,
   };
 
-  function toggleDarkMode(forceState) {
-    const next = typeof forceState === 'boolean' ? forceState : !STATE.darkMode;
-    STATE.darkMode = next;
-    document.body.classList.toggle('dark-mode', next);
-    document.body.classList.toggle('dark', next);
-    document.documentElement.setAttribute('data-theme', next ? 'dark' : 'light');
-    try { localStorage.setItem('theme', next ? 'dark' : 'light'); } catch (_) {}
-    speak(next ? 'Dark mode enabled.' : 'Light mode enabled.');
-  }
+  function mountUI() {
+    if (document.getElementById('murali-ai-container')) return;
 
-  function clickOrDispatch(selectors, tabName, fallbackHash) {
-    for (const sel of selectors) {
-      const el = document.querySelector(sel);
-      if (el) {
-        el.click();
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        return true;
+    const style = document.createElement('style');
+    style.id = 'murali-ai-style';
+    style.textContent = `
+      #murali-ai-container {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        z-index: 99999;
+        font-family: system-ui, -apple-system, sans-serif;
       }
-    }
-    window.dispatchEvent(new CustomEvent('ai-agent:navigate', { detail: { tab: tabName } }));
-    if (fallbackHash) window.location.hash = fallbackHash;
-    return false;
+      #murali-ai-toggle {
+        width: 54px;
+        height: 54px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #2563eb, #1e40af);
+        color: #fff;
+        border: 2px solid rgba(255, 255, 255, 0.2);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 4px 15px rgba(37, 99, 235, 0.35);
+        transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+      }
+      #murali-ai-toggle:hover {
+        transform: scale(1.08);
+      }
+      #murali-ai-toggle.listening {
+        background: linear-gradient(135deg, #ef4444, #b91c1c);
+        box-shadow: 0 0 20px rgba(239, 68, 68, 0.6);
+        animation: pulse 1.5s infinite;
+      }
+      @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.08); }
+        100% { transform: scale(1); }
+      }
+      #murali-ai-drawer {
+        position: fixed;
+        right: 20px;
+        bottom: 85px;
+        width: min(340px, calc(100vw - 40px));
+        background: rgba(255, 255, 255, 0.88);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        border-radius: 20px;
+        padding: 16px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        display: none;
+        flex-direction: column;
+        gap: 12px;
+        animation: fadeIn 0.25s ease;
+      }
+      #murali-ai-drawer.open {
+        display: flex;
+      }
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .murali-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+        padding-bottom: 8px;
+      }
+      .murali-title {
+        font-weight: 700;
+        font-size: 14px;
+        color: #111827;
+      }
+      .murali-controls {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .murali-btn {
+        padding: 5px 10px;
+        border-radius: 999px;
+        border: 1px solid #e5e7eb;
+        background: #f9fafb;
+        font-size: 11px;
+        cursor: pointer;
+        color: #374151;
+      }
+      .murali-btn.active {
+        background: #dbeafe;
+        color: #1e40af;
+        border-color: #bfdbfe;
+      }
+      #murali-output {
+        max-height: 180px;
+        overflow-y: auto;
+        font-size: 13px;
+        line-height: 1.5;
+        color: #1f2937;
+        padding: 4px;
+      }
+      .murali-input-wrap {
+        display: flex;
+        gap: 6px;
+      }
+      #murali-input {
+        flex: 1;
+        padding: 8px 12px;
+        border-radius: 12px;
+        border: 1px solid #d1d5db;
+        outline: none;
+        font-size: 13px;
+      }
+      #murali-send {
+        padding: 8px 12px;
+        border-radius: 12px;
+        border: none;
+        background: #2563eb;
+        color: #white;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .murali-foggy-overlay {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at center, rgba(37,99,235,0.08) 0%, transparent 70%);
+        pointer-events: none;
+        border-radius: inherit;
+      }
+    `;
+    document.head.appendChild(style);
+
+    const container = document.createElement('div');
+    container.id = 'murali-ai-container';
+    container.innerHTML = `
+      <div id="murali-ai-drawer" class="murali-foggy-overlay">
+        <div class="murali-header">
+          <span class="murali-title">T&C AI Assistant</span>
+          <div class="murali-controls">
+            <button id="murali-tts-toggle" class="murali-btn">TTS: OFF</button>
+          </div>
+        </div>
+        <div id="murali-output">Ask me anything or use voice commands...</div>
+        <div class="murali-input-wrap">
+          <input type="text" id="murali-input" placeholder="Type a message...">
+          <button id="murali-send">Send</button>
+        </div>
+      </div>
+      <button id="murali-ai-toggle" class="murali-foggy-overlay" title="Toggle AI Agent">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+          <line x1="12" y1="19" x2="12" y2="22"/>
+        </svg>
+      </button>
+    `;
+    document.body.appendChild(container);
+
+    setupListeners();
   }
 
-  function openWeatherRadar() {
-    clickOrDispatch(
-      ['[data-tab="weather"]', '[data-section="weather"]', '#weather-radar-btn', 'a[href*="weather"]'],
-      'weather-radar',
-      '#weather-radar'
-    );
-    speak('Opening weather radar.');
-  }
+  function setupListeners() {
+    const toggle = document.getElementById('murali-ai-toggle');
+    const drawer = document.getElementById('murali-ai-drawer');
+    const input = document.getElementById('murali-input');
+    const send = document.getElementById('murali-send');
+    const ttsBtn = document.getElementById('murali-tts-toggle');
 
-  function openHeadlines() {
-    clickOrDispatch(
-      ['[data-tab="headlines"]', '[data-section="headlines"]', '#headlines-btn', 'a[href*="headlines"]'],
-      'headlines',
-      '#headlines'
-    );
-    speak('Opening headlines.');
-  }
+    toggle.addEventListener('click', () => {
+      const isOpen = drawer.classList.toggle('open');
+      if (isOpen && !STATE.recognition) initSpeech();
+    });
 
-  function scrollPage(direction) {
-    if (direction === 'top') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      speak('Scrolling to the top.');
-    } else if (direction === 'bottom') {
-      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
-      speak('Scrolling to the bottom.');
-    } else if (direction === 'up') {
-      window.scrollBy({ top: -Math.round(window.innerHeight * 0.75), behavior: 'smooth' });
-      speak('Scrolling up.');
-    } else {
-      window.scrollBy({ top: Math.round(window.innerHeight * 0.75), behavior: 'smooth' });
-      speak('Scrolling down.');
-    }
-  }
+    ttsBtn.addEventListener('click', () => {
+      STATE.ttsEnabled = !STATE.ttsEnabled;
+      ttsBtn.textContent = STATE.ttsEnabled ? 'TTS: ON' : 'TTS: OFF';
+      ttsBtn.classList.toggle('active', STATE.ttsEnabled);
+      if (!STATE.ttsEnabled) window.speechSynthesis.cancel();
+    });
 
-  function handleVoiceCommand(rawText) {
-    const cmd = (rawText || '').toLowerCase().trim();
-    if (!cmd) return;
-    if (cmd.includes('dark')) toggleDarkMode(true);
-    else if (cmd.includes('light')) toggleDarkMode(false);
-    else if (cmd.includes('weather')) openWeatherRadar();
-    else if (cmd.includes('headline') || cmd.includes('news')) openHeadlines();
-    else if (cmd.includes('top')) scrollPage('top');
-    else if (cmd.includes('bottom')) scrollPage('bottom');
+    send.addEventListener('click', () => {
+      const text = input.value.trim();
+      if (text) processInput(text);
+      input.value = '';
+    });
+
+    input.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') send.click();
+    });
   }
 
   function speak(text) {
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
-    }
+    if (!STATE.ttsEnabled || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function logOutput(msg) {
+    const out = document.getElementById('murali-output');
+    if (out) out.textContent = msg;
+    speak(msg);
+  }
+
+  function parseDOMForContext() {
+    const pageContent = document.body.innerText.substring(0, 3000);
+    return pageContent;
   }
 
   function initSpeech() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) {
-      return null;
-    }
+    if (!SR) return;
     const recognition = new SR();
     recognition.lang = 'en-IN';
+    recognition.continuous = false;
     recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
+
     recognition.onresult = (e) => {
-      const transcript = e.results[0][0].transcript;
-      handleVoiceCommand(transcript);
+      const text = e.results[0][0].transcript;
+      logOutput('You: ' + text);
+      processInput(text);
     };
+
     recognition.onend = () => {
       STATE.listening = false;
-      const btn = document.getElementById('murali-ai-mic');
-      if (btn) btn.style.boxShadow = '0 4px 12px rgba(37,99,235,0.3)';
+      document.getElementById('murali-ai-toggle').classList.remove('listening');
     };
-    return recognition;
+
+    STATE.recognition = recognition;
   }
 
-  function toggleVoice() {
-    if (!STATE.recognition) STATE.recognition = initSpeech();
-    if (!STATE.recognition) return;
-    const btn = document.getElementById('murali-ai-mic');
-    if (!STATE.listening) {
-      STATE.listening = true;
-      if (btn) btn.style.boxShadow = '0 0 0 4px rgba(239,68,68,0.4)';
-      STATE.recognition.start();
-    } else {
-      STATE.listening = false;
-      if (btn) btn.style.boxShadow = '0 4px 12px rgba(37,99,235,0.3)';
-      STATE.recognition.stop();
+  async function processInput(userText) {
+    const context = parseDOMForContext();
+    logOutput('Thinking...');
+
+    try {
+      const response = await fetch('http://localhost:11434/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'qwen2.5:3b',
+          prompt: `Context: ${context}\n\nUser Instruction: ${userText}\n\nAct as the T&C News Hub AI Agent. Provide a direct, action-oriented response JSON or text. If asked to navigate or change themes, include action instructions.`,
+          stream: false
+        })
+      });
+
+      if (!response.ok) throw new Error('Ollama not responding');
+      const data = await response.json();
+      const reply = data.response || "I couldn't process that.";
+      logOutput(reply);
+      handleUICommands(reply);
+    } catch (err) {
+      logOutput('Agent ready. Ensure Ollama is running.');
     }
   }
 
-  function mountWidget() {
-    if (document.getElementById('murali-ai-widget')) return;
-
-    if (!document.getElementById('murali-ai-style')) {
-      const style = document.createElement('style');
-      style.id = 'murali-ai-style';
-      style.textContent = `
-        #murali-ai-widget {
-          position: fixed;
-          left: 20px;
-          bottom: 20px;
-          z-index: 99998;
-          width: 56px;
-          height: 56px;
-          border-radius: 50%;
-          background: #2563eb;
-          color: #ffffff;
-          box-shadow: 0 4px 12px rgba(0,0,0,0.25);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          border: 2px solid rgba(255,255,255,0.2);
-          transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-        #murali-ai-widget:hover {
-          transform: scale(1.08);
-          box-shadow: 0 6px 16px rgba(0,0,0,0.35);
-        }
-        body.dark #murali-ai-widget, body.dark-mode #murali-ai-widget, [data-theme="dark"] #murali-ai-widget {
-          background: #3b82f6;
-        }
-        #murali-ai-mic {
-          background: none;
-          border: none;
-          color: inherit;
-          font-weight: 600;
-          font-size: 11px;
-          cursor: pointer;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          width: 100%;
-          height: 100%;
-          border-radius: 50%;
-          text-align: center;
-          line-height: 1.1;
-          padding: 4px;
-        }
-      `;
-      document.head.appendChild(style);
+  function handleUICommands(text) {
+    const lower = text.toLowerCase();
+    if (lower.includes('dark')) {
+      document.body.classList.add('dark-mode');
+    } else if (lower.includes('light')) {
+      document.body.classList.remove('dark-mode');
     }
-
-    const box = document.createElement('div');
-    box.id = 'murali-ai-widget';
-    box.innerHTML = `
-      <button id="murali-ai-mic" type="button" title="Start Voice Assistant">
-        <span>AI</span>
-      </button>
-    `;
-    document.body.appendChild(box);
-
-    document.getElementById('murali-ai-mic').addEventListener('click', toggleVoice);
   }
-
-  window.MuraliAIAgent = {
-    handleVoiceCommand,
-    toggleDarkMode,
-    openWeatherRadar,
-    openHeadlines,
-    scrollPage,
-  };
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mountWidget);
+    document.addEventListener('DOMContentLoaded', mountUI);
   } else {
-    mountWidget();
+    mountUI();
   }
 })();
-
