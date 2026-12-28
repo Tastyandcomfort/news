@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>T&amp;C E-Paper Ad Studio &amp; Guide Book</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cloudflare.com" />
   <style>
     body {
       font-family: Inter, system-ui, -apple-system, sans-serif;
@@ -24,6 +24,24 @@
       overflow: hidden;
       font-family: Georgia, 'Times New Roman', serif;
       user-select: none;
+    }
+    .a4-sheet.draw-active {
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .draw-marquee {
+      position: absolute;
+      border: 2px dashed #0284c7;
+      background: rgba(2, 132, 199, 0.16);
+      z-index: 30;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      color: #0369a1;
     }
     .slot-chip {
       font-size: 10.5px;
@@ -147,25 +165,61 @@
         </select>
       </div>
 
-      <!-- 2. Placement Picker -->
+      <!-- 2. Placement Picker (Preset OR Free-Draw Box) -->
       <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-extrabold uppercase tracking-wider text-blue-400">2. Choose Page &amp; Position</span>
           <span id="selected-slot-badge" class="px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 text-[10.5px] font-mono font-bold">front-bottom</span>
         </div>
 
-        <div class="grid grid-cols-3 gap-1.5">
-          <button type="button" onclick="setStudioPage(1)" id="pg-pick-1" class="slot-chip active">Page 1 (Front)</button>
-          <button type="button" onclick="setStudioPage(2)" id="pg-pick-2" class="slot-chip">Page 2</button>
-          <button type="button" onclick="setStudioPage(3)" id="pg-pick-3" class="slot-chip">Page 3</button>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <div id="page-picker-bar" class="flex-1 grid grid-cols-4 gap-1.5">
+            <button type="button" onclick="setStudioPage(1)" id="pg-pick-1" class="slot-chip active">Page 1</button>
+            <button type="button" onclick="setStudioPage(2)" id="pg-pick-2" class="slot-chip">Page 2</button>
+            <button type="button" onclick="setStudioPage(3)" id="pg-pick-3" class="slot-chip">Page 3</button>
+            <button type="button" onclick="setStudioPage(4)" id="pg-pick-4" class="slot-chip">Page 4+</button>
+          </div>
+          <button type="button" id="btn-toggle-draw" onclick="toggleFreeDrawMode()" class="px-2.5 py-1.5 rounded-lg border border-sky-500/50 bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 text-[11px] font-extrabold">
+            <i class="fa-solid fa-vector-square mr-1"></i>Free-Draw Box
+          </button>
+        </div>
+
+        <!-- Freeform Coordinates Bar (Visible when Free-Draw is used) -->
+        <div id="freeform-coords-panel" class="hidden p-2.5 rounded-xl bg-slate-950 border border-sky-500/40 space-y-2">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-bold text-sky-400"><i class="fa-solid fa-crosshairs mr-1"></i>Custom Drawn Box (mm)</span>
+            <button type="button" onclick="clearFreeformBox()" class="text-[10.5px] text-rose-400 hover:underline">Switch back to Preset Slots</button>
+          </div>
+          <div class="grid grid-cols-5 gap-1.5">
+            <div>
+              <label class="studio-label">Page</label>
+              <input type="number" id="ff-page" min="1" max="15" value="1" oninput="onFreeformInput()" class="studio-input" />
+            </div>
+            <div>
+              <label class="studio-label">X (mm)</label>
+              <input type="number" id="ff-x" min="10" max="185" value="10" oninput="onFreeformInput()" class="studio-input" />
+            </div>
+            <div>
+              <label class="studio-label">Y (mm)</label>
+              <input type="number" id="ff-y" min="14" max="270" value="225" oninput="onFreeformInput()" class="studio-input" />
+            </div>
+            <div>
+              <label class="studio-label">W (mm)</label>
+              <input type="number" id="ff-w" min="20" max="190" value="190" oninput="onFreeformInput()" class="studio-input" />
+            </div>
+            <div>
+              <label class="studio-label">H (mm)</label>
+              <input type="number" id="ff-h" min="20" max="250" value="42" oninput="onFreeformInput()" class="studio-input" />
+            </div>
+          </div>
         </div>
 
         <div id="slot-grid" class="grid grid-cols-3 gap-1.5"></div>
       </div>
 
-      <!-- 3. Size & Custom Geometry -->
+      <!-- 3. Size, Shape & Image/Text Adjustment -->
       <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
-        <span class="text-xs font-extrabold uppercase tracking-wider text-blue-400 block">3. Size &amp; Shape</span>
+        <span class="text-xs font-extrabold uppercase tracking-wider text-blue-400 block">3. Size, Shape &amp; Image/Text Fit</span>
 
         <div class="flex flex-wrap gap-1.5">
           <button type="button" onclick="applySizePreset('banner', this)" class="size-pill active" data-preset="banner">Banner (3-col)</button>
@@ -197,6 +251,45 @@
               </label>
             </label>
             <input type="range" id="f-y" min="16" max="255" value="146" disabled oninput="onControlChange()" class="w-full accent-blue-500 mt-1.5 disabled:opacity-40" />
+          </div>
+        </div>
+
+        <!-- Auto Fit vs Custom Image & Text Adjustment -->
+        <div class="pt-2.5 border-t border-slate-800 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-slate-300">Image &amp; Text Placement:</span>
+            <div class="inline-flex rounded-lg bg-slate-950 p-0.5 border border-slate-800">
+              <button type="button" id="fit-btn-auto" onclick="setLayoutMode('auto')" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-600 text-white">Auto Fit</button>
+              <button type="button" id="fit-btn-custom" onclick="setLayoutMode('custom')" class="px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-400">Custom Adjust</button>
+            </div>
+          </div>
+
+          <div id="custom-fit-controls" class="hidden grid grid-cols-2 sm:grid-cols-3 gap-2 p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+            <div>
+              <label class="studio-label">Text Position</label>
+              <select id="f-textpos" onchange="onControlChange()" class="studio-input">
+                <option value="right">Right of Photo</option>
+                <option value="bottom">Below Photo</option>
+                <option value="overlay">Overlay Bottom</option>
+                <option value="none">Photo Only (100%)</option>
+              </select>
+            </div>
+            <div>
+              <label class="studio-label">Photo Share: <span id="lbl-share" class="text-white">48%</span></label>
+              <input type="range" id="f-imgshare" min="25" max="100" value="48" oninput="onControlChange()" class="w-full accent-emerald-500 mt-1.5" />
+            </div>
+            <div>
+              <label class="studio-label">Photo Zoom: <span id="lbl-zoom" class="text-white">100%</span></label>
+              <input type="range" id="f-imgzoom" min="80" max="200" value="100" oninput="onControlChange()" class="w-full accent-emerald-500 mt-1.5" />
+            </div>
+            <div>
+              <label class="studio-label">Pan Left/Right: <span id="lbl-panx" class="text-white">0%</span></label>
+              <input type="range" id="f-imgpanx" min="-40" max="40" value="0" oninput="onControlChange()" class="w-full accent-emerald-500 mt-1.5" />
+            </div>
+            <div>
+              <label class="studio-label">Pan Up/Down: <span id="lbl-pany" class="text-white">0%</span></label>
+              <input type="range" id="f-imgpany" min="-40" max="40" value="0" oninput="onControlChange()" class="w-full accent-emerald-500 mt-1.5" />
+            </div>
           </div>
         </div>
       </div>
@@ -258,11 +351,11 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
             <label class="studio-label">Website URL</label>
-            <input type="url" id="f-url" value="https://audihyderabadcentral.in/" oninput="onControlChange()" class="studio-input" />
+            <input type="url" id="f-url" value="https://audihyderabadcentral.in" oninput="onControlChange()" class="studio-input" />
           </div>
           <div>
             <label class="studio-label">WhatsApp Link (wa.me/91...)</label>
-            <input type="url" id="f-wa" value="https://wa.me/919154947122" oninput="onControlChange()" class="studio-input" />
+            <input type="url" id="f-wa" value="https://wa.me" oninput="onControlChange()" class="studio-input" />
           </div>
         </div>
 
@@ -310,11 +403,22 @@
             <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Live A4 Newspaper Preview</span>
             <span id="preview-dim-badge" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10.5px] font-mono">190 × 42 mm</span>
           </div>
-          <div class="inline-flex rounded-lg bg-slate-950 p-0.5 border border-slate-800">
-            <button type="button" onclick="setPreviewPage(1)" id="pv-tab-1" class="px-2.5 py-1 rounded-md text-xs font-bold bg-blue-600 text-white">Page 1</button>
-            <button type="button" onclick="setPreviewPage(2)" id="pv-tab-2" class="px-2.5 py-1 rounded-md text-xs font-bold text-slate-400">Page 2</button>
-            <button type="button" onclick="setPreviewPage(3)" id="pv-tab-3" class="px-2.5 py-1 rounded-md text-xs font-bold text-slate-400">Page 3</button>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="pv-draw-pill" onclick="toggleFreeDrawMode()" class="px-2.5 py-1 rounded-lg border border-sky-500/40 bg-sky-500/15 text-sky-300 text-xs font-bold">
+              <i class="fa-solid fa-vector-square mr-1"></i>Draw Box on Sheet
+            </button>
+            <div class="inline-flex rounded-lg bg-slate-950 p-0.5 border border-slate-800">
+              <button type="button" onclick="setPreviewPage(1)" id="pv-tab-1" class="px-2.5 py-1 rounded-md text-xs font-bold bg-blue-600 text-white">Page 1</button>
+              <button type="button" onclick="setPreviewPage(2)" id="pv-tab-2" class="px-2.5 py-1 rounded-md text-xs font-bold text-slate-400">Page 2</button>
+              <button type="button" onclick="setPreviewPage(3)" id="pv-tab-3" class="px-2.5 py-1 rounded-md text-xs font-bold text-slate-400">Page 3</button>
+              <button type="button" onclick="setPreviewPage(4)" id="pv-tab-4" class="px-2.5 py-1 rounded-md text-xs font-bold text-slate-400">Page 4</button>
+            </div>
           </div>
+        </div>
+
+        <div id="draw-hint-banner" class="hidden mb-3 px-3 py-2 rounded-xl border border-sky-500/40 bg-sky-500/15 text-sky-200 text-xs font-bold flex items-center justify-between">
+          <span><i class="fa-solid fa-hand-pointer mr-1.5"></i>Click and drag anywhere on the newspaper sheet below to draw your exact square or rectangle ad box!</span>
+          <button type="button" onclick="toggleFreeDrawMode()" class="px-2 py-0.5 rounded bg-sky-600 text-white text-[11px]">Done</button>
         </div>
 
         <div id="collision-warning" class="hidden mb-3 px-3 py-2 rounded-xl border border-amber-500/40 bg-amber-500/15 text-amber-300 text-xs font-bold"></div>
@@ -341,7 +445,6 @@
 
     </section>
   </main>
-
   <!-- ==================== GUIDE BOOK TAB ==================== -->
   <main id="panel-guide" class="hidden flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 space-y-5">
     <div class="p-5 sm:p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
@@ -349,112 +452,32 @@
         <i class="fa-solid fa-book-open text-blue-400"></i> T&amp;C E-Paper Ads — Complete Guide Book
       </h2>
       <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-        Everything you need to create, position, resize, preview, and publish newspaper print ads in <b>T&amp;C News E-Paper</b> without touching code again.
+        Everything you need to create, draw, position, resize, preview, and publish borderless newspaper print ads in <b>T&amp;C News E-Paper</b>.
       </p>
     </div>
 
-    <!-- Step 1: Image Rules -->
     <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2.5 text-xs sm:text-sm text-slate-300">
-      <h3 class="text-sm font-extrabold text-emerald-400">1. Image Preparation &amp; Folder Rules</h3>
+      <h3 class="text-sm font-extrabold text-sky-400">1. Free-Draw Box vs. Preset Slots</h3>
       <ul class="list-disc pl-5 space-y-1.5">
-        <li>Upload your ad photo into <b><code class="text-white">ads/ads-media/</code></b> in GitHub (for example: <code class="text-emerald-300">ads/ads-media/myshop.jpg</code>).</li>
-        <li>In <code class="text-white">"media"</code>, write only the filename: <code class="text-emerald-300">"myshop.jpg"</code>.</li>
-        <li><b>Landscape ads</b> (banners &amp; palm): Best resolution <b>1600×900 px</b> (JPG or PNG).</li>
-        <li><b>Portrait / Vertical ads</b> (side columns &amp; vertical strips): Best resolution <b>900×1400 px</b>, and set <code class="text-emerald-300">"aspect": "portrait"</code>.</li>
-        <li>Keep photos under <b>2 MB</b> for fast PDF building on phones. Avoid <code>.svg</code> files.</li>
+        <li>Click <b>Draw Box on Sheet</b> above the A4 preview and drag any square or rectangle anywhere on Page 1, 2, 3, or 4+.</li>
+        <li>Your drawn box exports exact millimeter coordinates (<code>pdfPage</code>, <code>pdfX</code>, <code>pdfY</code>, <code>pdfWidthMm</code>, <code>pdfHeightMm</code>) and surrounding news columns automatically wrap around it with clean newsprint breathing space.</li>
+        <li>Want standard newspaper slots instead? Click <b>Switch back to Preset Slots</b> anytime.</li>
       </ul>
     </div>
 
-    <!-- Step 2: All Slots Map -->
-    <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3 text-xs text-slate-300">
-      <h3 class="text-sm font-extrabold text-blue-400">2. All Available PDF Places (<code>pdfSlot</code>)</h3>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
-          <div class="font-extrabold text-white">Page 1 (Front Page)</div>
-          <div><code class="text-blue-300">front-top</code> — Full banner below masthead</div>
-          <div><code class="text-blue-300">front-top-left</code> — Above Lead Story</div>
-          <div><code class="text-blue-300">front-top-right</code> — Above Weather box</div>
-          <div><code class="text-blue-300">front-side</code> — Right column below Weather</div>
-          <div><code class="text-blue-300">front-left-mid</code> — Left side from middle</div>
-          <div><code class="text-blue-300">front-center</code> — Middle column / center</div>
-          <div><code class="text-blue-300">front-right-mid</code> — Right side from middle (great for Portrait!)</div>
-          <div><code class="text-blue-300">front-bottom-left</code> — Bottom-left corner</div>
-          <div><code class="text-blue-300">front-bottom-mid</code> — Bottom-center</div>
-          <div><code class="text-blue-300">front-bottom-right</code> — Bottom-right corner</div>
-          <div><code class="text-blue-300">front-bottom</code> — Big bottom banner (Default)</div>
-        </div>
-        <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
-          <div class="font-extrabold text-white">Page 2</div>
-          <div><code class="text-emerald-300">page2-top</code> / <code class="text-emerald-300">page2-top-left</code> / <code class="text-emerald-300">page2-top-right</code></div>
-          <div><code class="text-emerald-300">page2-left-mid</code> — Left side from middle</div>
-          <div><code class="text-emerald-300">page2-center</code> — Center of Page 2</div>
-          <div><code class="text-emerald-300">page2-middle</code> — Full width across middle</div>
-          <div><code class="text-emerald-300">page2-right-mid</code> — Right side just below middle (great for Palm!)</div>
-          <div><code class="text-emerald-300">page2-col</code> — Inline inside news column</div>
-          <div><code class="text-emerald-300">page2-bottom-left</code> / <code class="text-emerald-300">page2-bottom-mid</code> / <code class="text-emerald-300">page2-bottom-right</code></div>
-          <div><code class="text-emerald-300">page2-bottom</code> — Full bottom banner</div>
-        </div>
-        <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
-          <div class="font-extrabold text-white">Page 3</div>
-          <div><code class="text-amber-300">page3-top</code> / <code class="text-amber-300">page3-top-left</code> / <code class="text-amber-300">page3-top-right</code></div>
-          <div><code class="text-amber-300">page3-left-mid</code> / <code class="text-amber-300">page3-center</code> / <code class="text-amber-300">page3-middle</code></div>
-          <div><code class="text-amber-300">page3-right-mid</code> — Right side from middle</div>
-          <div><code class="text-amber-300">page3-col</code> — Inline inside Bulletins/Jobs</div>
-          <div><code class="text-amber-300">page3-bottom-left</code> / <code class="text-amber-300">page3-bottom-mid</code> / <code class="text-amber-300">page3-bottom-right</code></div>
-          <div><code class="text-amber-300">page3-bottom</code> — Full bottom banner</div>
-        </div>
-      </div>
+    <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2.5 text-xs sm:text-sm text-slate-300">
+      <h3 class="text-sm font-extrabold text-emerald-400">2. Image Preparation &amp; Custom Fit</h3>
+      <ul class="list-disc pl-5 space-y-1.5">
+        <li>Upload your ad photo into <b><code class="text-white">ads/ads-media/</code></b> in GitHub (for example: <code class="text-emerald-300">ads/ads-media/myshop.jpg</code>).</li>
+        <li>Use <b>Auto Fit</b> for automatic sizing, or switch to <b>Custom Adjust</b> to choose text position (<code>Right</code>, <code>Below</code>, <code>Overlay</code>, or <code>Photo Only</code>), photo share %, zoom, and X/Y pan.</li>
+      </ul>
     </div>
 
-    <!-- Step 3: Size Presets & Custom Dimensions -->
     <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2.5 text-xs sm:text-sm text-slate-300">
-      <h3 class="text-sm font-extrabold text-amber-400">3. Sizes (<code>pdfSize</code> or Custom Dimensions)</h3>
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
-        <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800"><b>"banner"</b> → 3 Cols (190 mm) × 38 mm</div>
-        <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800"><b>"palm"</b> → 2 Cols (125 mm) × 74 mm</div>
-        <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800"><b>"portrait"</b> → 1 Col (60 mm) × 112 mm</div>
-        <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800"><b>"box"</b> → 1 Col (60 mm) × 52 mm</div>
-        <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800"><b>"quarter"</b> → 2 Cols (125 mm) × 94 mm</div>
-        <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800"><b>"half"</b> → 3 Cols (190 mm) × 98 mm</div>
-      </div>
-      <p class="text-xs text-slate-400 pt-1">
-        Need exact millimeter tuning? Add <code class="text-white">"pdfCols": 1 | 2 | 3</code>, <code class="text-white">"pdfHeightMm": 85</code>, and optional <code class="text-white">"pdfY": 152</code>.
-      </p>
-    </div>
-
-    <!-- Step 4: How to Paste into ads.json Safely -->
-    <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2.5 text-xs sm:text-sm text-slate-300">
-      <h3 class="text-sm font-extrabold text-purple-400">4. How to Paste into <code>ads/ads.json</code> (Zero Comma Errors)</h3>
-      <p>Notice how objects sit inside <code class="text-white">"ads": [ ... ]</code>:</p>
-      <pre class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-slate-300 overflow-x-auto">"ads": [
-  {
-    "id": "existing-ad-1",
-    ...
-  },   &lt;-- PASTE RIGHT AFTER THIS COMMA (},)
-
-  {
-    "id": "your-new-ad",
-    ...
-  },   &lt;-- Keep comma if another ad follows below!
-
-  {
-    "id": "house-advertise-here",
-    ...
-  }    &lt;-- NO comma on the very last ad before ]
-]</pre>
+      <h3 class="text-sm font-extrabold text-purple-400">3. How to Paste into <code>ads/ads.json</code> (Zero Comma Errors)</h3>
       <p class="text-xs text-emerald-400 font-bold">
         Easiest method: Click "Download Full ads.json" at the top—the studio inserts your ad in the right place with perfect commas automatically!
       </p>
-    </div>
-
-    <!-- Step 5: Troubleshooting -->
-    <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2 text-xs text-slate-300">
-      <h3 class="text-sm font-extrabold text-rose-400">5. Quick Troubleshooting</h3>
-      <ul class="list-disc pl-5 space-y-1">
-        <li><b>Ad not showing in PDF?</b> Verify <code>"active": true</code>, today's date is between <code>startsAt</code> and <code>expiresAt</code>, and <code>"epaper"</code> is inside <code>"slots"</code>.</li>
-        <li><b>Photo missing in PDF?</b> Verify the filename matches <code>ads/ads-media/filename.jpg</code> (case-sensitive on GitHub!).</li>
-        <li><b>Portrait photo cropped?</b> Make sure <code>"aspect": "portrait"</code> is set and Height is at least <code>90–115 mm</code>.</li>
-      </ul>
     </div>
   </main>
 
@@ -500,6 +523,11 @@
         { id: 'page3-bottom-mid', label: 'Bottom-Mid' },
         { id: 'page3-bottom-right', label: 'Bottom-Right' },
         { id: 'page3-bottom', label: 'Bottom Banner' }
+      ],
+      4: [
+        { id: 'page4-top', label: 'Top Banner' },
+        { id: 'page4-middle', label: 'Middle Wide' },
+        { id: 'page4-bottom', label: 'Bottom Banner' }
       ]
     };
 
@@ -518,8 +546,12 @@
     let currentPdfSlot = 'front-bottom';
     let currentPreset = 'banner';
     let localImageObjectUrl = '';
-    let localImageDataUrl = '';
     let editingExistingIndex = -1;
+
+    // Free-Draw & Layout Mode State
+    let isFreeDrawMode = false;
+    let useFreeformCoords = false;
+    let layoutMode = 'auto'; // 'auto' | 'custom'
 
     function esc(s) {
       return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -546,6 +578,74 @@
       return `./ads-media/${s}`;
     }
 
+    function toggleFreeDrawMode() {
+      isFreeDrawMode = !isFreeDrawMode;
+      const sheet = document.getElementById('a4-preview-sheet');
+      const hint = document.getElementById('draw-hint-banner');
+      const btn1 = document.getElementById('btn-toggle-draw');
+      const btn2 = document.getElementById('pv-draw-pill');
+
+      sheet.classList.toggle('draw-active', isFreeDrawMode);
+      hint.classList.toggle('hidden', !isFreeDrawMode);
+
+      const activeCls = 'px-2.5 py-1 rounded-lg bg-sky-600 text-white text-xs font-extrabold shadow';
+      const idleCls = 'px-2.5 py-1 rounded-lg border border-sky-500/40 bg-sky-500/15 text-sky-300 text-xs font-bold';
+      btn1.className = isFreeDrawMode ? activeCls : idleCls;
+      btn2.className = isFreeDrawMode ? activeCls : idleCls;
+      btn2.innerHTML = isFreeDrawMode
+        ? '<i class="fa-solid fa-check mr-1"></i>Finish Drawing'
+        : '<i class="fa-solid fa-vector-square mr-1"></i>Draw Box on Sheet';
+
+      if (isFreeDrawMode && !useFreeformCoords) {
+        const curRect = computeSlotBoxRect(getFormAdObject());
+        activateFreeformRect(curRect.page, Math.round(curRect.x), Math.round(curRect.y), Math.round(curRect.w), Math.round(curRect.h));
+      }
+    }
+
+    function activateFreeformRect(page, x, y, w, h) {
+      useFreeformCoords = true;
+      document.getElementById('freeform-coords-panel').classList.remove('hidden');
+      document.getElementById('ff-page').value = page;
+      document.getElementById('ff-x').value = x;
+      document.getElementById('ff-y').value = y;
+      document.getElementById('ff-w').value = w;
+      document.getElementById('ff-h').value = h;
+      document.getElementById('selected-slot-badge').textContent = `Custom Box (P${page}: ${w}×${h}mm)`;
+      onControlChange();
+    }
+
+    function clearFreeformBox() {
+      useFreeformCoords = false;
+      isFreeDrawMode = false;
+      document.getElementById('freeform-coords-panel').classList.add('hidden');
+      document.getElementById('a4-preview-sheet').classList.remove('draw-active');
+      document.getElementById('draw-hint-banner').classList.add('hidden');
+      document.getElementById('selected-slot-badge').textContent = currentPdfSlot;
+      onControlChange();
+    }
+
+    function onFreeformInput() {
+      useFreeformCoords = true;
+      const p = Math.max(1, Number(document.getElementById('ff-page').value || 1));
+      const w = Number(document.getElementById('ff-w').value || 60);
+      const h = Number(document.getElementById('ff-h').value || 45);
+      document.getElementById('selected-slot-badge').textContent = `Custom Box (P${p}: ${w}×${h}mm)`;
+      if (p !== currentPreviewPage && p <= 4) setPreviewPage(p);
+      onControlChange();
+    }
+
+    function setLayoutMode(mode) {
+      layoutMode = mode === 'custom' ? 'custom' : 'auto';
+      document.getElementById('custom-fit-controls').classList.toggle('hidden', layoutMode !== 'custom');
+      document.getElementById('fit-btn-auto').className = layoutMode === 'auto'
+        ? 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-600 text-white'
+        : 'px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-400';
+      document.getElementById('fit-btn-custom').className = layoutMode === 'custom'
+        ? 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-600 text-white'
+        : 'px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-400';
+      onControlChange();
+    }
+
     function getFormAdObject() {
       const idRaw = document.getElementById('f-id').value.trim();
       const title = document.getElementById('f-title').value.trim() || 'Business Ad';
@@ -561,14 +661,36 @@
       const yAuto = document.getElementById('f-y-auto').checked;
       const customY = yAuto ? undefined : Number(document.getElementById('f-y').value || 146);
 
+      const ffPage = Math.max(1, Number(document.getElementById('ff-page').value || 1));
+      const ffX = Number(document.getElementById('ff-x').value || 10);
+      const ffY = Number(document.getElementById('ff-y').value || 225);
+      const ffW = Number(document.getElementById('ff-w').value || 190);
+      const ffH = Number(document.getElementById('ff-h').value || 42);
+
       const obj = {
         id: autoId,
         slots: webSlots,
-        pdfSlot: currentPdfSlot,
-        ...(currentPreset ? { pdfSize: currentPreset } : {}),
-        pdfCols: cols,
-        pdfHeightMm: heightMm,
-        ...(customY !== undefined ? { pdfY: customY } : {}),
+        ...(useFreeformCoords ? {
+          pdfPage: ffPage,
+          pdfX: ffX,
+          pdfY: ffY,
+          pdfWidthMm: ffW,
+          pdfHeightMm: ffH
+        } : {
+          pdfSlot: currentPdfSlot,
+          ...(currentPreset ? { pdfSize: currentPreset } : {}),
+          pdfCols: cols,
+          pdfHeightMm: heightMm,
+          ...(customY !== undefined ? { pdfY: customY } : {})
+        }),
+        layoutMode,
+        ...(layoutMode === 'custom' ? {
+          textPos: document.getElementById('f-textpos').value || 'right',
+          imgShare: Number(document.getElementById('f-imgshare').value || 48),
+          imgZoom: Number(document.getElementById('f-imgzoom').value || 100),
+          imgPanX: Number(document.getElementById('f-imgpanx').value || 0),
+          imgPanY: Number(document.getElementById('f-imgpany').value || 0)
+        } : {}),
         badge: document.getElementById('f-badge').value.trim() || 'Sponsored',
         tag: "Today's T&C NEWS E-Paper",
         mediaType: 'image',
@@ -597,20 +719,43 @@
     }
 
     function computeSlotBoxRect(adObj) {
-      const M = 10, pageW = 210, pageH = 297, W = 190, colGap = 5;
+      const M = 10, pageH = 297, W = 190, colGap = 5;
       const colW = (W - colGap * 2) / 3;
       const colX = (c) => M + c * (colW + colGap);
+
+      if (adObj.pdfX != null && adObj.pdfY != null && adObj.pdfWidthMm != null) {
+        const page = Math.max(1, Number(adObj.pdfPage || 1));
+        const x = Number(adObj.pdfX);
+        const y = Number(adObj.pdfY);
+        const w = Number(adObj.pdfWidthMm);
+        const h = Number(adObj.pdfHeightMm || 42);
+        let cStart = 2, cEnd = 0;
+        for (let c = 0; c < 3; c++) {
+          const cx0 = colX(c);
+          const cx1 = cx0 + colW;
+          if (x < cx1 + 2 && x + w > cx0 - 2) {
+            cStart = Math.min(cStart, c);
+            cEnd = Math.max(cEnd, c);
+          }
+        }
+        return { page, pos: 'freeform', cStart, cEnd, x, y, w, h };
+      }
 
       let page = 1;
       let pos = adObj.pdfSlot || 'front-bottom';
       if (pos.startsWith('front-')) { page = 1; pos = pos.slice(6); }
       else if (pos.startsWith('page2-')) { page = 2; pos = pos.slice(6); }
       else if (pos.startsWith('page3-')) { page = 3; pos = pos.slice(6); }
+      else if (/^page(\d+)-/.test(pos)) {
+        const m = pos.match(/^page(\d+)-(.*)$/);
+        page = Number(m[1]);
+        pos = m[2];
+      }
 
       const cols = Math.min(3, Math.max(1, Number(adObj.pdfCols || 3)));
       const h = Math.min(145, Math.max(24, Number(adObj.pdfHeightMm || 42)));
       const minTop = page === 1 ? 142 : 16;
-      const maxBot = pageH - 13;
+      const maxBot = pageH - 15;
 
       let cStart = 0, cEnd = cols - 1, y = adObj.pdfY ?? null;
 
@@ -642,19 +787,20 @@
           .map((a) => String(a.pdfSlot || 'front-bottom').toLowerCase())
       );
 
-      grid.innerHTML = (PAGE_SLOTS[currentStudioPage] || []).map((s) => {
-        const active = s.id === currentPdfSlot;
+      grid.innerHTML = (PAGE_SLOTS[currentStudioPage] || PAGE_SLOTS[4]).map((s) => {
+        const active = !useFreeformCoords && s.id === currentPdfSlot;
         const occ = occupiedSet.has(s.id);
-        return `<button type="button" onclick="pickSlot('${s.id}')" class="slot-chip ${active ? 'active' : ''} ${occ ? 'occupied' : ''}" title="${occ ? 'Another paid ad is currently using this slot' : ''}">${esc(s.label)}${occ ? ' ●' : ''}</button>`;
+        return `<button type="button" onclick="pickSlot('${s.id}')" class="slot-chip ${active ? 'active' : ''} ${occ ? 'occupied' : ''}">${esc(s.label)}${occ ? ' ●' : ''}</button>`;
       }).join('');
     }
 
     function setStudioPage(p) {
       currentStudioPage = p;
-      [1, 2, 3].forEach((n) => document.getElementById(`pg-pick-${n}`).classList.toggle('active', n === p));
-      const firstSlot = PAGE_SLOTS[p][0].id;
-      if (!currentPdfSlot.startsWith(p === 1 ? 'front-' : `page${p}-`)) {
-        currentPdfSlot = p === 1 ? 'front-bottom' : (p === 2 ? 'page2-right-mid' : 'page3-bottom');
+      [1, 2, 3, 4].forEach((n) => document.getElementById(`pg-pick-${n}`).classList.toggle('active', n === p));
+      if (useFreeformCoords) {
+        document.getElementById('ff-page').value = p;
+      } else if (!currentPdfSlot.startsWith(p === 1 ? 'front-' : `page${p}-`)) {
+        currentPdfSlot = p === 1 ? 'front-bottom' : (p === 2 ? 'page2-right-mid' : `page${p}-bottom`);
       }
       setPreviewPage(p);
       renderSlotGrid();
@@ -662,6 +808,8 @@
     }
 
     function pickSlot(slotId) {
+      useFreeformCoords = false;
+      document.getElementById('freeform-coords-panel').classList.add('hidden');
       currentPdfSlot = slotId;
       document.getElementById('selected-slot-badge').textContent = slotId;
       if (slotId.includes('right-mid') || slotId.includes('left-mid')) {
@@ -683,6 +831,10 @@
       if (p) {
         document.getElementById('f-cols').value = String(p.cols);
         document.getElementById('f-height').value = String(p.height);
+        if (useFreeformCoords) {
+          document.getElementById('ff-w').value = p.cols === 1 ? 60 : (p.cols === 2 ? 125 : 190);
+          document.getElementById('ff-h').value = p.height;
+        }
         if (name === 'portrait') document.getElementById('f-aspect').value = 'portrait';
       }
       if (!silent) onControlChange();
@@ -690,8 +842,9 @@
 
     function setPreviewPage(p) {
       currentPreviewPage = p;
-      [1, 2, 3].forEach((n) => {
+      [1, 2, 3, 4].forEach((n) => {
         const el = document.getElementById(`pv-tab-${n}`);
+        if (!el) return;
         el.className = n === p
           ? 'px-2.5 py-1 rounded-md text-xs font-bold bg-blue-600 text-white'
           : 'px-2.5 py-1 rounded-md text-xs font-bold text-slate-400';
@@ -701,10 +854,21 @@
 
     function renderAdBoxHtml(adObj, rect, isGhost = false) {
       const pct = (val, max) => `${(val / max) * 100}%`;
-      const imgSrc = isGhost ? resolvePreviewImgSrc(adObj.media) : resolvePreviewImgSrc(adObj.media);
-      const isStacked = rect.w < 135 || adObj.aspect === 'portrait' || (rect.h >= 72 && rect.w < 150);
+      const imgSrc = resolvePreviewImgSrc(adObj.media);
 
-      const style = `position:absolute; left:${pct(rect.x, 210)}; top:${pct(rect.y, 297)}; width:${pct(rect.w, 210)}; height:${pct(rect.h, 297)}; background:#f8f5ec; border:1.5px solid ${isGhost ? '#d97706' : '#1c1c1c'}; outline:1px solid #918a7d; outline-offset:-3px; box-sizing:border-box; padding:5px; overflow:hidden; opacity:${isGhost ? '0.6' : '1'}; z-index:${isGhost ? 4 : 8};`;
+      let mode = adObj.layoutMode === 'custom' ? adObj.textPos : 'auto';
+      if (mode === 'auto') {
+        mode = (rect.w < 135 || adObj.aspect === 'portrait' || (rect.h >= 72 && rect.w < 150)) ? 'bottom' : 'right';
+      }
+
+      const imgShare = adObj.layoutMode === 'custom' ? (adObj.imgShare || 48) : 45;
+      const zoom = adObj.layoutMode === 'custom' ? (adObj.imgZoom || 100) / 100 : 1;
+      const panX = adObj.layoutMode === 'custom' ? (adObj.imgPanX || 0) : 0;
+      const panY = adObj.layoutMode === 'custom' ? (adObj.imgPanY || 0) : 0;
+      const imgTransform = `transform:scale(${zoom});object-position:${50 + panX}% ${50 + panY}%;`;
+
+      const borderStyle = isFreeDrawMode && !isGhost ? 'border:1.5px dashed #0284c7;' : 'border:none;';
+      const style = `position:absolute; left:${pct(rect.x, 210)}; top:${pct(rect.y, 297)}; width:${pct(rect.w, 210)}; height:${pct(rect.h, 297)}; background:#faf8f1; ${borderStyle} box-sizing:border-box; padding:3px; overflow:hidden; opacity:${isGhost ? '0.62' : '1'}; z-index:${isGhost ? 4 : 8};`;
 
       const hostText = (u) => {
         try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; }
@@ -716,19 +880,47 @@
         adObj.promoCode ? `Promo: ${adObj.promoCode}` : ''
       ].filter(Boolean).join('  |  ');
 
-      if (!isStacked) {
+      const microLabel = `<div style="text-align:center;font-family:sans-serif;font-size:5.5px;font-weight:800;letter-spacing:0.6px;color:#7d7870;margin-bottom:2px;">${isGhost ? 'EXISTING AD' : 'ADVERTISEMENT'}</div>`;
+
+      if (mode === 'none') {
         return `
-          <div style="${style}">
-            <div style="position:absolute;top:0;left:50%;transform:translateX(-50%);background:#f8f5ec;padding:0 5px;font-family:sans-serif;font-size:6px;font-weight:800;color:#64748b;">${isGhost ? 'EXISTING AD' : 'ADVERTISEMENT'}</div>
-            <div style="display:flex;height:100%;gap:8px;align-items:stretch;">
-              ${imgSrc ? `<img src="${esc(imgSrc)}" onerror="this.style.display='none'" style="height:100%;width:42%;object-fit:cover;flex-shrink:0;" />` : ''}
-              <div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0;">
+          <div style="${style} display:flex;flex-direction:column;">
+            ${microLabel}
+            <div style="flex:1;overflow:hidden;">
+              ${imgSrc ? `<img src="${esc(imgSrc)}" onerror="this.style.display='none'" style="width:100%;height:100%;object-fit:cover;${imgTransform}" />` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      if (mode === 'overlay') {
+        return `
+          <div style="${style} display:flex;flex-direction:column;">
+            ${microLabel}
+            <div style="flex:1;position:relative;overflow:hidden;">
+              ${imgSrc ? `<img src="${esc(imgSrc)}" onerror="this.style.display='none'" style="width:100%;height:100%;object-fit:cover;${imgTransform}" />` : ''}
+              <div style="position:absolute;left:0;right:0;bottom:0;background:rgba(252,250,244,0.94);padding:3px 5px;">
+                <div style="font-size:10.5px;font-weight:900;color:#0f172a;">${esc(adObj.title)}</div>
+                <div style="font-family:sans-serif;font-size:7px;font-weight:800;color:#0369a1;">${esc(links)}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (mode === 'right') {
+        return `
+          <div style="${style} display:flex;flex-direction:column;">
+            ${microLabel}
+            <div style="display:flex;flex:1;min-height:0;gap:8px;align-items:stretch;">
+              ${imgSrc ? `<div style="width:${imgShare}%;height:100%;overflow:hidden;flex-shrink:0;"><img src="${esc(imgSrc)}" onerror="this.style.display='none'" style="width:100%;height:100%;object-fit:cover;${imgTransform}" /></div>` : ''}
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;padding:1px 0;">
                 <div>
-                  <div style="font-family:sans-serif;font-size:7px;font-weight:800;color:#b4281c;">${esc((adObj.badge || 'SPONSORED').toUpperCase())} | TODAY'S T&amp;C NEWS E-PAPER</div>
-                  <div style="font-size:13px;font-weight:900;line-height:1.15;margin-top:2px;color:#0f172a;">${esc(adObj.title)}${adObj.text ? ' - ' + esc(adObj.text) : ''}</div>
-                  <div style="font-size:8.5px;line-height:1.3;margin-top:3px;color:#334155;">${esc(adObj.backText || '')}</div>
+                  <div style="font-family:sans-serif;font-size:6.8px;font-weight:800;color:#b4281c;">${esc((adObj.badge || 'SPONSORED').toUpperCase())} | T&amp;C NEWS E-PAPER</div>
+                  <div style="font-size:12.5px;font-weight:900;line-height:1.15;margin-top:2px;color:#0f172a;">${esc(adObj.title)}${adObj.text ? ' - ' + esc(adObj.text) : ''}</div>
+                  <div style="font-size:8.2px;line-height:1.28;margin-top:3px;color:#334155;">${esc(adObj.backText || '')}</div>
                 </div>
-                <div style="border-top:1px solid #cbd5e1;padding-top:2px;font-family:sans-serif;font-size:7.5px;font-weight:800;color:#0369a1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(links)}</div>
+                <div style="padding-top:2px;font-family:sans-serif;font-size:7.2px;font-weight:800;color:#0369a1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(links)}</div>
               </div>
             </div>
           </div>
@@ -737,18 +929,17 @@
 
       return `
         <div style="${style} display:flex;flex-direction:column;justify-content:space-between;">
-          <div style="position:absolute;top:0;left:50%;transform:translateX(-50%);background:#f8f5ec;padding:0 5px;font-family:sans-serif;font-size:6px;font-weight:800;color:#64748b;">${isGhost ? 'EXISTING AD' : 'ADVERTISEMENT'}</div>
-          ${imgSrc ? `<img src="${esc(imgSrc)}" onerror="this.style.display='none'" style="width:100%;height:${adObj.aspect === 'portrait' ? '56%' : '46%'};object-fit:cover;flex-shrink:0;" />` : ''}
+          ${microLabel}
+          ${imgSrc ? `<div style="width:100%;height:${adObj.layoutMode === 'custom' ? imgShare : (adObj.aspect === 'portrait' ? 56 : 46)}%;overflow:hidden;flex-shrink:0;"><img src="${esc(imgSrc)}" onerror="this.style.display='none'" style="width:100%;height:100%;object-fit:cover;${imgTransform}" /></div>` : ''}
           <div style="padding-top:3px;flex:1;min-height:0;overflow:hidden;">
-            <div style="font-family:sans-serif;font-size:6.5px;font-weight:800;color:#b4281c;">${esc((adObj.badge || 'SPONSORED').toUpperCase())} | TODAY'S T&amp;C NEWS E-PAPER</div>
+            <div style="font-family:sans-serif;font-size:6.3px;font-weight:800;color:#b4281c;">${esc((adObj.badge || 'SPONSORED').toUpperCase())} | T&amp;C NEWS E-PAPER</div>
             <div style="font-size:10.5px;font-weight:900;line-height:1.15;margin-top:1px;color:#0f172a;">${esc(adObj.title)}${adObj.text ? ' - ' + esc(adObj.text) : ''}</div>
-            <div style="font-size:7.5px;line-height:1.25;margin-top:2px;color:#334155;">${esc(adObj.backText || '')}</div>
+            <div style="font-size:7.4px;line-height:1.25;margin-top:2px;color:#334155;">${esc(adObj.backText || '')}</div>
           </div>
-          <div style="border-top:1px solid #cbd5e1;padding-top:2px;font-family:sans-serif;font-size:6.8px;font-weight:800;color:#0369a1;overflow:hidden;text-overflow:ellipsis;">${esc(links)}</div>
+          <div style="padding-top:2px;font-family:sans-serif;font-size:6.8px;font-weight:800;color:#0369a1;overflow:hidden;text-overflow:ellipsis;">${esc(links)}</div>
         </div>
       `;
     }
-
     function renderA4Preview() {
       const sheet = document.getElementById('a4-preview-sheet');
       const adObj = getFormAdObject();
@@ -757,29 +948,29 @@
 
       document.getElementById('preview-dim-badge').textContent = `${Math.round(myRect.w)} × ${Math.round(myRect.h)} mm (Page ${myRect.page})`;
 
-      // Existing paid ads on same page
       const existingOnPage = (loadedAdsFile?.ads || [])
         .map((a, i) => ({ a, i, r: computeSlotBoxRect(a) }))
         .filter(({ a, i, r }) => a.active && a.house !== true && i !== editingExistingIndex && r.page === p && (a.slots || []).includes('epaper'));
 
-      // Check collision
       const warnEl = document.getElementById('collision-warning');
       const hit = myRect.page === p && existingOnPage.find(({ r }) =>
         myRect.cStart <= r.cEnd && myRect.cEnd >= r.cStart &&
-        myRect.y < r.y + r.h + 2 && myRect.y + myRect.h + 2 > r.y
+        myRect.y < r.y + r.h + 3 && myRect.y + myRect.h + 3 > r.y
       );
       if (hit) {
-        warnEl.textContent = `⚠ Overlaps with existing ad "${hit.a.title}" (${hit.a.pdfSlot || 'front-bottom'}). Pick a different slot or adjust Y Pos.`;
+        warnEl.textContent = `⚠ Overlaps with existing ad "${hit.a.title}". Draw your box in another area or adjust X/Y.`;
         warnEl.classList.remove('hidden');
       } else {
         warnEl.classList.add('hidden');
       }
 
-      const newsBlock = (title) => `
+      // Mock news stories with 6 out of 10 stories showing blended editorial photos
+      const newsBlock = (title, withPhoto = false) => `
         <div style="border-bottom:1px solid #d6d0c4;padding-bottom:6px;margin-bottom:6px;">
           <div style="font-family:sans-serif;font-size:6px;color:#64748b;text-transform:uppercase;">T&amp;C Wire</div>
           <div style="font-size:9px;font-weight:800;line-height:1.15;color:#111;">${title}</div>
-          <div style="font-size:7px;line-height:1.25;color:#475569;margin-top:2px;">Live news columns automatically wrap cleanly above, beside, and below your ad frame.</div>
+          ${withPhoto ? `<div style="height:28px;margin:3px 0;border-radius:3px;background:linear-gradient(135deg,#cbd5e1,#94a3b8);display:flex;align-items:center;justify-content:center;font-family:sans-serif;font-size:6px;font-weight:700;color:#1e293b;">BLENDED NEWS PHOTO</div>` : ''}
+          <div style="font-size:7px;line-height:1.25;color:#475569;margin-top:2px;">News paragraphs automatically wrap around your borderless ad with clean newsprint margin.</div>
         </div>
       `;
 
@@ -797,6 +988,7 @@
               <div style="border-right:1px solid #cbd5e1;padding-right:6px;">
                 <div style="font-family:sans-serif;font-size:6.5px;font-weight:800;color:#b91c1c;">LEAD STORY • TELANGANA</div>
                 <div style="font-size:13px;font-weight:900;line-height:1.15;margin:2px 0;">Major Regional Development Headlines Lead Today's Front Page</div>
+                <div style="height:34px;margin:3px 0;border-radius:3px;background:linear-gradient(135deg,#cbd5e1,#94a3b8);display:flex;align-items:center;justify-content:center;font-family:sans-serif;font-size:6.5px;font-weight:700;color:#1e293b;">LEAD STORY PHOTO</div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:7px;line-height:1.3;color:#334155;">
                   <div>Lead column story text flows in dual columns across the upper broadsheet zone cleanly.</div>
                   <div>Additional briefing details and Telangana news highlights continue right beside it.</div>
@@ -819,18 +1011,76 @@
         `;
 
       const colsHtml = `
-        <div style="padding:8px 4.8% 24px 4.8%;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;opacity:0.75;">
-          <div>${newsBlock('Regional News Desk Story 1')}${newsBlock('Telangana Local Update 2')}${newsBlock('Civic Infrastructure Brief 3')}${newsBlock('District Round-up Report 4')}</div>
-          <div>${newsBlock('National Headlines Report 1')}${newsBlock('Policy &amp; Parliament Brief 2')}${newsBlock('Economy &amp; Markets Update 3')}${newsBlock('Tech &amp; Innovation News 4')}</div>
-          <div>${newsBlock('World Affairs &amp; Diplomacy 1')}${newsBlock('Career &amp; Jobs Classifieds 2')}${newsBlock('T&amp;C Special Bulletins 3')}${newsBlock('Public Safety Helplines 4')}</div>
+        <div style="padding:8px 4.8% 28px 4.8%;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;opacity:0.78;">
+          <div>${newsBlock('1. Regional Infrastructure Report', true)}${newsBlock('2. Telangana District Update', false)}${newsBlock('3. Civic Transport Briefing', true)}</div>
+          <div>${newsBlock('4. National Policy Headlines', true)}${newsBlock('5. Economy & Markets Desk', false)}${newsBlock('6. Tech & Innovation Brief', true)}</div>
+          <div>${newsBlock('7. World Affairs Roundup', true)}${newsBlock('8. Career & Jobs Classifieds', false)}${newsBlock('9. T&C Special Bulletins', false)}</div>
         </div>
       `;
 
       const ghostsHtml = existingOnPage.map(({ a, r }) => renderAdBoxHtml(a, r, true)).join('');
       const myAdHtml = myRect.page === p ? renderAdBoxHtml(adObj, myRect, false) : '';
 
-      sheet.innerHTML = `${headerHtml}${colsHtml}${ghostsHtml}${myAdHtml}<div style="position:absolute;bottom:2.2%;left:4.8%;right:4.8%;border-top:1px solid #a09b91;padding-top:2px;display:flex;justify-content:space-between;font-family:sans-serif;font-size:6.5px;color:#64748b;"><span>T&amp;C News E-Paper</span><span>Page ${p}</span></div>`;
+      const cautionHtml = `
+        <div style="position:absolute;bottom:4.2%;left:4.8%;right:4.8%;font-family:sans-serif;font-size:5.6px;font-style:italic;color:#64748b;text-align:center;">
+          Caution: Advertisements are published as supplied by third-party advertisers. Readers should verify offers independently before making payments.
+        </div>
+      `;
+
+      sheet.innerHTML = `${headerHtml}${colsHtml}${ghostsHtml}${myAdHtml}${cautionHtml}<div style="position:absolute;bottom:1.8%;left:4.8%;right:4.8%;border-top:1px solid #a09b91;padding-top:2px;display:flex;justify-content:space-between;font-family:sans-serif;font-size:6.5px;color:#64748b;"><span>T&amp;C News E-Paper</span><span>Page ${p}</span></div>`;
     }
+
+    // Drag-to-draw square/rectangle box directly on the A4 preview sheet
+    (function setupSheetFreeDraw() {
+      const sheet = document.getElementById('a4-preview-sheet');
+      if (!sheet) return;
+
+      sheet.addEventListener('pointerdown', (e) => {
+        if (!isFreeDrawMode) return;
+        const rect = sheet.getBoundingClientRect();
+        const startX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+        const startY = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
+
+        const marquee = document.createElement('div');
+        marquee.className = 'draw-marquee';
+        sheet.appendChild(marquee);
+
+        const onMove = (ev) => {
+          const curX = Math.max(0, Math.min(rect.width, ev.clientX - rect.left));
+          const curY = Math.max(0, Math.min(rect.height, ev.clientY - rect.top));
+
+          const leftPx = Math.min(startX, curX);
+          const topPx = Math.min(startY, curY);
+          const wPx = Math.max(14, Math.abs(curX - startX));
+          const hPx = Math.max(14, Math.abs(curY - startY));
+
+          const mmX = Math.round(Math.max(10, Math.min(185, (leftPx / rect.width) * 210)));
+          const mmY = Math.round(Math.max(14, Math.min(272, (topPx / rect.height) * 297)));
+          const mmW = Math.round(Math.max(20, Math.min(200 - mmX, (wPx / rect.width) * 210)));
+          const mmH = Math.round(Math.max(20, Math.min(282 - mmY, (hPx / rect.height) * 297)));
+
+          marquee.style.left = `${(mmX / 210) * 100}%`;
+          marquee.style.top = `${(mmY / 297) * 100}%`;
+          marquee.style.width = `${(mmW / 210) * 100}%`;
+          marquee.style.height = `${(mmH / 297) * 100}%`;
+          marquee.textContent = `${mmW} × ${mmH} mm (X:${mmX}, Y:${mmY})`;
+          marquee.dataset.mm = `${mmX},${mmY},${mmW},${mmH}`;
+        };
+
+        const onUp = () => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          const vals = (marquee.dataset.mm || '').split(',').map(Number);
+          marquee.remove();
+          if (vals.length === 4 && vals[2] >= 20 && vals[3] >= 20) {
+            activateFreeformRect(currentPreviewPage, vals[0], vals[1], vals[2], vals[3]);
+          }
+        };
+
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+      });
+    })();
 
     function onControlChange() {
       const h = document.getElementById('f-height').value;
@@ -841,6 +1091,11 @@
       yInput.disabled = yAuto;
       document.getElementById('lbl-y').textContent = yAuto ? 'Auto' : `${yInput.value} mm`;
 
+      document.getElementById('lbl-share').textContent = `${document.getElementById('f-imgshare').value}%`;
+      document.getElementById('lbl-zoom').textContent = `${document.getElementById('f-imgzoom').value}%`;
+      document.getElementById('lbl-panx').textContent = `${document.getElementById('f-imgpanx').value}%`;
+      document.getElementById('lbl-pany').textContent = `${document.getElementById('f-imgpany').value}%`;
+
       const adObj = getFormAdObject();
       document.getElementById('json-output-box').textContent = JSON.stringify(adObj, null, 2);
       renderA4Preview();
@@ -848,7 +1103,6 @@
 
     function onMediaInputChange() {
       localImageObjectUrl = '';
-      localImageDataUrl = '';
       onControlChange();
     }
 
@@ -914,7 +1168,7 @@
         if (!window.jspdf?.jsPDF) {
           await new Promise((resolve, reject) => {
             const s = document.createElement('script');
-            s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+            s.src = 'https://cloudflare.com';
             s.onload = resolve;
             s.onerror = reject;
             document.head.appendChild(s);
@@ -934,12 +1188,20 @@
           doc.line(10, 22, 200, 22);
         }
 
-        // Draw ad box on target page
+        // Borderless print ad with subtle newsprint breathing space
         doc.setPage(rect.page);
-        doc.setFillColor(248, 245, 236);
-        doc.setDrawColor(28, 28, 28);
-        doc.setLineWidth(0.55);
-        doc.rect(rect.x, rect.y, rect.w, rect.h, 'FD');
+        doc.setFillColor(250, 248, 241);
+        doc.rect(rect.x, rect.y, rect.w, rect.h, 'F');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(5.3);
+        doc.setTextColor(125, 120, 112);
+        doc.text('ADVERTISEMENT', rect.x + rect.w / 2, rect.y + 2.2, { align: 'center' });
+
+        // Caution footer
+        doc.setFont('helvetica', 'italic');
+        doc.setFontSize(6.2);
+        doc.setTextColor(115, 110, 102);
+        doc.text('Caution: Advertisements are published as supplied by advertisers. Readers should verify offers independently before making payments.', 105, 286, { align: 'center' });
 
         const imgSrc = resolvePreviewImgSrc(adObj.media);
         let imgData = null;
@@ -958,40 +1220,48 @@
           });
         }
 
-        const isStacked = rect.w < 135 || adObj.aspect === 'portrait';
-        if (!isStacked) {
-          let tx = rect.x + 4;
+        let mode = adObj.layoutMode === 'custom' ? adObj.textPos : 'auto';
+        if (mode === 'auto') mode = (rect.w < 135 || adObj.aspect === 'portrait') ? 'bottom' : 'right';
+
+        const innerY = rect.y + 3.2;
+        const innerH = Math.max(14, rect.h - 3.2);
+
+        if (mode === 'none' && imgData) {
+          doc.addImage(imgData.d, 'JPEG', rect.x, innerY, rect.w, innerH);
+        } else if (mode === 'right') {
+          let tx = rect.x + 2.5;
           if (imgData) {
-            const ih = rect.h - 3;
-            const iw = Math.min(rect.w * 0.45, ih * imgData.r);
-            doc.addImage(imgData.d, 'JPEG', rect.x + 1.5, rect.y + 1.5, iw, ih);
-            tx = rect.x + iw + 5;
+            const share = adObj.layoutMode === 'custom' ? (adObj.imgShare / 100) : 0.45;
+            const iw = Math.min(rect.w * share, innerH * imgData.r);
+            doc.addImage(imgData.d, 'JPEG', rect.x, innerY, iw, innerH);
+            tx = rect.x + iw + 4;
           }
-          doc.setFont('helvetica', 'bold'); doc.setFontSize(6.6); doc.setTextColor(180, 40, 28);
-          doc.text("SPONSORED | TODAY'S T&C NEWS E-PAPER", tx, rect.y + 6.5);
-          doc.setFont('times', 'bold'); doc.setFontSize(14); doc.setTextColor(15, 15, 15);
-          doc.text(doc.splitTextToSize(`${adObj.title} ${adObj.text ? '- ' + adObj.text : ''}`, rect.x + rect.w - tx - 4).slice(0, 2), tx, rect.y + 12.5);
-          doc.setFont('times', 'normal'); doc.setFontSize(8.8); doc.setTextColor(45, 45, 45);
-          doc.text(doc.splitTextToSize(adObj.backText || '', rect.x + rect.w - tx - 4).slice(0, 4), tx, rect.y + 20);
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(6.4); doc.setTextColor(180, 40, 28);
+          doc.text("SPONSORED | TODAY'S T&C NEWS E-PAPER", tx, innerY + 4);
+          doc.setFont('times', 'bold'); doc.setFontSize(13.5); doc.setTextColor(15, 15, 15);
+          doc.text(doc.splitTextToSize(`${adObj.title} ${adObj.text ? '- ' + adObj.text : ''}`, rect.x + rect.w - tx - 2).slice(0, 2), tx, innerY + 10);
+          doc.setFont('times', 'normal'); doc.setFontSize(8.6); doc.setTextColor(45, 45, 45);
+          doc.text(doc.splitTextToSize(adObj.backText || '', rect.x + rect.w - tx - 2).slice(0, 4), tx, innerY + 17);
         } else {
-          let cy = rect.y + 4;
+          let cy = innerY + 1;
           if (imgData) {
-            const maxH = rect.h * 0.56;
-            let iw = rect.w - 3;
+            const share = adObj.layoutMode === 'custom' ? (adObj.imgShare / 100) : 0.54;
+            const maxH = innerH * share;
+            let iw = rect.w;
             let ih = Math.min(maxH, iw / imgData.r);
             if (ih * imgData.r < iw) iw = ih * imgData.r;
-            doc.addImage(imgData.d, 'JPEG', rect.x + (rect.w - iw) / 2, rect.y + 1.5, iw, ih);
-            cy = rect.y + ih + 5;
+            doc.addImage(imgData.d, 'JPEG', rect.x + (rect.w - iw) / 2, innerY, iw, ih);
+            cy = innerY + ih + 4;
           }
           doc.setFont('helvetica', 'bold'); doc.setFontSize(6); doc.setTextColor(180, 40, 28);
-          doc.text("SPONSORED | TODAY'S T&C NEWS E-PAPER", rect.x + 3, cy);
+          doc.text("SPONSORED | TODAY'S T&C NEWS E-PAPER", rect.x + 2, cy);
           doc.setFont('times', 'bold'); doc.setFontSize(10.5); doc.setTextColor(15, 15, 15);
-          doc.text(doc.splitTextToSize(adObj.title, rect.w - 6).slice(0, 2), rect.x + 3, cy + 4.5);
+          doc.text(doc.splitTextToSize(adObj.title, rect.w - 4).slice(0, 2), rect.x + 2, cy + 4.5);
           doc.setFont('times', 'normal'); doc.setFontSize(7.8); doc.setTextColor(45, 45, 45);
-          doc.text(doc.splitTextToSize(adObj.backText || '', rect.w - 6).slice(0, 4), rect.x + 3, cy + 12);
+          doc.text(doc.splitTextToSize(adObj.backText || '', rect.w - 4).slice(0, 4), rect.x + 2, cy + 12);
         }
 
-        doc.save(`Test-Epaper-Ad-${adObj.pdfSlot}.pdf`);
+        doc.save(`Test-Epaper-Ad-P${rect.page}.pdf`);
       } catch (e) {
         alert('Could not build PDF preview: ' + e.message);
       } finally {
@@ -1004,7 +1274,7 @@
       const sel = document.getElementById('existing-ad-select');
       const ads = loadedAdsFile?.ads || [];
       sel.innerHTML = `<option value="">➕ Create New E-Paper Ad</option>` + ads.map((a, idx) =>
-        `<option value="${idx}">Edit: ${esc(a.title || a.id)} (${esc(a.pdfSlot || (a.slots || []).join(', '))})</option>`
+        `<option value="${idx}">Edit: ${esc(a.title || a.id)} (${esc(a.pdfSlot || (a.pdfX != null ? 'Custom Box' : (a.slots || []).join(', ')))})</option>`
       ).join('');
     }
 
@@ -1030,25 +1300,46 @@
       document.getElementById('f-start').value = ad.startsAt || '2026-12-27';
       document.getElementById('f-end').value = ad.expiresAt || '2027-12-30';
 
-      currentPdfSlot = ad.pdfSlot || 'front-bottom';
-      const p = currentPdfSlot.startsWith('page2-') ? 2 : (currentPdfSlot.startsWith('page3-') ? 3 : 1);
-      currentStudioPage = p;
-      [1, 2, 3].forEach((n) => document.getElementById(`pg-pick-${n}`).classList.toggle('active', n === p));
-      document.getElementById('selected-slot-badge').textContent = currentPdfSlot;
+      if (ad.layoutMode === 'custom') {
+        document.getElementById('f-textpos').value = ad.textPos || 'right';
+        document.getElementById('f-imgshare').value = ad.imgShare || 48;
+        document.getElementById('f-imgzoom').value = ad.imgZoom || 100;
+        document.getElementById('f-imgpanx').value = ad.imgPanX || 0;
+        document.getElementById('f-imgpany').value = ad.imgPanY || 0;
+        setLayoutMode('custom');
+      } else {
+        setLayoutMode('auto');
+      }
 
-      if (ad.pdfCols) document.getElementById('f-cols').value = String(ad.pdfCols);
-      if (ad.pdfHeightMm) document.getElementById('f-height').value = String(ad.pdfHeightMm);
-      const hasY = ad.pdfY != null;
-      document.getElementById('f-y-auto').checked = !hasY;
-      if (hasY) document.getElementById('f-y').value = String(ad.pdfY);
+      if (ad.pdfX != null && ad.pdfY != null && ad.pdfWidthMm != null) {
+        activateFreeformRect(ad.pdfPage || 1, ad.pdfX, ad.pdfY, ad.pdfWidthMm, ad.pdfHeightMm || 42);
+        setPreviewPage(Math.min(4, ad.pdfPage || 1));
+      } else {
+        useFreeformCoords = false;
+        document.getElementById('freeform-coords-panel').classList.add('hidden');
+        currentPdfSlot = ad.pdfSlot || 'front-bottom';
+        const p = currentPdfSlot.startsWith('page2-') ? 2 : (currentPdfSlot.startsWith('page3-') ? 3 : 1);
+        currentStudioPage = p;
+        [1, 2, 3, 4].forEach((n) => document.getElementById(`pg-pick-${n}`).classList.toggle('active', n === p));
+        document.getElementById('selected-slot-badge').textContent = currentPdfSlot;
 
-      setPreviewPage(p);
+        if (ad.pdfCols) document.getElementById('f-cols').value = String(ad.pdfCols);
+        if (ad.pdfHeightMm) document.getElementById('f-height').value = String(ad.pdfHeightMm);
+        const hasY = ad.pdfY != null;
+        document.getElementById('f-y-auto').checked = !hasY;
+        if (hasY) document.getElementById('f-y').value = String(ad.pdfY);
+        setPreviewPage(p);
+      }
+
       renderSlotGrid();
       onControlChange();
     }
 
     function resetFormToNew() {
       editingExistingIndex = -1;
+      useFreeformCoords = false;
+      isFreeDrawMode = false;
+      document.getElementById('freeform-coords-panel').classList.add('hidden');
       document.getElementById('existing-ad-select').value = '';
       document.getElementById('f-id').value = '';
       document.getElementById('f-title').value = '';
@@ -1060,6 +1351,7 @@
       document.getElementById('f-phone').value = '';
       document.getElementById('f-promo').value = '';
       localImageObjectUrl = '';
+      setLayoutMode('auto');
       onControlChange();
     }
 
