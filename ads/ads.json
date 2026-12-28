@@ -272,7 +272,7 @@
   "slots": [
     "epaper"
   ],
-  "pdfSlot": "page2-left-mid",
+  "pdfSlot": "page2-center",
   "pdfSize": "box",
   "pdfCols": 1,
   "pdfHeightMm": 52,
