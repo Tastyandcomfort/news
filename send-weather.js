@@ -85,22 +85,36 @@ async function runWeatherNotificationTask() {
       const wantsWeather = data.topics ? data.topics.weather !== false : true;
       if (!wantsWeather || !token || typeof token !== 'string' || token.length < 20) return;
 
-      const prefs = data.preferences || {};
+            const prefs = data.preferences || {};
+      const weatherCity = (data.weatherCity || prefs.weatherCity || '').trim();
+      const lat = typeof data.lat === 'number' ? data.lat : prefs.gpsCoords?.lat;
+      const lon = typeof data.lon === 'number' ? data.lon : prefs.gpsCoords?.lon;
+
       let locationKey = 'Hyderabad';
       let coords = CITY_COORDINATES['Hyderabad'];
       let displayLabel = 'Hyderabad';
 
-      // 2. Pure GPS Coordinates check
-      if (prefs.gpsCoords && typeof prefs.gpsCoords.lat === 'number' && typeof prefs.gpsCoords.lon === 'number') {
-        const roundedLat = prefs.gpsCoords.lat.toFixed(2);
-        const roundedLon = prefs.gpsCoords.lon.toFixed(2);
+      // 1. Check if the user explicitly selected "Auto GPS"
+      const isGpsSelected = weatherCity.toLowerCase().includes('gps');
+
+      if (isGpsSelected && typeof lat === 'number' && typeof lon === 'number') {
+        const roundedLat = lat.toFixed(2);
+        const roundedLon = lon.toFixed(2);
         locationKey = `gps_${roundedLat}_${roundedLon}`;
-        coords = { lat: prefs.gpsCoords.lat, lon: prefs.gpsCoords.lon };
-        displayLabel = '';
-      } else if (prefs.weatherCity && CITY_COORDINATES[prefs.weatherCity]) {
-        locationKey = prefs.weatherCity;
-        coords = CITY_COORDINATES[prefs.weatherCity];
-        displayLabel = prefs.weatherCity;
+        coords = { lat, lon };
+        displayLabel = 'Your Location (GPS)';
+      } else if (weatherCity && CITY_COORDINATES[weatherCity]) {
+        // 2. Otherwise use the user's selected preset city
+        locationKey = weatherCity;
+        coords = CITY_COORDINATES[weatherCity];
+        displayLabel = weatherCity;
+      } else if (typeof lat === 'number' && typeof lon === 'number') {
+        // 3. Fallback to GPS coordinates if no preset city matched
+        const roundedLat = lat.toFixed(2);
+        const roundedLon = lon.toFixed(2);
+        locationKey = `gps_${roundedLat}_${roundedLon}`;
+        coords = { lat, lon };
+        displayLabel = 'Your Location (GPS)';
       }
 
       if (!locationBatches.has(locationKey)) {
