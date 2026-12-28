@@ -1,4 +1,4 @@
-/* epaper-hub.js — Zero-Gap Smart Reflow Broadsheet + 120-Photo Loader + Borderless Free-Box Ads */
+/* epaper-hub.js — Zero-Gap Broadsheet + Varied Newspaper Photo Sizes (Wide + Inline Left/Right Wrap) + Borderless Free-Box Ads */
 (function () {
   const NEWS_API = 'https://news-lemon-two.vercel.app/api/news';
   const IMG_PROXY = 'https://news-lemon-two.vercel.app/api/img';
@@ -729,7 +729,7 @@
   }
 
   /* =========================================================================
-     IMAGE LOADER (/api/img CORS PROXY + FULL-HD COVER/CONTAIN)
+     IMAGE LOADER (/api/img CORS PROXY + NATURAL ASPECT VARIETY)
      ========================================================================= */
   function isSameOriginUrl(url) {
     try {
@@ -768,7 +768,7 @@
         try {
           if (!img.naturalWidth || !img.naturalHeight) { finish(null); return; }
           const natRatio = img.naturalWidth / img.naturalHeight;
-          const targetRatio = aspect ? aspect : Math.max(0.52, Math.min(2.35, natRatio));
+          const targetRatio = aspect ? aspect : Math.max(0.85, Math.min(2.1, natRatio));
 
           const w = targetRatio >= 1 ? longSide : Math.round(longSide * targetRatio);
           const h = targetRatio >= 1 ? Math.round(longSide / targetRatio) : longSide;
@@ -1060,7 +1060,7 @@
   }
 
   /* =========================================================================
-     DATA COMPILER (ENRICHES ALL DESKS INCLUDING BUSINESS, TECH, SPORTS, SCIENCE, ENT)
+     DATA COMPILER (ALL DESKS)
      ========================================================================= */
   async function fetchNewsScope(scope) {
     try {
@@ -1639,7 +1639,7 @@
   }
 
   /* =========================================================================
-     ACTIONS & ZERO-GAP SMART REFLOW BROADSHEET PDF GENERATOR
+     ACTIONS & VARIED-PHOTO ZERO-GAP BROADSHEET PDF GENERATOR
      ========================================================================= */
   window.selectEpaperDate = async function (dateStr) {
     if (!dateStr) return;
@@ -2079,6 +2079,34 @@
     });
   }
 
+  /* Word-exact helper to wrap paragraph lines beside an inline left/right thumbnail, then full column width below */
+  function wrapTextWithInlineThumb(doc, safeText, besideW, fullW, besideRows, maxTotalLines) {
+    if (!safeText) return { besideLines: [], restLines: [] };
+    const words = safeText.split(/\s+/);
+    const besideLines = [];
+    let consumed = 0;
+    let cur = '';
+    for (let i = 0; i < words.length; i++) {
+      const test = cur ? `${cur} ${words[i]}` : words[i];
+      if (doc.getTextWidth(test) > besideW && cur) {
+        besideLines.push(cur);
+        if (besideLines.length >= besideRows) break;
+        cur = words[i];
+      } else {
+        cur = test;
+      }
+      consumed = i + 1;
+    }
+    if (cur && besideLines.length < besideRows) {
+      besideLines.push(cur);
+      consumed = words.length;
+    }
+    const remWords = words.slice(consumed).join(' ');
+    const maxRest = Math.max(0, maxTotalLines - besideLines.length);
+    const restLines = (remWords && maxRest > 0) ? doc.splitTextToSize(remWords, fullW).slice(0, maxRest) : [];
+    return { besideLines, restLines };
+  }
+
   window.downloadEpaperPdf = async function (btnEl) {
     if (!currentEditionData) return;
     const oldHtml = btnEl ? btnEl.innerHTML : '';
@@ -2127,7 +2155,7 @@
         resolveEpaperPdfAds()
       ]);
 
-      // Load up to 120 photos across ALL desks & pages (including Business, Tech, Sports, Science, Ent)
+      // Load up to 120 story photos preserving natural aspect ratio for varied newspaper look
       const allFeedItems = [
         ...(ed.local || []),
         ...(ed.national || []),
@@ -2155,7 +2183,7 @@
             const pack = await loadCanvasImage(item.image, {
               longSide: 720,
               fit: 'cover',
-              aspect: 1.65,
+              aspect: null, // Preserve natural aspect for varied heights!
               quality: 0.84,
               bg: '#fcfaf4',
               timeoutMs: 4500,
@@ -2302,13 +2330,13 @@
         const leadPhoto = photoMap.get(lead);
         const leadBody = pdfSafeText(lead.summary || '');
         if (leadPhoto) {
-          const lImgH = Math.round(miniW / (leadPhoto.ratio || 1.65));
+          const lImgH = Math.min(44, Math.max(28, Math.round(miniW / (leadPhoto.ratio || 1.5))));
           doc.addImage(leadPhoto.dataUrl, 'JPEG', M, ly, miniW, lImgH, undefined, 'FAST');
           doc.setFont('times', 'normal');
           doc.setFontSize(8.7);
           doc.setTextColor(35, 35, 35);
           const rightLines = doc.splitTextToSize(leadBody, miniW);
-          const rowsRight = Math.min(rightLines.length, Math.floor((lImgH + 22) / 3.6));
+          const rowsRight = Math.min(rightLines.length, Math.floor((lImgH + 20) / 3.6));
           doc.text(rightLines.slice(0, rowsRight), M + miniW + 5, ly + 2);
           const leftStart = ly + lImgH + 3.5;
           const restLines = rightLines.slice(rowsRight);
@@ -2461,7 +2489,6 @@
         .forEach((ad) => {
           if (ad.pdfBox) {
             const b = ad.pdfBox;
-            // Smart column intersection (ignores tiny <= 6mm nudge so adjacent columns aren't needlessly wasted)
             let cStart = 2, cEnd = 0;
             for (let c = 0; c < 3; c++) {
               const cx1 = colX(c);
@@ -2505,7 +2532,7 @@
       pagePlacements[1].forEach((pAd) => drawBorderlessNewspaperAd(doc, pAd.ad, pAd.x, pAd.y, pAd.w, pAd.h));
       drawPageColumnDividers(doc, pagePlacements[1], p1LowerTop, pMaxBot, M, colW, colGap);
 
-      /* ==================== ZERO-GAP SMART REFLOW MULTI-PAGE STREAM ==================== */
+      /* ==================== ZERO-GAP + VARIED-PHOTO STREAM ==================== */
       const allSegs = [];
       let nextDynamicPage = 1;
       const appendPageSegments = (pNum) => {
@@ -2558,8 +2585,14 @@
 
       let drawnTextStoriesCount = 0;
       let drawnPhotoStoriesCount = 0;
+      let photoStyleCursor = 0; // Cycles: 'wide' -> 'inline-left' -> 'inline-right' -> 'wide-tall'
 
-      const measureStory = (title, body, meta, photoPack = null, boxed = false, maxBodyLines = 6) => {
+      const getPhotoStyle = (idx) => {
+        const modes = ['wide', 'inline-left', 'inline-right', 'wide-compact'];
+        return modes[idx % modes.length];
+      };
+
+      const measureStory = (title, body, meta, photoPack = null, boxed = false, maxBodyLines = 6, photoStyle = 'wide') => {
         const safeT = pdfSafeText(title);
         const safeB = pdfSafeText(body);
         const showBody = safeB && safeB.toLowerCase() !== safeT.toLowerCase();
@@ -2570,12 +2603,38 @@
         doc.setFontSize(9.0);
         const tLines = doc.splitTextToSize(safeT, innerW).slice(0, 4);
 
-        const photoH = photoPack ? Math.min(30, Math.max(21, innerW / (photoPack.ratio || 1.65))) : 0;
+        let photoW = 0, photoH = 0;
+        let besideLines = [], restLines = [];
+        let bLines = [];
 
         doc.setFont('times', 'normal');
         doc.setFontSize(7.8);
-        const bLines = showBody ? doc.splitTextToSize(safeB, innerW).slice(0, maxBodyLines) : [];
 
+        if (photoPack && !boxed && (photoStyle === 'inline-left' || photoStyle === 'inline-right')) {
+          photoW = 27;
+          photoH = Math.min(26, Math.max(17, photoW / (photoPack.ratio || 1.35)));
+          const besideRows = Math.max(4, Math.floor((photoH + 1.5) / 3.1));
+          const wrapped = wrapTextWithInlineThumb(doc, showBody ? safeB : '', innerW - photoW - 3, innerW, besideRows, maxBodyLines);
+          besideLines = wrapped.besideLines;
+          restLines = wrapped.restLines;
+          const bodyZoneH = Math.max(photoH + 1.5, besideLines.length * 3.1) + (restLines.length ? restLines.length * 3.1 + 1.2 : 0);
+
+          const contentH = (safeMeta ? 3.2 : 0) + tLines.length * 3.6 + 0.8 + bodyZoneH;
+          return {
+            safeMeta, tLines, bLines: [], besideLines, restLines,
+            photoStyle, photoW, photoH, contentH,
+            totalH: contentH + 3.4
+          };
+        }
+
+        if (photoPack) {
+          photoW = innerW;
+          const cap = photoStyle === 'wide-compact' ? 24 : 38;
+          const floor = photoStyle === 'wide-compact' ? 18 : 25;
+          photoH = Math.min(cap, Math.max(floor, innerW / (photoPack.ratio || 1.5)));
+        }
+
+        bLines = showBody ? doc.splitTextToSize(safeB, innerW).slice(0, maxBodyLines) : [];
         const contentH =
           (safeMeta ? 3.2 : 0) +
           tLines.length * 3.6 +
@@ -2583,17 +2642,13 @@
           (bLines.length ? bLines.length * 3.1 + 0.8 : 0);
 
         return {
-          safeMeta,
-          tLines,
-          bLines,
-          photoH,
-          contentH,
+          safeMeta, tLines, bLines, besideLines: [], restLines: [],
+          photoStyle: 'wide', photoW, photoH, contentH,
           totalH: contentH + (boxed ? 4.8 : 3.4)
         };
       };
 
       const drawSectionHeader = (label, r, g, b, firstStoryMinH = 26) => {
-        // Never orphan a section header at the bottom of a column
         ensureSpace(7.5 + firstStoryMinH);
         const cx = colX(allSegs[segIdx].col);
         doc.setFont('helvetica', 'bold');
@@ -2606,8 +2661,8 @@
         curY += 7.2;
       };
 
-      const drawStory = (title, body, meta, photoPack = null, boxed = false, maxBodyLines = 6) => {
-        const m = measureStory(title, body, meta, photoPack, boxed, maxBodyLines);
+      const drawStory = (title, body, meta, photoPack = null, boxed = false, maxBodyLines = 6, photoStyle = 'wide') => {
+        const m = measureStory(title, body, meta, photoPack, boxed, maxBodyLines, photoStyle);
         ensureSpace(m.totalH);
 
         const cx = colX(allSegs[segIdx].col);
@@ -2635,19 +2690,37 @@
         doc.text(m.tLines, tx, ty);
         ty += m.tLines.length * 3.6 + 0.8;
 
-        if (photoPack && m.photoH > 0) {
+        if (photoPack && m.photoH > 0 && (m.photoStyle === 'inline-left' || m.photoStyle === 'inline-right')) {
+          const isRight = m.photoStyle === 'inline-right';
+          const imgX = isRight ? (tx + colW - m.photoW) : tx;
+          const textX = isRight ? tx : (tx + m.photoW + 3);
           try {
-            doc.addImage(photoPack.dataUrl, 'JPEG', tx, ty, boxed ? colW - 4 : colW, m.photoH, undefined, 'FAST');
-            ty += m.photoH + 2.2;
+            doc.addImage(photoPack.dataUrl, 'JPEG', imgX, ty, m.photoW, m.photoH, undefined, 'FAST');
           } catch {}
-        }
-
-        if (m.bLines.length) {
           doc.setFont('times', 'normal');
           doc.setFontSize(7.8);
           doc.setTextColor(48, 48, 48);
-          doc.text(m.bLines, tx, ty);
-          ty += m.bLines.length * 3.1 + 0.3;
+          if (m.besideLines.length) doc.text(m.besideLines, textX, ty + 2.2);
+
+          ty += Math.max(m.photoH + 1.5, m.besideLines.length * 3.1 + 1.2);
+          if (m.restLines.length) {
+            doc.text(m.restLines, tx, ty + 0.6);
+            ty += m.restLines.length * 3.1 + 0.6;
+          }
+        } else {
+          if (photoPack && m.photoH > 0) {
+            try {
+              doc.addImage(photoPack.dataUrl, 'JPEG', tx, ty, m.photoW, m.photoH, undefined, 'FAST');
+              ty += m.photoH + 2.2;
+            } catch {}
+          }
+          if (m.bLines.length) {
+            doc.setFont('times', 'normal');
+            doc.setFontSize(7.8);
+            doc.setTextColor(48, 48, 48);
+            doc.text(m.bLines, tx, ty);
+            ty += m.bLines.length * 3.1 + 0.3;
+          }
         }
 
         if (!boxed) {
@@ -2660,7 +2733,6 @@
         }
       };
 
-      /* Smart Zero-Gap Feed Renderer: fills short gaps above ads/bottoms with a compact text brief so zero blank space remains */
       const drawFeedList = (items, label, r, g, b, maxLines = 6) => {
         if (!items.length) return;
         const queue = [...items];
@@ -2674,22 +2746,36 @@
             continue;
           }
 
-          // Check if the next story with its photo fits cleanly
           const head = queue[0];
           const headPhoto = photoMap.get(head) || null;
           const ratioSoFar = drawnTextStoriesCount > 0 ? (drawnPhotoStoriesCount / drawnTextStoriesCount) : 0;
           const wantsPhoto = Boolean(headPhoto && (ratioSoFar < 0.85 || drawnPhotoStoriesCount < 10));
 
-          const mWithPic = wantsPhoto ? measureStory(head.title, head.summary, head.source, headPhoto, false, maxLines) : null;
-          if (mWithPic && mWithPic.totalH <= avail) {
-            queue.shift();
-            drawnPhotoStoriesCount++;
-            drawnTextStoriesCount++;
-            drawStory(head.title, head.summary, head.source, headPhoto, false, maxLines);
-            continue;
+          if (wantsPhoto) {
+            const preferredStyle = getPhotoStyle(photoStyleCursor);
+            const mPref = measureStory(head.title, head.summary, head.source, headPhoto, false, maxLines, preferredStyle);
+            if (mPref.totalH <= avail) {
+              queue.shift();
+              photoStyleCursor++;
+              drawnPhotoStoriesCount++;
+              drawnTextStoriesCount++;
+              drawStory(head.title, head.summary, head.source, headPhoto, false, maxLines, preferredStyle);
+              continue;
+            }
+            // Try compact inline thumbnail if full-wide didn't fit in the current gap!
+            const inlineStyle = (photoStyleCursor % 2 === 0) ? 'inline-left' : 'inline-right';
+            const mInline = measureStory(head.title, head.summary, head.source, headPhoto, false, maxLines, inlineStyle);
+            if (mInline.totalH <= avail) {
+              queue.shift();
+              photoStyleCursor++;
+              drawnPhotoStoriesCount++;
+              drawnTextStoriesCount++;
+              drawStory(head.title, head.summary, head.source, headPhoto, false, maxLines, inlineStyle);
+              continue;
+            }
           }
 
-          // If photo story is too tall for this gap, look ahead for a story that fits in text-only form (or shrink lines to 4)
+          // Otherwise look ahead for a story that fits cleanly as a text brief in this gap
           let pickedIdx = -1;
           let pickedLines = maxLines;
           for (let i = 0; i < Math.min(queue.length, 6); i++) {
@@ -2710,7 +2796,6 @@
             drawnTextStoriesCount++;
             drawStory(chosen.title, chosen.summary, chosen.source, null, false, pickedLines);
           } else {
-            // Gap is smaller than even a 3-line story: advance cleanly to next column/segment
             segIdx++;
             if (segIdx < allSegs.length) curY = allSegs[segIdx].top;
             else {
@@ -2769,9 +2854,9 @@
         });
       }
 
-      // Fill remaining columns on the final page with Science & Entertainment before closing Advisory
+      // Reserve exact 122mm so Markets + Caution + Helplines + Edition Desk ALWAYS finish inside the last page (no 2-box spillover!)
       const lastPageActive = allSegs[segIdx]?.page || 1;
-      const tailNeededMm = 95;
+      const tailNeededMm = 122;
       const remOnLastPage = () => {
         let r = Math.max(0, allSegs[segIdx].bottom - curY);
         for (let i = segIdx + 1; i < allSegs.length && allSegs[i].page === allSegs[segIdx].page; i++) {
@@ -2781,27 +2866,25 @@
       };
 
       const extraDesks = [
-        ...(ed.science || []).map((x) => ({ ...x, _desk: 'SCIENCE & HEALTH' })),
-        ...(ed.entertainment || []).map((x) => ({ ...x, _desk: 'ARTS & CULTURE' }))
+        ...(ed.science || []),
+        ...(ed.entertainment || [])
       ];
-      if (extraDesks.length && remOnLastPage() > tailNeededMm + 35) {
+      if (extraDesks.length && remOnLastPage() > tailNeededMm + 32) {
         drawSectionHeader('SCIENCE, HEALTH & CULTURE', 109, 40, 217, 24);
         for (const item of extraDesks) {
+          if (allSegs[segIdx].page > lastPageActive) break;
           const avail = getSegSpace();
           const pPack = photoMap.get(item) || null;
-          const m = measureStory(item.title, item.summary, item.source, pPack, false, 5);
-          if (allSegs[segIdx].page > lastPageActive && segIdx > 0) break;
-          if (remOnLastPage() - m.totalH < tailNeededMm) {
+          const style = pPack ? getPhotoStyle(photoStyleCursor) : 'wide';
+          const m = measureStory(item.title, item.summary, item.source, pPack, false, 5, style);
+          if (remOnLastPage() - m.totalH < tailNeededMm || m.totalH > avail) {
             const mTxt = measureStory(item.title, item.summary, item.source, null, false, 4);
             if (remOnLastPage() - mTxt.totalH < tailNeededMm) break;
             if (mTxt.totalH <= avail) drawStory(item.title, item.summary, item.source, null, false, 4);
             continue;
           }
-          if (m.totalH <= avail) drawStory(item.title, item.summary, item.source, pPack, false, 5);
-          else {
-            const mTxt = measureStory(item.title, item.summary, item.source, null, false, 4);
-            if (mTxt.totalH <= avail) drawStory(item.title, item.summary, item.source, null, false, 4);
-          }
+          if (pPack) photoStyleCursor++;
+          drawStory(item.title, item.summary, item.source, pPack, false, 5, style);
         }
       }
 
