@@ -238,7 +238,7 @@
       "active": true
     },
 
-    {
+ {
   "id": "sample-img-ad",
   "slots": [
     "epaper"
@@ -246,14 +246,14 @@
   "pdfBox": {
     "page": 1,
     "x": 10,
-    "y": 197,
+    "y": 171,
     "w": 190,
-    "h": 86
+    "h": 82
   },
   "pdfLayout": "img-top",
   "pdfImgPct": 80,
   "pdfImgFit": "cover",
-  "pdfTextScale": 0.88,
+  "pdfTextScale": 0.82,
   "badge": "Sponsored",
   "tag": "Today's T&C NEWS E-Paper",
   "mediaType": "image",
@@ -287,14 +287,14 @@
   "pdfBox": {
     "page": 2,
     "x": 75,
-    "y": 99,
+    "y": 45,
     "w": 125,
-    "h": 70
+    "h": 106
   },
   "pdfLayout": "auto",
-  "pdfImgPct": 67,
+  "pdfImgPct": 76,
   "pdfImgFit": "cover",
-  "pdfTextScale": 0.87,
+  "pdfTextScale": 0.9,
   "badge": "Sponsored",
   "tag": "Today's T&C NEWS E-Paper",
   "mediaType": "image",
@@ -327,7 +327,7 @@
   "pdfBox": {
     "page": 3,
     "x": 140,
-    "y": 71,
+    "y": 66,
     "w": 60,
     "h": 130
   },
