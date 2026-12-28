@@ -60,6 +60,38 @@
   
   "ads": [
     {
+  "id": "sample-img-ad",
+  "slots": ["press", "jobs", "wanted-home", "radar", "epaper", "feed"],
+  "pdfSlot": "front-bottom",
+  "pdfSize": "banner",
+  "pdfCols": 3,
+  "pdfHeightMm": 48,
+  "badge": "Sponsored",
+  "tag": "Today's T&C NEWS E-Paper",
+  "mediaType": "image",
+  "aspect": "landscape",
+  "media": "audi.jpg",
+  "title": "Audi",
+  "text": "Hyderabad Central",
+  "backText": "The all-new Audi A6. Designed for life. Starts at  **,99,000*.  The new Audi A6 Avant (C9 generation, revealed in 2025) is a full-size luxury estate wagon that pairs mild-hybrid (MHEV+) and plug-in hybrid combustion options with sharper aerodynamics (a 0.25 drag coefficient) and a screen-heavy cabin. Electric Counterpart: If you want zero tailpipe emissions, there's also the separate Audi A6 Avant e-tron on the PPE 800V platform (up to 270 kW DC fast charging and RWD/AWD/S6 trims). Book a test drive or request exclusive Hyderabad Central offers. T&C apply.",
+  "cta": "Visit Website",
+  "url": "https://audihyderabadcentral.in/",
+  "secondaryCta": "WhatsApp",
+  "secondaryUrl": "https://wa.me/919154947122",
+  "phone": "",
+  "promoCode": "",
+  "startsAt": "2026-12-27",
+  "expiresAt": "2027-12-30",
+  "startHour": 0,
+  "endHour": 23,
+  "rotateSeconds": 20,
+  "slideSeconds": 0,
+  "showSeconds": 0,
+  "repeatEverySeconds": 0,
+  "active": true
+},
+  
+    {
       "id": "sample-img-ad",
       "slots": ["press", "jobs", "wanted-home", "radar", "epaper", "feed"],
       "badge": "Sponsored",
@@ -84,7 +116,7 @@
       "slideSeconds": 0,
       "showSeconds": 0,
       "repeatEverySeconds": 0,
-      "active": true
+      "active": false
     },
 
     {
