@@ -240,9 +240,7 @@
 
  {
   "id": "sample-img-ad",
-  "slots": [
-    "epaper"
-  ],
+  "slots": ["press", "jobs", "wanted-home", "radar", "epaper", "feed"],
   "pdfBox": {
     "page": 1,
     "x": 10,
@@ -321,9 +319,7 @@
 },
     {
   "id": "gucci-img-ad",
-  "slots": [
-    "epaper"
-  ],
+  "slots": ["shorts", "epaper"],
   "pdfBox": {
     "page": 3,
     "x": 140,
