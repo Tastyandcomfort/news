@@ -1,173 +1,225 @@
-
-(function() {
+(function () {
   const STORAGE_KEY = 'ai_agent_pos';
   const HEADER_SELECTOR = 'header';
   const TIMEOUT_MS = 60000;
+  const MARGIN = 12;
+  const CLICK_THRESHOLD = 6;
 
-  // స్టైల్స్ జోడించడం
-  const style = document.createElement('style');
-  style.textContent = `
-    #ai-agent-btn {
-      position: fixed;
-      z-index: 999999;
-      width: 52px;
-      height: 52px;
-      border-radius: 50%;
-      background-color: #1a73e8;
-      color: #fff;
-      border: 2px solid #fff;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
-      cursor: grab;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      user-select: none;
-      touch-action: none;
-      font-size: 24px;
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
-    }
-    #ai-agent-btn:hover {
-      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
-      transform: scale(1.03);
-    }
-    #ai-agent-btn:active {
-      cursor: grabbing;
-    }
-    .ai-agent-drawer {
-      backdrop-filter: none !important;
-      -webkit-backdrop-filter: none !important;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-    }
-  `;
-  document.head.appendChild(style);
-
-  // బటన్ క్రియేట్ చేయడం
-  const btn = document.createElement('div');
-  btn.id = 'ai-agent-btn';
-  btn.innerHTML = '⚡';
-  document.body.appendChild(btn);
-
-  function getHeaderHeight() {
-    const header = document.querySelector(HEADER_SELECTOR);
-    return header ? header.offsetHeight : 60;
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return;
   }
 
-  // పొజిషన్ మరియు సైడ్ స్నాప్ లాజిక్
-  function applyPosition(x, y) {
-    const headerBottom = getHeaderHeight();
-    const minY = headerBottom + 12;
-    const maxY = window.innerHeight - btn.offsetHeight - 12;
-
-    const clampedY = Math.max(minY, Math.min(y, maxY));
-    
-    // కేవలం ఎడమ లేదా కుడి అంచులకు మాత్రమే స్నాప్ అవుతుంది
-    const midX = window.innerWidth / 2;
-    const snapX = (x + btn.offsetWidth / 2) < midX ? 12 : window.innerWidth - btn.offsetWidth - 12;
-
-    btn.style.left = snapX + 'px';
-    btn.style.top = clampedY + 'px';
-
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ x: snapX, y: clampedY }));
-  }
-
-  function applyHeaderDefault() {
-    applyPosition(window.innerWidth - btn.offsetWidth - 12, getHeaderHeight() + 12);
-  }
-
-  // సేవ్ చేసిన పొజిషన్ రీస్టోర్ చేయడం
-  const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved) {
-    try {
-      const pos = JSON.parse(saved);
-      applyPosition(pos.x, pos.y);
-    } catch (e) {
-      applyHeaderDefault();
-    }
-  } else {
-    applyHeaderDefault();
-  }
-
-  // డ్రాగ్ మరియు ట్యాప్ హ్యాండ్లింగ్
-  let isDragging = false;
-  let startX, startY;
-  let initialMouseX, initialMouseY;
-  const clickThreshold = 6;
-
-  function onPointerDown(e) {
-    isDragging = false;
-    startX = btn.offsetLeft;
-    startY = btn.offsetTop;
-    initialMouseX = e.clientX || (e.touches && e.touches[0].clientX);
-    initialMouseY = e.clientY || (e.touches && e.touches[0].clientY);
-
-    document.addEventListener('mousemove', onPointerMove);
-    document.addEventListener('mouseup', onPointerUp);
-    document.addEventListener('touchmove', onPointerMove, { passive: false });
-    document.addEventListener('touchend', onPointerUp);
-  }
-
-  function onPointerMove(e) {
-    const clientX = e.clientX || (e.touches && e.touches[0].clientX);
-    const clientY = e.clientY || (e.touches && e.touches[0].clientY);
-
-    if (clientX === undefined || clientY === undefined) return;
-
-    const deltaX = Math.abs(clientX - initialMouseX);
-    const deltaY = Math.abs(clientY - initialMouseY);
-
-    if (deltaX > clickThreshold || deltaY > clickThreshold) {
-      isDragging = true;
+  function init() {
+    if (document.getElementById('ai-agent-btn')) {
+      return;
     }
 
-    if (isDragging) {
-      const newX = startX + (clientX - initialMouseX);
-      const newY = startY + (clientY - initialMouseY);
-      applyPosition(newX, newY);
+    const style = document.createElement('style');
+    style.id = 'ai-agent-styles';
+    style.textContent = `
+      #ai-agent-btn {
+        position: fixed;
+        z-index: 999999;
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        background-color: #1a73e8;
+        color: #ffffff;
+        border: 2px solid #ffffff;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22);
+        cursor: grab;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: none;
+        font-size: 24px;
+        line-height: 1;
+        transition: left 0.2s ease, top 0.2s ease, transform 0.15s ease, box-shadow 0.15s ease;
+      }
+      #ai-agent-btn.is-dragging {
+        cursor: grabbing;
+        transition: none;
+        transform: scale(1.05);
+      }
+      #ai-agent-btn:hover {
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
+      }
+      .ai-agent-drawer,
+      .ai-agent-drawer * {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+    `;
+    document.head.appendChild(style);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'ai-agent-btn';
+    btn.setAttribute('aria-label', 'AI Agent');
+    btn.textContent = '⚡';
+    document.body.appendChild(btn);
+
+    function getHeaderHeight() {
+      const header = document.querySelector(HEADER_SELECTOR);
+      if (!header) return 60;
+      const rect = header.getBoundingClientRect();
+      return Math.max(0, Math.round(rect.height || header.offsetHeight || 60));
     }
-  }
 
-  function onPointerUp(e) {
-    document.removeEventListener('mousemove', onPointerMove);
-    document.removeEventListener('mouseup', onPointerUp);
-    document.removeEventListener('touchmove', onPointerMove);
-    document.removeEventListener('touchend', onPointerUp);
-
-    if (!isDragging) {
-      toggleChatDrawer();
-    } else {
-      const currentX = btn.offsetLeft;
-      const currentY = btn.offsetTop;
-      applyPosition(currentX, currentY);
+    function clampY(y) {
+      const size = btn.offsetHeight || 52;
+      const minY = getHeaderHeight() + MARGIN;
+      const maxY = Math.max(minY, window.innerHeight - size - MARGIN);
+      return Math.max(minY, Math.min(y, maxY));
     }
-  }
 
-  btn.addEventListener('mousedown', onPointerDown);
-  btn.addEventListener('touchstart', onPointerDown, { passive: true });
+    function snapXFor(x) {
+      const size = btn.offsetWidth || 52;
+      const midX = window.innerWidth / 2;
+      return x + size / 2 < midX
+        ? MARGIN
+        : Math.max(MARGIN, window.innerWidth - size - MARGIN);
+    }
+
+    function setRawPosition(x, y) {
+      const size = btn.offsetWidth || 52;
+      const maxX = Math.max(MARGIN, window.innerWidth - size - MARGIN);
+      const clampedX = Math.max(MARGIN, Math.min(x, maxX));
+      const clampedY = clampY(y);
+      btn.style.left = clampedX + 'px';
+      btn.style.top = clampedY + 'px';
+    }
+
+    function snapAndSave(x, y) {
+      const finalX = snapXFor(x);
+      const finalY = clampY(y);
+      btn.style.left = finalX + 'px';
+      btn.style.top = finalY + 'px';
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ x: finalX, y: finalY }));
+      } catch (_) {}
+    }
+
+    function restorePosition() {
+      const defaultX = window.innerWidth - (btn.offsetWidth || 52) - MARGIN;
+      const defaultY = getHeaderHeight() + MARGIN;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          snapAndSave(defaultX, defaultY);
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.x === 'number' && typeof parsed.y === 'number') {
+          snapAndSave(parsed.x, parsed.y);
+        } else {
+          snapAndSave(defaultX, defaultY);
+        }
+      } catch (_) {
+        snapAndSave(defaultX, defaultY);
+      }
+    }
+
+    restorePosition();
+
+    let activePointerId = null;
+    let startClientX = 0;
+    let startClientY = 0;
+    let startBtnX = 0;
+    let startBtnY = 0;
+    let moved = false;
+
+    function onPointerDown(e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      activePointerId = e.pointerId;
+      startClientX = e.clientX;
+      startClientY = e.clientY;
+      const rect = btn.getBoundingClientRect();
+      startBtnX = rect.left;
+      startBtnY = rect.top;
+      moved = false;
+      btn.classList.add('is-dragging');
+      try {
+        btn.setPointerCapture(e.pointerId);
+      } catch (_) {}
+    }
+
+    function onPointerMove(e) {
+      if (activePointerId !== e.pointerId) return;
+      const dx = e.clientX - startClientX;
+      const dy = e.clientY - startClientY;
+      if (!moved && Math.hypot(dx, dy) > CLICK_THRESHOLD) {
+        moved = true;
+      }
+      if (moved) {
+        e.preventDefault();
+        setRawPosition(startBtnX + dx, startBtnY + dy);
+      }
+    }
+
+    function finishPointer(e) {
+      if (activePointerId !== e.pointerId) return;
+      activePointerId = null;
+      btn.classList.remove('is-dragging');
+      try {
+        btn.releasePointerCapture(e.pointerId);
+      } catch (_) {}
+
+      const rect = btn.getBoundingClientRect();
+      if (moved) {
+        snapAndSave(rect.left, rect.top);
+      } else {
+        toggleChatDrawer();
+      }
+    }
+
+    btn.addEventListener('pointerdown', onPointerDown);
+    btn.addEventListener('pointermove', onPointerMove);
+    btn.addEventListener('pointerup', finishPointer);
+    btn.addEventListener('pointercancel', finishPointer);
+
+    window.addEventListener('resize', function () {
+      const rect = btn.getBoundingClientRect();
+      snapAndSave(rect.left, rect.top);
+    });
+  }
 
   function toggleChatDrawer() {
-    console.log("Toggling AI Agent Chat Drawer");
+    const drawer = document.querySelector('.ai-agent-drawer');
+    if (drawer) {
+      drawer.classList.toggle('open');
+      drawer.style.display =
+        drawer.style.display === 'none' || !drawer.style.display ? 'block' : 'none';
+    }
+    window.dispatchEvent(new CustomEvent('ai-agent:toggle'));
   }
 
-  // 60 సెకన్ల టైమ్‌అవుట్ లాజిక్
-  window.aiAgentRequest = async function(url, options = {}) {
+  window.toggleChatDrawer = toggleChatDrawer;
+
+  window.aiAgentRequest = async function (url, options = {}) {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS);
-
     try {
       const response = await fetch(url, {
         ...options,
-        signal: controller.signal
+        signal: controller.signal,
       });
       clearTimeout(timeoutId);
       return response;
     } catch (err) {
       clearTimeout(timeoutId);
-      if (err.name === 'AbortError') {
-        console.error('AI Agent request timed out after 60s');
-        throw new Error('Request timed out');
+      if (err && err.name === 'AbortError') {
+        throw new Error('Request timed out after 60s');
       }
       throw err;
     }
   };
-})();
 
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
