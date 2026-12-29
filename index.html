@@ -947,12 +947,24 @@
       setInterval(() => { if (!document.hidden) fetchWantedAlerts(); }, 1800000);
       setInterval(() => { if (!document.hidden) refreshLiveFlashTicker(); }, 300000);
       
-      checkNetworkStatus();
-      window.addEventListener('online', checkNetworkStatus);
-      window.addEventListener('offline', checkNetworkStatus);
-      if (navigator.connection) navigator.connection.addEventListener('change', checkNetworkStatus);
+      let wasNetOffline = !navigator.onLine;
+      async function syncOnReconnect() {
+        const state = await checkNetworkStatus();
+        if (state === 'offline') {
+          wasNetOffline = true;
+        } else if (wasNetOffline) {
+          wasNetOffline = false;
+          manualHubRefresh();
+        }
+      }
+
+      syncOnReconnect();
+      window.addEventListener('online', syncOnReconnect);
+      window.addEventListener('offline', () => { wasNetOffline = true; checkNetworkStatus(); });
+      if (navigator.connection) navigator.connection.addEventListener('change', syncOnReconnect);
+
+      setInterval(() => { if (!document.hidden) syncOnReconnect(); }, 15000);
       
-      setInterval(() => { if (!document.hidden) checkNetworkStatus(); }, 15000);
       
       const vp = document.getElementById('flash-ticker-viewport'), track = document.getElementById('live-flash-track');
       if (vp && track) {
