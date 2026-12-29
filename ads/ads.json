@@ -185,6 +185,32 @@
     },
     
     {
+      "id": "asian-portrait-image",
+      "slots": ["news", "epaper", "shorts"],
+      "badge": "Sponsored",
+      "tag": "Limited Offer",
+      "mediaType": "image",
+      "aspect": "portrait",
+      "media": "Asian.jpg",
+      "title": "Kashmora",
+      "text": "Visit us for the latest deals and discounts.",
+      "backText": "Drive home your dream tonight.",
+      "cta": "Learn More",
+      "url": "https://example.com",
+      "phone": "",
+      "promoCode": "",
+      "startsAt": "2026-12-22",
+      "expiresAt": "2027-12-30",
+      "startHour": 0,
+      "endHour": 23,
+      "rotateSeconds": 20,
+      "slideSeconds": 0,
+      "showSeconds": 0,
+      "repeatEverySeconds": 0,
+      "active": true
+    },
+    
+    {
       "id": "template-portrait-image",
       "slots": ["news", "shorts"],
       "badge": "Sponsored",
