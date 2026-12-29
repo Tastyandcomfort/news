@@ -1,5 +1,5 @@
 {
-  "lastRunIst": "2026-12-29 10:54:26 IST",
+  "lastRunIst": "2026-12-29 11:04:07 IST",
   "endpoints": {
     "GitHub Pages": {
       "ok": true,
@@ -24,17 +24,17 @@
     "Main Website (GitHub Pages)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 249
+      "latencyMs": 210
     },
     "News Server (Vercel)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2041
+      "latencyMs": 2933
     },
     "Backup News Server (tc-news)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2083
+      "latencyMs": 2207
     }
   },
   "history": {
@@ -319,6 +319,14 @@
         "target": "epaper/2026-12-29.json",
         "issue": "Today E-Paper was missing",
         "resolution": "Generated today E-Paper automatically",
+        "result": "RESOLVED"
+      },
+      {
+        "timeIst": "11:04:08",
+        "type": "Page Repair",
+        "target": "index.html",
+        "issue": "Broken or incomplete HTML page",
+        "resolution": "Restored working page (076971d)",
         "result": "RESOLVED"
       }
     ]
@@ -1035,10 +1043,10 @@
       "samples": 59
     },
     "2026-12-29": {
-      "checks": 4,
-      "okChecks": 4,
-      "totalLatencyMs": 6622,
-      "samples": 4
+      "checks": 5,
+      "okChecks": 5,
+      "totalLatencyMs": 8405,
+      "samples": 5
     }
   }
 }

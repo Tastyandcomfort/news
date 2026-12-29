@@ -2634,247 +2634,26 @@ function toggleJobProfile(idx) {
     if (!initDone && panel.classList.contains("open")) {
       initDone = true;
       initAI();
+    }
+  });
 
-<script
-(() => {
-  if (window.__BAI_WIDGET__) return;
-  window.__BAI_WIDGET__ = 1;
-  const MODEL = "smollm2-135m-instruct",
-    s = document.createElement("style");
-  s.textContent =
-    `
-    .bai-wrap{position:relative;display:inline-flex;align-items:center;font-family:system-ui,-apple-system,sans-serif;z-index:100}
-    .bai-wrap.bai-mob{display:flex;width:100%;justify-content:center;margin:0 0 8px}
-    .bai-wrap.bai-desk{display:inline-flex;margin:0 8px;flex-shrink:0}
-    .bai-wrap.bai-fb{position:fixed;top:12px;right:12px;z-index:99998}
-    .bai-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid rgba(148,163,184,.4);background:#111827;color:#fff;font-size:13px;font-weight:600;cursor:pointer;line-height:1;white-space:nowrap}
-    .bai-btn:hover{background:#1f2937}
-    .bai-panel{display:none;position:fixed;width:min(380px,calc(100vw - 24px));max-height:min(78dvh,calc(100dvh - 24px));overflow:auto;background:#0f172a;color:#f8fafc;border:1px solid rgba(148,163,184,.28);border-radius:14px;padding:14px;box-shadow:0 20px 45px rgba(0,0,0,.5);z-index:999999;font-family:system-ui,-apple-system,sans-serif;box-sizing:border-box}
-    .bai-panel.open{display:flex;flex-direction:column;gap:10px}
-    .bai-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600}
-    .bai-badge{font-size:11px;padding:2px 8px;border-radius:999px;background:#1e293b;color:#38bdf8}
-    .bai-close{background:none;border:none;color:#94a3b8;font-size:18px;cursor:pointer;line-height:1}
-    .bai-trace{background:#020617;border:1px solid rgba(56,189,248,.22);border-radius:10px;padding:8px 10px;font-size:11.5px;color:#94a3b8}
-    .bai-trace summary{cursor:pointer;color:#7dd3fc;font-weight:600;outline:none}
-    .bai-steps{margin:6px 0 0;padding-left:16px;display:flex;flex-direction:column;gap:3px;font-family:ui-monospace,SFMono-Regular,monospace}
-    .bai-actions{display:flex;gap:6px}
-    .bai-input{flex:1;min-width:0;padding:8px 10px;border-radius:8px;border:1px solid rgba(148,163,184,.3);background:#1e293b;color:#f8fafc;font-size:13px}
-    .bai-act{padding:8px 12px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-size:12.5px;font-weight:600;cursor:pointer}
-    .bai-act.sec{background:#334155}
-    .bai-out{font-size:13px;line-height:1.5;white-space:pre-wrap;background:#1e293b;border-radius:10px;padding:10px;min-height:44px}
-  `.trim();
-  document.head.appendChild(s);
-  const w = document.createElement("div");
-  w.className = "bai-wrap";
-  w.innerHTML =
-    '<button type="button" class="bai-btn" id="baiToggle">Ask AI</button>';
-  const panel = document.createElement("div");
-  panel.className = "bai-panel";
-  panel.id = "baiPanel";
-  panel.setAttribute("role", "dialog");
-  panel.setAttribute("aria-label", "BrowserAI Assistant");
-  panel.innerHTML =
-    '<div class="bai-head"><span>BrowserAI</span><span class="bai-badge" id="baiHw">Idle</span><button type="button" class="bai-close" id="baiClose" aria-label="Close">&times;</button></div><details class="bai-trace" id="baiTrace" open><summary>Live Thinking & Process</summary><ol class="bai-steps" id="baiSteps"><li>Waiting for prompt...</li></ol></details><div class="bai-actions"><input class="bai-input" id="baiQ" placeholder="Ask about this article..." /><button type="button" class="bai-act" id="baiAsk">Ask</button><button type="button" class="bai-act sec" id="baiSum">Summary</button></div><div class="bai-out" id="baiOut">Ready. Runs 100% locally in your browser.</div>';
-  const byTxt = (root, sel, re) =>
-    [...root.querySelectorAll(sel)].find(
-      (el) =>
-        !w.contains(el) &&
-        !panel.contains(el) &&
-        re.test(
-          (
-            el.id +
-            " " +
-            el.className +
-            " " +
-            (el.getAttribute("aria-label") || "") +
-            " " +
-            (el.textContent || "")
-          ).slice(0, 160)
-        )
-    );
-  const mq = window.matchMedia("(max-width: 768px)");
-  const mount = () => {
-    const h = document.querySelector("header") || document.body;
-    if (!panel.parentNode) document.body.appendChild(panel);
-    w.classList.remove("bai-mob", "bai-desk", "bai-fb");
-    if (mq.matches) {
-      const sos =
-        h.querySelector('[id*="sos" i],[class*="sos" i],[aria-label*="sos" i]') ||
-        byTxt(h, "button,a,div,span", /\bsos\b/i);
-      const set =
-        h.querySelector(
-          '[id*="setting" i],[class*="setting" i],[aria-label*="setting" i]'
-        ) || byTxt(h, "button,a,div,span", /setting/i);
-      let anchor = sos || set;
-      if (sos && set && sos.parentElement && set.parentElement) {
-        let p = sos;
-        while (
-          p.parentElement &&
-          !p.parentElement.contains(set) &&
-          p.parentElement !== document.body
-        )
-          p = p.parentElement;
-        anchor = p.parentElement && p.parentElement.contains(set) ? p : sos;
-      }
-      if (anchor && anchor.parentElement) {
-        w.classList.add("bai-mob");
-        anchor.parentElement.insertBefore(w, anchor);
-        return;
-      }
-    } else {
-      const sr =
-        h.querySelector(
-          '[id*="sunrise" i],[class*="sunrise" i],[aria-label*="sunrise" i]'
-        ) || byTxt(h, "div,span,p,li,time", /sunrise|🌅/i);
-      const dt = h.querySelector(
-        '[id*="date" i],[class*="date" i],[aria-label*="date" i],time'
-      );
-      if (sr && sr.parentElement) {
-        w.classList.add("bai-desk");
-        sr.parentElement.insertBefore(w, sr.nextSibling);
-        return;
-      }
-      if (dt && dt.parentElement) {
-        w.classList.add("bai-desk");
-        dt.parentElement.insertBefore(w, dt);
-        return;
-      }
-    }
-    if (h && h !== document.body) {
-      w.classList.add(mq.matches ? "bai-mob" : "bai-desk");
-      h.appendChild(w);
-    } else {
-      w.classList.add("bai-fb");
-      document.body.appendChild(w);
-    }
-  };
-  const placePanel = () => {
-    if (!panel.classList.contains("open")) return;
-    const r = w.getBoundingClientRect(),
-      pw = Math.min(380, window.innerWidth - 24),
-      top = Math.max(12, Math.min(r.bottom + 8, window.innerHeight - 200)),
-      left = Math.max(12, Math.min(r.left, window.innerWidth - pw - 12));
-    panel.style.top = top + "px";
-    panel.style.left = left + "px";
-    panel.style.maxHeight = Math.max(160, window.innerHeight - top - 12) + "px";
-  };
-  const init = () => {
-    mount();
-    placePanel();
-  };
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init, { once: true });
-  } else {
-    init();
+  async function initAI() {
+    stepEl.textContent = "Initializing client engine...";
+    import("https://esm.sh/@browserai/browserai").then(async ({ BrowserAI }) => {
+      const ai = new BrowserAI();
+      stepEl.textContent = "Downloading model weights...";
+      await ai.load(MODEL, {
+        onProgress: v => logEl.textContent = "Progress: " + Math.round(v * 100) + "%"
+      });
+      stepEl.textContent = "Active & Thinking";
+      logEl.textContent = "All set! Processing your request in real time...";
+    }).catch(err => {
+      stepEl.textContent = "Error";
+      logEl.textContent = "Failed to load engine: " + err.message;
+    });
   }
-  setTimeout(init, 400);
-  mq.addEventListener?.("change", init);
-  window.addEventListener("resize", placePanel);
-  window.addEventListener("scroll", placePanel, { passive: true });
-  const $ = (id) => panel.querySelector(id),
-    btn = w.querySelector("#baiToggle"),
-    hw = $("#baiHw"),
-    steps = $("#baiSteps"),
-    q = $("#baiQ"),
-    out = $("#baiOut");
-  let ai = null,
-    loaded = false;
-  const log = (msg) => {
-    const li = document.createElement("li");
-    li.textContent = msg;
-    steps.appendChild(li);
-  };
-  const resetTrace = () => {
-    steps.innerHTML = "";
-  };
-  const ensureAI = async () => {
-    const hasGpu = !!navigator.gpu;
-    hw.textContent = hasGpu ? "WebGPU" : "WASM";
-    log(
-      hasGpu
-        ? "[1/4] Detected WebGPU acceleration"
-        : "[1/4] WebGPU unavailable; using WASM fallback"
-    );
-    if (!ai) {
-      log("[2/4] Loading @browserai/browserai module from esm.sh...");
-      const mod = await import("https://esm.sh/@browserai/browserai");
-      ai = new mod.BrowserAI();
-    }
-    if (!loaded) {
-      log("[2/4] Initializing local model (" + MODEL + ")...");
-      await ai.loadModel(MODEL);
-      loaded = true;
-      log("[2/4] Model cached & ready in browser");
-    } else {
-      log("[2/4] Reusing loaded local model (" + MODEL + ")");
-    }
-  };
-  const readCtx = () => {
-    const el =
-      document.querySelector("article") ||
-      document.querySelector("main") ||
-      document.body;
-    const txt = (el?.innerText || "")
-      .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, 3500);
-    const words = txt ? txt.split(" ").length : 0;
-    log(
-      "[3/4] Extracted " +
-        txt.length +
-        " chars (~" +
-        words +
-        " words) from <" +
-        (el?.tagName || "BODY").toLowerCase() +
-        ">"
-    );
-    return txt;
-  };
-  const run = async (mode) => {
-    const userQ = q.value.trim();
-    if (mode === "ask" && !userQ) return;
-    resetTrace();
-    out.textContent = "Analyzing...";
-    try {
-      await ensureAI();
-      const ctx = readCtx();
-      const prompt =
-        mode === "sum"
-          ? "Summarize the following article in exactly 3 concise bullet points:\n\n" +
-            ctx
-          : "Answer clearly using only the article context below. Question: " +
-            userQ +
-            "\n\nContext:\n" +
-            ctx;
-      log("[4/4] Running local inference...");
-      const res = await ai.generateText(prompt);
-      let text =
-        typeof res === "string" ? res : res?.text || res?.content || JSON.stringify(res);
-      const thinkMatch = text.match(/<think>([\s\S]*?)<\/think>/i);
-      if (thinkMatch) {
-        log("[Thought] " + thinkMatch[1].trim().slice(0, 220));
-        text = text.replace(thinkMatch[0], "").trim();
-      }
-      log("[Done] Response generated locally");
-      out.textContent = text;
-    } catch (e) {
-      log("[Error] " + (e?.message || String(e)));
-      out.textContent = "Error: " + (e?.message || String(e));
-    }
-  };
-  btn.onclick = () => {
-    panel.classList.toggle("open");
-    placePanel();
-  };
-  $("#baiClose").onclick = () => panel.classList.remove("open");
-  $("#baiSum").onclick = () => run("sum");
-  $("#baiAsk").onclick = () => run("ask");
-  q.onkeydown = (e) => {
-    if (e.key === "Enter") run("ask");
-  };
 })();
 </script>
-
 
 
 
