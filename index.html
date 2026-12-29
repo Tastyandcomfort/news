@@ -1837,7 +1837,7 @@
       textView.querySelectorAll('video').forEach(v => { try { v.pause(); } catch {} });
       activeVideoContainer.style.display = 'block'; fileView.style.display = 'none'; filePlayer.pause(); filePlayer.src = "";
       if (mode === 'text') { if (title) title.innerText = "Latest Updates"; if (dot) dot.style.display = "none"; textView.style.display = 'block'; activeVideoContainer.style.display = 'none'; masterPlayer.src = "about:blank"; isVideoPlaying = false; }
-      else if (mode === 'file') { if (title) title.innerText = "Media Streaming"; if (dot) dot.style.display = "inline-block"; fileView.style.display = 'block'; activeVideoContainer.style.display = 'none'; masterPlayer.src = "about:blank"; filePlayer.src = "samplevideo.mp4"; filePlayer.load(); filePlayer.play().catch(() => {}); isVideoPlaying = true; }
+      else if (mode === 'file') { if (title) title.innerText = "Media Streaming"; if (dot) dot.style.display = "inline-block"; fileView.style.display = 'block'; activeVideoContainer.style.display = 'none'; masterPlayer.src = "about:blank"; filePlayer.src = "Samplevideo.mp4"; filePlayer.load(); filePlayer.play().catch(() => {}); isVideoPlaying = true; }
       else {
         if (dot) dot.style.display = "inline-block";
         const channels = {
