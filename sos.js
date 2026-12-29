@@ -485,27 +485,20 @@
   }
 
   function buildIceQrPayload(ice, ride) {
-    const lines = ['BEGIN:VCARD', 'VERSION:3.0', 'FN:ICE Emergency'];
-    (ice.contacts || []).slice(0, 3).forEach((c) => {
+    const lines = ['IN CASE OF EMERGENCY (ICE)'];
+    (ice.contacts || []).slice(0, 3).forEach((c, i) => {
       const tel = String(c.phone || '').replace(/[^\d+]/g, '');
-      if (tel) lines.push(`TEL:${tel}`);
+      if (tel) lines.push(`${i + 1}. ${c.name || 'ICE'} ${tel}`);
     });
-
-    const notes = [];
-    const names = (ice.contacts || []).slice(0, 3).map(c => c.name).filter(Boolean);
-    if (names.length) notes.push(names.join(','));
-    if (ice.bloodGroup) notes.push(`Blood:${ice.bloodGroup}`);
-    if (ice.medicalNote) notes.push(ice.medicalNote);
+    if (ice.bloodGroup) lines.push(`Blood ${ice.bloodGroup}`);
+    if (ice.medicalNote) lines.push(`Note ${ice.medicalNote}`);
     if (ride && (ride.vehicle || ride.from || ride.dest)) {
-      if (ride.vehicle) notes.push(`Cab:${ride.vehicle}`);
-      if (ride.from || ride.dest) notes.push(`${(ride.from || '').split(',')[0]}->${(ride.dest || '').split(',')[0]}`);
-      if (ride.lat && ride.lng) notes.push(`${ride.lat},${ride.lng}`);
+      if (ride.vehicle) lines.push(`Cab ${ride.vehicle}`);
+      if (ride.from || ride.dest) lines.push(`${(ride.from || '').split(',')[0]} to ${(ride.dest || '').split(',')[0]}`);
+      if (ride.lat && ride.lng) lines.push(`GPS ${Number(ride.lat).toFixed(4)},${Number(ride.lng).toFixed(4)}`);
     }
-    if (notes.length) {
-      lines.push(`NOTE:${notes.join(' | ').replace(/\r?\n/g, ' ').slice(0, 160)}`);
-    }
-    lines.push('END:VCARD');
-    return lines.join('\n');
+    lines.push('SOS 112 | Women 181');
+    return lines.join('\n').slice(0, 220);
   }
   
   /* ---------- IndexedDB & Safe Storage Helpers ---------- */
