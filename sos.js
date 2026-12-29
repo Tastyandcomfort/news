@@ -1,10 +1,13 @@
-/* sos.js — Offline-Ready India & Telangana Emergency Hub + GPS + 3 ICE + Quick Tools + Interactive Live-Preview ICE Wallpaper */
+
+/* sos.js — Offline-Ready India & Telangana Emergency Hub + GPS + 3 ICE + Offline QR + Pocket Mode + Full-Screen ICE Wallpaper */
 (function () {
   const ICE_STORAGE_KEY = 'tc_ice_contacts_v1';
   const RIDE_STORAGE_KEY = 'tc_active_ride_v1';
   const TRIP_WP_FLAG_KEY = 'tc_trip_wp_used_v1';
-  const DEFAULT_WALLPAPER_URL = './ice-bg.jpg'; // Upload your default photo to GitHub repo with this name
+  const DEFAULT_WALLPAPER_URL = './ice-bg.jpg';
   const CUSTOM_WP_BG_KEY = 'tc_ice_custom_bg_v1';
+  const HIDE_NUMS_KEY = 'tc_ice_hide_nums_v1';
+  const POCKET_MODE_KEY = 'tc_ice_pocket_mode_v1';
   const WP_DB_NAME = 'tc_sos_media_db';
   const WP_STORE_NAME = 'wallpapers';
   const MAX_ICE_CONTACTS = 3;
@@ -88,12 +91,404 @@
   let cachedCoords = null;
   let cachedAreaName = '';
   let cachedCustomBg = null;
+  let isCleanPreviewMode = false;
 
   let whistleCtx = null;
   let whistleTimer = null;
   let isWhistleOn = false;
   let strobeTimer = null;
   let isStrobeOn = false;
+
+  function isHideNumbersEnabled() {
+    return localStorage.getItem(HIDE_NUMS_KEY) !== 'false';
+  }
+  function isPocketModeEnabled() {
+    return localStorage.getItem(POCKET_MODE_KEY) === 'true';
+  }
+
+  /* =========================================================================
+     100% OFFLINE ISO-18004 QR CODE ENCODER (EC LEVEL L, VERSIONS 1–16)
+     ========================================================================= */
+  const QR_RS_L = [
+    null,
+    [7, 1, 19, 0, 0], [10, 1, 34, 0, 0], [15, 1, 55, 0, 0], [20, 1, 80, 0, 0],
+    [26, 1, 108, 0, 0], [18, 2, 68, 0, 0], [20, 2, 78, 0, 0], [24, 2, 97, 0, 0],
+    [30, 2, 116, 0, 0], [18, 2, 68, 2, 69], [20, 4, 81, 0, 0], [24, 2, 92, 2, 93],
+    [26, 4, 107, 0, 0], [30, 3, 115, 1, 116], [22, 5, 87, 1, 88], [24, 5, 98, 1, 99]
+  ];
+
+  const GF_EXP = new Uint8Array(512);
+  const GF_LOG = new Uint8Array(256);
+  (function initGalois() {
+    let x = 1;
+    for (let i = 0; i < 255; i++) {
+      GF_EXP[i] = x;
+      GF_LOG[x] = i;
+      x <<= 1;
+      if (x & 0x100) x ^= 0x11d;
+    }
+    for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+  })();
+
+  function gfMul(a, b) {
+    return (a === 0 || b === 0) ? 0 : GF_EXP[GF_LOG[a] + GF_LOG[b]];
+  }
+
+  function rsGeneratorPoly(ecCount) {
+    let poly = [1];
+    for (let i = 0; i < ecCount; i++) {
+      const next = new Array(poly.length + 1).fill(0);
+      const factor = GF_EXP[i];
+      for (let j = 0; j < poly.length; j++) {
+        next[j] ^= poly[j];
+        next[j + 1] ^= gfMul(poly[j], factor);
+      }
+      poly = next;
+    }
+    return poly;
+  }
+
+  function rsComputeEc(data, ecCount) {
+    const gen = rsGeneratorPoly(ecCount);
+    const res = new Uint8Array(data.length + ecCount);
+    res.set(data);
+    for (let i = 0; i < data.length; i++) {
+      const coef = res[i];
+      if (coef !== 0) {
+        for (let j = 0; j < gen.length; j++) {
+          res[i + j] ^= gfMul(gen[j], coef);
+        }
+      }
+    }
+    return res.slice(data.length);
+  }
+
+  function getAlignmentCoords(ver) {
+    if (ver <= 1) return [];
+    const intervals = Math.floor(ver / 7) + 1;
+    const distance = 4 * ver + 4;
+    let step = Math.round(distance / intervals);
+    step += (step & 1);
+    const coords = [6];
+    for (let i = 1; i <= intervals; i++) {
+      coords.push(6 + distance - step * (intervals - i));
+    }
+    return coords;
+  }
+
+  function createQrMatrix(text) {
+    const bytes = typeof TextEncoder !== 'undefined'
+      ? new TextEncoder().encode(text)
+      : Uint8Array.from(unescape(encodeURIComponent(text)).split('').map(c => c.charCodeAt(0)));
+
+    let ver = 1;
+    for (; ver <= 16; ver++) {
+      const row = QR_RS_L[ver];
+      const totalData = row[1] * row[2] + row[3] * row[4];
+      const headerBits = 4 + (ver <= 9 ? 8 : 16);
+      if (headerBits + bytes.length * 8 <= totalData * 8) break;
+    }
+    if (ver > 16) ver = 16;
+
+    const [ecPerBlock, g1Count, g1Data, g2Count, g2Data] = QR_RS_L[ver];
+    const totalData = g1Count * g1Data + g2Count * g2Data;
+    const maxBytes = totalData - (ver <= 9 ? 2 : 3);
+    const payload = bytes.slice(0, maxBytes);
+
+    // Bit stream assembly
+    const bits = [];
+    const pushBits = (val, len) => {
+      for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+    };
+    pushBits(4, 4); // Byte mode
+    pushBits(payload.length, ver <= 9 ? 8 : 16);
+    for (let i = 0; i < payload.length; i++) pushBits(payload[i], 8);
+    const term = Math.min(4, totalData * 8 - bits.length);
+    for (let i = 0; i < term; i++) bits.push(0);
+    while (bits.length % 8 !== 0) bits.push(0);
+
+    const dataBytes = [];
+    for (let i = 0; i < bits.length; i += 8) {
+      let b = 0;
+      for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+      dataBytes.push(b);
+    }
+    for (let padIdx = 0; dataBytes.length < totalData; padIdx++) {
+      dataBytes.push(padIdx % 2 === 0 ? 0xec : 0x11);
+    }
+
+    // Split into RS blocks and interleave
+    const dataBlocks = [];
+    const ecBlocks = [];
+    let offset = 0;
+    for (let i = 0; i < g1Count; i++) {
+      const blk = dataBytes.slice(offset, offset + g1Data);
+      offset += g1Data;
+      dataBlocks.push(blk);
+      ecBlocks.push(rsComputeEc(blk, ecPerBlock));
+    }
+    for (let i = 0; i < g2Count; i++) {
+      const blk = dataBytes.slice(offset, offset + g2Data);
+      offset += g2Data;
+      dataBlocks.push(blk);
+      ecBlocks.push(rsComputeEc(blk, ecPerBlock));
+    }
+
+    const codewords = [];
+    const maxDataLen = Math.max(g1Data, g2Data);
+    for (let i = 0; i < maxDataLen; i++) {
+      for (let b = 0; b < dataBlocks.length; b++) {
+        if (i < dataBlocks[b].length) codewords.push(dataBlocks[b][i]);
+      }
+    }
+    for (let i = 0; i < ecPerBlock; i++) {
+      for (let b = 0; b < ecBlocks.length; b++) codewords.push(ecBlocks[b][i]);
+    }
+
+    const size = ver * 4 + 17;
+    const baseMat = Array.from({ length: size }, () => new Int8Array(size).fill(-1));
+    const reserved = Array.from({ length: size }, () => new Uint8Array(size));
+
+    function setFunc(r, c, val) {
+      if (r < 0 || r >= size || c < 0 || c >= size) return;
+      baseMat[r][c] = val ? 1 : 0;
+      reserved[r][c] = 1;
+    }
+
+    function placeFinder(r0, c0) {
+      for (let dr = -1; dr <= 7; dr++) {
+        for (let dc = -1; dc <= 7; dc++) {
+          const r = r0 + dr, c = c0 + dc;
+          if (r < 0 || r >= size || c < 0 || c >= size) continue;
+          const on = (dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6) &&
+            (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+          setFunc(r, c, on);
+        }
+      }
+    }
+
+    placeFinder(0, 0);
+    placeFinder(0, size - 7);
+    placeFinder(size - 7, 0);
+
+    // Alignment patterns
+    const align = getAlignmentCoords(ver);
+    for (const rCenter of align) {
+      for (const cCenter of align) {
+        if (reserved[rCenter][cCenter]) continue;
+        for (let dr = -2; dr <= 2; dr++) {
+          for (let dc = -2; dc <= 2; dc++) {
+            const on = Math.abs(dr) === 2 || Math.abs(dc) === 2 || (dr === 0 && dc === 0);
+            setFunc(rCenter + dr, cCenter + dc, on);
+          }
+        }
+      }
+    }
+
+    // Timing patterns
+    for (let i = 8; i < size - 8; i++) {
+      if (!reserved[6][i]) setFunc(6, i, i % 2 === 0);
+      if (!reserved[i][6]) setFunc(i, 6, i % 2 === 0);
+    }
+
+    // Dark module + reserve format info
+    setFunc(size - 8, 8, 1);
+    for (let i = 0; i < 9; i++) {
+      if (!reserved[8][i]) reserved[8][i] = 1;
+      if (!reserved[i][8]) reserved[i][8] = 1;
+    }
+    for (let i = 0; i < 8; i++) {
+      if (!reserved[8][size - 1 - i]) reserved[8][size - 1 - i] = 1;
+      if (!reserved[size - 1 - i][8]) reserved[size - 1 - i][8] = 1;
+    }
+
+    // Version info (v >= 7)
+    if (ver >= 7) {
+      let vd = ver << 12;
+      for (let i = 5; i >= 0; i--) {
+        if ((vd >> (i + 12)) & 1) vd ^= (0x1f25 << i);
+      }
+      const vBits = (ver << 12) | vd;
+      for (let i = 0; i < 18; i++) {
+        const bit = (vBits >> i) & 1;
+        const a = Math.floor(i / 3);
+        const b = size - 11 + (i % 3);
+        setFunc(a, b, bit);
+        setFunc(b, a, bit);
+      }
+    }
+
+    // Place interleaved data bits
+    let cwIdx = 0, bitIdx = 7;
+    let up = true;
+    for (let col = size - 1; col > 0; col -= 2) {
+      if (col === 6) col--;
+      for (let step = 0; step < size; step++) {
+        const r = up ? (size - 1 - step) : step;
+        for (let dx = 0; dx < 2; dx++) {
+          const c = col - dx;
+          if (!reserved[r][c]) {
+            let bit = 0;
+            if (cwIdx < codewords.length) {
+              bit = (codewords[cwIdx] >> bitIdx) & 1;
+              bitIdx--;
+              if (bitIdx < 0) { bitIdx = 7; cwIdx++; }
+            }
+            baseMat[r][c] = bit;
+          }
+        }
+      }
+      up = !up;
+    }
+
+    // Try all 8 masks and pick lowest penalty
+    function applyMaskAndFormat(maskId) {
+      const m = baseMat.map(row => Int8Array.from(row));
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (reserved[r][c]) continue;
+          let inv = false;
+          if (maskId === 0) inv = (r + c) % 2 === 0;
+          else if (maskId === 1) inv = r % 2 === 0;
+          else if (maskId === 2) inv = c % 3 === 0;
+          else if (maskId === 3) inv = (r + c) % 3 === 0;
+          else if (maskId === 4) inv = (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0;
+          else if (maskId === 5) inv = ((r * c) % 2 + (r * c) % 3) === 0;
+          else if (maskId === 6) inv = (((r * c) % 2 + (r * c) % 3) % 2) === 0;
+          else inv = (((r + c) % 2 + (r * c) % 3) % 2) === 0;
+          if (inv) m[r][c] ^= 1;
+        }
+      }
+
+      const fData = (1 << 3) | maskId; // EC Level L = 01
+      let fd = fData << 10;
+      for (let i = 4; i >= 0; i--) {
+        if ((fd >> (i + 10)) & 1) fd ^= (0x537 << i);
+      }
+      const fmt = ((fData << 10) | fd) ^ 0x5412;
+
+      for (let i = 0; i < 15; i++) {
+        const bit = (fmt >> i) & 1;
+        if (i < 6) m[i][8] = bit;
+        else if (i < 8) m[i + 1][8] = bit;
+        else m[size - 15 + i][8] = bit;
+
+        if (i < 8) m[8][size - 1 - i] = bit;
+        else if (i < 9) m[8][15 - i] = bit;
+        else m[8][14 - i] = bit;
+      }
+      return m;
+    }
+
+    function scoreMatrix(m) {
+      let pen = 0, dark = 0;
+      for (let r = 0; r < size; r++) {
+        let run = 1;
+        for (let c = 0; c < size; c++) {
+          if (m[r][c]) dark++;
+          if (c > 0) {
+            if (m[r][c] === m[r][c - 1]) run++;
+            else { if (run >= 5) pen += 3 + (run - 5); run = 1; }
+          }
+          if (r > 0 && c > 0 && m[r][c] === m[r - 1][c] && m[r][c] === m[r][c - 1] && m[r][c] === m[r - 1][c - 1]) {
+            pen += 3;
+          }
+        }
+        if (run >= 5) pen += 3 + (run - 5);
+      }
+      for (let c = 0; c < size; c++) {
+        let run = 1;
+        for (let r = 1; r < size; r++) {
+          if (m[r][c] === m[r - 1][c]) run++;
+          else { if (run >= 5) pen += 3 + (run - 5); run = 1; }
+        }
+        if (run >= 5) pen += 3 + (run - 5);
+      }
+      const pct = Math.abs((dark * 100) / (size * size) - 50);
+      pen += Math.floor(pct / 5) * 10;
+      return pen;
+    }
+
+    let bestMat = null, bestScore = Infinity;
+    for (let mask = 0; mask < 8; mask++) {
+      const candidate = applyMaskAndFormat(mask);
+      const s = scoreMatrix(candidate);
+      if (s < bestScore) { bestScore = s; bestMat = candidate; }
+    }
+    return bestMat;
+  }
+
+  function drawQrOnCanvas(canvas, text, bg = '#ffffff', fg = '#0f172a') {
+    if (!canvas || !text) return;
+    const mat = createQrMatrix(text);
+    const n = mat.length;
+    const quiet = 2;
+    const total = n + quiet * 2;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const mod = w / total;
+
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, w);
+    ctx.fillStyle = fg;
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (mat[r][c]) {
+          ctx.fillRect(Math.floor((c + quiet) * mod), Math.floor((r + quiet) * mod), Math.ceil(mod), Math.ceil(mod));
+        }
+      }
+    }
+  }
+
+  function drawQrToCtx(ctx, text, x, y, sizePx) {
+    const mat = createQrMatrix(text);
+    const n = mat.length;
+    const quiet = 2;
+    const mod = sizePx / (n + quiet * 2);
+
+    ctx.fillStyle = '#ffffff';
+    drawRoundRect(ctx, x, y, sizePx, sizePx, 16);
+    ctx.fill();
+
+    ctx.fillStyle = '#0f172a';
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (mat[r][c]) {
+          ctx.fillRect(Math.floor(x + (c + quiet) * mod), Math.floor(y + (r + quiet) * mod), Math.ceil(mod), Math.ceil(mod));
+        }
+      }
+    }
+  }
+
+  function buildIceQrPayload(ice, ride) {
+    const lines = ['BEGIN:VCARD', 'VERSION:3.0', 'FN:ICE Emergency Contacts'];
+    const types = ['CELL', 'HOME', 'WORK'];
+    const contactNames = [];
+
+    (ice.contacts || []).slice(0, 3).forEach((c, i) => {
+      const tel = String(c.phone || '').replace(/[^\d+]/g, '');
+      if (tel) lines.push(`TEL;TYPE=${types[i] || 'VOICE'}:${tel}`);
+      contactNames.push(`${i + 1}.${c.name || 'ICE'}`);
+    });
+
+    const notes = [];
+    if (contactNames.length) notes.push(`Contacts: ${contactNames.join(', ')}`);
+    if (ice.bloodGroup) notes.push(`Blood: ${ice.bloodGroup}`);
+    if (ice.medicalNote) notes.push(`Med: ${ice.medicalNote}`);
+    if (ride && (ride.vehicle || ride.from || ride.dest)) {
+      const tParts = [];
+      if (ride.vehicle) tParts.push(`Cab:${ride.vehicle}`);
+      if (ride.from || ride.dest) tParts.push(`${ride.from || ''}->${ride.dest || ''}`);
+      if (ride.startedAt) tParts.push(`Time:${formatTripTimestamp(ride.startedAt)}`);
+      if (ride.lat && ride.lng) tParts.push(`GPS:${ride.lat},${ride.lng}`);
+      notes.push(tParts.join(' | '));
+    }
+    if (notes.length) {
+      lines.push(`NOTE:${notes.join(' || ').replace(/\r?\n/g, ' ').slice(0, 260)}`);
+    }
+    lines.push('END:VCARD');
+    return lines.join('\n');
+  }
 
   /* ---------- IndexedDB & Safe Storage Helpers ---------- */
   function openWpDb() {
@@ -184,7 +579,7 @@
       } catch {}
 
       try {
-        const protectedKeys = new Set([ICE_STORAGE_KEY, RIDE_STORAGE_KEY, TRIP_WP_FLAG_KEY, key]);
+        const protectedKeys = new Set([ICE_STORAGE_KEY, RIDE_STORAGE_KEY, TRIP_WP_FLAG_KEY, HIDE_NUMS_KEY, POCKET_MODE_KEY, key]);
         const bulky = Object.keys(localStorage)
           .filter((k) => !protectedKeys.has(k))
           .map((k) => ({ k, len: (localStorage.getItem(k) || '').length }))
@@ -314,21 +709,38 @@
         box-shadow: 0 12px 30px rgba(185, 28, 28, 0.4);
       }
       .tc-wp-opt-pill {
-        padding: 3px 8px;
+        flex: 1 1 0%;
+        text-align: center;
+        padding: 5px 6px;
         border-radius: 9999px;
-        font-size: 10px;
+        font-size: 10.5px;
         font-weight: 800;
         border: 1px solid rgba(255, 255, 255, 0.22);
         background: rgba(255, 255, 255, 0.10);
         color: #e2e8f0;
         cursor: pointer;
         transition: all 0.15s ease;
+        white-space: nowrap;
       }
       .tc-wp-opt-pill:hover { background: rgba(255, 255, 255, 0.22); }
       .tc-wp-opt-pill.active {
         background: #2563eb;
         border-color: #60a5fa;
         color: #ffffff;
+      }
+      .tc-ice-call-btn {
+        position: relative;
+        overflow: hidden;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: manipulation;
+      }
+      .tc-ice-hold-fill {
+        position: absolute;
+        inset: 0;
+        width: 0%;
+        background: rgba(255, 255, 255, 0.35);
+        pointer-events: none;
       }
       @keyframes tcSosPulse {
         0%, 100% { transform: scale(1); opacity: 1; }
@@ -464,8 +876,8 @@
 
     if (!document.getElementById('tc-ice-fullscreen-modal')) {
       document.body.insertAdjacentHTML('beforeend', `
-        <div id="tc-ice-fullscreen-modal" class="hidden fixed inset-0 z-[142] flex items-center justify-center p-2.5 sm:p-4 bg-slate-950/90 backdrop-blur-md overflow-y-auto" onclick="if(event.target===this) closeFullScreenIceCard()">
-          <div id="tc-ice-fullscreen-body" class="max-w-md w-full rounded-3xl border-2 border-red-600/80 shadow-2xl my-auto overflow-hidden relative max-h-[94vh] overflow-y-auto"></div>
+        <div id="tc-ice-fullscreen-modal" class="hidden fixed inset-0 z-[142] flex items-center justify-center p-0 sm:p-3 bg-slate-950/95 backdrop-blur-md overflow-hidden" onclick="if(event.target===this) closeFullScreenIceCard()">
+          <div id="tc-ice-fullscreen-body" class="w-full h-[100dvh] sm:max-w-[420px] sm:h-[94dvh] sm:rounded-3xl sm:border sm:border-white/25 shadow-2xl overflow-hidden relative flex flex-col"></div>
         </div>
       `);
     }
@@ -627,7 +1039,7 @@
           <div id="tc-ride-wp-prompt" class="${savedRide ? '' : 'hidden'} p-2.5 rounded-xl border border-blue-500/30 bg-blue-500/10 space-y-2">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <div class="text-[11px]" style="color: var(--text-main);">
-                <b>Trip ICE Card:</b> Includes Time, From, To, Cab &amp; ICE contacts.
+                <b>Trip ICE Card:</b> Includes Time, From, To, Cab &amp; ICE QR.
               </div>
               <div class="flex items-center gap-1.5 flex-wrap">
                 <label class="px-2.5 py-1 rounded-lg border text-[10.5px] font-bold cursor-pointer inline-flex items-center gap-1" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);" title="Pick your own background photo">
@@ -680,9 +1092,9 @@
     const cardEl = document.getElementById('tc-ice-glass-card');
     if (posWrap) {
       const justifyCls = wpPos === 'high'
-        ? 'justify-start pt-1 pb-14'
-        : (wpPos === 'mid' ? 'justify-center py-6' : 'justify-end pt-14 pb-1');
-      posWrap.className = `flex-1 flex flex-col ${justifyCls}`;
+        ? 'justify-start pt-1 pb-4'
+        : (wpPos === 'mid' ? 'justify-center py-2' : 'justify-end pt-4 pb-1');
+      posWrap.className = `flex-1 min-h-0 overflow-y-auto flex flex-col ${justifyCls}`;
     }
 
     const alphaNum = Math.min(0.96, Math.max(0.20, parseFloat(cardAlpha) || 0.74));
@@ -838,7 +1250,7 @@
     }, 180);
   };
 
-  /* ---------- Sticky "Ride Active" Bar + Mandatory Share Ride + Interactive Live-Photo ICE Card & Wallpaper ---------- */
+  /* ---------- Sticky "Ride Active" Bar + Mandatory Share Ride + Interactive Full-Screen ICE Card & Wallpaper ---------- */
   function loadActiveRide() {
     try {
       const raw = JSON.parse(localStorage.getItem(RIDE_STORAGE_KEY) || 'null');
@@ -853,7 +1265,7 @@
     toast.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:150;max-width:92vw;padding:10px 16px;border-radius:14px;background:rgba(15,23,42,0.95);color:#fff;font-size:12px;font-weight:700;border:1px solid rgba(255,255,255,0.2);box-shadow:0 10px 25px rgba(0,0,0,0.35);text-align:center;';
     toast.textContent = msg;
     document.body.appendChild(toast);
-    setTimeout(() => toast.remove(), 5000);
+    setTimeout(() => toast.remove(), 4200);
   }
 
   function renderActiveRideBar() {
@@ -1031,6 +1443,80 @@
     });
   };
 
+  function bindIcePocketCalls(root) {
+    if (!root) return;
+    root.querySelectorAll('[data-ice-tel]').forEach((el) => {
+      const tel = el.getAttribute('data-ice-tel');
+      const fill = el.querySelector('.tc-ice-hold-fill');
+      let holdTimer = null;
+      let triggered = false;
+
+      const resetFill = () => {
+        if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+        if (fill) {
+          fill.style.transition = 'none';
+          fill.style.width = '0%';
+        }
+      };
+
+      el.addEventListener('pointerdown', (e) => {
+        if (!isPocketModeEnabled()) return;
+        if (e.button && e.button !== 0) return;
+        triggered = false;
+        if (fill) {
+          fill.style.transition = 'none';
+          fill.style.width = '0%';
+          void fill.offsetWidth;
+          fill.style.transition = 'width 1.15s linear';
+          fill.style.width = '100%';
+        }
+        holdTimer = setTimeout(() => {
+          triggered = true;
+          resetFill();
+          window.location.href = `tel:${tel}`;
+        }, 1150);
+      });
+
+      el.addEventListener('pointerup', resetFill);
+      el.addEventListener('pointerleave', resetFill);
+      el.addEventListener('pointercancel', resetFill);
+
+      el.addEventListener('click', (e) => {
+        if (!isPocketModeEnabled()) {
+          window.location.href = `tel:${tel}`;
+          return;
+        }
+        e.preventDefault();
+        if (!triggered) {
+          showSosToast('Pocket Mode ON: Press & Hold 1.2s to call.');
+        }
+        triggered = false;
+      });
+    });
+  }
+
+  window.toggleIceHideNumbers = function () {
+    safeStorageSet(HIDE_NUMS_KEY, isHideNumbersEnabled() ? 'false' : 'true');
+    window.openFullScreenIceCard();
+  };
+
+  window.toggleIcePocketMode = function () {
+    const next = !isPocketModeEnabled();
+    safeStorageSet(POCKET_MODE_KEY, next ? 'true' : 'false');
+    showSosToast(next ? 'Pocket Mode ON: Hold 1.2s to dial.' : 'Pocket Mode OFF: 1-tap direct call enabled.');
+    window.openFullScreenIceCard();
+  };
+
+  window.toggleIceCleanPreview = function () {
+    isCleanPreviewMode = !isCleanPreviewMode;
+    const dock = document.getElementById('tc-ice-bottom-dock');
+    const eyeIcon = document.getElementById('tc-ice-eye-icon');
+    const topPills = document.getElementById('tc-ice-top-tools');
+    if (dock) dock.classList.toggle('hidden', isCleanPreviewMode);
+    if (topPills) topPills.classList.toggle('hidden', isCleanPreviewMode);
+    if (eyeIcon) eyeIcon.className = isCleanPreviewMode ? 'fa-solid fa-eye-slash text-[10px]' : 'fa-solid fa-eye text-[10px]';
+  };
+
   window.openFullScreenIceCard = async function () {
     const body = document.getElementById('tc-ice-fullscreen-body');
     const modal = document.getElementById('tc-ice-fullscreen-modal');
@@ -1039,6 +1525,9 @@
     const ice = loadIceData();
     const ride = loadActiveRide();
     const startedStr = ride?.startedAt ? formatTripTimestamp(ride.startedAt) : '';
+    const hideNums = isHideNumbersEnabled();
+    const pocketOn = isPocketModeEnabled();
+    const hasQrData = Boolean(ice.contacts.length || ice.bloodGroup || ice.medicalNote || ride);
 
     const wpPos = localStorage.getItem('tc_wp_pos_v1') || 'low';
     const cardAlpha = Math.min(0.96, Math.max(0.20, parseFloat(localStorage.getItem('tc_wp_alpha_v1')) || 0.74));
@@ -1052,86 +1541,122 @@
     }
 
     body.style.background = activeBgUrl
-      ? `linear-gradient(180deg, rgba(2,6,23,0.45) 0%, rgba(2,6,23,0.10) 45%, rgba(2,6,23,0.32) 100%), url("${activeBgUrl.replace(/"/g, '\\"')}") center / cover no-repeat`
+      ? `linear-gradient(180deg, rgba(2,6,23,0.45) 0%, rgba(2,6,23,0.08) 45%, rgba(2,6,23,0.34) 100%), url("${activeBgUrl.replace(/"/g, '\\"')}") center / cover no-repeat`
       : 'linear-gradient(180deg, #0f172a 0%, #1e293b 35%, #cbd5e1 100%)';
 
     body.innerHTML = `
-      <div class="p-3 sm:p-4 flex flex-col justify-between min-h-[600px]">
-        <!-- Top Preview Photo Bar -->
-        <div class="flex items-center justify-between gap-2 mb-2 flex-shrink-0">
-          <span class="px-2.5 py-1 rounded-full bg-red-600/95 text-white text-[10px] font-black tracking-wide shadow">ICE LOCK-SCREEN</span>
-          <div class="flex items-center gap-1.5">
-            <label class="px-2.5 py-1 rounded-full bg-black/60 hover:bg-black/80 text-white text-[10.5px] font-bold cursor-pointer inline-flex items-center gap-1 backdrop-blur-md border border-white/25" title="Change background photo">
-              <i class="fa-solid fa-camera text-[10px]"></i> Photo
-              <input type="file" accept="image/*" class="hidden" onchange="handleIceBgUpload(this)">
-            </label>
-            ${customSrc ? `
-              <button type="button" onclick="clearCustomIceBg()" class="px-2.5 py-1 rounded-full bg-black/60 hover:bg-black/80 text-amber-300 text-[10.5px] font-bold backdrop-blur-md border border-white/25" title="Reset to default background">Default</button>
-            ` : ''}
+      <div class="p-3 sm:p-3.5 flex flex-col h-full min-h-0" style="padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(10px, env(safe-area-inset-bottom));">
+        <!-- Pinned Top Toolbar -->
+        <div class="flex items-center justify-between gap-1.5 mb-2 flex-shrink-0">
+          <span class="px-2.5 py-1 rounded-full bg-red-600/95 text-white text-[9.5px] font-black tracking-wide shadow">ICE LOCK-SCREEN</span>
+          <div class="flex items-center gap-1">
+            <div id="tc-ice-top-tools" class="${isCleanPreviewMode ? 'hidden' : ''} flex items-center gap-1">
+              <button type="button" onclick="toggleIcePocketMode()" class="px-2 py-1 rounded-full ${pocketOn ? 'bg-amber-500 text-slate-950 border-amber-300' : 'bg-black/60 text-white border-white/25'} text-[10px] font-extrabold backdrop-blur-md border inline-flex items-center gap-1" title="Prevent accidental pocket dials">
+                <i class="fa-solid ${pocketOn ? 'fa-lock' : 'fa-hand-pointer'} text-[9px]"></i> ${pocketOn ? 'Pocket' : '1-Tap'}
+              </button>
+              <button type="button" onclick="toggleIceHideNumbers()" class="px-2 py-1 rounded-full ${hideNums ? 'bg-emerald-600 text-white border-emerald-400' : 'bg-black/60 text-white border-white/25'} text-[10px] font-extrabold backdrop-blur-md border inline-flex items-center gap-1" title="Hide or show phone digits">
+                <i class="fa-solid ${hideNums ? 'fa-qrcode' : 'fa-hashtag'} text-[9px]"></i> ${hideNums ? 'QR' : 'Digits'}
+              </button>
+              <label class="px-2 py-1 rounded-full bg-black/60 hover:bg-black/80 text-white text-[10px] font-bold cursor-pointer inline-flex items-center gap-1 backdrop-blur-md border border-white/25" title="Change background photo">
+                <i class="fa-solid fa-camera text-[9px]"></i> Photo
+                <input type="file" accept="image/*" class="hidden" onchange="handleIceBgUpload(this)">
+              </label>
+              ${customSrc ? `
+                <button type="button" onclick="clearCustomIceBg()" class="px-2 py-1 rounded-full bg-black/60 hover:bg-black/80 text-amber-300 text-[10px] font-bold backdrop-blur-md border border-white/25" title="Reset background">Def</button>
+              ` : ''}
+            </div>
+            <button type="button" onclick="toggleIceCleanPreview()" class="w-7 h-7 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center backdrop-blur-md border border-white/25" title="Hide / Show editor controls">
+              <i id="tc-ice-eye-icon" class="fa-solid ${isCleanPreviewMode ? 'fa-eye-slash' : 'fa-eye'} text-[10px]"></i>
+            </button>
             <button type="button" onclick="closeFullScreenIceCard()" class="w-7 h-7 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center text-xs backdrop-blur-md border border-white/25"><i class="fa-solid fa-xmark"></i></button>
           </div>
         </div>
 
-        <!-- Dynamic Position Preview Stage -->
-        <div id="tc-ice-pos-wrap" class="flex-1 flex flex-col">
-          <div id="tc-ice-glass-card" class="rounded-3xl p-3.5 sm:p-4 text-slate-900 shadow-2xl transition-all duration-200"
+        <!-- Scrollable Dynamic Position Preview Stage -->
+        <div id="tc-ice-pos-wrap" class="flex-1 min-h-0 overflow-y-auto flex flex-col">
+          <div id="tc-ice-glass-card" class="rounded-3xl p-3 sm:p-3.5 text-slate-900 shadow-2xl transition-all duration-200"
                style="background: rgba(255, 255, 255, ${cardAlpha}); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1.5px solid rgba(255, 255, 255, 0.78);">
-            <div class="rounded-2xl bg-red-600/95 text-white px-3 py-2 mb-2.5">
-              <div class="text-xs font-black tracking-wide">IN CASE OF EMERGENCY (ICE)</div>
-              <div class="text-[9px] text-red-100 font-bold">T&amp;C NEWS HUB • TRAVEL &amp; MEDICAL SAFETY</div>
+            <div class="rounded-2xl bg-red-600/95 text-white px-3 py-1.5 mb-2">
+              <div class="text-[11.5px] font-black tracking-wide">IN CASE OF EMERGENCY (ICE)</div>
+              <div class="text-[8.5px] text-red-100 font-bold">T&amp;C NEWS HUB • TRAVEL &amp; MEDICAL SAFETY</div>
             </div>
 
             ${ride ? `
-              <div data-ice-inner="trip" class="p-2.5 rounded-2xl border-2 border-red-400/75 mb-2.5 space-y-0.5 text-slate-900" style="background: rgba(254, 242, 242, ${innerAlpha});">
-                <div class="text-[10px] font-black uppercase tracking-wider text-red-700">Trip Started: ${esc(startedStr)}</div>
-                <div class="text-[11.5px] font-extrabold">From: <span class="font-bold">${esc(ride.from || 'N/A')}</span></div>
-                <div class="text-[11.5px] font-extrabold">To: <span class="font-bold">${esc(ride.dest || 'N/A')}</span></div>
-                <div class="text-xs font-black text-red-700">Cab / Auto: ${esc(ride.vehicle)}</div>
-                ${(ride.lat && ride.lng) ? `<div class="text-[10.5px] font-bold text-slate-700">GPS: ${esc(ride.lat)}, ${esc(ride.lng)}</div>` : ''}
+              <div data-ice-inner="trip" class="p-2 rounded-2xl border-2 border-red-400/75 mb-2 space-y-0.5 text-slate-900" style="background: rgba(254, 242, 242, ${innerAlpha});">
+                <div class="text-[9.5px] font-black uppercase tracking-wider text-red-700">Trip Started: ${esc(startedStr)}</div>
+                <div class="text-[11px] font-extrabold leading-tight">From: <span class="font-bold">${esc(ride.from || 'N/A')}</span></div>
+                <div class="text-[11px] font-extrabold leading-tight">To: <span class="font-bold">${esc(ride.dest || 'N/A')}</span></div>
+                <div class="text-[11.5px] font-black text-red-700">Cab / Auto: ${esc(ride.vehicle)}</div>
+                ${(ride.lat && ride.lng) ? `<div class="text-[10px] font-bold text-slate-700">GPS: ${esc(ride.lat)}, ${esc(ride.lng)}</div>` : ''}
               </div>
             ` : ''}
 
             ${(ice.bloodGroup || ice.medicalNote) ? `
-              <div data-ice-inner="med" class="p-2 rounded-2xl border border-rose-300/80 mb-2.5 space-y-0.5" style="background: rgba(255, 241, 242, ${innerAlpha});">
-                ${ice.bloodGroup ? `<div class="text-xs font-black text-rose-700">Blood Group: ${esc(ice.bloodGroup)}</div>` : ''}
-                ${ice.medicalNote ? `<div class="text-[11.5px] text-slate-900"><b>Medical Note:</b> ${esc(ice.medicalNote)}</div>` : ''}
+              <div data-ice-inner="med" class="p-2 rounded-2xl border border-rose-300/80 mb-2 flex items-center justify-between gap-2 flex-wrap" style="background: rgba(255, 241, 242, ${innerAlpha});">
+                ${ice.bloodGroup ? `<div class="text-[11px] font-black text-rose-700">Blood: ${esc(ice.bloodGroup)}</div>` : ''}
+                ${ice.medicalNote ? `<div class="text-[10.5px] text-slate-900"><b>Note:</b> ${esc(ice.medicalNote)}</div>` : ''}
               </div>
             ` : ''}
 
-            <div class="space-y-1.5 mb-2.5">
-              <div class="text-[9.5px] font-extrabold uppercase tracking-wider text-slate-700">Emergency Contacts</div>
-              ${ice.contacts.length > 0 ? ice.contacts.map(c => {
-                const tel = String(c.phone).replace(/[^\d+]/g, '');
-                return `
-                  <a data-ice-inner="contact" href="tel:${esc(tel)}" class="p-2 rounded-2xl border border-slate-300/85 flex items-center justify-between gap-2 text-slate-900 hover:brightness-95" style="background: rgba(248, 250, 252, ${innerAlpha});">
-                    <div class="min-w-0">
-                      <div class="text-[10.5px] font-bold text-slate-600 truncate">${esc(c.name)}</div>
-                      <div class="text-xs font-black">${esc(c.phone)}</div>
-                    </div>
-                    <span class="px-2.5 py-1 rounded-xl bg-red-600 text-white text-[11px] font-black flex-shrink-0"><i class="fa-solid fa-phone mr-1"></i>Call</span>
-                  </a>
-                `;
-              }).join('') : `<div data-ice-inner="contact" class="text-[11px] text-slate-700 p-2 rounded-xl" style="background: rgba(248, 250, 252, ${innerAlpha});">No ICE contacts saved yet. Add them in SOS → Family ICE.</div>`}
+            <!-- Contacts + Offline QR Side-by-Side -->
+            <div class="mb-2">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[9px] font-extrabold uppercase tracking-wider text-slate-700">Emergency Contacts ${pocketOn ? '• Hold 1.2s' : '• 1-Tap Call'}</span>
+                ${hideNums ? `<span class="text-[9px] font-extrabold text-emerald-700">Numbers Hidden</span>` : ''}
+              </div>
+              <div class="flex items-stretch gap-2">
+                <div class="flex-1 min-w-0 space-y-1">
+                  ${ice.contacts.length > 0 ? ice.contacts.map(c => {
+                    const tel = String(c.phone).replace(/[^\d+]/g, '');
+                    return `
+                      <button type="button" data-ice-tel="${esc(tel)}" data-ice-inner="contact" class="tc-ice-call-btn w-full p-2 rounded-xl border border-slate-300/85 flex items-center justify-between gap-2 text-left text-slate-900 hover:brightness-95" style="background: rgba(248, 250, 252, ${innerAlpha});">
+                        <span class="tc-ice-hold-fill"></span>
+                        <div class="min-w-0 relative z-[1]">
+                          <div class="text-[11px] font-black truncate">${esc(c.name)}</div>
+                          ${hideNums ? '' : `<div class="text-[10.5px] font-bold text-slate-600">${esc(c.phone)}</div>`}
+                        </div>
+                        <span class="relative z-[1] px-2 py-0.5 rounded-lg bg-red-600 text-white text-[10px] font-black flex-shrink-0">
+                          <i class="fa-solid fa-phone mr-0.5 text-[8.5px]"></i>${pocketOn ? 'Hold' : 'Call'}
+                        </span>
+                      </button>
+                    `;
+                  }).join('') : `<div data-ice-inner="contact" class="text-[10.5px] text-slate-700 p-2 rounded-xl" style="background: rgba(248, 250, 252, ${innerAlpha});">Add contacts in SOS → Saved Contacts.</div>`}
+                </div>
+                ${hasQrData ? `
+                  <div class="flex-shrink-0 flex flex-col items-center justify-center p-1.5 rounded-2xl bg-white border border-slate-300/90 shadow-sm" style="width: 102px;">
+                    <canvas id="tc-ice-qr-canvas" width="160" height="160" class="w-[86px] h-[86px] rounded-lg"></canvas>
+                    <span class="text-[8px] font-black text-slate-800 uppercase tracking-tight mt-1 text-center leading-tight">Scan w/ Camera<br>Offline All Info</span>
+                  </div>
+                ` : ''}
+              </div>
             </div>
 
             <div class="grid grid-cols-2 gap-1.5">
-              <a href="tel:112" class="py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-[11px] font-black text-center">Call 112 (Emergency)</a>
-              <a href="tel:181" class="py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-black text-center">Call 181 (Women)</a>
+              <button type="button" data-ice-tel="112" class="tc-ice-call-btn py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-[11px] font-black text-center">
+                <span class="tc-ice-hold-fill"></span>
+                <span class="relative z-[1]">Call 112 (Emergency)</span>
+              </button>
+              <button type="button" data-ice-tel="181" class="tc-ice-call-btn py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-black text-center">
+                <span class="tc-ice-hold-fill"></span>
+                <span class="relative z-[1]">Call 181 (Women)</span>
+              </button>
             </div>
           </div>
         </div>
 
-        <!-- Pinned Live Editor Controls Dock -->
-        <div class="mt-2.5 p-2.5 rounded-2xl bg-slate-950/75 backdrop-blur-md border border-white/20 space-y-2 flex-shrink-0">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <div class="flex items-center gap-1">
-              <span class="text-[10px] font-extrabold text-slate-300 mr-0.5">Pos:</span>
+        <!-- Pinned 2-Row Mobile-Friendly Bottom Controls Dock -->
+        <div id="tc-ice-bottom-dock" class="${isCleanPreviewMode ? 'hidden' : ''} mt-2 p-2.5 rounded-2xl bg-slate-950/80 backdrop-blur-md border border-white/20 space-y-2 flex-shrink-0">
+          <div class="flex items-center gap-1.5">
+            <span class="w-10 text-[10px] font-extrabold text-slate-300 flex-shrink-0">Pos:</span>
+            <div class="flex-1 flex items-center gap-1.5">
               <button type="button" data-wp-pos="high" onclick="setLiveWpPosition('high')" class="tc-wp-opt-pill">Top</button>
               <button type="button" data-wp-pos="mid" onclick="setLiveWpPosition('mid')" class="tc-wp-opt-pill">Mid</button>
               <button type="button" data-wp-pos="low" onclick="setLiveWpPosition('low')" class="tc-wp-opt-pill">Bottom</button>
             </div>
-            <div class="flex items-center gap-1">
-              <span class="text-[10px] font-extrabold text-slate-300 mr-0.5">Glass:</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-10 text-[10px] font-extrabold text-slate-300 flex-shrink-0">Glass:</span>
+            <div class="flex-1 flex items-center gap-1.5">
               <button type="button" data-wp-alpha="0.20" onclick="setLiveWpAlpha('0.20')" class="tc-wp-opt-pill">20%</button>
               <button type="button" data-wp-alpha="0.50" onclick="setLiveWpAlpha('0.50')" class="tc-wp-opt-pill">50%</button>
               <button type="button" data-wp-alpha="0.74" onclick="setLiveWpAlpha('0.74')" class="tc-wp-opt-pill">74%</button>
@@ -1145,11 +1670,17 @@
       </div>
     `;
 
+    const qrCanvas = document.getElementById('tc-ice-qr-canvas');
+    if (qrCanvas && hasQrData) {
+      drawQrOnCanvas(qrCanvas, buildIceQrPayload(ice, ride));
+    }
+    bindIcePocketCalls(body);
     applyLivePreviewLayout(wpPos, cardAlpha);
     modal.classList.remove('hidden');
   };
 
   window.closeFullScreenIceCard = function () {
+    isCleanPreviewMode = false;
     document.getElementById('tc-ice-fullscreen-modal')?.classList.add('hidden');
   };
 
@@ -1276,6 +1807,10 @@
     const startedStr = formatTripTimestamp(ride?.startedAt || Date.now());
     const gpsLat = ride?.lat || (cachedCoords ? Number(cachedCoords.latitude.toFixed(6)) : null);
     const gpsLng = ride?.lng || (cachedCoords ? Number(cachedCoords.longitude.toFixed(6)) : null);
+    const hideNums = isHideNumbersEnabled();
+    const exportRide = (ride || fromLoc || dest || vehicle)
+      ? { from: fromLoc, dest, vehicle, startedAt: ride?.startedAt || Date.now(), lat: gpsLat, lng: gpsLng }
+      : null;
 
     const wpPos = localStorage.getItem('tc_wp_pos_v1') || 'low';
     const cardAlpha = Math.min(0.96, Math.max(0.20, parseFloat(localStorage.getItem('tc_wp_alpha_v1')) || 0.74));
@@ -1313,7 +1848,9 @@
     const hasTrip = Boolean(vehicle || fromLoc || dest);
     const tripBoxH = hasTrip ? ((gpsLat && gpsLng) ? 316 : 272) : 0;
     const hasMed = Boolean(ice.bloodGroup || ice.medicalNote);
+    const hasQr = Boolean(ice.contacts.length || hasMed || exportRide);
     const contactCount = Math.max(1, Math.min(3, ice.contacts.length));
+    const contactsBlockH = Math.max(hasQr ? 320 : 0, contactCount * 102);
 
     let calcH = 122 + 28;
     if (hasTrip) calcH += tripBoxH + 26;
@@ -1321,16 +1858,16 @@
       calcH += 76;
       if (ice.medicalNote) calcH += 82;
     }
-    calcH += 44 + contactCount * 108 + 104;
+    calcH += 44 + contactsBlockH + 114;
 
     const cardX = 52;
     const cardW = 976;
-    const cardH = Math.min(1560, calcH);
+    const cardH = Math.min(1680, calcH);
 
     let cardY = 2230 - cardH;
     if (wpPos === 'high') cardY = 640;
     else if (wpPos === 'mid') cardY = Math.round((2240 - cardH) / 2);
-    cardY = Math.max(580, Math.min(2240 - cardH, cardY));
+    cardY = Math.max(520, Math.min(2240 - cardH, cardY));
 
     if (bgImg) {
       ctx.save();
@@ -1427,32 +1964,61 @@
 
     ctx.fillStyle = '#1e293b';
     ctx.font = '900 24px system-ui, -apple-system, sans-serif';
-    ctx.fillText('FAMILY EMERGENCY CONTACTS (CALL IMMEDIATELY)', cardX + 42, y + 10);
+    ctx.fillText(
+      hideNums ? 'FAMILY CONTACTS (SCAN QR TO CALL OFFLINE)' : 'FAMILY EMERGENCY CONTACTS (CALL IMMEDIATELY)',
+      cardX + 42,
+      y + 10
+    );
     y += 34;
+
+    const qrBoxSize = 276;
+    const contactBoxW = hasQr ? (cardW - 76 - qrBoxSize - 26) : (cardW - 76);
+    const contactStartY = y;
 
     if (ice.contacts.length > 0) {
       ice.contacts.slice(0, 3).forEach(c => {
         ctx.fillStyle = `rgba(248, 250, 252, ${innerAlpha})`;
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)';
         ctx.lineWidth = 2;
-        drawRoundRect(ctx, cardX + 38, y, cardW - 76, 94, 18);
+        drawRoundRect(ctx, cardX + 38, y, contactBoxW, 88, 18);
         ctx.fill();
         ctx.stroke();
 
         ctx.fillStyle = '#0f172a';
-        ctx.font = '800 31px system-ui, -apple-system, sans-serif';
-        ctx.fillText(`${c.name}:`, cardX + 66, y + 57);
-
-        const nameW = ctx.measureText(`${c.name}: `).width;
-        ctx.fillStyle = '#b91c1c';
-        ctx.font = '900 33px system-ui, -apple-system, sans-serif';
-        ctx.fillText(`${c.phone}`, cardX + 66 + Math.min(nameW, 380), y + 58);
-        y += 108;
+        ctx.font = '800 30px system-ui, -apple-system, sans-serif';
+        if (hideNums) {
+          drawWrappedLines(ctx, `${c.name}`, cardX + 62, y + 54, contactBoxW - 44, 34, 1);
+        } else {
+          ctx.fillText(`${c.name}:`, cardX + 62, y + 54);
+          const nameW = ctx.measureText(`${c.name}: `).width;
+          ctx.fillStyle = '#b91c1c';
+          ctx.font = '900 30px system-ui, -apple-system, sans-serif';
+          ctx.fillText(`${c.phone}`, cardX + 62 + Math.min(nameW, 240), y + 55);
+        }
+        y += 100;
       });
     } else {
       ctx.fillStyle = '#0f172a';
-      ctx.font = '700 26px system-ui, -apple-system, sans-serif';
-      ctx.fillText('Add Family ICE contacts inside T&C News Hub → SOS', cardX + 42, y + 40);
+      ctx.font = '700 25px system-ui, -apple-system, sans-serif';
+      drawWrappedLines(ctx, 'Add Family ICE contacts inside T&C News Hub → SOS', cardX + 42, y + 40, contactBoxW, 32, 2);
+    }
+
+    if (hasQr) {
+      const qrX = cardX + cardW - 38 - qrBoxSize;
+      const qrY = contactStartY;
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)';
+      ctx.lineWidth = 2;
+      drawRoundRect(ctx, qrX, qrY, qrBoxSize, qrBoxSize + 44, 20);
+      ctx.fill();
+      ctx.stroke();
+
+      drawQrToCtx(ctx, buildIceQrPayload(ice, exportRide), qrX + 14, qrY + 12, qrBoxSize - 28);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '900 18px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('SCAN WITH CAMERA (OFFLINE)', qrX + qrBoxSize / 2, qrY + qrBoxSize + 24);
+      ctx.textAlign = 'left';
     }
 
     ctx.fillStyle = 'rgba(15, 23, 42, 0.90)';
