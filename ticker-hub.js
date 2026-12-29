@@ -41,12 +41,21 @@
       note: 'Public Advisory: Residents are advised to conserve water, avoid unnecessary wastage, and follow official updates from HMWSSB. Stay informed. Save water. Stay prepared.',
       buttonText: 'I Save Water'
     },
-    {
-      active: false,
+    
+      {
+      active: true,
       tone: 'blue',
-      date: 'Update',
-      title: 'New Weather & Sky Hub Live',
-      text: 'Tap the Sunrise/Sunset pill in the top bar for 3-day forecasts, AQI, and Moon phases.'
+      date: '29 Dec 2026',
+      tag: 'Patch Update',
+      title: 'Faster App & Offline Support Live',
+      text: 'Developer Murali: Fixed offline loading for the website and installed app. Your news, weather, and live tickers now stay reliable on slow or disconnected networks.',
+      details: [
+        { label: 'PWA Stability', value: 'Improved offline startup' },
+        { label: 'Reconnect Sync', value: 'Auto-refreshes when back online' }
+      ],
+      note: 'Release by Developer Murali Manohar',
+      buttonText: 'Awesome'
+    
     }
   ];
 
