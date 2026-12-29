@@ -2540,23 +2540,122 @@ function toggleJobProfile(idx) {
   <!--<script src="./reels-hub.js" defer></script>-->
 
 
-<script type="module">((()=>{if(window.BAI_WIDGET)return;window.BAI_WIDGET=1;const
-MODEL="smollm2-135m-instruct";const
-s=document.createElement("style");s.textContent=.bai-wrap{position:relative;display:inline-flex;align-items:center;margin-left:auto;font-family:system-ui,-apple-system,sans-serif}.bai-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;background:#000;color:#fff;font-size:12px;font-weight:600;cursor:pointer;border:none}.bai-panel{position:absolute;top:100%;right:0;margin-top:8px;width:300px;padding:12px;border-radius:12px;background:#fff;box-shadow:0 4px 12px rgba(0,0,0,0.15);display:none;z-index:9999}.bai-panel.open{display:block}.bai-step{font-size:11px;color:#666;margin-bottom:4px}.bai-log{font-size:12px;color:#333;font-weight:500;margin-bottom:8px}.bai-footer{font-size:10px;color:#999;border-top:1px solid #eee;padding-top:4px;text-align:right};document.head.appendChild(s);const
-w=document.createElement("div");w.className="bai-wrap";w.innerHTML=<button class="bai-btn">Ask AI</button><div class="bai-panel"><div class="bai-step" id="bai-step">Initializing...</div><div class="bai-log" id="bai-log">Ready</div><div class="bai-footer">Bespoke AI by Murali Manohar</div></div>;const
-btn=w.querySelector(".bai-btn");const
-panel=w.querySelector(".bai-panel");const
-stepEl=w.querySelector("#bai-step");const
-logEl=w.querySelector("#bai-log");btn.addEventListener("click",()=>{panel.classList.toggle("open");if(panel.classList.contains("open"))initAI()});async
-function
-initAI(){stepEl.textContent="Loading
-model...";import("https://esm.sh/@browserai/browserai").then(async({BrowserAI})=>{const
-ai=new
-BrowserAI();stepEl.textContent="Downloading
-weights...";await
-ai.load(MODEL,{onProgress:v=>logEl.textContent="Progress:
-"+Math.round(v*100)+"%"});stepEl.textContent="Ready";logEl.textContent="Ask
-anything!"})}});</script>
+
+<script type="module">
+(() => {
+  if (window.__BAI_WIDGET__) return;
+  window.__BAI_WIDGET__ = 1;
+  const MODEL = "smollm2-135m-instruct";
+  
+  const s = document.createElement("style");
+  s.textContent = `
+    .bai-inline-wrap {
+      display: inline-flex;
+      align-items: center;
+      position: relative;
+      margin-left: 12px;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .bai-inline-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      background: #000;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      white-space: nowrap;
+    }
+    .bai-inline-panel {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: 300px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      display: none;
+      z-index: 9999;
+      color: #000;
+      text-align: left;
+    }
+    .bai-inline-panel.open {
+      display: block;
+    }
+    .bai-inline-step {
+      font-size: 11px;
+      color: #666;
+      margin-bottom: 4px;
+    }
+    .bai-inline-log {
+      font-size: 12px;
+      color: #333;
+      font-weight: 500;
+      margin-bottom: 8px;
+      line-height: 1.4;
+    }
+    .bai-inline-footer {
+      font-size: 10px;
+      color: #999;
+      border-top: 1px solid #eee;
+      padding-top: 4px;
+      text-align: right;
+    }
+  `;
+  document.head.appendChild(s);
+
+  const w = document.createElement("div");
+  w.className = "bai-inline-wrap";
+  w.innerHTML = `
+    <button class="bai-inline-btn">Ask AI</button>
+    <div class="bai-inline-panel">
+      <div class="bai-inline-step" id="bai-step">Ready</div>
+      <div class="bai-inline-log" id="bai-log">Welcome to T&C News Hub! Ask me anything.</div>
+      <div class="bai-inline-footer">Bespoke AI by Murali Manohar</div>
+    </div>
+  `;
+
+  const header = document.querySelector("header") || document.body;
+  header.appendChild(w);
+
+  const btn = w.querySelector(".bai-inline-btn");
+  const panel = w.querySelector(".bai-inline-panel");
+  const stepEl = w.querySelector("#bai-step");
+  const logEl = w.querySelector("#bai-log");
+  let initDone = false;
+
+  btn.addEventListener("click", () => {
+    panel.classList.toggle("open");
+    if (!initDone && panel.classList.contains("open")) {
+      initDone = true;
+      initAI();
+    }
+  });
+
+  async function initAI() {
+    stepEl.textContent = "Initializing client engine...";
+    import("https://esm.sh/@browserai/browserai").then(async ({ BrowserAI }) => {
+      const ai = new BrowserAI();
+      stepEl.textContent = "Downloading model weights...";
+      await ai.load(MODEL, {
+        onProgress: v => logEl.textContent = "Progress: " + Math.round(v * 100) + "%"
+      });
+      stepEl.textContent = "Active & Thinking";
+      logEl.textContent = "All set! Processing your request in real time...";
+    }).catch(err => {
+      stepEl.textContent = "Error";
+      logEl.textContent = "Failed to load engine: " + err.message;
+    });
+  }
+})();
+</script>
+
+
 
 
 
