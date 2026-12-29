@@ -410,31 +410,6 @@
   
   -->
   
-  <!-- T&C DEVELOPER UPDATE MODAL (Powered by updates.json) -->
-  <div id="announcement-modal" class="hidden fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/50 backdrop-blur-md transition-all" onclick="if(event.target===this) closeAnnouncementModal(false)">
-    <div class="apple-card max-w-md w-full p-5 sm:p-6 shadow-2xl relative border border-blue-500/30">
-      <div class="flex items-center justify-between pb-3 border-b mb-4" style="border-color: var(--border-color);">
-        <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center text-xs font-bold"><i class="fa-solid fa-bullhorn"></i></div>
-          <div>
-            <h3 id="tc-upd-title" class="text-sm font-extrabold text-blue-500">T&amp;C Update</h3>
-            <p id="tc-upd-meta" class="text-[10px]" style="color: var(--text-sub);">From Developer</p>
-          </div>
-        </div>
-        <button type="button" onclick="closeAnnouncementModal(false)" class="w-7 h-7 rounded-full flex items-center justify-center text-xs" style="background-color: var(--bg-sub); color: var(--text-sub);"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-
-      <p id="tc-upd-summary" class="text-xs leading-relaxed mb-3" style="color: var(--text-main);"></p>
-      <div id="tc-upd-notes" class="space-y-2 mb-5 max-h-[48vh] overflow-y-auto pr-1"></div>
-
-      <div class="flex items-center gap-2">
-        <button type="button" id="tc-upd-cta-btn" onclick="openUpdateCtaTab()" class="hidden px-4 py-2.5 rounded-xl border text-xs font-bold transition-all" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);"></button>
-        <button type="button" onclick="closeAnnouncementModal(true)" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-lg transition-all flex items-center justify-center gap-2"><i class="fa-solid fa-check-circle text-xs"></i> Got it</button>
-      </div>
-    </div>
-  </div>
-
-  
   <!-- OFFICIAL MOST WANTED DOSSIER MODAL -->
   <div id="wanted-dossier-modal" class="hidden fixed inset-0 z-[122] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-md transition-all overflow-y-auto">
     <div class="apple-card max-w-xl w-full p-5 sm:p-6 shadow-2xl relative border border-red-500/30 my-auto">
@@ -951,8 +926,7 @@
     document.addEventListener('DOMContentLoaded', () => {
       const dateInput = document.getElementById('news-date-picker');
       if (dateInput) { dateInput.value = REAL_TODAY_DATE; dateInput.max = REAL_TODAY_DATE; }
-      setTimeout(fetchTcUpdates, 1200);
-      window.addEventListener('online', fetchTcUpdates);
+      setTimeout(() => { const pill = document.getElementById('dynamic-island-wrapper'); if (pill) pill.classList.remove('hidden'); }, 1500);
 
       fetchSolarSchedule();
       initWorldHighlightsSlider();
@@ -1062,88 +1036,11 @@
 
     async function refreshLiveFlashTicker() {}
     function renderLiveFlashTrack() {}
-    let tcLatestUpdate = null;
-
-    async function fetchTcUpdates() {
-      const pill = document.getElementById('dynamic-island-wrapper');
-      if (!pill || !navigator.onLine) return;
-      try {
-        const res = await fetch(`./updates.json?t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (!data || !data.active) { pill.classList.add('hidden'); return; }
-
-        tcLatestUpdate = data;
-        const badge = pill.querySelector('.rounded-full');
-        const dot = pill.querySelector('.live-dot');
-        const isSeen = localStorage.getItem('tc_seen_update_ver') === String(data.version || '');
-
-        if (badge) badge.classList.toggle('hidden', isSeen);
-        if (dot) dot.style.display = isSeen ? 'none' : 'inline-block';
-
-        pill.style.opacity = '';
-        pill.style.transform = '';
-        pill.classList.remove('hidden');
-      } catch {}
-    }
-
-    function openAnnouncementModal() {
-      if (!tcLatestUpdate) return;
-      const d = tcLatestUpdate;
-      document.getElementById('tc-upd-title').textContent = d.title || 'T&C Update';
-      document.getElementById('tc-upd-meta').textContent = `${d.author || 'Developer Murali'}${d.date ? ' • ' + d.date : ''}`;
-      document.getElementById('tc-upd-summary').textContent = d.summary || '';
-
-      const tagStyles = {
-        NEW: 'bg-blue-500/15 text-blue-500 border-blue-500/30',
-        IMPROVED: 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30',
-        FIX: 'bg-amber-500/15 text-amber-500 border-amber-500/30'
-      };
-
-      document.getElementById('tc-upd-notes').innerHTML = (Array.isArray(d.notes) ? d.notes : []).map(n => {
-        const tag = String(n.tag || 'UPDATE').toUpperCase();
-        const cls = tagStyles[tag] || tagStyles.NEW;
-        return `<div class="p-3 rounded-xl border text-xs leading-relaxed" style="background-color: var(--bg-sub); border-color: var(--border-color);">
-          <div class="flex items-center gap-2 mb-1">
-            <span class="text-[9px] font-black px-1.5 py-0.5 rounded border ${cls}">${escapeHtml(tag)}</span>
-            ${n.area ? `<span class="text-[11px] font-bold" style="color: var(--text-main);">${escapeHtml(n.area)}</span>` : ''}
-          </div>
-          <p class="text-[11.5px]" style="color: var(--text-sub);">${escapeHtml(n.text)}</p>
-        </div>`;
-      }).join('');
-
-      const ctaBtn = document.getElementById('tc-upd-cta-btn');
-      if (ctaBtn) {
-        if (d.ctaLabel && d.ctaTab) {
-          ctaBtn.textContent = d.ctaLabel;
-          ctaBtn.classList.remove('hidden');
-        } else {
-          ctaBtn.classList.add('hidden');
-        }
-      }
-      document.getElementById('announcement-modal').classList.remove('hidden');
-    }
-
-    function openUpdateCtaTab() {
-      const tab = tcLatestUpdate?.ctaTab;
-      closeAnnouncementModal(true);
-      if (tab && typeof switchMainTab === 'function') switchMainTab(tab);
-    }
-
-    function closeAnnouncementModal(markSeen = false) {
+    function openAnnouncementModal() { document.getElementById('announcement-modal').classList.remove('hidden'); }
+    function closeAnnouncementModal(rememberChoice = false) {
       document.getElementById('announcement-modal').classList.add('hidden');
-      if (markSeen && tcLatestUpdate?.version) {
-        localStorage.setItem('tc_seen_update_ver', String(tcLatestUpdate.version));
-        const pill = document.getElementById('dynamic-island-wrapper');
-        if (pill) {
-          const badge = pill.querySelector('.rounded-full');
-          const dot = pill.querySelector('.live-dot');
-          if (badge) badge.classList.add('hidden');
-          if (dot) dot.style.display = 'none';
-        }
-      }
+      if (rememberChoice) { const pill = document.getElementById('dynamic-island-wrapper'); if (pill) { pill.style.opacity = '0'; pill.style.transform = 'translateY(-10px)'; setTimeout(() => pill.classList.add('hidden'), 300); } }
     }
-    
     function toggleLangDropdown(event) { if (event) event.stopPropagation(); document.getElementById('lang-dropdown').classList.toggle('hidden'); }
 
     function changeLanguage(langCode) {
