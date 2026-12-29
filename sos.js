@@ -93,6 +93,21 @@
   let cachedCustomBg = null;
   let isCleanPreviewMode = false;
 
+  let iceClockTimer = null;
+
+  function updateIceLockClock() {
+    const timeEl = document.getElementById('tc-ice-clock-time');
+    const dateEl = document.getElementById('tc-ice-clock-date');
+    if (!timeEl || !dateEl) return;
+    const now = new Date();
+    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const h = now.getHours() % 12 || 12;
+    const m = String(now.getMinutes()).padStart(2, '0');
+    dateEl.textContent = `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]}`;
+    timeEl.textContent = `${h}:${m}`;
+  }
+
   let whistleCtx = null;
   let whistleTimer = null;
   let isWhistleOn = false;
@@ -422,19 +437,24 @@
     if (!canvas || !text) return;
     const mat = createQrMatrix(text);
     const n = mat.length;
-    const quiet = 2;
+    const quiet = 4;
     const total = n + quiet * 2;
-    const ctx = canvas.getContext('2d');
-    const w = canvas.width;
-    const mod = w / total;
+    const scale = Math.max(4, Math.floor(340 / total));
+    const pxSize = total * scale;
 
+    canvas.width = pxSize;
+    canvas.height = pxSize;
+    canvas.style.imageRendering = 'pixelated';
+
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, w);
+    ctx.fillRect(0, 0, pxSize, pxSize);
     ctx.fillStyle = fg;
     for (let r = 0; r < n; r++) {
       for (let c = 0; c < n; c++) {
         if (mat[r][c]) {
-          ctx.fillRect(Math.floor((c + quiet) * mod), Math.floor((r + quiet) * mod), Math.ceil(mod), Math.ceil(mod));
+          ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
         }
       }
     }
@@ -443,8 +463,12 @@
   function drawQrToCtx(ctx, text, x, y, sizePx) {
     const mat = createQrMatrix(text);
     const n = mat.length;
-    const quiet = 2;
-    const mod = sizePx / (n + quiet * 2);
+    const quiet = 4;
+    const total = n + quiet * 2;
+    const scale = Math.max(2, Math.floor(sizePx / total));
+    const drawSize = total * scale;
+    const padX = Math.floor(x + (sizePx - drawSize) / 2);
+    const padY = Math.floor(y + (sizePx - drawSize) / 2);
 
     ctx.fillStyle = '#ffffff';
     drawRoundRect(ctx, x, y, sizePx, sizePx, 16);
@@ -454,42 +478,36 @@
     for (let r = 0; r < n; r++) {
       for (let c = 0; c < n; c++) {
         if (mat[r][c]) {
-          ctx.fillRect(Math.floor(x + (c + quiet) * mod), Math.floor(y + (r + quiet) * mod), Math.ceil(mod), Math.ceil(mod));
+          ctx.fillRect(padX + (c + quiet) * scale, padY + (r + quiet) * scale, scale, scale);
         }
       }
     }
   }
 
   function buildIceQrPayload(ice, ride) {
-    const lines = ['BEGIN:VCARD', 'VERSION:3.0', 'FN:ICE Emergency Contacts'];
-    const types = ['CELL', 'HOME', 'WORK'];
-    const contactNames = [];
-
-    (ice.contacts || []).slice(0, 3).forEach((c, i) => {
+    const lines = ['BEGIN:VCARD', 'VERSION:3.0', 'FN:ICE Emergency'];
+    (ice.contacts || []).slice(0, 3).forEach((c) => {
       const tel = String(c.phone || '').replace(/[^\d+]/g, '');
-      if (tel) lines.push(`TEL;TYPE=${types[i] || 'VOICE'}:${tel}`);
-      contactNames.push(`${i + 1}.${c.name || 'ICE'}`);
+      if (tel) lines.push(`TEL:${tel}`);
     });
 
     const notes = [];
-    if (contactNames.length) notes.push(`Contacts: ${contactNames.join(', ')}`);
-    if (ice.bloodGroup) notes.push(`Blood: ${ice.bloodGroup}`);
-    if (ice.medicalNote) notes.push(`Med: ${ice.medicalNote}`);
+    const names = (ice.contacts || []).slice(0, 3).map(c => c.name).filter(Boolean);
+    if (names.length) notes.push(names.join(','));
+    if (ice.bloodGroup) notes.push(`Blood:${ice.bloodGroup}`);
+    if (ice.medicalNote) notes.push(ice.medicalNote);
     if (ride && (ride.vehicle || ride.from || ride.dest)) {
-      const tParts = [];
-      if (ride.vehicle) tParts.push(`Cab:${ride.vehicle}`);
-      if (ride.from || ride.dest) tParts.push(`${ride.from || ''}->${ride.dest || ''}`);
-      if (ride.startedAt) tParts.push(`Time:${formatTripTimestamp(ride.startedAt)}`);
-      if (ride.lat && ride.lng) tParts.push(`GPS:${ride.lat},${ride.lng}`);
-      notes.push(tParts.join(' | '));
+      if (ride.vehicle) notes.push(`Cab:${ride.vehicle}`);
+      if (ride.from || ride.dest) notes.push(`${(ride.from || '').split(',')[0]}->${(ride.dest || '').split(',')[0]}`);
+      if (ride.lat && ride.lng) notes.push(`${ride.lat},${ride.lng}`);
     }
     if (notes.length) {
-      lines.push(`NOTE:${notes.join(' || ').replace(/\r?\n/g, ' ').slice(0, 260)}`);
+      lines.push(`NOTE:${notes.join(' | ').replace(/\r?\n/g, ' ').slice(0, 160)}`);
     }
     lines.push('END:VCARD');
     return lines.join('\n');
   }
-
+  
   /* ---------- IndexedDB & Safe Storage Helpers ---------- */
   function openWpDb() {
     return new Promise((resolve, reject) => {
@@ -1511,12 +1529,32 @@
     isCleanPreviewMode = !isCleanPreviewMode;
     const dock = document.getElementById('tc-ice-bottom-dock');
     const eyeIcon = document.getElementById('tc-ice-eye-icon');
+    const eyeLabel = document.getElementById('tc-ice-eye-label');
     const topPills = document.getElementById('tc-ice-top-tools');
     if (dock) dock.classList.toggle('hidden', isCleanPreviewMode);
     if (topPills) topPills.classList.toggle('hidden', isCleanPreviewMode);
     if (eyeIcon) eyeIcon.className = isCleanPreviewMode ? 'fa-solid fa-eye-slash text-[10px]' : 'fa-solid fa-eye text-[10px]';
+    if (eyeLabel) eyeLabel.textContent = isCleanPreviewMode ? 'Show' : 'Hide';
   };
+  
 
+  window.openZoomedIceQr = function () {
+    const ice = loadIceData();
+    const ride = loadActiveRide();
+    const payload = buildIceQrPayload(ice, ride);
+    document.getElementById('tc-ice-qr-zoom')?.remove();
+    document.body.insertAdjacentHTML('beforeend', `
+      <div id="tc-ice-qr-zoom" class="fixed inset-0 z-[148] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md" onclick="this.remove()">
+        <div class="bg-white rounded-3xl p-4 flex flex-col items-center gap-2 shadow-2xl" onclick="event.stopPropagation()">
+          <canvas id="tc-ice-qr-zoom-canvas" class="w-[240px] h-[240px]"></canvas>
+          <p class="text-[11px] font-extrabold text-slate-800 text-center">Scan with any phone camera (Offline)</p>
+          <button type="button" onclick="document.getElementById('tc-ice-qr-zoom').remove()" class="px-4 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Close</button>
+        </div>
+      </div>
+    `);
+    drawQrOnCanvas(document.getElementById('tc-ice-qr-zoom-canvas'), payload);
+  };
+  
   window.openFullScreenIceCard = async function () {
     const body = document.getElementById('tc-ice-fullscreen-body');
     const modal = document.getElementById('tc-ice-fullscreen-modal');
@@ -1547,31 +1585,40 @@
     body.innerHTML = `
       <div class="p-3 sm:p-3.5 flex flex-col h-full min-h-0" style="padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(10px, env(safe-area-inset-bottom));">
         <!-- Pinned Top Toolbar -->
-        <div class="flex items-center justify-between gap-1.5 mb-2 flex-shrink-0">
-          <span class="px-2.5 py-1 rounded-full bg-red-600/95 text-white text-[9.5px] font-black tracking-wide shadow">ICE LOCK-SCREEN</span>
-          <div class="flex items-center gap-1">
-            <div id="tc-ice-top-tools" class="${isCleanPreviewMode ? 'hidden' : ''} flex items-center gap-1">
-              <button type="button" onclick="toggleIcePocketMode()" class="px-2 py-1 rounded-full ${pocketOn ? 'bg-amber-500 text-slate-950 border-amber-300' : 'bg-black/60 text-white border-white/25'} text-[10px] font-extrabold backdrop-blur-md border inline-flex items-center gap-1" title="Prevent accidental pocket dials">
+        <div class="flex items-center justify-between gap-2 mb-2 flex-shrink-0">
+          <div class="flex items-center gap-1.5">
+            <span class="px-2.5 py-1 rounded-full bg-red-600/95 text-white text-[9.5px] font-black tracking-wide shadow">ICE</span>
+            <button type="button" onclick="toggleIceCleanPreview()" class="px-2.5 py-1 rounded-full bg-black/65 hover:bg-black/85 text-white text-[10px] font-bold flex items-center gap-1 backdrop-blur-md border border-white/25" title="Hide / Show editor controls">
+              <i id="tc-ice-eye-icon" class="fa-solid ${isCleanPreviewMode ? 'fa-eye-slash' : 'fa-eye'} text-[10px]"></i>
+              <span id="tc-ice-eye-label">${isCleanPreviewMode ? 'Show' : 'Hide'}</span>
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <div id="tc-ice-top-tools" class="${isCleanPreviewMode ? 'hidden' : ''} flex items-center gap-1.5">
+              <button type="button" onclick="toggleIcePocketMode()" class="px-2 py-1 rounded-full ${pocketOn ? 'bg-amber-500 text-slate-950 border-amber-300' : 'bg-black/65 text-white border-white/25'} text-[10px] font-extrabold backdrop-blur-md border inline-flex items-center gap-1" title="Prevent accidental pocket dials">
                 <i class="fa-solid ${pocketOn ? 'fa-lock' : 'fa-hand-pointer'} text-[9px]"></i> ${pocketOn ? 'Pocket' : '1-Tap'}
               </button>
-              <button type="button" onclick="toggleIceHideNumbers()" class="px-2 py-1 rounded-full ${hideNums ? 'bg-emerald-600 text-white border-emerald-400' : 'bg-black/60 text-white border-white/25'} text-[10px] font-extrabold backdrop-blur-md border inline-flex items-center gap-1" title="Hide or show phone digits">
+              <button type="button" onclick="toggleIceHideNumbers()" class="px-2 py-1 rounded-full ${hideNums ? 'bg-emerald-600 text-white border-emerald-400' : 'bg-black/65 text-white border-white/25'} text-[10px] font-extrabold backdrop-blur-md border inline-flex items-center gap-1" title="Hide or show phone digits">
                 <i class="fa-solid ${hideNums ? 'fa-qrcode' : 'fa-hashtag'} text-[9px]"></i> ${hideNums ? 'QR' : 'Digits'}
               </button>
-              <label class="px-2 py-1 rounded-full bg-black/60 hover:bg-black/80 text-white text-[10px] font-bold cursor-pointer inline-flex items-center gap-1 backdrop-blur-md border border-white/25" title="Change background photo">
+              <label class="px-2 py-1 rounded-full bg-black/65 hover:bg-black/85 text-white text-[10px] font-bold cursor-pointer inline-flex items-center gap-1 backdrop-blur-md border border-white/25" title="Change background photo">
                 <i class="fa-solid fa-camera text-[9px]"></i> Photo
                 <input type="file" accept="image/*" class="hidden" onchange="handleIceBgUpload(this)">
               </label>
               ${customSrc ? `
-                <button type="button" onclick="clearCustomIceBg()" class="px-2 py-1 rounded-full bg-black/60 hover:bg-black/80 text-amber-300 text-[10px] font-bold backdrop-blur-md border border-white/25" title="Reset background">Def</button>
+                <button type="button" onclick="clearCustomIceBg()" class="px-2 py-1 rounded-full bg-black/65 hover:bg-black/85 text-amber-300 text-[10px] font-bold backdrop-blur-md border border-white/25" title="Reset background">Def</button>
               ` : ''}
             </div>
-            <button type="button" onclick="toggleIceCleanPreview()" class="w-7 h-7 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center backdrop-blur-md border border-white/25" title="Hide / Show editor controls">
-              <i id="tc-ice-eye-icon" class="fa-solid ${isCleanPreviewMode ? 'fa-eye-slash' : 'fa-eye'} text-[10px]"></i>
-            </button>
-            <button type="button" onclick="closeFullScreenIceCard()" class="w-7 h-7 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center text-xs backdrop-blur-md border border-white/25"><i class="fa-solid fa-xmark"></i></button>
+            <button type="button" onclick="closeFullScreenIceCard()" class="w-8 h-8 rounded-full bg-red-600/85 hover:bg-red-600 text-white flex items-center justify-center text-xs backdrop-blur-md border border-white/30 shadow ml-1" title="Close"><i class="fa-solid fa-xmark"></i></button>
           </div>
         </div>
-
+        
+        <!-- Live Lock-Screen Clock Preview (Preview only — not saved onto PNG) -->
+        <div id="tc-ice-lock-clock" class="text-center select-none pointer-events-none my-1 flex-shrink-0" style="text-shadow: 0 2px 12px rgba(0,0,0,0.45);">
+          <div id="tc-ice-clock-date" class="text-[11px] font-semibold text-white/85 tracking-wide"></div>
+          <div id="tc-ice-clock-time" class="text-[44px] sm:text-[48px] font-light text-white/95 leading-none tracking-tight mt-0.5"></div>
+        </div>
+        
         <!-- Scrollable Dynamic Position Preview Stage -->
         <div id="tc-ice-pos-wrap" class="flex-1 min-h-0 overflow-y-auto flex flex-col">
           <div id="tc-ice-glass-card" class="rounded-3xl p-3 sm:p-3.5 text-slate-900 shadow-2xl transition-all duration-200"
@@ -1623,10 +1670,10 @@
                   }).join('') : `<div data-ice-inner="contact" class="text-[10.5px] text-slate-700 p-2 rounded-xl" style="background: rgba(248, 250, 252, ${innerAlpha});">Add contacts in SOS → Saved Contacts.</div>`}
                 </div>
                 ${hasQrData ? `
-                  <div class="flex-shrink-0 flex flex-col items-center justify-center p-1.5 rounded-2xl bg-white border border-slate-300/90 shadow-sm" style="width: 102px;">
-                    <canvas id="tc-ice-qr-canvas" width="160" height="160" class="w-[86px] h-[86px] rounded-lg"></canvas>
-                    <span class="text-[8px] font-black text-slate-800 uppercase tracking-tight mt-1 text-center leading-tight">Scan w/ Camera<br>Offline All Info</span>
-                  </div>
+                  <button type="button" onclick="openZoomedIceQr()" class="flex-shrink-0 flex flex-col items-center justify-center p-1.5 rounded-2xl bg-white border border-slate-300/90 shadow-sm cursor-pointer hover:brightness-95" style="width: 118px;" title="Tap to enlarge QR">
+                    <canvas id="tc-ice-qr-canvas" class="w-[106px] h-[106px] rounded-md"></canvas>
+                    <span class="text-[8px] font-black text-slate-800 uppercase tracking-tight mt-1 text-center leading-tight">Scan w/ Camera<br>Tap to Zoom</span>
+                  </button>
                 ` : ''}
               </div>
             </div>
@@ -1676,14 +1723,19 @@
     }
     bindIcePocketCalls(body);
     applyLivePreviewLayout(wpPos, cardAlpha);
+    updateIceLockClock();
+clearInterval(iceClockTimer);
+iceClockTimer = setInterval(updateIceLockClock, 10000);
     modal.classList.remove('hidden');
   };
 
   window.closeFullScreenIceCard = function () {
     isCleanPreviewMode = false;
+    clearInterval(iceClockTimer);
+    iceClockTimer = null;
     document.getElementById('tc-ice-fullscreen-modal')?.classList.add('hidden');
   };
-
+  
   function drawRoundRect(ctx, x, y, w, h, r) {
     const rad = Math.min(r, w / 2, h / 2);
     ctx.beginPath();
