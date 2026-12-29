@@ -220,6 +220,17 @@
     "source_url": "https://www.gov.uk/employment-tribunal-decisions/miss-s-rani-v-british-broadcasting-corporation-1302062-slash-2025-and-others"
   },
   {
+    "id": "EXT-US-5hdGlvbg",
+    "company_name": "Roland Park Rehabilitation and Healthcare Center",
+    "case_date": "2026-12-28",
+    "jurisdiction": "United States",
+    "status": "Official Agency Release",
+    "title": "Roland Park Rehabilitation and Healthcare Center to Pay $85,000 in EEOC Pregnancy Discrimination Lawsuit",
+    "summary": "BALTIMORE — Roland Park SNF Operations, LLC, a Baltimore healthcare facility operating as Roland Park Rehabilitation and Healthcare, will pay $85,000 and provide other equitable relief to settle a pregnancy discrimination lawsuit filed by the U.S. Equal Employment Opportunity Commission (EEOC), the federal agency announced today.",
+    "source_name": "U.S. EEOC Official",
+    "source_url": "https://www.eeoc.gov/newsroom/roland-park-rehabilitation-and-healthcare-center-pay-85000-eeoc-pregnancy-discrimination"
+  },
+  {
     "id": "EXT-US-F3c3VpdA",
     "company_name": "Fresenius Medical Care North America",
     "case_date": "2026-12-23",
@@ -372,16 +383,5 @@
     "summary": "RALEIGH, N.C. — Laboratory Corporation of America Holdings (Labcorp), a global life sciences company headquartered in Burlington, North Carolina, agreed to provide $81,100 to an employee with disabilities and $64,400 for a class settlement fund following a disability discrimination investigation by the U.S. Equal Employment Opportunity Commission (EEOC), the federal agency announced today.",
     "source_name": "U.S. EEOC Official",
     "source_url": "https://www.eeoc.gov/newsroom/labcorp-agrees-pay-145500-resolve-eeoc-disability-discrimination-charge"
-  },
-  {
-    "id": "EXT-US-hd3N1aXQ",
-    "company_name": "Hospital Housekeeping Systems",
-    "case_date": "2026-12-02",
-    "jurisdiction": "United States",
-    "status": "Official Agency Release",
-    "title": "Hospital Housekeeping Systems to Pay $150,000 to Settle EEOC Disability Lawsuit",
-    "summary": "NASHVILLE, Tenn. — Hospital Housing Systems, LLC (HHS), a hospitality support services company, will pay a former employee $150,000 and provide injunctive and other remedial relief to resolve a federal disability discrimination lawsuit brought by the U.S. Equal Employment Opportunity Commission (EEOC), the federal agency announced today.",
-    "source_name": "U.S. EEOC Official",
-    "source_url": "https://www.eeoc.gov/newsroom/hospital-housekeeping-systems-pay-150000-settle-eeoc-disability-lawsuit"
   }
 ]
