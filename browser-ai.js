@@ -1,20 +1,25 @@
-/* browser-ai.js — Zero-Key Non-Blocking Gemini-style Voice Agent for T&C News Hub
- * No accounts, no API keys, no /api/agent backend required.
- * Includes:
- *  - Non-blocking overlay (page stays scrollable/tappable)
- *  - Collapsible "Thought process" accordion
- *  - Voice input (Web Speech API) + optional voice output (TTS)
- *  - Guarded UI actions + numbered follow-ups ("1", "open 2")
- *  - Optional opt-in local WebGPU LLM toggle (off by default to protect mobile speed)
+/* browser-ai.js — Zero-Key Gemini-Style Voice & Action Assistant for T&C News Hub
+ * No API keys or backend required.
+ * Deeply wired to T&C News Hub DOM (h4 feeds, World Highlights, Bulletins, Jobs, Wanted, Press, E-Paper, SOS, FX & Quakes).
  */
 (function () {
-  if (window.__TC_BAI_NOKEY_V1__) return;
-  window.__TC_BAI_NOKEY_V1__ = true;
+  if (window.__TC_BAI_TC_V2__) return;
+  window.__TC_BAI_TC_V2__ = true;
+
+  const LANG_SPEECH_MAP = {
+    en: 'en-IN',
+    te: 'te-IN',
+    hi: 'hi-IN',
+    kn: 'kn-IN',
+    ta: 'ta-IN',
+    ml: 'ml-IN'
+  };
 
   const STATE = {
     open: false,
     listening: false,
     speakReplies: false,
+    speaking: false,
     busy: false,
     localLlmReady: false,
     localGenerator: null,
@@ -23,24 +28,35 @@
     lang: (navigator.language || 'en-IN').toLowerCase().startsWith('te') ? 'te-IN' : 'en-IN'
   };
 
+  function getCurrentSiteLangCode() {
+    const code = (document.getElementById('current-lang-code')?.textContent || 'EN').trim().toLowerCase();
+    return LANG_SPEECH_MAP[code] ? code : 'en';
+  }
+
   function injectStyles() {
     if (document.getElementById('tc-bai-style')) return;
     const style = document.createElement('style');
     style.id = 'tc-bai-style';
     style.textContent = `
       #tc-bai-root {
-        position: fixed; inset: 0; z-index: 9999;
+        position: fixed; inset: 0; z-index: 9998;
         pointer-events: none;
         font-family: Inter, system-ui, -apple-system, sans-serif;
       }
       #tc-bai-fab {
-        position: fixed; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+        position: fixed; right: 14px; bottom: calc(18px + env(safe-area-inset-bottom, 0px));
         pointer-events: auto;
-        display: inline-flex; align-items: center; gap: 8px;
-        padding: 11px 16px; border-radius: 9999px; border: 1px solid rgba(255,255,255,0.22);
+        display: inline-flex; align-items: center; gap: 7px;
+        padding: 10px 15px; border-radius: 9999px;
+        border: 1px solid rgba(255,255,255,0.24);
         background: linear-gradient(135deg, #1a73e8, #7c3aed);
-        color: #fff; font-size: 13px; font-weight: 700; cursor: pointer;
+        color: #fff; font-size: 12.5px; font-weight: 800; cursor: pointer;
         box-shadow: 0 8px 24px rgba(26, 115, 232, 0.42);
+        transition: bottom 0.2s ease, transform 0.15s ease;
+      }
+      #tc-bai-fab:active { transform: scale(0.95); }
+      #tc-bai-fab.tc-bai-lifted {
+        bottom: calc(78px + env(safe-area-inset-bottom, 0px));
       }
       #tc-bai-fab.listening { animation: tcBaiPulse 1.1s infinite; }
       @keyframes tcBaiPulse {
@@ -49,44 +65,49 @@
       }
       #tc-bai-panel {
         position: fixed; right: 12px; bottom: calc(74px + env(safe-area-inset-bottom, 0px));
-        width: calc(100vw - 24px); max-width: 400px; height: 58vh; max-height: 550px;
+        width: calc(100vw - 24px); max-width: 400px; height: 60vh; max-height: 560px;
         pointer-events: auto; display: none; flex-direction: column; overflow: hidden;
-        background: rgba(255, 255, 255, 0.96); color: #1f1f1f;
-        border: 1px solid rgba(0, 0, 0, 0.1); border-radius: 22px;
-        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.22);
-        backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+        background: rgba(255, 255, 255, 0.96); color: #0f172a;
+        border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 22px;
+        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.25);
+        backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      }
+      #tc-bai-panel.tc-bai-lifted {
+        bottom: calc(130px + env(safe-area-inset-bottom, 0px));
       }
       @media (min-width: 640px) {
-        #tc-bai-panel { right: 20px; bottom: 80px; width: 390px; height: 560px; }
+        #tc-bai-panel { right: 20px; bottom: 80px; width: 395px; height: 560px; }
+        #tc-bai-panel.tc-bai-lifted { bottom: 132px; }
       }
       html.dark #tc-bai-panel {
         background: rgba(24, 24, 27, 0.95); color: #f4f4f5;
-        border-color: rgba(255, 255, 255, 0.12);
+        border-color: rgba(255, 255, 255, 0.14);
       }
       #tc-bai-panel.open { display: flex; }
       #tc-bai-head {
         display: flex; align-items: center; justify-content: space-between;
-        padding: 12px 14px; border-bottom: 1px solid rgba(128,128,128,.16);
+        padding: 11px 14px; border-bottom: 1px solid rgba(128,128,128,.16);
       }
       .tc-bai-title {
-        font-size: 14px; font-weight: 700;
+        font-size: 13.5px; font-weight: 800;
         background: linear-gradient(90deg, #1a73e8, #9333ea);
         -webkit-background-clip: text; background-clip: text; color: transparent;
       }
       .tc-bai-icon-btn {
         background: transparent; border: none; color: inherit; cursor: pointer;
-        width: 30px; height: 30px; border-radius: 9999px; font-size: 14px;
+        width: 30px; height: 30px; border-radius: 9999px; font-size: 13px;
       }
+      .tc-bai-icon-btn:hover { background: rgba(128,128,128,.14); }
       .tc-bai-icon-btn.active { background: rgba(26,115,232,.16); color: #1a73e8; }
       #tc-bai-subbar {
         display: flex; align-items: center; justify-content: space-between; gap: 8px;
-        padding: 6px 12px; font-size: 11px; border-bottom: 1px solid rgba(128,128,128,.12);
-        color: #5f6368;
+        padding: 6px 12px; font-size: 10.5px; border-bottom: 1px solid rgba(128,128,128,.12);
+        color: #64748b;
       }
       html.dark #tc-bai-subbar { color: #a1a1aa; }
       #tc-bai-local-llm-btn {
         border: 1px solid rgba(128,128,128,.3); background: transparent; color: inherit;
-        border-radius: 9999px; padding: 3px 9px; font-size: 11px; font-weight: 600; cursor: pointer;
+        border-radius: 9999px; padding: 3px 9px; font-size: 10.5px; font-weight: 700; cursor: pointer;
       }
       #tc-bai-msgs {
         flex: 1; overflow-y: auto; padding: 12px;
@@ -96,228 +117,513 @@
       .tc-bai-row.user { align-items: flex-end; }
       .tc-bai-row.agent { align-items: flex-start; }
       .tc-bai-thought {
-        width: 100%; max-width: 94%;
-        border: 1px solid rgba(128,128,128,.22); border-radius: 14px; overflow: hidden;
-        background: rgba(128,128,128,.06); font-size: 12px;
+        width: 100%; max-width: 96%;
+        border: 1px solid rgba(128,128,128,.22); border-radius: 13px; overflow: hidden;
+        background: rgba(128,128,128,.06); font-size: 11.5px;
       }
       .tc-bai-thought summary {
-        list-style: none; cursor: pointer; padding: 7px 11px;
+        list-style: none; cursor: pointer; padding: 6px 10px;
         display: flex; align-items: center; justify-content: space-between;
-        font-weight: 600; color: #5f6368; user-select: none;
+        font-weight: 700; color: #64748b; user-select: none;
       }
       html.dark .tc-bai-thought summary { color: #a1a1aa; }
       .tc-bai-thought-body {
-        padding: 0 11px 9px 11px; line-height: 1.45; color: #5f6368;
+        padding: 6px 10px 8px 10px; line-height: 1.45; color: #64748b;
         white-space: pre-wrap; border-top: 1px solid rgba(128,128,128,.12);
       }
       html.dark .tc-bai-thought-body { color: #a1a1aa; }
       .tc-bai-bubble {
-        max-width: 92%; padding: 9px 12px; border-radius: 16px;
-        font-size: 13px; line-height: 1.48; white-space: pre-wrap;
+        max-width: 94%; padding: 9px 12px; border-radius: 16px;
+        font-size: 12.5px; line-height: 1.5; white-space: pre-wrap;
       }
-      .tc-bai-row.user .tc-bai-bubble { background: #1a73e8; color: #fff; }
-      .tc-bai-row.agent .tc-bai-bubble { background: #f1f3f4; color: #1f1f1f; }
+      .tc-bai-row.user .tc-bai-bubble { background: #1a73e8; color: #fff; font-weight: 600; }
+      .tc-bai-row.agent .tc-bai-bubble { background: #f1f5f9; color: #0f172a; }
       html.dark .tc-bai-row.agent .tc-bai-bubble { background: #27272a; color: #f4f4f5; }
       .tc-bai-badge {
-        display: inline-block; margin-top: 4px; margin-right: 4px;
-        padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 600;
-        background: rgba(26,115,232,.12); color: #1a73e8;
+        display: inline-block; margin-top: 3px; margin-right: 4px;
+        padding: 2px 8px; border-radius: 9999px; font-size: 10.5px; font-weight: 700;
+        background: rgba(26,115,232,.14); color: #1a73e8;
       }
+      .tc-bai-item-btn {
+        display: block; width: 100%; text-align: left;
+        margin-top: 5px; padding: 6px 9px; border-radius: 10px;
+        border: 1px solid rgba(128,128,128,.22); background: rgba(255,255,255,0.65);
+        color: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer;
+      }
+      html.dark .tc-bai-item-btn { background: rgba(39,39,42,0.85); }
+      .tc-bai-item-btn:hover { border-color: #1a73e8; }
       #tc-bai-chips {
-        display: flex; gap: 6px; padding: 6px 12px; overflow-x: auto;
+        display: flex; gap: 6px; padding: 7px 10px; overflow-x: auto;
         border-top: 1px solid rgba(128,128,128,.12);
       }
       .tc-bai-chip {
-        white-space: nowrap; font-size: 11px; font-weight: 600;
+        white-space: nowrap; font-size: 11px; font-weight: 700;
         padding: 5px 10px; border-radius: 9999px;
-        border: 1px solid rgba(128,128,128,.25); background: transparent; color: inherit; cursor: pointer;
+        border: 1px solid rgba(128,128,128,.28); background: transparent; color: inherit; cursor: pointer;
       }
+      .tc-bai-chip:hover { border-color: #1a73e8; color: #1a73e8; }
       #tc-bai-form {
         display: flex; align-items: center; gap: 6px;
-        padding: 9px 10px; border-top: 1px solid rgba(128,128,128,.16);
+        padding: 8px 10px; border-top: 1px solid rgba(128,128,128,.16);
       }
       #tc-bai-input {
-        flex: 1; padding: 9px 12px; border-radius: 9999px;
+        flex: 1; padding: 8px 12px; border-radius: 9999px;
         border: 1px solid rgba(128,128,128,.28);
-        font-size: 13px; background: transparent; color: inherit; outline: none;
+        font-size: 12.5px; background: transparent; color: inherit; outline: none;
       }
       #tc-bai-mic, #tc-bai-send {
         width: 34px; height: 34px; border-radius: 9999px; border: none;
         display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
       }
-      #tc-bai-mic { background: rgba(128,128,128,.14); color: inherit; }
+      #tc-bai-mic { background: rgba(128,128,128,.16); color: inherit; }
       #tc-bai-mic.listening { background: #ef4444; color: #fff; }
-      #tc-bai-send { background: #1a73e8; color: #fff; font-weight: 700; }
+      #tc-bai-send { background: #1a73e8; color: #fff; font-weight: 800; }
     `;
     document.head.appendChild(style);
   }
 
-  function extractArticles(limit) {
-    const selectors = 'article a, main article h2, main article h3, [data-article] h2, [data-article] h3, main h2, main h3';
-    const nodes = document.querySelectorAll(selectors);
-    const ignoreWords = /^(settings|select all|menu|home|login|sign in|close|cancel|lite on|lite off|dark mode|search)$/i;
-    const seen = new Set();
-    const items = [];
+  /* =========================================================================
+     REAL T&C NEWS HUB DOM EXTRACTOR
+     ========================================================================= */
+  function extractTcItems(sectionFilter = 'all') {
+    const sources = [
+      { kind: 'headline', boxId: 'news-feed-container', sel: 'h4', tab: 'news' },
+      { kind: 'world', boxId: 'pinned-world-news', sel: 'span.line-clamp-2', tab: 'news' },
+      { kind: 'bulletin', boxId: 'bulletin-home-card', sel: 'h4', tab: 'news' },
+      { kind: 'press', boxId: 'press-feed-container', sel: 'h4', tab: 'press' },
+      { kind: 'wanted', boxId: 'wanted-directory-container', sel: 'h4', tab: 'wanted' },
+      { kind: 'job', boxId: 'job-listings-container', sel: 'h4', tab: 'jobs' }
+    ];
 
-    nodes.forEach((el) => {
-      if (el.closest('#tc-bai-root, header, nav, footer, aside, [role="dialog"]')) return;
-      const title = (el.textContent || '').replace(/\s+/g, ' ').trim();
-      if (title.length < 18 || title.length > 200 || ignoreWords.test(title)) return;
-      const key = title.toLowerCase();
-      if (seen.has(key)) return;
-      seen.add(key);
-      const link = el.closest('a') || el.querySelector('a');
-      items.push({ title, url: link ? link.href : null, el });
+    const seen = new Set();
+    const collected = [];
+
+    sources.forEach((src) => {
+      if (sectionFilter !== 'all' && src.kind !== sectionFilter) return;
+      const box = document.getElementById(src.boxId);
+      if (!box) return;
+
+      box.querySelectorAll(src.sel).forEach((el) => {
+        if (el.closest('[id^="tc-ad-slot-"], #tc-bai-root')) return;
+        const clone = el.cloneNode(true);
+        clone.querySelectorAll('.tc-new-badge').forEach((b) => b.remove());
+        const title = (clone.textContent || '').replace(/\s+/g, ' ').trim();
+        if (title.length < 10 || /loading|syncing|fetching|highlights loading/i.test(title)) return;
+
+        const key = `${src.kind}:${title.toLowerCase()}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+
+        const card = el.closest('[onclick], .cursor-pointer, article, .apple-card') || el.parentElement;
+        const descEl = card?.querySelector('p');
+        const summary = descEl ? (descEl.textContent || '').replace(/\s+/g, ' ').trim() : '';
+        const linkEl = el.closest('a') || card?.querySelector('a[href^="http"]');
+
+        collected.push({
+          kind: src.kind,
+          tab: src.tab,
+          title,
+          summary,
+          url: linkEl ? linkEl.href : null,
+          el: card || el
+        });
+      });
     });
 
-    const sliced = items.slice(0, limit || 15);
-    if (sliced.length) STATE.lastItems = sliced;
-    return sliced;
+    if (collected.length) STATE.lastItems = collected;
+    return collected;
   }
 
-  function executeActions(actions) {
-    const executed = [];
-    for (const act of (Array.isArray(actions) ? actions : [])) {
-      if (!act || typeof act.type !== 'string') continue;
-      if (act.type === 'scroll_down') {
-        window.scrollBy({ top: window.innerHeight * 0.75, behavior: 'smooth' });
-        executed.push('scroll_down');
-      } else if (act.type === 'scroll_up') {
-        window.scrollBy({ top: -window.innerHeight * 0.75, behavior: 'smooth' });
-        executed.push('scroll_up');
-      } else if (act.type === 'scroll_top') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        executed.push('scroll_top');
-      } else if (act.type === 'scroll_bottom') {
-        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
-        executed.push('scroll_bottom');
-      } else if (act.type === 'toggle_dark_mode') {
-        document.documentElement.classList.toggle('dark');
-        executed.push('toggle_dark_mode');
-      } else if (act.type === 'open_article') {
-        const idx = Number(act.index || 1) - 1;
-        const item = STATE.lastItems[idx];
-        if (item) {
-          item.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          item.el.style.outline = '2px solid #1a73e8';
-          setTimeout(() => { item.el.style.outline = ''; }, 2200);
-          if (item.url) window.open(item.url, '_blank', 'noopener');
-          executed.push(`open_article(#${idx + 1})`);
-        }
-      }
+  function readLiveTelemetrySnapshot() {
+    const usd = document.getElementById('side-usdinr')?.textContent?.trim() || '';
+    const eur = document.getElementById('side-eurinr')?.textContent?.trim() || '';
+    const solar = document.getElementById('apple-solar-pill')?.textContent?.replace(/\s+/g, ' ').trim() || '';
+    const spot = document.getElementById('tc-spot-text')?.textContent?.replace(/\s+/g, ' ').trim() || '';
+    const flash = Array.from(document.querySelectorAll('#live-flash-track button'))
+      .slice(0, 3)
+      .map((b) => b.textContent.replace(/\s+/g, ' ').trim())
+      .filter((t) => t && !/syncing/i.test(t));
+    return { usd, eur, solar, spot, flash };
+  }
+
+  /* =========================================================================
+     REAL T&C ACTIONS EXECUTOR
+     ========================================================================= */
+  function openItemAtIndex(idx1Based) {
+    const idx = Number(idx1Based || 1) - 1;
+    const item = STATE.lastItems[idx];
+    if (!item) return null;
+
+    if (item.tab && typeof window.switchMainTab === 'function') {
+      try { window.switchMainTab(item.tab); } catch {}
     }
-    return executed;
+
+    setTimeout(() => {
+      try {
+        item.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        item.el.style.outline = '2px solid #1a73e8';
+        setTimeout(() => { item.el.style.outline = ''; }, 2400);
+        const clickEl = item.el.closest('[onclick]') || item.el;
+        if (clickEl && typeof clickEl.click === 'function' && !clickEl.closest('a')) {
+          clickEl.click();
+        } else if (item.url) {
+          window.open(item.url, '_blank', 'noopener');
+        }
+      } catch {}
+    }, 120);
+    return item;
+  }
+
+  function switchTabSafe(tabKey) {
+    if (typeof window.switchMainTab === 'function') {
+      window.switchMainTab(tabKey);
+      return true;
+    }
+    const btn = document.getElementById(`tab-btn-${tabKey}`);
+    if (btn) { btn.click(); return true; }
+    return false;
   }
 
   async function tryEnableLocalLlm(statusEl, btnEl) {
     if (STATE.localLlmReady) return;
     if (!navigator.gpu) {
-      statusEl.textContent = 'Mode: Local Agent (WebGPU not supported on this device)';
+      statusEl.textContent = 'Local Agent Active (WebGPU unavailable on this browser)';
       return;
     }
     btnEl.disabled = true;
-    statusEl.textContent = 'Loading local WebGPU model...';
+    statusEl.textContent = 'Downloading WebGPU model (~300MB)...';
     try {
       const mod = await import('https://esm.sh/@huggingface/transformers@3');
-      const pipeline = mod.pipeline;
-      STATE.localGenerator = await pipeline('text-generation', 'HuggingFaceTB/SmolLM2-360M-Instruct', {
+      STATE.localGenerator = await mod.pipeline('text-generation', 'HuggingFaceTB/SmolLM2-360M-Instruct', {
         device: 'webgpu',
         dtype: 'q4'
       });
       STATE.localLlmReady = true;
-      statusEl.textContent = 'Mode: On-device WebGPU LLM (no API key)';
-      btnEl.textContent = 'Local LLM Ready';
-    } catch (_) {
+      statusEl.textContent = 'Mode: On-device WebGPU LLM + T&C Actions';
+      btnEl.textContent = 'WebGPU Ready';
+    } catch {
       btnEl.disabled = false;
-      statusEl.textContent = 'Mode: Local Agent (WebGPU load failed; using fast fallback)';
+      statusEl.textContent = 'Local Agent Active (WebGPU unavailable; using fast mode)';
     }
   }
 
-  async function runNoKeyAgent(userText) {
+  /* =========================================================================
+     INTENT ROUTER + THOUGHT PROCESS BUILDER
+     ========================================================================= */
+  async function runTcAgent(userText) {
     const q = userText.trim();
     const ql = q.toLowerCase();
-    const thoughts = [`1. Zero-key mode: parsed "${q}".`];
-    const articles = extractArticles(15);
+    const thoughts = [];
+    const actions = [];
 
-    // 1. Follow-up selection ("1", "open 2", "show 3")
-    const numMatch = ql.match(/^(?:open|show|read|#)?\s*(\d{1,2})$/);
+    // 1. Stop voice / mute
+    if (/^(stop|quiet|mute|silence|stop speaking|cancel voice)$/i.test(ql) || /stop (reading|speaking|talking|audio)/i.test(ql)) {
+      stopSpeaking();
+      thoughts.push('1. Detected voice playback stop command.\n2. Cancelled speechSynthesis queue.');
+      return { thinking: thoughts.join('\n'), reply: 'Stopped voice playback.', actions: ['stop_speech'] };
+    }
+
+    // 2. Follow-up number ("1", "open 2", "read 3")
+    const numMatch = ql.match(/^(?:open|show|read|select|#)?\s*(\d{1,2})$/);
     if (numMatch) {
       const idx = parseInt(numMatch[1], 10);
-      const actions = executeActions([{ type: 'open_article', index: idx }]);
-      thoughts.push(`2. Resolved follow-up reference to item #${idx}.`);
+      const isRead = /^read\b/.test(ql);
+      const item = STATE.lastItems[idx - 1];
+      if (!item) {
+        thoughts.push(`1. Parsed numeric reference #${idx}.\n2. Item not found in current list of ${STATE.lastItems.length}.`);
+        return { thinking: thoughts.join('\n'), reply: `Item #${idx} isn't in the current list. Ask me to list headlines or jobs first.`, actions: [] };
+      }
+      if (isRead) {
+        thoughts.push(`1. Resolved #${idx} ("${item.title.slice(0, 40)}...").\n2. Speaking title and summary aloud.`);
+        const fullRead = item.summary ? `${item.title}. ${item.summary}` : item.title;
+        speakNow(fullRead);
+        return { thinking: thoughts.join('\n'), reply: `Reading #${idx}:\n${fullRead}`, actions: [`read_aloud(#${idx})`] };
+      }
+      openItemAtIndex(idx);
+      thoughts.push(`1. Resolved #${idx} in ${item.kind} feed.\n2. Scrolled to card and opened in-app reader.`);
+      return { thinking: thoughts.join('\n'), reply: `Opened #${idx}: ${item.title}`, actions: [`open_item(#${idx})`] };
+    }
+
+    // 3. Language switching
+    const langMap = [
+      { re: /\b(telugu|తెలుగు)\b/i, code: 'te', name: 'Telugu' },
+      { re: /\b(hindi|हिन्दी)\b/i, code: 'hi', name: 'Hindi' },
+      { re: /\b(kannada|ಕನ್ನಡ)\b/i, code: 'kn', name: 'Kannada' },
+      { re: /\b(tamil|தமிழ்)\b/i, code: 'ta', name: 'Tamil' },
+      { re: /\b(malayalam|മലയാളം)\b/i, code: 'ml', name: 'Malayalam' },
+      { re: /\benglish\b/i, code: 'en', name: 'English' }
+    ];
+    for (const lm of langMap) {
+      if (lm.re.test(ql) && /(switch|change|translate|language|in telugu|in hindi|in tamil|in kannada|in malayalam|in english|show.*in)/i.test(ql)) {
+        if (typeof window.changeLanguage === 'function') {
+          window.changeLanguage(lm.code);
+          STATE.lang = LANG_SPEECH_MAP[lm.code] || 'en-IN';
+          actions.push(`language(${lm.code.toUpperCase()})`);
+          thoughts.push(`1. Detected language change request -> ${lm.name} (${lm.code}).\n2. Executed changeLanguage("${lm.code}").`);
+          // Also check if user asked for a scope/tab at the same time (e.g. "Show Telangana news in Telugu")
+          if (/telangana|local/i.test(ql) && typeof window.setNewsScope === 'function') {
+            switchTabSafe('news');
+            window.setNewsScope('local');
+            actions.push('scope(telangana)');
+          }
+          return { thinking: thoughts.join('\n'), reply: `Switched language to ${lm.name}.`, actions };
+        }
+      }
+    }
+
+    // 4. SOS, ICE Card, Ride Check-In
+    if (/\bice card\b|emergency card|lock.?screen card/i.test(ql)) {
+      if (typeof window.openFullScreenIceCard === 'function') {
+        window.openFullScreenIceCard();
+        thoughts.push('1. Detected ICE Emergency Card request.\n2. Opened full-screen ICE card via openFullScreenIceCard().');
+        return { thinking: thoughts.join('\n'), reply: 'Opened your Emergency ICE Card.', actions: ['open_ice_card'] };
+      }
+    }
+    if (/share ride|ride check|cab safety|auto safety/i.test(ql)) {
+      if (typeof window.openSosRideTool === 'function') {
+        window.openSosRideTool();
+        thoughts.push('1. Detected Ride Safety Check-In intent.\n2. Opened SOS Ride Check-In tool.');
+        return { thinking: thoughts.join('\n'), reply: 'Opened Travel & Ride Safety Check-In.', actions: ['open_ride_safety'] };
+      }
+    }
+    if (/\b(sos|emergency|helpline|police|ambulance|112|1930|181)\b/i.test(ql)) {
+      if (typeof window.openSosModal === 'function') {
+        window.openSosModal();
+        thoughts.push('1. Detected emergency/SOS intent.\n2. Opened offline-ready Emergency & Helplines modal.');
+        return { thinking: thoughts.join('\n'), reply: 'Opened Emergency & Helplines (112, 108, 181, 1930 & ICE contacts).', actions: ['open_sos'] };
+      }
+    }
+
+    // 5. E-Paper & PDF Download
+    if (/e-?paper|newspaper|broadsheet|download pdf|pdf/i.test(ql)) {
+      switchTabSafe('epaper');
+      actions.push('tab(epaper)');
+      if (/download|pdf/i.test(ql)) {
+        thoughts.push('1. Detected E-Paper PDF download command.\n2. Switched to E-Paper tab and triggered PDF builder.');
+        setTimeout(() => {
+          if (typeof window.downloadEpaperPdf === 'function') window.downloadEpaperPdf();
+        }, 700);
+        actions.push('download_epaper_pdf');
+        return { thinking: thoughts.join('\n'), reply: 'Opening E-Paper and building your downloadable PDF broadsheet...', actions };
+      }
+      thoughts.push('1. Detected E-Paper navigation intent.\n2. Switched to E-Paper tab.');
+      return { thinking: thoughts.join('\n'), reply: 'Switched to T&C News E-Paper.', actions };
+    }
+
+    // 6. Ticker Hubs: Quakes, Forex, Sky/ISS, Cricket, Today's Hub
+    const tel = readLiveTelemetrySnapshot();
+    if (/quake|earthquake|tremor/i.test(ql)) {
+      if (typeof window.openTickerModal === 'function') window.openTickerModal('quakes');
+      thoughts.push('1. Detected earthquake telemetry query.\n2. Opened India & Global Quakes live modal.');
+      return { thinking: thoughts.join('\n'), reply: 'Opened live India & Global Earthquake monitor.', actions: ['open_quakes'] };
+    }
+    if (/usd|inr|eur|dollar|forex|exchange rate|currency/i.test(ql)) {
+      if (typeof window.openTickerModal === 'function') window.openTickerModal('fx');
+      const rateNote = tel.usd ? `Current USD/INR: ${tel.usd}${tel.eur ? ` • EUR/INR: ${tel.eur}` : ''}.` : 'Opened live currency converter.';
+      thoughts.push('1. Read sidebar FX elements (#side-usdinr, #side-eurinr).\n2. Opened interactive Currency Converter modal.');
+      return { thinking: thoughts.join('\n'), reply: rateNote, actions: ['open_fx'] };
+    }
+    if (/weather|rain|sunrise|sunset|moon|aqi|iss|flight|sky/i.test(ql)) {
+      const pill = document.getElementById('apple-solar-pill');
+      if (/iss|flight/i.test(ql) && typeof window.openTickerModal === 'function') {
+        window.openTickerModal('sky');
+        actions.push('open_sky_iss');
+      } else if (pill) {
+        pill.click();
+        actions.push('open_solar_weather');
+      }
+      thoughts.push(`1. Detected weather/sky query.\n2. Read Solar pill (${tel.solar || 'live'}) and opened Sky/Weather hub.`);
+      return { thinking: thoughts.join('\n'), reply: tel.solar ? `Live Sky & Weather: ${tel.solar}` : 'Opened Weather & Sky Hub.', actions };
+    }
+    if (/cricket|score|match/i.test(ql)) {
+      if (typeof window.openTickerModal === 'function') window.openTickerModal('cricket');
+      thoughts.push('1. Detected Cricket score query.\n2. Opened Live Cricket Match Center.');
+      return { thinking: thoughts.join('\n'), reply: 'Opened Live Cricket Match Center.', actions: ['open_cricket'] };
+    }
+
+    // 7. Other Main Tabs & Scopes
+    if (/most wanted|wanted|criminal|dossier/i.test(ql)) {
+      switchTabSafe('wanted');
+      const items = extractTcItems('wanted').slice(0, 5);
+      thoughts.push(`1. Switched to Most Wanted tab.\n2. Indexed ${items.length} active alerts.`);
       return {
         thinking: thoughts.join('\n'),
-        reply: actions.length ? `Opened/highlighted article #${idx}.` : `Article #${idx} is not in the current list.`,
+        reply: items.length ? `Switched to Most Wanted:\n${items.map((a, i) => `${i + 1}. ${a.title}`).join('\n')}` : 'Switched to Most Wanted.',
+        actions: ['tab(wanted)']
+      };
+    }
+    if (/job|vacancy|hiring|career|salary|bpo|pharmacist/i.test(ql)) {
+      switchTabSafe('jobs');
+      const jobs = extractTcItems('job');
+      const qWords = ql.split(/\s+/).filter((w) => w.length > 2 && !/^(any|show|find|open|jobs|job|vacancies|in|for|the)$/.test(w));
+      const matched = qWords.length ? jobs.filter((j) => qWords.some((w) => `${j.title} ${j.summary}`.toLowerCase().includes(w))) : jobs;
+      const list = (matched.length ? matched : jobs).slice(0, 5);
+      if (list.length) STATE.lastItems = list;
+      thoughts.push(`1. Switched to Find Jobs tab.\n2. Found ${jobs.length} job listing(s); matched ${matched.length}.`);
+      return {
+        thinking: thoughts.join('\n'),
+        reply: list.length
+          ? `Active Job Openings:\n${list.map((j, i) => `${i + 1}. ${j.title}${j.summary ? ' — ' + j.summary : ''}`).join('\n')}\n\nSay "1" or "open 1" to view.`
+          : 'Switched to Find Jobs tab.',
+        actions: ['tab(jobs)']
+      };
+    }
+    if (/press release|pib|cbi|gov|official release/i.test(ql)) {
+      switchTabSafe('press');
+      thoughts.push('1. Detected Press Releases intent.\n2. Switched to Press Releases tab.');
+      return { thinking: thoughts.join('\n'), reply: 'Switched to Official Press Releases.', actions: ['tab(press)'] };
+    }
+    if (/radar|map|flight radar/i.test(ql)) {
+      switchTabSafe('osint');
+      thoughts.push('1. Detected Radar/Map intent.\n2. Switched to Live Radar tab.');
+      return { thinking: thoughts.join('\n'), reply: 'Switched to Live Radar.', actions: ['tab(radar)'] };
+    }
+    if (/live tv|video|channel|media|watch/i.test(ql)) {
+      switchTabSafe('video');
+      thoughts.push('1. Detected TV & Media intent.\n2. Switched to TV & Media tab.');
+      return { thinking: thoughts.join('\n'), reply: 'Switched to TV & Media.', actions: ['tab(video)'] };
+    }
+    if (/quick news|shorts/i.test(ql)) {
+      switchTabSafe('shorts');
+      thoughts.push('1. Detected Quick News intent.\n2. Switched to Quick News tab.');
+      return { thinking: thoughts.join('\n'), reply: 'Switched to Quick News.', actions: ['tab(shorts)'] };
+    }
+
+    // News Scopes
+    if (/telangana news|local news|hyderabad news/i.test(ql) && typeof window.setNewsScope === 'function') {
+      switchTabSafe('news');
+      window.setNewsScope('local');
+      actions.push('scope(telangana)');
+    } else if (/india news|national news/i.test(ql) && typeof window.setNewsScope === 'function') {
+      switchTabSafe('news');
+      window.setNewsScope('national');
+      actions.push('scope(india)');
+    } else if (/world news|international news/i.test(ql) && typeof window.setNewsScope === 'function') {
+      switchTabSafe('news');
+      window.setNewsScope('world');
+      actions.push('scope(world)');
+    }
+
+    // 8. Theme, Refresh, Settings, Scroll
+    if (/dark mode|light mode|theme|night mode/i.test(ql)) {
+      if (typeof window.toggleAppleTheme === 'function') window.toggleAppleTheme();
+      else document.documentElement.classList.toggle('dark');
+      thoughts.push('1. Detected theme toggle command.\n2. Executed toggleAppleTheme().');
+      return { thinking: thoughts.join('\n'), reply: 'Switched Dark/Light theme.', actions: ['toggle_theme'] };
+    }
+    if (/refresh|reload|sync news/i.test(ql)) {
+      if (typeof window.manualHubRefresh === 'function') window.manualHubRefresh();
+      thoughts.push('1. Detected refresh command.\n2. Triggered manualHubRefresh().');
+      return { thinking: thoughts.join('\n'), reply: 'Refreshing live feeds now...', actions: ['refresh_feeds'] };
+    }
+    if (/settings|preferences|chime|notification/i.test(ql)) {
+      if (typeof window.openNotificationPreferences === 'function') window.openNotificationPreferences();
+      thoughts.push('1. Detected Settings intent.\n2. Opened Preferences & Display Settings modal.');
+      return { thinking: thoughts.join('\n'), reply: 'Opened Settings.', actions: ['open_settings'] };
+    }
+    if (/scroll down|page down/i.test(ql)) {
+      window.scrollBy({ top: window.innerHeight * 0.75, behavior: 'smooth' });
+      return { thinking: '1. Executed smooth scroll down.', reply: 'Scrolled down.', actions: ['scroll_down'] };
+    }
+    if (/scroll up|page up/i.test(ql)) {
+      window.scrollBy({ top: -window.innerHeight * 0.75, behavior: 'smooth' });
+      return { thinking: '1. Executed smooth scroll up.', reply: 'Scrolled up.', actions: ['scroll_up'] };
+    }
+    if (/^(top|go to top|scroll to top)$/i.test(ql)) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return { thinking: '1. Executed scroll to top.', reply: 'Scrolled to top.', actions: ['scroll_top'] };
+    }
+
+    // 9. Content Summarization / Search across REAL T&C h4 DOM cards
+    const allItems = extractTcItems('all');
+    thoughts.push(`1. Scanned T&C News Hub DOM -> found ${allItems.length} real stories/bulletins/jobs.`);
+
+    if (STATE.localLlmReady && STATE.localGenerator && allItems.length) {
+      thoughts.push(`2. Running on-device WebGPU LLM over top ${Math.min(allItems.length, 6)} headlines.`);
+      try {
+        const ctxText = allItems.slice(0, 6).map((a, i) => `${i + 1}. ${a.title}`).join('\n');
+        const out = await STATE.localGenerator(
+          `Answer briefly using these T&C News Hub headlines for: "${q}"\n${ctxText}\nAnswer:`,
+          { max_new_tokens: 130, do_sample: false }
+        );
+        const ans = (out?.[0]?.generated_text || '').split('Answer:').pop().trim();
+        if (ans) return { thinking: thoughts.join('\n'), reply: ans, actions: ['webgpu_local_llm'] };
+      } catch {
+        thoughts.push('3. WebGPU inference skipped; falling back to structured briefing.');
+      }
+    }
+
+    const stopWords = new Set(['top', 'news', 'headlines', 'summary', 'summarize', 'brief', 'today', 'todays', 'read', 'aloud', 'show', 'open', 'tell', 'what', 'about', 'latest', 'breaking', 'please', 'find', 'search', 'the', 'and', 'for']);
+    const keywords = ql.split(/\s+/).filter((w) => w.length > 2 && !stopWords.has(w));
+    const hits = keywords.length
+      ? allItems.filter((a) => keywords.some((w) => `${a.title} ${a.summary} ${a.kind}`.toLowerCase().includes(w)))
+      : [];
+
+    const list = (hits.length ? hits : allItems).slice(0, 5);
+    STATE.lastItems = list;
+
+    const wantsReadAloud = /\bread\b|\blisten\b|speak|aloud/i.test(ql);
+    thoughts.push(
+      hits.length
+        ? `2. Matched ${hits.length} item(s) for keywords [${keywords.join(', ')}].`
+        : `2. Prepared top ${list.length} live headlines & bulletins briefing.`
+    );
+    if (wantsReadAloud) thoughts.push('3. Triggered speechSynthesis to read briefing aloud.');
+
+    if (list.length === 0) {
+      return {
+        thinking: thoughts.join('\n'),
+        reply: 'Headlines are still loading or none matched on screen. Try tapping Refresh or switching tabs.',
         actions
       };
     }
 
-    // 2. Direct site/PWA voice & UI commands
-    if (/dark mode|light mode|theme/i.test(ql)) {
-      const actions = executeActions([{ type: 'toggle_dark_mode' }]);
-      thoughts.push('2. Executed toggle_dark_mode().');
-      return { thinking: thoughts.join('\n'), reply: 'Toggled dark/light theme.', actions };
-    }
-    if (/scroll down/i.test(ql)) {
-      const actions = executeActions([{ type: 'scroll_down' }]);
-      thoughts.push('2. Executed scroll_down().');
-      return { thinking: thoughts.join('\n'), reply: 'Scrolled down.', actions };
-    }
-    if (/scroll up/i.test(ql)) {
-      const actions = executeActions([{ type: 'scroll_up' }]);
-      thoughts.push('2. Executed scroll_up().');
-      return { thinking: thoughts.join('\n'), reply: 'Scrolled up.', actions };
-    }
-    if (/go to top|top/i.test(ql) && ql.length < 18) {
-      const actions = executeActions([{ type: 'scroll_top' }]);
-      thoughts.push('2. Executed scroll_top().');
-      return { thinking: thoughts.join('\n'), reply: 'Scrolled to top.', actions };
+    const header = hits.length
+      ? `Found ${hits.length} matching item(s):`
+      : `Top ${list.length} updates right now:`;
+    const bodyText = list.map((a, i) => `${i + 1}. [${a.kind.toUpperCase()}] ${a.title}`).join('\n');
+
+    if (wantsReadAloud) {
+      speakNow(list.map((a, i) => `Story ${i + 1}: ${a.title}`).join('. '));
+      actions.push('read_aloud');
     }
 
-    // 3. Optional opt-in local WebGPU LLM synthesis
-    if (STATE.localLlmReady && STATE.localGenerator && articles.length) {
-      thoughts.push(`2. Grounding ${Math.min(articles.length, 6)} articles in local WebGPU model.`);
-      try {
-        const contextText = articles.slice(0, 6).map((a, i) => `${i + 1}. ${a.title}`).join('\n');
-        const out = await STATE.localGenerator(
-          `Summarize relevant news for: "${q}"\nHeadlines:\n${contextText}\nAnswer:`,
-          { max_new_tokens: 120, do_sample: false }
-        );
-        const generated = out?.[0]?.generated_text || '';
-        const answer = generated.split('Answer:').pop().trim() || 'Done.';
-        return { thinking: thoughts.join('\n'), reply: answer, actions: ['webgpu_local_llm'] };
-      } catch (_) {
-        thoughts.push('3. Local LLM failed; falling back to DOM extraction.');
-      }
-    }
-
-    // 4. Deterministic grounded DOM search/summary
-    thoughts.push(`2. Extracted ${articles.length} clean articles (excluding nav/settings chrome).`);
-    const words = ql.split(/\s+/).filter((w) => w.length > 2 && !/^(top|news|headlines|summary|summarize|show|open)$/.test(w));
-    const hits = words.length
-      ? articles.filter((a) => words.some((w) => a.title.toLowerCase().includes(w)))
-      : [];
-    const list = (hits.length ? hits : articles).slice(0, 5);
-    STATE.lastItems = list;
-
-    thoughts.push(hits.length ? `3. Matched ${hits.length} headline(s) for [${words.join(', ')}].` : '3. Returned top grounded headlines.');
-    const reply = list.length
-      ? (hits.length ? `Matching headlines (${hits.length}):\n` : 'Top headlines on this page:\n') +
-        list.map((a, i) => `${i + 1}. ${a.title}`).join('\n') +
-        '\n\nSay or type "1" or "open 1" to jump to it.'
-      : 'No clean articles found on this page yet.';
-
-    return { thinking: thoughts.join('\n'), reply, actions: [hits.length ? 'search_dom' : 'summary_dom'] };
+    return {
+      thinking: thoughts.join('\n'),
+      reply: `${header}\n${bodyText}\n\nTap any result below (or say "1" / "read 1"):`,
+      actions,
+      items: list
+    };
   }
 
-  function speak(text) {
-    if (!STATE.speakReplies || !('speechSynthesis' in window)) return;
+  function speakNow(text) {
+    if (!('speechSynthesis' in window) || !text) return;
     try {
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = STATE.lang;
+      const siteLang = getCurrentSiteLangCode();
+      u.lang = LANG_SPEECH_MAP[siteLang] || STATE.lang || 'en-IN';
+      STATE.speaking = true;
+      u.onend = () => { STATE.speaking = false; };
+      u.onerror = () => { STATE.speaking = false; };
       window.speechSynthesis.speak(u);
-    } catch (_) {}
+    } catch {}
+  }
+
+  function stopSpeaking() {
+    STATE.speaking = false;
+    try { window.speechSynthesis?.cancel(); } catch {}
+  }
+
+  function syncFabAvoidance() {
+    const fab = document.getElementById('tc-bai-fab');
+    const panel = document.getElementById('tc-bai-panel');
+    if (!fab || !panel) return;
+    const installVisible = Boolean(document.querySelector('#tc-install-banner:not(.hidden)'));
+    const rideBarVisible = Boolean(document.getElementById('tc-ride-active-bar'));
+    const lift = installVisible || rideBarVisible;
+    fab.classList.toggle('tc-bai-lifted', lift);
+    panel.classList.toggle('tc-bai-lifted', lift);
   }
 
   function init() {
@@ -325,29 +631,32 @@
     const root = document.createElement('div');
     root.id = 'tc-bai-root';
     root.innerHTML = `
-      <button id="tc-bai-fab" type="button">✦ Ask AI</button>
-      <div id="tc-bai-panel" role="dialog" aria-label="T&C News AI Agent">
+      <button id="tc-bai-fab" type="button" title="T&C Voice & AI Assistant">✦ Ask AI</button>
+      <div id="tc-bai-panel" role="dialog" aria-label="T&C News AI Assistant">
         <div id="tc-bai-head">
-          <div class="tc-bai-title">✦ Gemini-style Agent • Zero-Key</div>
+          <div class="tc-bai-title">✦ T&amp;C Assistant • Zero-Key</div>
           <div>
-            <button id="tc-bai-tts" class="tc-bai-icon-btn" type="button" title="Voice replies">🔊</button>
+            <button id="tc-bai-tts" class="tc-bai-icon-btn" type="button" title="Auto-read replies aloud">🔊</button>
+            <button id="tc-bai-stop-tts" class="tc-bai-icon-btn" type="button" title="Stop speaking">⏹</button>
             <button id="tc-bai-close" class="tc-bai-icon-btn" type="button" title="Minimize">✕</button>
           </div>
         </div>
         <div id="tc-bai-subbar">
-          <span id="tc-bai-mode-status">Mode: Local Agent (no key)</span>
-          <button id="tc-bai-local-llm-btn" type="button">Enable Local LLM</button>
+          <span id="tc-bai-mode-status">Mode: T&amp;C Zero-Key Voice &amp; DOM Agent</span>
+          <button id="tc-bai-local-llm-btn" type="button">Enable WebGPU</button>
         </div>
         <div id="tc-bai-msgs"></div>
         <div id="tc-bai-chips">
-          <button type="button" class="tc-bai-chip" data-q="Summarize top headlines">Summarize</button>
-          <button type="button" class="tc-bai-chip" data-q="Open 1">Open #1</button>
-          <button type="button" class="tc-bai-chip" data-q="Scroll down">Scroll Down</button>
-          <button type="button" class="tc-bai-chip" data-q="Toggle dark mode">Dark Mode</button>
+          <button type="button" class="tc-bai-chip" data-q="Summarize today's headlines">Summarize</button>
+          <button type="button" class="tc-bai-chip" data-q="Read top news aloud">Read Aloud</button>
+          <button type="button" class="tc-bai-chip" data-q="Download E-Paper PDF">E-Paper PDF</button>
+          <button type="button" class="tc-bai-chip" data-q="Find jobs">Jobs</button>
+          <button type="button" class="tc-bai-chip" data-q="Open SOS">SOS</button>
+          <button type="button" class="tc-bai-chip" data-q="USD rate">USD Rate</button>
         </div>
         <form id="tc-bai-form">
-          <input id="tc-bai-input" type="text" placeholder="Ask or use voice..." autocomplete="off" />
-          <button id="tc-bai-mic" type="button" title="Voice">🎤</button>
+          <input id="tc-bai-input" type="text" placeholder="Ask or tap mic (e.g. 'Download E-Paper PDF')..." autocomplete="off" />
+          <button id="tc-bai-mic" type="button" title="Voice command">🎤</button>
           <button id="tc-bai-send" type="submit" title="Send">↑</button>
         </form>
       </div>
@@ -360,6 +669,7 @@
     const input = root.querySelector('#tc-bai-input');
     const micBtn = root.querySelector('#tc-bai-mic');
     const ttsBtn = root.querySelector('#tc-bai-tts');
+    const stopTtsBtn = root.querySelector('#tc-bai-stop-tts');
     const statusEl = root.querySelector('#tc-bai-mode-status');
     const localBtn = root.querySelector('#tc-bai-local-llm-btn');
 
@@ -372,13 +682,12 @@
       msgs.scrollTop = msgs.scrollHeight;
     }
 
-    function addAgentMsg({ thinking, reply, actions }) {
+    function addAgentMsg({ thinking, reply, actions, items }) {
       const row = document.createElement('div');
       row.className = 'tc-bai-row agent';
       if (thinking) {
         const d = document.createElement('details');
         d.className = 'tc-bai-thought';
-        d.open = true;
         d.innerHTML = `<summary><span>✦ Thought process</span><span>▾</span></summary><div class="tc-bai-thought-body"></div>`;
         d.querySelector('.tc-bai-thought-body').textContent = thinking;
         row.appendChild(d);
@@ -386,6 +695,17 @@
       const b = document.createElement('div');
       b.className = 'tc-bai-bubble';
       b.textContent = reply;
+
+      if (Array.isArray(items) && items.length) {
+        items.forEach((it, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'tc-bai-item-btn';
+          btn.textContent = `Open #${idx + 1}: ${it.title.slice(0, 72)}${it.title.length > 72 ? '...' : ''}`;
+          btn.addEventListener('click', () => openItemAtIndex(idx + 1));
+          b.appendChild(btn);
+        });
+      }
       row.appendChild(b);
 
       if (actions && actions.length) {
@@ -400,27 +720,33 @@
       }
       msgs.appendChild(row);
       msgs.scrollTop = msgs.scrollHeight;
-      speak(reply);
+
+      if (STATE.speakReplies && !actions?.includes('read_aloud') && !actions?.includes('stop_speech')) {
+        speakNow(reply);
+      }
     }
 
     addAgentMsg({
-      thinking: '1. Mounted non-blocking overlay with no API keys.\n2. Registered voice + DOM actions.',
-      reply: 'Ready with zero API keys. Ask for headlines, say "open 1", or tap "Enable Local LLM" on WebGPU devices.',
+      thinking: '1. Mounted non-blocking overlay.\n2. Connected to T&C News Hub feeds, tabs, SOS, E-Paper PDF & Voice.',
+      reply: 'Ready! Try: "Summarize today\'s headlines", "Download E-Paper PDF", "Open SOS", "USD rate", or "Show Telangana news in Telugu".',
       actions: []
     });
 
     function togglePanel(force) {
       STATE.open = typeof force === 'boolean' ? force : !STATE.open;
       panel.classList.toggle('open', STATE.open);
+      syncFabAvoidance();
       if (STATE.open) setTimeout(() => input.focus(), 60);
     }
 
     fab.addEventListener('click', () => togglePanel());
     root.querySelector('#tc-bai-close').addEventListener('click', () => togglePanel(false));
     localBtn.addEventListener('click', () => tryEnableLocalLlm(statusEl, localBtn));
+    stopTtsBtn.addEventListener('click', () => stopSpeaking());
     ttsBtn.addEventListener('click', () => {
       STATE.speakReplies = !STATE.speakReplies;
       ttsBtn.classList.toggle('active', STATE.speakReplies);
+      if (!STATE.speakReplies) stopSpeaking();
     });
 
     async function handlePrompt(text) {
@@ -429,7 +755,7 @@
       STATE.busy = true;
       STATE.history.push({ role: 'user', content: clean });
       addUserMsg(clean);
-      const res = await runNoKeyAgent(clean);
+      const res = await runTcAgent(clean);
       STATE.history.push({ role: 'assistant', content: res.reply });
       addAgentMsg(res);
       STATE.busy = false;
@@ -451,7 +777,6 @@
       const rec = new SpeechRec();
       rec.continuous = false;
       rec.interimResults = false;
-      rec.lang = STATE.lang;
       rec.onstart = () => { STATE.listening = true; micBtn.classList.add('listening'); fab.classList.add('listening'); };
       rec.onend = () => { STATE.listening = false; micBtn.classList.remove('listening'); fab.classList.remove('listening'); };
       rec.onresult = (e) => {
@@ -461,10 +786,18 @@
       };
       micBtn.addEventListener('click', () => {
         if (STATE.listening) rec.stop();
-        else try { rec.start(); } catch (_) {}
+        else {
+          rec.lang = LANG_SPEECH_MAP[getCurrentSiteLangCode()] || STATE.lang;
+          try { rec.start(); } catch {}
+        }
       });
     } else {
       micBtn.style.display = 'none';
+    }
+
+    syncFabAvoidance();
+    if (typeof MutationObserver !== 'undefined') {
+      new MutationObserver(syncFabAvoidance).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     }
   }
 
