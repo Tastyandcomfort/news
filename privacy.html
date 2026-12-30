@@ -71,21 +71,21 @@
 
     <h2>1. Information We Collect &amp; Local On-Device Storage</h2>
     <ul>
-      <li><strong>Notification Tokens &amp; Preferences (Optional):</strong> If you grant push notification permission, Google Firebase Cloud Messaging (FCM) generates an anonymous device push token. We store that token alongside an anonymous device ID (<code>tc_device_id</code>), browser/device user-agent string, and your selected alert topics (News, Weather city, Job sector, ISS preferences) in Google Firebase Firestore.</li>
+      <li><strong>Notification Tokens &amp; Preferences (Optional):</strong> If you grant push notification permission, Google Fb (FCM) generates an anonymous device push token. We store that token alongside an anonymous device ID (<code>tc_device_id</code>), browser/device user-agent string, and your selected alert topics (News, Weather city, Job sector, ISS preferences) in Google Fb Firestore.</li>
       <li><strong>Notification Permission Stats:</strong> If you decline notifications, an anonymous status entry may be recorded so we do not repeatedly prompt you.</li>
       <li><strong>Optional GPS Location:</strong> Your GPS coordinates are accessed <em>only</em> when you explicitly tap <strong>Auto GPS</strong> in Alert Settings or use GPS actions inside <strong>Emergency SOS</strong> (such as <em>Get GPS</em>, <em>Nearby GPS</em>, <em>Share Ride</em>, or sending an emergency SMS/WhatsApp). Weather GPS is used for local weather alerts and solar times; SOS GPS stays on your device (and when online, may query OpenStreetMap solely to display your locality name) and is never uploaded to our servers.</li>
-      <li><strong>Local Browser Storage &amp; Preferences:</strong> UI settings (Light/Dark theme, language, Picture-in-Picture position, Smart Lite, text size, notification preferences) and your <strong>24-hour ad pause timestamp</strong> (<code>tc_ads_paused_until_v1</code>) are stored strictly locally on your device using <code>localStorage</code>.</li>
-      <li><strong>Emergency SOS / ICE &amp; Ride Check-In Data (100% Local):</strong> Your saved ICE contacts (up to 3), Blood Group, Medical Note (<code>tc_ice_contacts_v1</code>), active Ride Check-In details (<code>tc_active_ride_v1</code>), and optional custom lock-screen wallpaper photos (stored locally in browser <code>IndexedDB</code>) remain strictly on your device. They are shared only if you manually tap SMS/WhatsApp, save a lock-screen PNG, or share an ICE card QR (<code>#ice=...</code> encodes details locally inside the URL fragment and is never uploaded to our servers).</li>
-      <li><strong>Offline App Shell Cache:</strong> Our Service Worker (<code>firebase-messaging-sw.js</code>) caches only static app UI files and libraries locally on your device so the app opens cleanly offline. Live news, alerts, and telemetry feeds are never fabricated offline.</li>
+      <li><strong>Local Browser Storage &amp; Preferences:</strong> UI settings (Light/Dark theme, language, Picture-in-Picture position, Smart Lite, text size, notification preferences) and your <strong>24-hour ad pause timestamp</strong> (<code>tc_ads_paused_until-vc</code>) are stored strictly locally on your device using <code>localStorage</code>.</li>
+      <li><strong>Emergency SOS / ICE &amp; Ride Check-In Data (100% Local):</strong> Your saved ICE contacts (up to 3), Blood Group, Medical Note (<code>tc_ice_contacts-vc</code>), active Ride Check-In details (<code>tc_active_ride-vc</code>), and optional custom lock-screen wallpaper photos (stored locally in browser <code>IndexedDB</code>) remain strictly on your device. They are shared only if you manually tap SMS/WhatsApp, save a lock-screen PNG, or share an ICE card QR (<code>#ice=...</code> encodes details locally inside the URL fragment and is never uploaded to our servers).</li>
+      <li><strong>Offline App Shell Cache:</strong> Our Service Worker (<code>Fb-messaging-sw.js</code>) caches only static app UI files and libraries locally on your device so the app opens cleanly offline. Live news, alerts, and telemetry feeds are never fabricated offline.</li>
       <li><strong>No Account or Financial Data:</strong> T&amp;C News Hub does not require sign-up/login and does not collect passwords, payment cards, contacts lists, or personal identity documents.</li>
     </ul>
 
     <h2>2. How Data Is Used &amp; Third-Party Services</h2>
     <p>Data is used strictly to deliver breaking news alerts, weather/solar telemetry, job updates, offline-ready safety tools, and app functionality. We do <strong>not</strong> sell or rent user data to third parties or ad networks. Our app connects to the following official and third-party services:</p>
     <ul>
-      <li><strong>Firebase (Google LLC):</strong> Push notification delivery and preference storage.</li>
+      <li><strong>Fb (Google LLC):</strong> Push notification delivery and preference storage.</li>
       <li><strong>Vercel Serverless Proxies:</strong> Real-time aggregation of public RSS news feeds, official government press releases, and public ADS-B flight coordinates.</li>
-      <li><strong>Public Data &amp; Telemetry APIs:</strong> Open-Meteo (sunrise/sunset), Open Exchange Rates (currency rates), USGS &amp; EMSC (earthquakes), ESPN (live sports scores), WhereTheISS &amp; Open-Notify (ISS tracking), YouTube embeds (live news/media channels), OpenStreetMap/Nominatim (optional SOS locality lookup &amp; maps), and Windy (radar maps).</li>
+      <li><strong>Public Data &amp; Telemetry APIs:</strong> Open-Meteo (sunrise/sunset), Open Exchange Rates (currency rates), USGS &amp; EMSC (earthquakes), ESPN (sports scores), WhereTheISS &amp; Open-Notify (ISS tracking), YouTube embeds (live news/media channels), OpenStreetMap/Nominatim (optional SOS locality lookup &amp; maps), and Windy (radar maps).</li>
     </ul>
 
     <h2>3. Advertising, Sponsorship, 24-Hour User Control &amp; Zero-Lead-Capture Policy</h2>
@@ -97,7 +97,7 @@
       <li>
         <strong>User-Controlled 24-Hour Ad Pause:</strong> Inside <strong>Settings &rarr; Display &rarr; Support T&amp;C News Hub (Ads)</strong>,
         you can toggle ads <strong>OFF</strong> anytime to pause all sponsored ad slots and stop loading ad media on your device
-        for <strong>24 hours</strong>. This pause timestamp (<code>tc_ads_paused_until_v1</code>) is stored strictly locally on your device,
+        for <strong>24 hours</strong>. This pause timestamp (<code>tc_ads_paused_until-vc</code>) is stored strictly locally on your device,
         never sent to any server, and displays the remaining pause countdown inside the <strong>T&amp;C Update</strong> pill so you can
         re-enable support anytime—or ads resume automatically after 24 hours.
       </li>
@@ -144,7 +144,7 @@
     <h2>5. Data Retention, Opt-Out &amp; Deletion</h2>
     <ul>
       <li>You can pause ads for 24 hours anytime in <strong>Settings</strong>, disable push notifications, or clear site/app storage anytime in your browser, Windows, or Android device settings (clearing browser site data also removes locally saved ICE contacts, custom wallpapers, and preferences).</li>
-      <li>To request deletion of your device notification token and stored preferences from Firebase Firestore, contact us using the email below.</li>
+      <li>To request deletion of your device notification token and stored preferences from Fb Firestore, contact us using the email below.</li>
     </ul>
 
     <h2>6. Children's Privacy</h2>
