@@ -1,5 +1,5 @@
 {
-  "lastRunIst": "2026-12-30 21:35:18 IST",
+  "lastRunIst": "2026-12-31 02:42:09 IST",
   "endpoints": {
     "GitHub Pages": {
       "ok": true,
@@ -24,17 +24,17 @@
     "Main Website (GitHub Pages)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 300
+      "latencyMs": 301
     },
     "News Server (Vercel)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2977
+      "latencyMs": 3267
     },
     "Backup News Server (tc-news)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2473
+      "latencyMs": 3280
     }
   },
   "history": {
@@ -400,6 +400,48 @@
         "type": "GitHub Action Retry",
         "target": "🛰️ T&C Space - ISS Flyover Alerts",
         "issue": "Job #1356 failed",
+        "resolution": "Automatically restarted the failed job",
+        "result": "RESOLVED"
+      }
+    ],
+    "2026-12-31": [
+      {
+        "timeIst": "02:42:17",
+        "type": "GitHub Action Retry",
+        "target": "🛰️ T&C Space - ISS Flyover Alerts",
+        "issue": "Job #1375 failed",
+        "resolution": "Automatically restarted the failed job",
+        "result": "RESOLVED"
+      },
+      {
+        "timeIst": "02:42:17",
+        "type": "GitHub Action Retry",
+        "target": "🛰️ T&C Space - ISS Flyover Alerts",
+        "issue": "Job #1370 failed",
+        "resolution": "Automatically restarted the failed job",
+        "result": "RESOLVED"
+      },
+      {
+        "timeIst": "02:42:18",
+        "type": "GitHub Action Retry",
+        "target": "🛰️ T&C Space - ISS Flyover Alerts",
+        "issue": "Job #1368 failed",
+        "resolution": "Automatically restarted the failed job",
+        "result": "RESOLVED"
+      },
+      {
+        "timeIst": "02:42:18",
+        "type": "GitHub Action Retry",
+        "target": "🛰️ T&C Space - ISS Flyover Alerts",
+        "issue": "Job #1367 failed",
+        "resolution": "Automatically restarted the failed job",
+        "result": "RESOLVED"
+      },
+      {
+        "timeIst": "02:42:18",
+        "type": "GitHub Action Retry",
+        "target": "🛰️ T&C Space - ISS Flyover Alerts",
+        "issue": "Job #1362 failed",
         "resolution": "Automatically restarted the failed job",
         "result": "RESOLVED"
       }
@@ -1127,6 +1169,12 @@
       "okChecks": 20,
       "totalLatencyMs": 33182,
       "samples": 20
+    },
+    "2026-12-31": {
+      "checks": 1,
+      "okChecks": 1,
+      "totalLatencyMs": 2283,
+      "samples": 1
     }
   }
 }
