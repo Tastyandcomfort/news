@@ -605,7 +605,7 @@
             <label class="apple-switch flex-shrink-0"><input type="checkbox" id="tc-set-ads-toggle" checked onchange="tcToggleSupportAds(this.checked)"><span class="apple-slider"></span></label>
           </div>
           <div class="tc-ads-msg-box">
-            We respect your choice. Showing clean, law-abiding ads under Indian guidelines helps us cover our infrastructure costs without charging readers. Keep ads ON to support us, or toggle OFF anytime to pause all ads for 24 hours.
+            We respect your choice. Showing clean, law-abiding ads under Indian guidelines helps us cover our server, live news feed, and infrastructure costs without charging readers. Keep ads ON to support us, or toggle OFF anytime to pause all ads for 24 hours.
           </div>
         </div>
       </div>
