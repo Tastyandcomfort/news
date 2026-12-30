@@ -17,7 +17,7 @@
   const GLOBAL_NATIONAL_DAYS = {
     "01-01": [{ country: "Haiti", event: "Independence Day" }, { country: "Sudan", event: "Independence Day" }, { country: "Cuba", event: "Liberation Day" }],
     "01-04": [{ country: "Myanmar", event: "Independence Day" }],
-    "12-31": [{ country: "India", event: "Republic Day" }, { country: "Australia", event: "Australia Day" }],
+    "01-26": [{ country: "India", event: "Republic Day" }, { country: "Australia", event: "Australia Day" }],
     "02-04": [{ country: "Sri Lanka", event: "Independence Day" }],
     "02-06": [{ country: "New Zealand", event: "Waitangi Day" }],
     "02-11": [{ country: "Japan", event: "National Foundation Day" }, { country: "Iran", event: "National Day" }],
@@ -550,7 +550,14 @@
         gap: 3px;
       }
 
+
+
+
+
+      
+
       .tc-origin-credit {
+        display: none;
         font-size: 11px;
         color: var(--text-sub, #64748b);
       }
@@ -558,6 +565,11 @@
       html.dark .tc-origin-credit {
         color: var(--text-sub, #94a3b8);
       }
+
+
+
+
+
 
       .tc-origin-contact {
         display: inline-flex;
