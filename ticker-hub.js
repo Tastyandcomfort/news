@@ -41,13 +41,14 @@
     {
       active: true,
       tone: 'blue',
-      date: '29 Dec 2026',
+      date: '30 Dec 2026',
       tag: 'Patch Update',
-      title: 'Faster App & Offline Support Live',
-      text: 'Developer Murali: Fixed offline loading for the website and installed app. Your news, weather, and live tickers now stay reliable on slow or disconnected networks.',
+      title: 'New Future & Faster App',
+      text: 'New future: Control ads from Setting-Display, Fixed offline loading for the website and installed app. Your news, weather, and live tickers now stay reliable on slow networks.',
       details: [
-        { label: 'PWA Stability', value: 'Improved offline startup' },
-        { label: 'Reconnect Sync', value: 'Auto-refreshes when back online' }
+        { label: 'Control Ads', value: 'User chooses ads ON/OFF' },
+        { label: 'APP/PWA Stability', value: 'Improved performance' },
+        { label: 'Reconnect Sync', value: ' Auto-refresh without interruption' }
       ],
       note: 'Release by Developer Murali Manohar',
       buttonText: 'Awesome'
