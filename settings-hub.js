@@ -31,7 +31,7 @@
   const GLOBAL_NATIONAL_DAYS = {
     '01-01': [{ country: 'Haiti', event: 'Independence Day' }, { country: 'Sudan', event: 'Independence Day' }, { country: 'Cuba', event: 'Liberation Day' }],
     '01-04': [{ country: 'Myanmar', event: 'Independence Day' }],
-    '12-31': [{ country: 'India', event: 'Republic Day' }, { country: 'Australia', event: 'Australia Day' }],
+    '01-26': [{ country: 'India', event: 'Republic Day' }, { country: 'Australia', event: 'Australia Day' }],
     '02-04': [{ country: 'Sri Lanka', event: 'Independence Day' }],
     '02-06': [{ country: 'New Zealand', event: 'Waitangi Day' }],
     '02-11': [{ country: 'Japan', event: 'National Foundation Day' }, { country: 'Iran', event: 'National Day' }],
@@ -454,7 +454,7 @@
             <span><i class="fa-solid fa-newspaper mr-1"></i> Content &amp; Privacy Notice</span>
           </div>
           <p class="tc-about-box-text">
-            News headlines, bulletins, and source feeds are aggregated from publicly available sources strictly for public awareness, with full credit to their respective publishers. The (ICE) emergency contacts stay stored locally on your device.
+            News headlines, bulletins, and source feeds are aggregated from publicly available sources strictly for public awareness, with full credit to their respective publishers. The (ICE) emergency contacts stay stored locally on your device, for more information please check privacy policy.
           </p>
         </div>
 
