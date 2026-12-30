@@ -97,7 +97,6 @@
     "feed",
     "news",
     "shorts",
-    "wanted",
     "bulletins"
   ],
   "badge": "Sponsored",
@@ -128,7 +127,7 @@
   
     {
       "id": "sample-video-ad",
-      "slots": ["home-top", "research", "wanted", "video", "news", "shorts"],
+      "slots": ["home-top", "research", "video", "news", "shorts"],
       "badge": "Sponsored",
       "tag": "T&C apply",
       "mediaType": "video",
@@ -361,7 +360,7 @@
     {
       "id": "house-advertise-here",
       "house": true,
-      "slots": ["home-top", "feed", "wanted-home", "wanted", "press", "jobs", "video", "radar", "epaper", "bulletins", "research", "corporate", "news", "shorts"],
+      "slots": ["home-top", "feed", "wanted-home", "press", "jobs", "video", "radar", "epaper", "bulletins", "research", "corporate", "news", "shorts"],
       "badge": "T&C Ads",
       "tag": "Self Promo",
       "mediaType": "image",
