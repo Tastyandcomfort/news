@@ -409,7 +409,7 @@
           frames.push({
             type: 'alt',
             slideType: 'adspaused',
-            html: `<i class="fa-solid fa-pause-circle text-amber-500 text-[11px] flex-shrink-0"></i><span class="tc-pill-scroll-wrap"><span class="tc-pill-scroll-txt">Paused for ${esc(rem)} — turn ON anytime</span></span>`
+            html: `<i class="fa-solid fa-pause-circle text-amber-500 text-[11px] flex-shrink-0"></i><span class="tc-pill-scroll-wrap"><span class="tc-pill-scroll-txt">Ads Paused for ${esc(rem)} — turn ON anytime</span></span>`
           });
         }
       } else if (TC_AD_PROMO.enabled && TC_AD_PROMO.pillLabel) {
