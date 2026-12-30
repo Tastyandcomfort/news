@@ -1,4 +1,4 @@
-/* settings-hub.js — Smooth 60FPS Apple Settings (Alerts | Display | App) + Zero-Flicker Smart Lite + 24h Optional Ads Control */
+/* settings-hub.js — Smooth 60FPS Apple Settings (Alerts | Display | App | About) + Zero-Flicker Smart Lite + 24h Optional Ads Control + Built in India & Nation Greetings */
 (function () {
   const PREF_MODE_KEY = 'tc_pref_smart_lite_mode'; // 'auto' | 'on' | 'off'
   const PREF_LITE_LEGACY = 'tc_pref_data_saver';
@@ -9,7 +9,7 @@
   const PREF_HOME_CARDS_KEY = 'tc_pref_home_cards';
   const ADS_PAUSED_UNTIL_KEY = 'tc_ads_paused_until_v1';
 
-  const TAB_ORDER = ['alerts', 'display', 'app'];
+  const TAB_ORDER = ['alerts', 'display', 'app', 'about'];
   let activeSettingsTab = 'display';
   let autoLiteReason = '';
   let lastAutoStateKey = null;
@@ -17,11 +17,206 @@
   let lastIndicatorKey = null;
   let batteryRef = null;
 
+  /* In-memory fallback so Ads toggle still works even if localStorage is full/blocked */
+  let memoryAdsPauseUntil = 0;
+  try {
+    memoryAdsPauseUntil = Number(localStorage.getItem(ADS_PAUSED_UNTIL_KEY) || 0) || 0;
+  } catch {}
+
+  let adsDispatchTimer = null;
+  let heavyDisplayTimer = null;
+  let openSyncQueued = false;
+
+  /* ---------- Global National & Independence Days (MM-DD) ---------- */
+  const GLOBAL_NATIONAL_DAYS = {
+    '01-01': [{ country: 'Haiti', event: 'Independence Day' }, { country: 'Sudan', event: 'Independence Day' }, { country: 'Cuba', event: 'Liberation Day' }],
+    '01-04': [{ country: 'Myanmar', event: 'Independence Day' }],
+    '01-26': [{ country: 'India', event: 'Republic Day' }, { country: 'Australia', event: 'Australia Day' }],
+    '02-04': [{ country: 'Sri Lanka', event: 'Independence Day' }],
+    '02-06': [{ country: 'New Zealand', event: 'Waitangi Day' }],
+    '02-11': [{ country: 'Japan', event: 'National Foundation Day' }, { country: 'Iran', event: 'National Day' }],
+    '02-16': [{ country: 'Lithuania', event: 'Independence Day' }],
+    '02-24': [{ country: 'Estonia', event: 'Independence Day' }],
+    '02-25': [{ country: 'Kuwait', event: 'National Day' }],
+    '02-27': [{ country: 'Dominican Republic', event: 'Independence Day' }],
+    '03-03': [{ country: 'Bulgaria', event: 'Liberation Day' }],
+    '03-06': [{ country: 'Ghana', event: 'Independence Day' }],
+    '03-12': [{ country: 'Mauritius', event: 'Independence Day' }],
+    '03-17': [{ country: 'Ireland', event: "St. Patrick's Day" }],
+    '03-20': [{ country: 'Tunisia', event: 'Independence Day' }],
+    '03-21': [{ country: 'Namibia', event: 'Independence Day' }],
+    '03-23': [{ country: 'Pakistan', event: 'Pakistan Day' }],
+    '03-25': [{ country: 'Greece', event: 'Independence Day' }],
+    '03-26': [{ country: 'Bangladesh', event: 'Independence Day' }],
+    '04-17': [{ country: 'Syria', event: 'Independence Day' }],
+    '04-18': [{ country: 'Zimbabwe', event: 'Independence Day' }],
+    '04-27': [{ country: 'South Africa', event: 'Freedom Day' }, { country: 'Netherlands', event: "King's Day" }],
+    '05-03': [{ country: 'Poland', event: 'Constitution Day' }],
+    '05-14': [{ country: 'Paraguay', event: 'Independence Day' }],
+    '05-17': [{ country: 'Norway', event: 'Constitution Day' }],
+    '05-25': [{ country: 'Argentina', event: 'May Revolution Day' }, { country: 'Jordan', event: 'Independence Day' }],
+    '05-26': [{ country: 'Georgia', event: 'Independence Day' }],
+    '05-28': [{ country: 'Azerbaijan', event: 'Independence Day' }, { country: 'Ethiopia', event: 'National Day' }],
+    '06-02': [{ country: 'Italy', event: 'Republic Day' }],
+    '06-06': [{ country: 'Sweden', event: 'National Day' }],
+    '06-10': [{ country: 'Portugal', event: 'Portugal Day' }],
+    '06-12': [{ country: 'Philippines', event: 'Independence Day' }, { country: 'Russia', event: 'Russia Day' }],
+    '06-17': [{ country: 'Iceland', event: 'National Day' }],
+    '06-23': [{ country: 'Luxembourg', event: 'National Day' }],
+    '06-25': [{ country: 'Croatia', event: 'Statehood Day' }, { country: 'Mozambique', event: 'Independence Day' }],
+    '06-30': [{ country: 'DR Congo', event: 'Independence Day' }],
+    '07-01': [{ country: 'Canada', event: 'Canada Day' }, { country: 'Rwanda', event: 'Independence Day' }, { country: 'Somalia', event: 'Independence Day' }],
+    '07-04': [{ country: 'United States', event: 'Independence Day' }],
+    '07-05': [{ country: 'Venezuela', event: 'Independence Day' }, { country: 'Algeria', event: 'Independence Day' }],
+    '07-09': [{ country: 'Argentina', event: 'Independence Day' }, { country: 'South Sudan', event: 'Independence Day' }],
+    '07-11': [{ country: 'Mongolia', event: 'National Day' }],
+    '07-14': [{ country: 'France', event: 'Bastille Day' }],
+    '07-20': [{ country: 'Colombia', event: 'Independence Day' }],
+    '07-21': [{ country: 'Belgium', event: 'National Day' }],
+    '07-23': [{ country: 'Egypt', event: 'Revolution Day' }, { country: 'Oman', event: 'Renaissance Day' }],
+    '07-28': [{ country: 'Peru', event: 'Independence Day' }],
+    '07-30': [{ country: 'Morocco', event: 'Throne Day' }],
+    '08-01': [{ country: 'Switzerland', event: 'Swiss National Day' }],
+    '08-06': [{ country: 'Jamaica', event: 'Independence Day' }, { country: 'Bolivia', event: 'Independence Day' }],
+    '08-09': [{ country: 'Singapore', event: 'National Day' }],
+    '08-14': [{ country: 'Pakistan', event: 'Independence Day' }],
+    '08-15': [{ country: 'India', event: 'Independence Day' }, { country: 'South Korea', event: 'Liberation Day' }],
+    '08-17': [{ country: 'Indonesia', event: 'Independence Day' }],
+    '08-19': [{ country: 'Afghanistan', event: 'Independence Day' }],
+    '08-20': [{ country: 'Hungary', event: "St. Stephen's Day" }],
+    '08-24': [{ country: 'Ukraine', event: 'Independence Day' }],
+    '08-25': [{ country: 'Uruguay', event: 'Independence Day' }],
+    '08-27': [{ country: 'Moldova', event: 'Independence Day' }],
+    '08-31': [{ country: 'Malaysia', event: 'Hari Merdeka (National Day)' }, { country: 'Trinidad & Tobago', event: 'Independence Day' }],
+    '09-01': [{ country: 'Uzbekistan', event: 'Independence Day' }],
+    '09-02': [{ country: 'Vietnam', event: 'National Day' }],
+    '09-07': [{ country: 'Brazil', event: 'Independence Day' }],
+    '09-09': [{ country: 'Tajikistan', event: 'Independence Day' }],
+    '09-15': [{ country: 'Costa Rica, Guatemala, Honduras, El Salvador & Nicaragua', event: 'Independence Day' }],
+    '09-16': [{ country: 'Mexico', event: 'Independence Day' }, { country: 'Papua New Guinea', event: 'Independence Day' }],
+    '09-18': [{ country: 'Chile', event: 'National Day' }],
+    '09-21': [{ country: 'Armenia', event: 'Independence Day' }, { country: 'Malta', event: 'Independence Day' }],
+    '09-23': [{ country: 'Saudi Arabia', event: 'National Day' }],
+    '10-01': [{ country: 'Nigeria', event: 'Independence Day' }, { country: 'China', event: 'National Day' }, { country: 'Cyprus', event: 'Independence Day' }],
+    '10-02': [{ country: 'India', event: 'Gandhi Jayanti' }, { country: 'Guinea', event: 'Independence Day' }],
+    '10-03': [{ country: 'Germany', event: 'German Unity Day' }, { country: 'Iraq', event: 'National Day' }],
+    '10-09': [{ country: 'Uganda', event: 'Independence Day' }],
+    '10-10': [{ country: 'Fiji', event: 'Fiji Day' }],
+    '10-12': [{ country: 'Spain', event: 'National Day' }],
+    '10-24': [{ country: 'Zambia', event: 'Independence Day' }],
+    '10-26': [{ country: 'Austria', event: 'National Day' }],
+    '10-28': [{ country: 'Czechia', event: 'Independent State Day' }],
+    '10-29': [{ country: 'Turkey', event: 'Republic Day' }],
+    '11-01': [{ country: 'Algeria', event: 'Revolution Day' }],
+    '11-03': [{ country: 'Panama', event: 'Independence Day' }],
+    '11-09': [{ country: 'Cambodia', event: 'Independence Day' }],
+    '11-11': [{ country: 'Poland', event: 'Independence Day' }, { country: 'Angola', event: 'Independence Day' }],
+    '11-18': [{ country: 'Oman', event: 'National Day' }, { country: 'Latvia', event: 'Independence Day' }],
+    '11-22': [{ country: 'Lebanon', event: 'Independence Day' }],
+    '11-28': [{ country: 'Albania', event: 'Independence Day' }],
+    '11-30': [{ country: 'Barbados', event: 'Independence Day' }],
+    '12-01': [{ country: 'Romania', event: 'Great Union Day' }],
+    '12-02': [{ country: 'UAE', event: 'National Day' }, { country: 'Laos', event: 'National Day' }],
+    '12-05': [{ country: 'Thailand', event: 'National Day' }],
+    '12-06': [{ country: 'Finland', event: 'Independence Day' }],
+    '12-12': [{ country: 'Kenya', event: 'Jamhuri (Independence Day)' }],
+    '12-16': [{ country: 'Bangladesh', event: 'Victory Day' }, { country: 'Bahrain', event: 'National Day' }, { country: 'Kazakhstan', event: 'Independence Day' }],
+    '12-18': [{ country: 'Qatar', event: 'National Day' }],
+    '12-30': [{ country: 'Philippines', event: 'Rizal Day (National Day)' }]
+  };
+
+  const TZ_TO_COUNTRY = {
+    'Asia/Kolkata': 'India', 'Asia/Calcutta': 'India',
+    'Asia/Dubai': 'UAE', 'Asia/Riyadh': 'Saudi Arabia', 'Asia/Qatar': 'Qatar',
+    'Asia/Kuwait': 'Kuwait', 'Asia/Muscat': 'Oman', 'Asia/Bahrain': 'Bahrain',
+    'Asia/Singapore': 'Singapore', 'Asia/Tokyo': 'Japan', 'Asia/Seoul': 'South Korea',
+    'Asia/Manila': 'Philippines', 'Asia/Jakarta': 'Indonesia', 'Asia/Kuala_Lumpur': 'Malaysia',
+    'Asia/Dhaka': 'Bangladesh', 'Asia/Colombo': 'Sri Lanka', 'Asia/Karachi': 'Pakistan',
+    'Asia/Bangkok': 'Thailand', 'Asia/Ho_Chi_Minh': 'Vietnam',
+    'Europe/London': 'United Kingdom', 'Europe/Paris': 'France', 'Europe/Berlin': 'Germany',
+    'Europe/Rome': 'Italy', 'Europe/Madrid': 'Spain', 'Europe/Amsterdam': 'Netherlands',
+    'Europe/Zurich': 'Switzerland', 'Europe/Warsaw': 'Poland', 'Europe/Stockholm': 'Sweden',
+    'Europe/Oslo': 'Norway', 'Europe/Dublin': 'Ireland', 'Europe/Lisbon': 'Portugal',
+    'Europe/Istanbul': 'Turkey', 'Europe/Kiev': 'Ukraine', 'Europe/Kyiv': 'Ukraine',
+    'Australia/Sydney': 'Australia', 'Australia/Melbourne': 'Australia', 'Pacific/Auckland': 'New Zealand',
+    'Africa/Johannesburg': 'South Africa', 'Africa/Lagos': 'Nigeria', 'Africa/Nairobi': 'Kenya',
+    'Africa/Cairo': 'Egypt', 'America/Toronto': 'Canada', 'America/Vancouver': 'Canada',
+    'America/Sao_Paulo': 'Brazil', 'America/Mexico_City': 'Mexico', 'America/Argentina/Buenos_Aires': 'Argentina'
+  };
+
+  const LOCALE_TO_COUNTRY = {
+    IN: 'India', US: 'United States', GB: 'United Kingdom', AE: 'UAE', SA: 'Saudi Arabia',
+    AU: 'Australia', CA: 'Canada', SG: 'Singapore', PH: 'Philippines', MY: 'Malaysia',
+    JP: 'Japan', KR: 'South Korea', DE: 'Germany', FR: 'France', IT: 'Italy', ES: 'Spain',
+    BR: 'Brazil', MX: 'Mexico', ZA: 'South Africa', NG: 'Nigeria', KE: 'Kenya', BD: 'Bangladesh',
+    LK: 'Sri Lanka', PK: 'Pakistan', ID: 'Indonesia', QA: 'Qatar', KW: 'Kuwait', OM: 'Oman'
+  };
+
+  function escHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function detectVisitorCountry() {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+      if (TZ_TO_COUNTRY[tz]) return TZ_TO_COUNTRY[tz];
+      if (/^America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit)/i.test(tz)) return 'United States';
+    } catch {}
+    const langParts = (navigator.language || '').split('-');
+    const region = langParts[1] ? langParts[1].toUpperCase() : '';
+    return LOCALE_TO_COUNTRY[region] || '';
+  }
+
+  function getTodayKey() {
+    const d = new Date();
+    return `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function getTodayEvents() {
+    return GLOBAL_NATIONAL_DAYS[getTodayKey()] || [];
+  }
+
+  function buildChakraSpokesSvg() {
+    let spokes = '';
+    for (let i = 0; i < 24; i++) {
+      const rad = (i * 15 * Math.PI) / 180;
+      const x2 = (2.35 * Math.cos(rad)).toFixed(2);
+      const y2 = (2.35 * Math.sin(rad)).toFixed(2);
+      spokes += `<line x1="0" y1="0" x2="${x2}" y2="${y2}"/>`;
+    }
+    return spokes;
+  }
+
+  function getAboutFlagHtml(festive) {
+    return `
+      <span class="tc-about-flag-cloth${festive ? ' tc-flag-festive' : ''}">
+        <svg viewBox="0 0 27 18" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="27" height="6" y="0" fill="#FF9933"/>
+          <rect width="27" height="6" y="6" fill="#FFFFFF"/>
+          <rect width="27" height="6" y="12" fill="#138808"/>
+          <g transform="translate(13.5, 9)" stroke="#000080" fill="none">
+            <circle r="2.35" stroke-width="0.45"/>
+            <circle r="0.38" fill="#000080" stroke="none"/>
+            <g stroke-width="0.24">${buildChakraSpokesSvg()}</g>
+          </g>
+        </svg>
+      </span>
+    `;
+  }
+
   /* ---------- Shared 24-Hour Optional Ads Helpers ---------- */
   window.tcGetAdsPauseUntil = function () {
-    const until = Number(localStorage.getItem(ADS_PAUSED_UNTIL_KEY) || 0);
+    let stored = 0;
+    try { stored = Number(localStorage.getItem(ADS_PAUSED_UNTIL_KEY) || 0) || 0; } catch {}
+    const until = Math.max(stored, memoryAdsPauseUntil);
     if (until > Date.now()) return until;
     if (until > 0) {
+      memoryAdsPauseUntil = 0;
       try { localStorage.removeItem(ADS_PAUSED_UNTIL_KEY); } catch {}
     }
     return 0;
@@ -80,7 +275,8 @@
       body.tc-lite-mode .apple-card, body.tc-lite-mode .tc-combined-pill, body.tc-lite-mode .tc-clock-pill, body.tc-lite-mode .tc-roll-pill { box-shadow: 0 1px 6px rgba(0, 0, 0, 0.07) !important; }
       body.tc-lite-mode .flash-ticker-track, body.tc-lite-mode .beacon-ring-outer, body.tc-lite-mode .live-dot,
       body.tc-lite-mode .live-dot-red, body.tc-lite-mode .live-dot-blue, body.tc-lite-mode .tc-sos-dot,
-      body.tc-lite-mode .tc-roll-seam, body.tc-lite-mode .tc-silver-shine, body.tc-lite-mode .tc-badge-glow-rgb, body.tc-lite-mode .tc-clock-sec { animation: none !important; }
+      body.tc-lite-mode .tc-roll-seam, body.tc-lite-mode .tc-silver-shine, body.tc-lite-mode .tc-badge-glow-rgb,
+      body.tc-lite-mode .tc-clock-sec, body.tc-lite-mode .tc-about-flag-cloth { animation: none !important; }
       body.tc-lite-mode .tc-silver-shine { background-image: none !important; -webkit-text-fill-color: var(--text-main, #0f172a) !important; color: var(--text-main, #0f172a) !important; }
       body.tc-lite-mode [class*="snow"], body.tc-lite-mode [id*="snow"],
       html.tc-festival-off [class*="snow"], html.tc-festival-off [id*="snow"],
@@ -94,16 +290,24 @@
       .tc-lite-gear-dot.is-auto { background: #0071e3; }
 
       @keyframes tcSettingsModalIn { 0% { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.98); } 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
-      #notification-prefs-modal:not(.hidden) .apple-card { animation: tcSettingsModalIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
+      #notification-prefs-modal:not(.hidden) .apple-card { animation: tcSettingsModalIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
-      .tc-settings-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: var(--bg-sub); border: 1px solid var(--border-color); margin-bottom: 10px; }
-      .tc-settings-seg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 7px 8px; border-radius: 10px; font-size: 11.5px; font-weight: 700; color: var(--text-sub); background: transparent; border: none; cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, transform 0.12s ease; }
+      /* Keep all switches inside Settings snappy (60FPS) and 100% clickable */
+      #notification-prefs-modal .apple-switch { position: relative; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-tap-highlight-color: transparent; contain: layout style; }
+      #notification-prefs-modal .apple-switch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; z-index: 3; }
+      #notification-prefs-modal .apple-slider { transition: background-color 0.16s ease !important; pointer-events: none; }
+      #notification-prefs-modal .apple-slider::before { transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1) !important; will-change: transform; }
+
+      .tc-settings-seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; padding: 4px; border-radius: 14px; background: var(--bg-sub); border: 1px solid var(--border-color); margin-bottom: 10px; }
+      .tc-settings-seg-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 6.5px 4px; border-radius: 10px; font-size: 11px; font-weight: 700; color: var(--text-sub); background: transparent; border: none; cursor: pointer; white-space: nowrap; transition: background-color 0.18s ease, color 0.18s ease, transform 0.12s ease; }
       .tc-settings-seg-btn:active { transform: scale(0.97); }
       .tc-settings-seg-btn.active { background: #0071e3; color: #ffffff; box-shadow: 0 2px 8px rgba(0, 113, 227, 0.28); }
+      .tc-about-tab-dot { width: 6px; height: 6px; border-radius: 9999px; background: #f59e0b; box-shadow: 0 0 6px rgba(245, 158, 11, 0.8); flex-shrink: 0; }
+      .tc-settings-seg-btn.active .tc-about-tab-dot { background: #fde047; }
 
-      #tc-settings-viewport { width: 100%; overflow: hidden; touch-action: pan-y; transition: height 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
-      #tc-settings-track { display: flex; align-items: flex-start; width: 300%; will-change: transform; transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
-      .tc-stab-slide { width: 33.333333%; flex: 0 0 33.333333%; box-sizing: border-box; max-height: 58vh; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scroll-behavior: smooth; scrollbar-width: thin; padding: 0 2px; }
+      #tc-settings-viewport { width: 100%; overflow: hidden; touch-action: pan-y; transition: height 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+      #tc-settings-track { display: flex; align-items: flex-start; width: 400%; transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
+      .tc-stab-slide { width: 25%; flex: 0 0 25%; box-sizing: border-box; max-height: 58vh; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; padding: 0 2px; }
       .tc-stab-slide::-webkit-scrollbar { width: 4px; }
       .tc-stab-slide::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 999px; }
 
@@ -118,15 +322,37 @@
 
       .tc-ads-msg-box { margin: 2px 0 10px; padding: 9px 10px; border-radius: 12px; background: var(--bg-card, rgba(255,255,255,0.72)); border: 1px solid var(--border-color); font-size: 10.5px; line-height: 1.45; color: var(--text-sub); }
       .tc-mini-seg { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 10px; background: var(--bg-card, rgba(255, 255, 255, 0.72)); border: 1px solid var(--border-color); flex-shrink: 0; }
-      .tc-mini-seg-btn { padding: 4px 9px; border-radius: 8px; font-size: 10.5px; font-weight: 700; line-height: 1.15; color: var(--text-sub); background: transparent; border: none; cursor: pointer; white-space: nowrap; transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease; }
+      .tc-mini-seg-btn { padding: 4px 9px; border-radius: 8px; font-size: 10.5px; font-weight: 700; line-height: 1.15; color: var(--text-sub); background: transparent; border: none; cursor: pointer; white-space: nowrap; transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease; }
       .tc-mini-seg-btn:active { transform: scale(0.96); }
       .tc-mini-seg-btn.selected { background: #0071e3; color: #ffffff; box-shadow: 0 1px 5px rgba(0, 113, 227, 0.3); }
       .tc-mini-chips { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
-      .tc-mini-chip { padding: 4px 8px; border-radius: 8px; font-size: 10.5px; font-weight: 700; line-height: 1.15; color: var(--text-sub); background: var(--bg-card, rgba(255, 255, 255, 0.72)); border: 1px solid var(--border-color); cursor: pointer; white-space: nowrap; transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.12s ease; }
+      .tc-mini-chip { padding: 4px 8px; border-radius: 8px; font-size: 10.5px; font-weight: 700; line-height: 1.15; color: var(--text-sub); background: var(--bg-card, rgba(255, 255, 255, 0.72)); border: 1px solid var(--border-color); cursor: pointer; white-space: nowrap; transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.1s ease; }
       .tc-mini-chip:active { transform: scale(0.96); }
       .tc-mini-chip.selected { background: #0071e3; border-color: #0071e3; color: #ffffff; box-shadow: 0 1px 5px rgba(0, 113, 227, 0.28); }
-      .tc-app-action-btn { padding: 5px 10px; border-radius: 9px; font-size: 10.5px; font-weight: 700; line-height: 1.15; background: var(--bg-card, rgba(255, 255, 255, 0.8)); color: var(--text-main); border: 1px solid var(--border-color); display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex-shrink: 0; cursor: pointer; transition: background-color 0.15s ease, transform 0.12s ease; }
+      .tc-app-action-btn { padding: 5px 10px; border-radius: 9px; font-size: 10.5px; font-weight: 700; line-height: 1.15; background: var(--bg-card, rgba(255, 255, 255, 0.8)); color: var(--text-main); border: 1px solid var(--border-color); display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex-shrink: 0; cursor: pointer; text-decoration: none; transition: background-color 0.15s ease, transform 0.1s ease; }
       .tc-app-action-btn:active { transform: scale(0.96); }
+
+      /* About / Built in India & Nation Greetings inside Settings */
+      .tc-about-hero { display: flex; align-items: center; gap: 10px; padding: 10px 0; }
+      .tc-about-flag-cloth { position: relative; display: inline-block; width: 34px; height: 23px; border-radius: 3px; overflow: hidden; border: 0.5px solid rgba(15, 23, 42, 0.18); transform-origin: left center; animation: tcAboutFlagWave 2.6s ease-in-out infinite; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.14)); flex-shrink: 0; }
+      html.dark .tc-about-flag-cloth { border-color: rgba(255, 255, 255, 0.2); }
+      .tc-about-flag-cloth.tc-flag-festive { border-color: rgba(245, 158, 11, 0.7); filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.55)); }
+      @keyframes tcAboutFlagWave {
+        0%, 100% { transform: perspective(120px) rotateY(0deg) skewY(0deg) scaleX(1); }
+        25% { transform: perspective(120px) rotateY(-8deg) skewY(2deg) scaleX(0.97); }
+        50% { transform: perspective(120px) rotateY(6deg) skewY(-1.6deg) scaleX(0.99); }
+        75% { transform: perspective(120px) rotateY(-4deg) skewY(1.2deg) scaleX(0.98); }
+      }
+      @media (prefers-reduced-motion: reduce) { .tc-about-flag-cloth { animation: none; } }
+      .tc-about-banner { margin: 2px 0 8px; padding: 9px 10px; border-radius: 12px; border: 1px solid rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.11); }
+      .tc-about-banner-title { font-size: 11.5px; font-weight: 800; color: #b45309; }
+      html.dark .tc-about-banner-title { color: #fbbf24; }
+      .tc-about-banner-sub { margin-top: 2px; font-size: 10.5px; line-height: 1.4; color: var(--text-main); }
+      .tc-about-box { margin: 8px 0; padding: 9px 10px; border-radius: 12px; background: var(--bg-card, rgba(255, 255, 255, 0.72)); border: 1px solid var(--border-color); }
+      .tc-about-box-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; font-size: 10px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+      .tc-about-box-text { font-size: 10.5px; line-height: 1.45; color: var(--text-sub); margin: 0; }
+      .tc-about-events { margin: 0; padding: 0; list-style: none; font-size: 10.5px; line-height: 1.45; color: var(--text-main); }
+      .tc-about-events li + li { margin-top: 3px; }
 
       #tc-stab-panel-alerts { display: flex; flex-direction: column; gap: 8px; }
       #tc-stab-panel-alerts .tc-alerts-select-all { margin: 0 !important; padding: 8px 12px !important; border-radius: 14px !important; background-color: var(--bg-sub) !important; border: 1px solid var(--border-color) !important; }
@@ -141,6 +367,8 @@
       #tc-stab-panel-alerts .tc-alerts-card .choice-pill { padding: 3.5px 8px !important; border-radius: 8px !important; font-size: 10px !important; font-weight: 700 !important; line-height: 1.15 !important; margin: 0 !important; }
 
       @media (max-width: 420px) {
+        .tc-settings-seg { gap: 2px; padding: 3px; }
+        .tc-settings-seg-btn { padding: 6px 3px; font-size: 10.2px; gap: 3px; }
         .tc-set-card, #tc-stab-panel-alerts .tc-alerts-card { padding: 2px 10px !important; }
         .tc-set-row, #tc-stab-panel-alerts .tc-alerts-card > div { gap: 7px !important; padding: 8px 0 !important; }
         .tc-set-left { gap: 7px; }
@@ -156,20 +384,112 @@
     document.head.appendChild(style);
   }
 
+  function renderAboutTabContent() {
+    const panel = document.getElementById('tc-stab-panel-about');
+    const dot = document.getElementById('tc-about-tab-dot');
+    const todayEvents = getTodayEvents();
+    if (dot) dot.classList.toggle('hidden', todayEvents.length === 0);
+    if (!panel) return;
+
+    const visitorCountry = detectVisitorCountry();
+    const visitorMatch = visitorCountry
+      ? todayEvents.find((ev) => ev.country.toLowerCase().includes(visitorCountry.toLowerCase()))
+      : null;
+
+    const dateLabel = new Date().toLocaleDateString('en-IN', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    });
+
+    const bannerHtml = visitorMatch
+      ? `
+        <div class="tc-about-banner">
+          <div class="tc-about-banner-title">Warm Wishes on ${escHtml(visitorMatch.country)}'s ${escHtml(visitorMatch.event)}!</div>
+          <div class="tc-about-banner-sub">T&amp;C News Hub wishes peace, safety, and prosperity to everyone celebrating today (${escHtml(dateLabel)}).</div>
+        </div>
+      `
+      : '';
+
+    const worldHtml = todayEvents.length > 0
+      ? `
+        <ul class="tc-about-events">
+          ${todayEvents.map((ev) => `<li>&bull; Respectful greetings to <strong>${escHtml(ev.country)}</strong> on <strong>${escHtml(ev.event)}</strong>.</li>`).join('')}
+        </ul>
+      `
+      : `
+        <p class="tc-about-box-text">
+          Every country's National &amp; Independence Day is automatically recognized and respected here on its calendar day${visitorCountry ? ` (Detected region: <strong>${escHtml(visitorCountry)}</strong>)` : ''}.
+        </p>
+      `;
+
+    panel.innerHTML = `
+      <div class="tc-set-card">
+        <div class="tc-about-hero">
+          ${getAboutFlagHtml(todayEvents.length > 0)}
+          <div class="tc-set-txt">
+            <div class="tc-set-title">Built &amp; Developed in India</div>
+            <div class="tc-set-sub">With Equal Respect for Every Nation</div>
+          </div>
+        </div>
+
+        ${bannerHtml}
+
+        <p class="tc-about-box-text" style="color: var(--text-main);">
+          <strong>T&amp;C News Hub</strong> is independently built and developed by an Indian developer with deep respect for all nations, cultures, and global communities.
+        </p>
+
+        <div class="tc-about-box">
+          <div class="tc-about-box-head text-emerald-600 dark:text-emerald-400">
+            <span><i class="fa-solid fa-earth-asia mr-1"></i> Today Around the World</span>
+            <span class="font-bold opacity-85" style="text-transform:none;letter-spacing:normal;">${escHtml(dateLabel)}</span>
+          </div>
+          ${worldHtml}
+        </div>
+
+        <div class="tc-about-box">
+          <div class="tc-about-box-head text-blue-600 dark:text-blue-400">
+            <span><i class="fa-solid fa-shield-halved mr-1"></i> Security &amp; Sovereignty Commitment</span>
+          </div>
+          <p class="tc-about-box-text">
+            We prioritize public safety, cybersecurity, and lawful compliance. Upon verified official security advisories or lawful directives regarding national or international security from India or any respected country's authorities, we remain open to promptly restricting or suspending affected feeds or services.
+          </p>
+        </div>
+
+        <div class="tc-set-row">
+          <div class="tc-set-left">
+            <div class="tc-set-ico bg-slate-700"><i class="fa-solid fa-circle-info"></i></div>
+            <div class="tc-set-txt">
+              <div class="tc-set-title">T&amp;C News Hub</div>
+              <div class="tc-set-sub">2026 Edition &bull; Public Awareness</div>
+            </div>
+          </div>
+          <div class="tc-mini-chips">
+            <a href="./privacy.html" class="tc-app-action-btn">Privacy</a>
+            <a href="mailto:muralimanohar.in@gmail.com?subject=T%26C%20News%20Hub%20Security%20%2F%20Official%20Notice" class="tc-app-action-btn text-blue-500">Contact</a>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function getSmartLiteMode() {
-    const saved = localStorage.getItem(PREF_MODE_KEY);
+    let saved = null;
+    try { saved = localStorage.getItem(PREF_MODE_KEY); } catch {}
     if (saved === 'auto' || saved === 'on' || saved === 'off') return saved;
-    localStorage.setItem(PREF_MODE_KEY, 'auto');
-    localStorage.removeItem(PREF_LITE_LEGACY);
-    localStorage.removeItem(PREF_AUTO_LEGACY);
+    try {
+      localStorage.setItem(PREF_MODE_KEY, 'auto');
+      localStorage.removeItem(PREF_LITE_LEGACY);
+      localStorage.removeItem(PREF_AUTO_LEGACY);
+    } catch {}
     return 'auto';
   }
   function isManualLiteOn() { return getSmartLiteMode() === 'on'; }
   function isAutoLiteActive() { return getSmartLiteMode() === 'auto' && Boolean(autoLiteReason); }
   function isLiteModeOn() { return isManualLiteOn() || isAutoLiteActive(); }
-  function isFestivalOn() { return localStorage.getItem(PREF_FESTIVAL_KEY) !== 'false'; }
-  function isSepiaOn() { return localStorage.getItem(PREF_SEPIA_KEY) === 'true'; }
-  function getTextSizePref() { return localStorage.getItem(PREF_TEXT_KEY) === 'large' ? 'large' : 'normal'; }
+  function isFestivalOn() { try { return localStorage.getItem(PREF_FESTIVAL_KEY) !== 'false'; } catch { return true; } }
+  function isSepiaOn() { try { return localStorage.getItem(PREF_SEPIA_KEY) === 'true'; } catch { return false; } }
+  function getTextSizePref() { try { return localStorage.getItem(PREF_TEXT_KEY) === 'large' ? 'large' : 'normal'; } catch { return 'normal'; } }
   function getHomeCardsPref() {
     try {
       const parsed = JSON.parse(localStorage.getItem(PREF_HOME_CARDS_KEY) || '{}');
@@ -219,7 +539,7 @@
       const speedLabel = document.getElementById('net-speed-label');
       if (speedLabel) new MutationObserver(() => evaluateAutoLiteConditions()).observe(speedLabel, { childList: true, characterData: true, subtree: true });
     }
-    setInterval(() => { if (document.visibilityState === 'visible') evaluateAutoLiteConditions(); }, 3000);
+    setInterval(() => { if (document.visibilityState === 'visible') evaluateAutoLiteConditions(); }, 4000);
   }
 
   function applyHomeCardsVisibility() {
@@ -253,8 +573,14 @@
 
   function syncFestivalToggleUI() {
     const manualLite = isManualLiteOn();
-    const festBox = document.getElementById('tc-set-fest-toggle'), festRow = document.getElementById('tc-set-fest-row'), festDesc = document.getElementById('tc-set-fest-desc');
-    if (festBox) { festBox.disabled = manualLite; festBox.checked = !manualLite && isFestivalOn(); }
+    const festBox = document.getElementById('tc-set-fest-toggle');
+    const festRow = document.getElementById('tc-set-fest-row');
+    const festDesc = document.getElementById('tc-set-fest-desc');
+    const targetChecked = !manualLite && isFestivalOn();
+    if (festBox) {
+      festBox.disabled = manualLite;
+      if (festBox.checked !== targetChecked) festBox.checked = targetChecked;
+    }
     if (festRow) festRow.style.opacity = manualLite ? '0.6' : '1';
     if (festDesc) festDesc.textContent = manualLite ? 'Disabled in Always On' : 'Seasonal header decor';
   }
@@ -310,11 +636,17 @@
     document.getElementById('tc-set-theme-dark')?.classList.toggle('selected', isDark);
   }
 
+  function syncTextSizeUI() {
+    const large = getTextSizePref() === 'large';
+    document.getElementById('tc-set-txt-normal')?.classList.toggle('selected', !large);
+    document.getElementById('tc-set-txt-large')?.classList.toggle('selected', large);
+  }
+
   function refreshAdsConsentUI() {
     const allowed = window.tcAreAdsAllowed();
     const toggle = document.getElementById('tc-set-ads-toggle');
     const status = document.getElementById('tc-set-ads-status');
-    if (toggle) toggle.checked = allowed;
+    if (toggle && toggle.checked !== allowed) toggle.checked = allowed;
     if (status) {
       if (allowed) {
         status.textContent = 'Active — Thank you for supporting us!';
@@ -328,48 +660,91 @@
   }
 
   window.tcToggleSupportAds = function (enabled) {
-    if (enabled) {
+    const allow = Boolean(enabled);
+    if (allow) {
+      memoryAdsPauseUntil = 0;
       try { localStorage.removeItem(ADS_PAUSED_UNTIL_KEY); } catch {}
-      if (typeof window.tcDynamicPillNotify === 'function') {
-        window.tcDynamicPillNotify({
-          iconClass: 'fa-solid fa-heart text-emerald-500',
-          text: 'Support Ads ON — Thank you for supporting T&C!',
-          durationMs: 8000
-        });
-      }
     } else {
-      const until = Date.now() + 24 * 60 * 60 * 1000;
-      try { localStorage.setItem(ADS_PAUSED_UNTIL_KEY, String(until)); } catch {}
-      if (typeof window.tcDynamicPillNotify === 'function') {
-        window.tcDynamicPillNotify({
-          iconClass: 'fa-solid fa-pause-circle text-amber-500',
-          text: 'Paused for 24h 00m — turn ON anytime',
-          durationMs: 14000,
-          onTap: () => window.tcOpenAdsSetting()
-        });
-      }
+      memoryAdsPauseUntil = Date.now() + 24 * 60 * 60 * 1000;
+      try { localStorage.setItem(ADS_PAUSED_UNTIL_KEY, String(memoryAdsPauseUntil)); } catch {}
     }
+
     refreshAdsConsentUI();
-    window.dispatchEvent(new CustomEvent('tc-ads-consent-changed', { detail: { allowed: Boolean(enabled) } }));
+
+    /* Defer toast + external ad scripts slightly so the switch knob glides at 60FPS */
+    clearTimeout(adsDispatchTimer);
+    adsDispatchTimer = setTimeout(() => {
+      try {
+        if (typeof window.tcDynamicPillNotify === 'function') {
+          if (allow) {
+            window.tcDynamicPillNotify({
+              iconClass: 'fa-solid fa-heart text-emerald-500',
+              text: 'Support Ads ON — Thank you for supporting T&C!',
+              durationMs: 8000
+            });
+          } else {
+            window.tcDynamicPillNotify({
+              iconClass: 'fa-solid fa-pause-circle text-amber-500',
+              text: 'Paused for 24h 00m — turn ON anytime',
+              durationMs: 14000,
+              onTap: () => window.tcOpenAdsSetting()
+            });
+          }
+        }
+      } catch {}
+      try {
+        window.dispatchEvent(new CustomEvent('tc-ads-consent-changed', { detail: { allowed: allow } }));
+      } catch {}
+      requestAnimationFrame(() => syncViewportHeight(true));
+    }, 160);
   };
 
   window.tcOpenAdsSetting = function () {
-    if (typeof window.openNotificationPreferences === 'function') window.openNotificationPreferences();
     activeSettingsTab = 'display';
-    requestAnimationFrame(() => {
-      syncSettingsBeforeOpen();
+    if (typeof window.openNotificationPreferences === 'function') window.openNotificationPreferences();
+    scheduleOpenSync('display', () => {
       setTimeout(() => {
         document.getElementById('tc-set-ads-card')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }, 90);
     });
   };
 
+  window.tcOpenAboutSettings = function () {
+    activeSettingsTab = 'about';
+    if (typeof window.openNotificationPreferences === 'function') window.openNotificationPreferences();
+    scheduleOpenSync('about');
+  };
+  window.openIndiaOriginModal = window.tcOpenAboutSettings;
+  window.openIndiaFlagModal = window.tcOpenAboutSettings;
+
   function syncViewportHeight(instant = false) {
-    const vp = document.getElementById('tc-settings-viewport'), activeSlide = document.getElementById(`tc-stab-panel-${activeSettingsTab}`);
+    const modal = document.getElementById('notification-prefs-modal');
+    if (modal && modal.classList.contains('hidden')) return;
+    const vp = document.getElementById('tc-settings-viewport');
+    const activeSlide = document.getElementById(`tc-stab-panel-${activeSettingsTab}`);
     if (!vp || !activeSlide) return;
-    const h = activeSlide.offsetHeight; if (!h) return;
-    if (instant) { const old = vp.style.transition; vp.style.transition = 'none'; vp.style.height = `${h}px`; void vp.offsetHeight; vp.style.transition = old; }
-    else vp.style.height = `${h}px`;
+    const h = activeSlide.offsetHeight;
+    if (!h) return;
+    if (instant) {
+      const old = vp.style.transition;
+      vp.style.transition = 'none';
+      vp.style.height = `${h}px`;
+      void vp.offsetHeight;
+      vp.style.transition = old;
+    } else {
+      vp.style.height = `${h}px`;
+    }
+  }
+
+  /* Run heavy page-wide class/DOM updates after the 160ms switch slide finishes */
+  function deferDisplayWork(fn) {
+    clearTimeout(heavyDisplayTimer);
+    heavyDisplayTimer = setTimeout(() => {
+      requestAnimationFrame(() => {
+        fn();
+        syncViewportHeight(true);
+      });
+    }, 150);
   }
 
   function applyDisplayPrefs() {
@@ -380,7 +755,7 @@
     const sepia = isSepiaOn();
     if (document.documentElement.classList.contains('tc-sepia-mode') !== sepia) document.documentElement.classList.toggle('tc-sepia-mode', sepia);
     applyFestivalToggle(); syncFestivalToggleUI(); syncSmartLiteModeUI(); updateLiteIndicators();
-    syncThemePillsUI(); applyHomeCardsVisibility(); refreshAppStatusBadges(); refreshAdsConsentUI();
+    syncThemePillsUI(); syncTextSizeUI(); applyHomeCardsVisibility(); refreshAppStatusBadges(); refreshAdsConsentUI();
   }
 
   window.tcSwitchSettingsTab = function (tab, instant = false) {
@@ -390,14 +765,15 @@
     document.querySelectorAll('#tc-settings-tabs .tc-settings-seg-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.stab === activeSettingsTab));
     const track = document.getElementById('tc-settings-track');
     if (track) {
-      track.style.transition = instant ? 'none' : 'transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)';
-      track.style.transform = `translate3d(-${(idx * 100) / 3}%, 0, 0)`;
-      if (instant) { void track.offsetWidth; track.style.transition = 'transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)'; }
+      track.style.transition = instant ? 'none' : 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
+      track.style.transform = `translate3d(-${(idx * 100) / TAB_ORDER.length}%, 0, 0)`;
+      if (instant) { void track.offsetWidth; track.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)'; }
     }
     document.getElementById('tc-settings-save-wrap')?.classList.toggle('hidden', activeSettingsTab !== 'alerts');
     document.getElementById('tc-settings-done-wrap')?.classList.toggle('hidden', activeSettingsTab === 'alerts');
-    if (activeSettingsTab === 'display') { syncThemePillsUI(); syncFestivalToggleUI(); syncSmartLiteModeUI(); applyHomeCardsVisibility(); refreshAdsConsentUI(); }
+    if (activeSettingsTab === 'display') { syncThemePillsUI(); syncTextSizeUI(); syncFestivalToggleUI(); syncSmartLiteModeUI(); applyHomeCardsVisibility(); refreshAdsConsentUI(); }
     if (activeSettingsTab === 'app') refreshAppStatusBadges();
+    if (activeSettingsTab === 'about') renderAboutTabContent();
     requestAnimationFrame(() => syncViewportHeight(instant));
   };
 
@@ -438,29 +814,60 @@
 
   window.tcSetSmartLiteMode = function (mode) {
     if (!['auto', 'on', 'off'].includes(mode)) mode = 'auto';
-    localStorage.setItem(PREF_MODE_KEY, mode);
-    localStorage.removeItem(PREF_LITE_LEGACY); localStorage.removeItem(PREF_AUTO_LEGACY);
-    evaluateAutoLiteConditions(true);
+    try {
+      localStorage.setItem(PREF_MODE_KEY, mode);
+      localStorage.removeItem(PREF_LITE_LEGACY);
+      localStorage.removeItem(PREF_AUTO_LEGACY);
+    } catch {}
+    ['auto', 'on', 'off'].forEach((m) => document.getElementById(`tc-set-smartlite-${m}`)?.classList.toggle('selected', mode === m));
+    syncFestivalToggleUI();
+    deferDisplayWork(() => evaluateAutoLiteConditions(true));
   };
-  window.tcToggleSepiaMode = function (checked) { localStorage.setItem(PREF_SEPIA_KEY, checked ? 'true' : 'false'); applyDisplayPrefs(); };
-  window.tcToggleHomeCard = function (cardKey) { const prefs = getHomeCardsPref(); prefs[cardKey] = !prefs[cardKey]; localStorage.setItem(PREF_HOME_CARDS_KEY, JSON.stringify(prefs)); applyHomeCardsVisibility(); };
+
+  window.tcToggleSepiaMode = function (checked) {
+    try { localStorage.setItem(PREF_SEPIA_KEY, checked ? 'true' : 'false'); } catch {}
+    deferDisplayWork(() => {
+      document.documentElement.classList.toggle('tc-sepia-mode', Boolean(checked));
+    });
+  };
+
+  window.tcToggleHomeCard = function (cardKey) {
+    const prefs = getHomeCardsPref();
+    prefs[cardKey] = !prefs[cardKey];
+    try { localStorage.setItem(PREF_HOME_CARDS_KEY, JSON.stringify(prefs)); } catch {}
+    document.getElementById(`tc-set-home-${cardKey}`)?.classList.toggle('selected', prefs[cardKey]);
+    deferDisplayWork(applyHomeCardsVisibility);
+  };
+
   window.tcToggleFestivalMode = function (checked) {
     if (isManualLiteOn()) { syncFestivalToggleUI(); return; }
-    localStorage.setItem(PREF_FESTIVAL_KEY, checked ? 'true' : 'false'); lastAppliedFestival = null; applyFestivalToggle();
+    try { localStorage.setItem(PREF_FESTIVAL_KEY, checked ? 'true' : 'false'); } catch {}
+    lastAppliedFestival = null;
+    deferDisplayWork(applyFestivalToggle);
   };
+
   window.tcSetAppTheme = function (mode) {
-    const isDark = document.documentElement.classList.contains('dark');
-    if ((mode === 'dark') !== isDark) {
-      if (typeof window.toggleAppleTheme === 'function') window.toggleAppleTheme();
-      else document.documentElement.classList.toggle('dark', mode === 'dark');
-    }
-    syncThemePillsUI();
+    document.getElementById('tc-set-theme-light')?.classList.toggle('selected', mode !== 'dark');
+    document.getElementById('tc-set-theme-dark')?.classList.toggle('selected', mode === 'dark');
+    deferDisplayWork(() => {
+      const isDark = document.documentElement.classList.contains('dark');
+      if ((mode === 'dark') !== isDark) {
+        if (typeof window.toggleAppleTheme === 'function') window.toggleAppleTheme();
+        else document.documentElement.classList.toggle('dark', mode === 'dark');
+      }
+      syncThemePillsUI();
+    });
   };
+
   window.tcSetTextSize = function (size) {
-    localStorage.setItem(PREF_TEXT_KEY, size === 'large' ? 'large' : 'normal'); applyDisplayPrefs();
-    document.getElementById('tc-set-txt-normal')?.classList.toggle('selected', size !== 'large');
-    document.getElementById('tc-set-txt-large')?.classList.toggle('selected', size === 'large');
+    const isLarge = size === 'large';
+    try { localStorage.setItem(PREF_TEXT_KEY, isLarge ? 'large' : 'normal'); } catch {}
+    syncTextSizeUI();
+    deferDisplayWork(() => {
+      document.documentElement.classList.toggle('tc-text-large', isLarge);
+    });
   };
+
   window.tcCheckAppUpdate = async function (btnEl) {
     const statusEl = document.getElementById('tc-set-app-msg'), oldHtml = btnEl ? btnEl.innerHTML : '';
     if (btnEl) { btnEl.disabled = true; btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Checking...</span>'; }
@@ -499,21 +906,59 @@
     updateLiteIndicators();
   }
 
-  function syncSettingsBeforeOpen() {
-    evaluateAutoLiteConditions(true);
+  function syncSettingsBeforeOpen(tabOverride) {
+    const targetTab = TAB_ORDER.includes(tabOverride) ? tabOverride : (activeSettingsTab || 'display');
     const sepiaBox = document.getElementById('tc-set-sepia-toggle');
-    if (sepiaBox) sepiaBox.checked = isSepiaOn();
-    syncSmartLiteModeUI(); syncFestivalToggleUI();
-    window.tcSetTextSize(getTextSizePref());
-    syncThemePillsUI(); applyHomeCardsVisibility(); refreshAdsConsentUI();
-    window.tcSwitchSettingsTab('display', true);
+    const sepiaOn = isSepiaOn();
+    if (sepiaBox && sepiaBox.checked !== sepiaOn) sepiaBox.checked = sepiaOn;
+    syncSmartLiteModeUI();
+    syncFestivalToggleUI();
+    syncTextSizeUI();
+    syncThemePillsUI();
+    applyHomeCardsVisibility();
+    refreshAdsConsentUI();
+    renderAboutTabContent();
+    window.tcSwitchSettingsTab(targetTab, true);
+  }
+
+  function scheduleOpenSync(tabOverride, afterFn) {
+    if (openSyncQueued) return;
+    openSyncQueued = true;
+    requestAnimationFrame(() => {
+      openSyncQueued = false;
+      syncSettingsBeforeOpen(tabOverride);
+      if (typeof afterFn === 'function') afterFn();
+    });
+  }
+
+  function bindSettingsControlListeners() {
+    const sepiaToggle = document.getElementById('tc-set-sepia-toggle');
+    if (sepiaToggle && !sepiaToggle.dataset.tcBound) {
+      sepiaToggle.dataset.tcBound = '1';
+      sepiaToggle.addEventListener('change', (e) => window.tcToggleSepiaMode(e.target.checked));
+    }
+
+    const festToggle = document.getElementById('tc-set-fest-toggle');
+    if (festToggle && !festToggle.dataset.tcBound) {
+      festToggle.dataset.tcBound = '1';
+      festToggle.addEventListener('change', (e) => window.tcToggleFestivalMode(e.target.checked));
+    }
+
+    const adsToggle = document.getElementById('tc-set-ads-toggle');
+    if (adsToggle && !adsToggle.dataset.tcBound) {
+      adsToggle.dataset.tcBound = '1';
+      adsToggle.addEventListener('change', (e) => window.tcToggleSupportAds(e.target.checked));
+    }
   }
 
   function upgradeBellToSettings() {
     const bellBtn = document.querySelector('button[onclick*="openNotificationPreferences"]');
     if (bellBtn && !bellBtn.dataset.tcSettingsReady) {
       bellBtn.dataset.tcSettingsReady = '1';
-      bellBtn.addEventListener('click', () => { activeSettingsTab = 'display'; requestAnimationFrame(syncSettingsBeforeOpen); });
+      bellBtn.addEventListener('click', () => {
+        activeSettingsTab = 'display';
+        scheduleOpenSync('display');
+      });
     }
     const modal = document.getElementById('notification-prefs-modal');
     if (!modal || modal.dataset.tcUnifiedSettings) return;
@@ -522,7 +967,7 @@
     const card = modal.querySelector('.apple-card'), headerRow = card?.firstElementChild, headerTitle = modal.querySelector('h3');
     const headerSub = headerTitle?.nextElementSibling, headerIconWrap = modal.querySelector('.w-8.h-8');
     if (headerTitle) headerTitle.innerHTML = `Settings <span id="tc-settings-lite-pill" class="hidden ml-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 text-[9.5px] font-black align-middle">⚡ Lite ON</span>`;
-    if (headerSub) headerSub.textContent = '• Alerts | Display | App';
+    if (headerSub) headerSub.textContent = '• Alerts | Display | App | About';
     if (headerIconWrap) { headerIconWrap.className = 'w-8 h-8 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center text-sm font-bold shadow-sm'; headerIconWrap.innerHTML = '<i class="fa-solid fa-gear"></i>'; }
 
     const saveBtn = document.getElementById('btn-save-prefs'), saveWrap = saveBtn?.parentElement;
@@ -538,6 +983,7 @@
         <button type="button" data-stab="alerts" onclick="tcSwitchSettingsTab('alerts')" class="tc-settings-seg-btn"><i class="fa-solid fa-bell text-amber-500"></i><span>Alerts</span></button>
         <button type="button" data-stab="display" onclick="tcSwitchSettingsTab('display')" class="tc-settings-seg-btn active"><i class="fa-solid fa-sliders"></i><span>Display</span></button>
         <button type="button" data-stab="app" onclick="tcSwitchSettingsTab('app')" class="tc-settings-seg-btn"><i class="fa-solid fa-mobile-screen-button"></i><span>App</span></button>
+        <button type="button" data-stab="about" onclick="tcSwitchSettingsTab('about')" class="tc-settings-seg-btn"><i class="fa-solid fa-circle-info"></i><span>About</span><span id="tc-about-tab-dot" class="tc-about-tab-dot hidden"></span></button>
       </div>
     `);
 
@@ -562,7 +1008,7 @@
           </div>
           <div class="tc-set-row">
             <div class="tc-set-left"><div class="tc-set-ico bg-amber-600"><i class="fa-solid fa-book-open-reader"></i></div><div class="tc-set-txt"><div class="tc-set-title">Warm Sepia</div><div class="tc-set-sub">Gentle paper tone</div></div></div>
-            <label class="apple-switch flex-shrink-0"><input type="checkbox" id="tc-set-sepia-toggle" onchange="tcToggleSepiaMode(this.checked)"><span class="apple-slider"></span></label>
+            <label class="apple-switch flex-shrink-0"><input type="checkbox" id="tc-set-sepia-toggle"><span class="apple-slider"></span></label>
           </div>
           <div class="tc-set-row">
             <div class="tc-set-left"><div class="tc-set-ico bg-slate-700"><i class="fa-solid fa-circle-half-stroke"></i></div><div class="tc-set-txt"><div class="tc-set-title">Appearance</div><div class="tc-set-sub">Light or Dark mode</div></div></div>
@@ -573,7 +1019,7 @@
           </div>
           <div id="tc-set-fest-row" class="tc-set-row transition-opacity">
             <div class="tc-set-left"><div class="tc-set-ico bg-rose-500"><i class="fa-solid fa-snowflake"></i></div><div class="tc-set-txt"><div class="tc-set-title">Festival Theme</div><div id="tc-set-fest-desc" class="tc-set-sub">Seasonal header decor</div></div></div>
-            <label class="apple-switch flex-shrink-0"><input type="checkbox" id="tc-set-fest-toggle" checked onchange="tcToggleFestivalMode(this.checked)"><span class="apple-slider"></span></label>
+            <label class="apple-switch flex-shrink-0"><input type="checkbox" id="tc-set-fest-toggle" checked><span class="apple-slider"></span></label>
           </div>
           <div class="tc-set-row">
             <div class="tc-set-left"><div class="tc-set-ico bg-indigo-600"><i class="fa-solid fa-text-height"></i></div><div class="tc-set-txt"><div class="tc-set-title">Text Size</div><div class="tc-set-sub">Enlarge reading text</div></div></div>
@@ -602,7 +1048,7 @@
                 <div id="tc-set-ads-status" class="tc-set-sub">Active — Thank you for supporting us!</div>
               </div>
             </div>
-            <label class="apple-switch flex-shrink-0"><input type="checkbox" id="tc-set-ads-toggle" checked onchange="tcToggleSupportAds(this.checked)"><span class="apple-slider"></span></label>
+            <label class="apple-switch flex-shrink-0"><input type="checkbox" id="tc-set-ads-toggle" checked><span class="apple-slider"></span></label>
           </div>
           <div class="tc-ads-msg-box">
             We respect your choice. Showing clean, law-abiding ads under Indian guidelines helps us cover our server, live news feed, and infrastructure costs without charging readers. Keep ads ON to support us, or toggle OFF anytime to pause all ads for 24 hours.
@@ -634,11 +1080,13 @@
             <a href="./ads/advertise.html" target="_blank" rel="noopener" class="tc-app-action-btn text-blue-500"><i class="fa-solid fa-eye text-[10px]"></i><span>Open Studio</span></a>
           </div>
           <div class="tc-set-row">
-            <div class="tc-set-left"><div class="tc-set-ico bg-slate-700"><i class="fa-solid fa-circle-info"></i></div><div class="tc-set-txt"><div class="tc-set-title">T&amp;C News Hub</div><div class="tc-set-sub">2026 Edition</div></div></div>
-            <div class="tc-mini-chips"><a href="./privacy.html" class="tc-app-action-btn">Privacy</a><a href="mailto:muralimanohar.in@gmail.com?subject=T%26C%20News%20Hub%20Feedback" class="tc-app-action-btn text-blue-500">Contact</a></div>
+            <div class="tc-set-left"><div class="tc-set-ico bg-slate-700"><i class="fa-solid fa-earth-asia"></i></div><div class="tc-set-txt"><div class="tc-set-title">Origin &amp; Nation Greetings</div><div class="tc-set-sub">Built in India &bull; Global Respect</div></div></div>
+            <button type="button" onclick="tcSwitchSettingsTab('about')" class="tc-app-action-btn text-blue-500"><i class="fa-solid fa-circle-info text-[10px]"></i><span>Open About</span></button>
           </div>
         </div>
       </div>
+
+      <div id="tc-stab-panel-about" class="tc-stab-slide"></div>
     `);
 
     if (saveWrap) {
@@ -649,11 +1097,36 @@
       `);
     }
 
-    setupSettingsSwipePager(); refreshAppStatusBadges(); syncSettingsBeforeOpen();
-    if (typeof MutationObserver !== 'undefined') {
-      new MutationObserver(() => { if (!modal.classList.contains('hidden')) { refreshAdsConsentUI(); requestAnimationFrame(() => syncViewportHeight(true)); } }).observe(modal, { attributes: true, attributeFilter: ['class'] });
+    bindSettingsControlListeners();
+    setupSettingsSwipePager();
+    refreshAppStatusBadges();
+    renderAboutTabContent();
+    syncSettingsBeforeOpen();
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => {
+        if (!modal.classList.contains('hidden')) requestAnimationFrame(() => syncViewportHeight(true));
+      });
+      TAB_ORDER.forEach((t) => {
+        const el = document.getElementById(`tc-stab-panel-${t}`);
+        if (el) ro.observe(el);
+      });
     }
-    setInterval(() => { if (!modal.classList.contains('hidden') && activeSettingsTab === 'display') refreshAdsConsentUI(); }, 30000);
+
+    if (typeof MutationObserver !== 'undefined') {
+      let wasHidden = modal.classList.contains('hidden');
+      new MutationObserver(() => {
+        const isHidden = modal.classList.contains('hidden');
+        if (wasHidden && !isHidden) {
+          scheduleOpenSync();
+        }
+        wasHidden = isHidden;
+      }).observe(modal, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    setInterval(() => {
+      if (!modal.classList.contains('hidden') && activeSettingsTab === 'display') refreshAdsConsentUI();
+    }, 30000);
   }
 
   function observeDynamicHomeCards() {
