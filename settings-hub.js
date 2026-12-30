@@ -332,7 +332,7 @@
       .tc-app-action-btn { padding: 5px 10px; border-radius: 9px; font-size: 10.5px; font-weight: 700; line-height: 1.15; background: var(--bg-card, rgba(255, 255, 255, 0.8)); color: var(--text-main); border: 1px solid var(--border-color); display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex-shrink: 0; cursor: pointer; text-decoration: none; transition: background-color 0.15s ease, transform 0.1s ease; }
       .tc-app-action-btn:active { transform: scale(0.96); }
 
-      /* About / Built in India & Nation Greetings inside Settings */
+      /* About / Built in India, Nation Greetings, Disclaimer & Credit inside Settings */
       .tc-about-hero { display: flex; align-items: center; gap: 10px; padding: 10px 0; }
       .tc-about-flag-cloth { position: relative; display: inline-block; width: 34px; height: 23px; border-radius: 3px; overflow: hidden; border: 0.5px solid rgba(15, 23, 42, 0.18); transform-origin: left center; animation: tcAboutFlagWave 2.6s ease-in-out infinite; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.14)); flex-shrink: 0; }
       html.dark .tc-about-flag-cloth { border-color: rgba(255, 255, 255, 0.2); }
@@ -353,6 +353,8 @@
       .tc-about-box-text { font-size: 10.5px; line-height: 1.45; color: var(--text-sub); margin: 0; }
       .tc-about-events { margin: 0; padding: 0; list-style: none; font-size: 10.5px; line-height: 1.45; color: var(--text-main); }
       .tc-about-events li + li { margin-top: 3px; }
+      .tc-about-credit-row { flex-wrap: wrap !important; }
+      .tc-about-credit-row .tc-set-sub { white-space: normal; overflow: visible; text-overflow: clip; }
 
       #tc-stab-panel-alerts { display: flex; flex-direction: column; gap: 8px; }
       #tc-stab-panel-alerts .tc-alerts-select-all { margin: 0 !important; padding: 8px 12px !important; border-radius: 14px !important; background-color: var(--bg-sub) !important; border: 1px solid var(--border-color) !important; }
@@ -436,7 +438,7 @@
         ${bannerHtml}
 
         <p class="tc-about-box-text" style="color: var(--text-main);">
-          <strong>T&amp;C News Hub</strong> is independently built and developed by an Indian developer with deep respect for all nations, cultures, and global communities.
+          <strong>T&amp;C News Hub</strong> is an independent, lightweight, offline-ready public news, bulletin, job, and safety-awareness hub—built by an Indian developer with deep respect for all nations, cultures, and global communities.
         </p>
 
         <div class="tc-about-box">
@@ -448,6 +450,15 @@
         </div>
 
         <div class="tc-about-box">
+          <div class="tc-about-box-head text-indigo-600 dark:text-indigo-400">
+            <span><i class="fa-solid fa-newspaper mr-1"></i> Content &amp; Privacy Notice</span>
+          </div>
+          <p class="tc-about-box-text">
+            News headlines, bulletins, and open-source feeds are aggregated from publicly available sources strictly for public awareness, with full credit to their respective publishers. Your settings, ad preferences, and ICE emergency contacts stay stored locally on your device.
+          </p>
+        </div>
+
+        <div class="tc-about-box">
           <div class="tc-about-box-head text-blue-600 dark:text-blue-400">
             <span><i class="fa-solid fa-shield-halved mr-1"></i> Security &amp; Sovereignty Commitment</span>
           </div>
@@ -456,17 +467,17 @@
           </p>
         </div>
 
-        <div class="tc-set-row">
+        <div class="tc-set-row tc-about-credit-row">
           <div class="tc-set-left">
             <div class="tc-set-ico bg-slate-700"><i class="fa-solid fa-circle-info"></i></div>
             <div class="tc-set-txt">
-              <div class="tc-set-title">T&amp;C News Hub</div>
-              <div class="tc-set-sub">2026 Edition &bull; Public Awareness</div>
+              <div class="tc-set-title">T&amp;C News Hub &bull; 2026 Edition</div>
+              <div class="tc-set-sub">Built by <strong>Murali Manohar</strong> &bull; New Modern Mission</div>
             </div>
           </div>
           <div class="tc-mini-chips">
             <a href="./privacy.html" class="tc-app-action-btn">Privacy</a>
-            <a href="mailto:muralimanohar.in@gmail.com?subject=T%26C%20News%20Hub%20Security%20%2F%20Official%20Notice" class="tc-app-action-btn text-blue-500">Contact</a>
+            <a href="mailto:muralimanohar.in@gmail.com?subject=T%26C%20News%20Hub%20Feedback%20%2F%20Official%20Notice" class="tc-app-action-btn text-blue-500">Contact</a>
           </div>
         </div>
       </div>
