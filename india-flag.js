@@ -1,581 +1,425 @@
-/* ============================================================================
- * T&C News Hub — Offline-Ready Waving India Flag (No Pole, No Box, Stable Pos)
- * Drop in root folder as `india-flag.js` and link once before </body>.
- * ============================================================================ */
+/* india-flag-hub.js — Waving SVG India Flag + Global National Days Awareness + Security & Sovereignty Statement */
 (function () {
-  "use strict";
-  if (window.__tcIndiaFlagLoaded) return;
-  window.__tcIndiaFlagLoaded = true;
+  if (window.__TC_INDIA_FLAG_HUB_V1__) return;
+  window.__TC_INDIA_FLAG_HUB_V1__ = true;
 
-  const STYLE_ID = "tc-india-flag-styles";
-  const WRAP_ID = "tc-india-flag-wrap";
-  const BTN_ID = "tc-india-flag-btn";
-  const MODAL_ID = "tc-india-origin-modal";
+  /* Global National & Independence Days (MM-DD) */
+  const GLOBAL_NATIONAL_DAYS = {
+    '01-01': [{ country: 'Haiti', event: 'Independence Day' }, { country: 'Sudan', event: 'Independence Day' }, { country: 'Cuba', event: 'Liberation Day' }],
+    '01-04': [{ country: 'Myanmar', event: 'Independence Day' }],
+    '01-26': [{ country: 'India', event: 'Republic Day' }, { country: 'Australia', event: 'Australia Day' }],
+    '02-04': [{ country: 'Sri Lanka', event: 'Independence Day' }],
+    '02-06': [{ country: 'New Zealand', event: 'Waitangi Day' }],
+    '02-11': [{ country: 'Japan', event: 'National Foundation Day' }, { country: 'Iran', event: 'National Day' }],
+    '02-16': [{ country: 'Lithuania', event: 'Independence Day' }],
+    '02-24': [{ country: 'Estonia', event: 'Independence Day' }],
+    '02-25': [{ country: 'Kuwait', event: 'National Day' }],
+    '02-27': [{ country: 'Dominican Republic', event: 'Independence Day' }],
+    '03-03': [{ country: 'Bulgaria', event: 'Liberation Day' }],
+    '03-06': [{ country: 'Ghana', event: 'Independence Day' }],
+    '03-12': [{ country: 'Mauritius', event: 'Independence Day' }],
+    '03-17': [{ country: 'Ireland', event: "St. Patrick's Day" }],
+    '03-20': [{ country: 'Tunisia', event: 'Independence Day' }],
+    '03-21': [{ country: 'Namibia', event: 'Independence Day' }],
+    '03-23': [{ country: 'Pakistan', event: 'Pakistan Day' }],
+    '03-25': [{ country: 'Greece', event: 'Independence Day' }],
+    '03-26': [{ country: 'Bangladesh', event: 'Independence Day' }],
+    '04-17': [{ country: 'Syria', event: 'Independence Day' }],
+    '04-18': [{ country: 'Zimbabwe', event: 'Independence Day' }],
+    '04-27': [{ country: 'South Africa', event: 'Freedom Day' }, { country: 'Netherlands', event: "King's Day" }],
+    '05-03': [{ country: 'Poland', event: 'Constitution Day' }],
+    '05-14': [{ country: 'Paraguay', event: 'Independence Day' }],
+    '05-17': [{ country: 'Norway', event: 'Constitution Day' }],
+    '05-25': [{ country: 'Argentina', event: 'May Revolution Day' }, { country: 'Jordan', event: 'Independence Day' }],
+    '05-26': [{ country: 'Georgia', event: 'Independence Day' }],
+    '05-28': [{ country: 'Azerbaijan', event: 'Independence Day' }, { country: 'Ethiopia', event: 'National Day' }],
+    '06-02': [{ country: 'Italy', event: 'Republic Day' }],
+    '06-06': [{ country: 'Sweden', event: 'National Day' }],
+    '06-10': [{ country: 'Portugal', event: 'Portugal Day' }],
+    '06-12': [{ country: 'Philippines', event: 'Independence Day' }, { country: 'Russia', event: 'Russia Day' }],
+    '06-17': [{ country: 'Iceland', event: 'National Day' }],
+    '06-23': [{ country: 'Luxembourg', event: 'National Day' }],
+    '06-25': [{ country: 'Croatia', event: 'Statehood Day' }, { country: 'Mozambique', event: 'Independence Day' }],
+    '06-30': [{ country: 'DR Congo', event: 'Independence Day' }],
+    '07-01': [{ country: 'Canada', event: 'Canada Day' }, { country: 'Rwanda', event: 'Independence Day' }, { country: 'Somalia', event: 'Independence Day' }],
+    '07-04': [{ country: 'United States', event: 'Independence Day' }],
+    '07-05': [{ country: 'Venezuela', event: 'Independence Day' }, { country: 'Algeria', event: 'Independence Day' }],
+    '07-09': [{ country: 'Argentina', event: 'Independence Day' }, { country: 'South Sudan', event: 'Independence Day' }],
+    '07-11': [{ country: 'Mongolia', event: 'National Day' }],
+    '07-14': [{ country: 'France', event: 'Bastille Day' }],
+    '07-20': [{ country: 'Colombia', event: 'Independence Day' }],
+    '07-21': [{ country: 'Belgium', event: 'National Day' }],
+    '07-23': [{ country: 'Egypt', event: 'Revolution Day' }, { country: 'Oman', event: 'Renaissance Day' }],
+    '07-28': [{ country: 'Peru', event: 'Independence Day' }],
+    '07-30': [{ country: 'Morocco', event: 'Throne Day' }],
+    '08-01': [{ country: 'Switzerland', event: 'Swiss National Day' }],
+    '08-06': [{ country: 'Jamaica', event: 'Independence Day' }, { country: 'Bolivia', event: 'Independence Day' }],
+    '08-09': [{ country: 'Singapore', event: 'National Day' }],
+    '08-14': [{ country: 'Pakistan', event: 'Independence Day' }],
+    '08-15': [{ country: 'India', event: 'Independence Day' }, { country: 'South Korea', event: 'Liberation Day' }],
+    '08-17': [{ country: 'Indonesia', event: 'Independence Day' }],
+    '08-19': [{ country: 'Afghanistan', event: 'Independence Day' }],
+    '08-20': [{ country: 'Hungary', event: "St. Stephen's Day" }],
+    '08-24': [{ country: 'Ukraine', event: 'Independence Day' }],
+    '08-25': [{ country: 'Uruguay', event: 'Independence Day' }],
+    '08-27': [{ country: 'Moldova', event: 'Independence Day' }],
+    '08-31': [{ country: 'Malaysia', event: 'Hari Merdeka (National Day)' }, { country: 'Trinidad & Tobago', event: 'Independence Day' }],
+    '09-01': [{ country: 'Uzbekistan', event: 'Independence Day' }],
+    '09-02': [{ country: 'Vietnam', event: 'National Day' }],
+    '09-07': [{ country: 'Brazil', event: 'Independence Day' }],
+    '09-09': [{ country: 'Tajikistan', event: 'Independence Day' }],
+    '09-15': [{ country: 'Costa Rica, Guatemala, Honduras, El Salvador & Nicaragua', event: 'Independence Day' }],
+    '09-16': [{ country: 'Mexico', event: 'Independence Day' }, { country: 'Papua New Guinea', event: 'Independence Day' }],
+    '09-18': [{ country: 'Chile', event: 'National Day' }],
+    '09-21': [{ country: 'Armenia', event: 'Independence Day' }, { country: 'Malta', event: 'Independence Day' }],
+    '09-23': [{ country: 'Saudi Arabia', event: 'National Day' }],
+    '10-01': [{ country: 'Nigeria', event: 'Independence Day' }, { country: 'China', event: 'National Day' }, { country: 'Cyprus', event: 'Independence Day' }],
+    '10-02': [{ country: 'India', event: 'Gandhi Jayanti' }, { country: 'Guinea', event: 'Independence Day' }],
+    '10-03': [{ country: 'Germany', event: 'German Unity Day' }, { country: 'Iraq', event: 'National Day' }],
+    '10-09': [{ country: 'Uganda', event: 'Independence Day' }],
+    '10-10': [{ country: 'Fiji', event: 'Fiji Day' }],
+    '10-12': [{ country: 'Spain', event: 'National Day' }],
+    '10-24': [{ country: 'Zambia', event: 'Independence Day' }],
+    '10-26': [{ country: 'Austria', event: 'National Day' }],
+    '10-28': [{ country: 'Czechia', event: 'Independent State Day' }],
+    '10-29': [{ country: 'Turkey', event: 'Republic Day' }],
+    '11-01': [{ country: 'Algeria', event: 'Revolution Day' }],
+    '11-03': [{ country: 'Panama', event: 'Independence Day' }],
+    '11-09': [{ country: 'Cambodia', event: 'Independence Day' }],
+    '11-11': [{ country: 'Poland', event: 'Independence Day' }, { country: 'Angola', event: 'Independence Day' }],
+    '11-18': [{ country: 'Oman', event: 'National Day' }, { country: 'Latvia', event: 'Independence Day' }],
+    '11-22': [{ country: 'Lebanon', event: 'Independence Day' }],
+    '11-28': [{ country: 'Albania', event: 'Independence Day' }],
+    '11-30': [{ country: 'Barbados', event: 'Independence Day' }],
+    '12-01': [{ country: 'Romania', event: 'Great Union Day' }],
+    '12-02': [{ country: 'UAE', event: 'National Day' }, { country: 'Laos', event: 'National Day' }],
+    '12-05': [{ country: 'Thailand', event: 'National Day' }],
+    '12-06': [{ country: 'Finland', event: 'Independence Day' }],
+    '12-12': [{ country: 'Kenya', event: 'Jamhuri (Independence Day)' }],
+    '12-16': [{ country: 'Bangladesh', event: 'Victory Day' }, { country: 'Bahrain', event: 'National Day' }, { country: 'Kazakhstan', event: 'Independence Day' }],
+    '12-18': [{ country: 'Qatar', event: 'National Day' }],
+    '12-30': [{ country: 'Philippines', event: 'Rizal Day (National Day)' }]
+  };
 
-  /* 1. Self-contained CSS (100% offline-ready) */
+  const TZ_TO_COUNTRY = {
+    'Asia/Kolkata': 'India', 'Asia/Calcutta': 'India',
+    'Asia/Dubai': 'UAE', 'Asia/Riyadh': 'Saudi Arabia', 'Asia/Qatar': 'Qatar',
+    'Asia/Kuwait': 'Kuwait', 'Asia/Muscat': 'Oman', 'Asia/Bahrain': 'Bahrain',
+    'Asia/Singapore': 'Singapore', 'Asia/Tokyo': 'Japan', 'Asia/Seoul': 'South Korea',
+    'Asia/Manila': 'Philippines', 'Asia/Jakarta': 'Indonesia', 'Asia/Kuala_Lumpur': 'Malaysia',
+    'Asia/Dhaka': 'Bangladesh', 'Asia/Colombo': 'Sri Lanka', 'Asia/Karachi': 'Pakistan',
+    'Asia/Bangkok': 'Thailand', 'Asia/Ho_Chi_Minh': 'Vietnam',
+    'Europe/London': 'United Kingdom', 'Europe/Paris': 'France', 'Europe/Berlin': 'Germany',
+    'Europe/Rome': 'Italy', 'Europe/Madrid': 'Spain', 'Europe/Amsterdam': 'Netherlands',
+    'Europe/Zurich': 'Switzerland', 'Europe/Warsaw': 'Poland', 'Europe/Stockholm': 'Sweden',
+    'Europe/Oslo': 'Norway', 'Europe/Dublin': 'Ireland', 'Europe/Lisbon': 'Portugal',
+    'Europe/Istanbul': 'Turkey', 'Europe/Kiev': 'Ukraine', 'Europe/Kyiv': 'Ukraine',
+    'Australia/Sydney': 'Australia', 'Australia/Melbourne': 'Australia', 'Pacific/Auckland': 'New Zealand',
+    'Africa/Johannesburg': 'South Africa', 'Africa/Lagos': 'Nigeria', 'Africa/Nairobi': 'Kenya',
+    'Africa/Cairo': 'Egypt', 'America/Toronto': 'Canada', 'America/Vancouver': 'Canada',
+    'America/Sao_Paulo': 'Brazil', 'America/Mexico_City': 'Mexico', 'America/Argentina/Buenos_Aires': 'Argentina'
+  };
+
+  const LOCALE_TO_COUNTRY = {
+    IN: 'India', US: 'United States', GB: 'United Kingdom', AE: 'UAE', SA: 'Saudi Arabia',
+    AU: 'Australia', CA: 'Canada', SG: 'Singapore', PH: 'Philippines', MY: 'Malaysia',
+    JP: 'Japan', KR: 'South Korea', DE: 'Germany', FR: 'France', IT: 'Italy', ES: 'Spain',
+    BR: 'Brazil', MX: 'Mexico', ZA: 'South Africa', NG: 'Nigeria', KE: 'Kenya', BD: 'Bangladesh',
+    LK: 'Sri Lanka', PK: 'Pakistan', ID: 'Indonesia', QA: 'Qatar', KW: 'Kuwait', OM: 'Oman'
+  };
+
+  function detectVisitorCountry() {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+      if (TZ_TO_COUNTRY[tz]) return TZ_TO_COUNTRY[tz];
+      if (/^America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit)/i.test(tz)) return 'United States';
+    } catch {}
+    const lang = (navigator.language || '').split('-')[1]?.toUpperCase();
+    return LOCALE_TO_COUNTRY[lang] || '';
+  }
+
+  function getTodayKey() {
+    const d = new Date();
+    return `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function buildChakraSpokesSvg() {
+    let spokes = '';
+    for (let i = 0; i < 24; i++) {
+      const rad = (i * 15 * Math.PI) / 180;
+      const x2 = (12 + 2.35 * Math.cos(rad)).toFixed(2);
+      const y2 = (8 + 2.35 * Math.sin(rad)).toFixed(2);
+      spokes += `<line x1="12" y1="8" x2="${x2}" y2="${y2}" stroke="#000080" stroke-width="0.28"/>`;
+    }
+    return spokes;
+  }
+
+  function getWavingFlagSvg(w = 24, h = 16) {
+    return `
+      <span class="tc-flag-wave-wrap" style="width:${w}px;height:${h}px;">
+        <svg viewBox="0 0 24 16" width="${w}" height="${h}" class="tc-flag-svg" aria-hidden="true">
+          <rect width="24" height="5.34" y="0" fill="#FF9933"/>
+          <rect width="24" height="5.34" y="5.33" fill="#FFFFFF"/>
+          <rect width="24" height="5.34" y="10.66" fill="#138808"/>
+          <circle cx="12" cy="8" r="2.4" fill="none" stroke="#000080" stroke-width="0.42"/>
+          <circle cx="12" cy="8" r="0.42" fill="#000080"/>
+          ${buildChakraSpokesSvg()}
+        </svg>
+        <span class="tc-flag-sheen" aria-hidden="true"></span>
+      </span>
+    `;
+  }
+
   function injectStyles() {
-    if (document.getElementById(STYLE_ID)) return;
-    const style = document.createElement("style");
-    style.id = STYLE_ID;
+    if (document.getElementById('tc-india-flag-css')) return;
+    const style = document.createElement('style');
+    style.id = 'tc-india-flag-css';
     style.textContent = `
-      #${WRAP_ID} {
-        position: absolute;
-        z-index: 45;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        pointer-events: auto;
+      @keyframes tcFlagFlutter {
+        0%   { transform: perspective(60px) rotateY(-5deg) skewY(0.8deg) scaleX(0.98); }
+        50%  { transform: perspective(60px) rotateY(7deg) skewY(-1.2deg) scaleX(1.02); }
+        100% { transform: perspective(60px) rotateY(-5deg) skewY(0.8deg) scaleX(0.98); }
       }
-
-      #${BTN_ID} {
-        appearance: none;
-        -webkit-appearance: none;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        padding: 2px;
-        margin: 0;
-        background: transparent;
-        border: none;
-        box-shadow: none;
-        outline: none;
-        cursor: pointer;
-        line-height: 1;
-        transition: transform 0.2s ease;
-        -webkit-tap-highlight-color: transparent;
-      }
-
-      #${BTN_ID}:hover {
-        transform: scale(1.08);
-      }
-
-      #${BTN_ID}:active {
-        transform: scale(0.94);
-      }
-
-      .tc-flag-cloth {
-        position: relative;
-        width: 28px;
-        height: 19px;
-        border-radius: 2px;
-        overflow: hidden;
-        border: 0.5px solid rgba(15, 23, 42, 0.16);
-        transform-origin: left center;
-        animation: tcFlagWave 2.6s ease-in-out infinite;
-        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.14));
-        flex-shrink: 0;
-      }
-
-      html.dark .tc-flag-cloth {
-        border-color: rgba(255, 255, 255, 0.18);
-        filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.45));
-      }
-
-      .tc-flag-cloth::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(
-          105deg,
-          rgba(255, 255, 255, 0) 15%,
-          rgba(255, 255, 255, 0.34) 35%,
-          rgba(0, 0, 0, 0.12) 52%,
-          rgba(255, 255, 255, 0.22) 70%,
-          rgba(255, 255, 255, 0) 88%
-        );
-        background-size: 200% 100%;
-        animation: tcFlagSheen 2.6s linear infinite;
-        pointer-events: none;
-      }
-
-      .tc-flag-svg {
-        width: 100%;
-        height: 100%;
-        display: block;
-      }
-
-      @keyframes tcFlagWave {
-        0%, 100% {
-          transform: perspective(120px) rotateY(0deg) skewY(0deg) scaleX(1);
-        }
-        25% {
-          transform: perspective(120px) rotateY(-9deg) skewY(2.3deg) scaleX(0.97);
-        }
-        50% {
-          transform: perspective(120px) rotateY(6deg) skewY(-1.8deg) scaleX(0.99);
-        }
-        75% {
-          transform: perspective(120px) rotateY(-5deg) skewY(1.5deg) scaleX(0.98);
-        }
-      }
-
       @keyframes tcFlagSheen {
-        0% { background-position: 150% 0; }
-        100% { background-position: -50% 0; }
+        0%   { transform: translateX(-110%); opacity: 0.15; }
+        50%  { opacity: 0.45; }
+        100% { transform: translateX(120%); opacity: 0.15; }
+      }
+      #tc-india-flag-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        height: 32px;
+        padding: 0 9px;
+        border-radius: 9999px;
+        background: var(--bg-card, rgba(255, 255, 255, 0.85));
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border: 1px solid var(--border-color, rgba(148, 163, 184, 0.35));
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: transform 0.16s ease, box-shadow 0.2s ease;
+      }
+      #tc-india-flag-pill:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 18px rgba(255, 153, 51, 0.25);
+      }
+      #tc-india-flag-pill:active { transform: scale(0.94); }
+      #tc-india-flag-pill.tc-flag-festive {
+        border-color: rgba(245, 158, 11, 0.65);
+        box-shadow: 0 0 12px rgba(245, 158, 11, 0.28);
       }
 
-      @media (prefers-reduced-motion: reduce) {
-        .tc-flag-cloth,
-        .tc-flag-cloth::after {
-          animation: none;
+      /* Desktop: centered between Date/Time capsule & T&C Update capsule */
+      @media (min-width: 768px) {
+        #tc-india-flag-pill {
+          margin: 0 auto;
         }
       }
 
-      /* Offline-ready Modal Styles */
-      #${MODAL_ID} {
-        position: fixed;
-        inset: 0;
-        z-index: 99999;
-        display: none;
-        align-items: center;
-        justify-content: center;
-        padding: 16px;
-        background: rgba(2, 6, 23, 0.52);
-        -webkit-backdrop-filter: blur(6px);
-        backdrop-filter: blur(6px);
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      /* Mobile: tucked neatly right beside T&C NEWS HUB without shifting logo */
+      @media (max-width: 767px) {
+        .tc-mh-row1 {
+          justify-content: flex-start !important;
+          gap: 5px !important;
+        }
+        .tc-mh-brand {
+          margin-right: 0 !important;
+          flex-shrink: 0 !important;
+        }
+        #tc-india-flag-pill {
+          height: 30px !important;
+          padding: 0 7px !important;
+          margin: 0 !important;
+          flex-shrink: 0 !important;
+        }
+        .tc-mh-clock {
+          margin-left: auto !important;
+        }
       }
 
-      #${MODAL_ID}.tc-open {
-        display: flex;
+      .tc-flag-pole {
+        width: 2px;
+        height: 17px;
+        border-radius: 2px;
+        background: linear-gradient(180deg, #f59e0b, #94a3b8);
+        flex-shrink: 0;
       }
-
-      .tc-origin-card {
-        width: 100%;
-        max-width: 390px;
-        border-radius: 18px;
-        padding: 18px;
-        background: var(--bg-card, #ffffff);
-        color: var(--text-main, #0f172a);
-        border: 1px solid var(--border-color, rgba(15, 23, 42, 0.12));
-        box-shadow: 0 22px 45px rgba(0, 0, 0, 0.25);
-        animation: tcOriginPop 0.18s ease-out;
-      }
-
-      html.dark .tc-origin-card {
-        background: var(--bg-card, #111827);
-        color: var(--text-main, #f8fafc);
-        border-color: var(--border-color, rgba(255, 255, 255, 0.14));
-      }
-
-      @keyframes tcOriginPop {
-        from { opacity: 0; transform: scale(0.95) translateY(6px); }
-        to { opacity: 1; transform: scale(1) translateY(0); }
-      }
-
-      .tc-origin-head {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 12px;
-      }
-
-      .tc-origin-title-wrap {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-      }
-
-      .tc-origin-badge-flag {
-        width: 36px;
-        height: 24px;
-        border-radius: 4px;
+      .tc-flag-wave-wrap {
+        position: relative;
+        display: inline-block;
         overflow: hidden;
-        border: 1px solid rgba(15, 23, 42, 0.15);
-        flex-shrink: 0;
+        border-radius: 2px;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+        transform-origin: left center;
+        animation: tcFlagFlutter 2.6s ease-in-out infinite;
       }
-
-      .tc-origin-title {
-        margin: 0;
-        font-size: 14px;
-        font-weight: 800;
-        line-height: 1.25;
-        color: var(--text-main, #0f172a);
-      }
-
-      html.dark .tc-origin-title {
-        color: var(--text-main, #f8fafc);
-      }
-
-      .tc-origin-sub {
-        margin: 2px 0 0;
-        font-size: 11px;
-        font-weight: 600;
-        color: var(--text-sub, #64748b);
-      }
-
-      .tc-origin-close {
-        width: 28px;
-        height: 28px;
-        border-radius: 9999px;
-        border: 1px solid var(--border-color, rgba(15, 23, 42, 0.12));
-        background: var(--bg-sub, #f1f5f9);
-        color: var(--text-sub, #475569);
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        flex-shrink: 0;
-      }
-
-      html.dark .tc-origin-close {
-        background: var(--bg-sub, #1e293b);
-        color: var(--text-sub, #cbd5e1);
-        border-color: var(--border-color, rgba(255, 255, 255, 0.14));
-      }
-
-      .tc-origin-body {
-        margin-top: 14px;
-        font-size: 12.5px;
-        line-height: 1.55;
-        color: var(--text-sub, #334155);
-      }
-
-      html.dark .tc-origin-body {
-        color: var(--text-sub, #cbd5e1);
-      }
-
-      .tc-origin-body p {
-        margin: 0 0 9px;
-      }
-
-      .tc-origin-body p:last-child {
-        margin-bottom: 0;
-      }
-
-      .tc-origin-foot {
-        margin-top: 14px;
-        padding-top: 12px;
-        border-top: 1px solid var(--border-color, rgba(15, 23, 42, 0.1));
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-      }
-
-      html.dark .tc-origin-foot {
-        border-top-color: var(--border-color, rgba(255, 255, 255, 0.12));
-      }
-
-      .tc-origin-contact {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        font-size: 11.5px;
-        font-weight: 700;
-        color: #0071e3;
-        text-decoration: none;
-      }
-
-      .tc-origin-contact:hover {
-        text-decoration: underline;
-      }
-
-      .tc-origin-ok {
-        border: none;
-        border-radius: 10px;
-        padding: 7px 14px;
-        font-size: 12px;
-        font-weight: 700;
-        background: #0071e3;
-        color: #ffffff;
-        cursor: pointer;
-      }
-
-      .tc-origin-ok:hover {
-        background: #0062c4;
+      .tc-flag-svg { display: block; }
+      .tc-flag-sheen {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(105deg, transparent 20%, rgba(255,255,255,0.55) 50%, transparent 80%);
+        animation: tcFlagSheen 2.6s ease-in-out infinite;
+        pointer-events: none;
       }
     `;
     document.head.appendChild(style);
   }
 
-  /* 2. Inline SVG Tiranga */
-  function getFlagSvgHtml() {
-    return `
-      <svg viewBox="0 0 27 18" class="tc-flag-svg" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <rect width="27" height="6" y="0" fill="#FF9933"/>
-        <rect width="27" height="6" y="6" fill="#FFFFFF"/>
-        <rect width="27" height="6" y="12" fill="#138808"/>
-        <g transform="translate(13.5, 9)" stroke="#000080" fill="none">
-          <circle r="2.35" stroke-width="0.45"/>
-          <circle r="0.38" fill="#000080" stroke="none"/>
-          <g stroke-width="0.22">
-            <line x1="0" y1="-2.35" x2="0" y2="2.35"/>
-            <line x1="-2.35" y1="0" x2="2.35" y2="0"/>
-            <line x1="-1.66" y1="-1.66" x2="1.66" y2="1.66"/>
-            <line x1="-1.66" y1="1.66" x2="1.66" y2="-1.66"/>
-            <line x1="-0.9" y1="-2.17" x2="0.9" y2="2.17"/>
-            <line x1="-2.17" y1="-0.9" x2="2.17" y2="0.9"/>
-            <line x1="-2.17" y1="0.9" x2="2.17" y2="-0.9"/>
-            <line x1="-0.9" y1="2.17" x2="0.9" y2="-2.17"/>
-          </g>
-        </g>
-      </svg>
-    `;
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 
-  /* 3. Modal DOM */
-  function ensureModal() {
-    if (document.getElementById(MODAL_ID)) return;
-    const modal = document.createElement("div");
-    modal.id = MODAL_ID;
-    modal.setAttribute("role", "dialog");
-    modal.setAttribute("aria-modal", "true");
-    modal.setAttribute("aria-labelledby", "tc-india-origin-title");
-    modal.innerHTML = `
-      <div class="tc-origin-card">
-        <div class="tc-origin-head">
-          <div class="tc-origin-title-wrap">
-            <div class="tc-origin-badge-flag">${getFlagSvgHtml()}</div>
-            <div>
-              <h3 id="tc-india-origin-title" class="tc-origin-title">Built &amp; Developed in India</h3>
-              <p class="tc-origin-sub">T&amp;C News Hub &bull; Global Respect &amp; Security</p>
-            </div>
-          </div>
-          <button type="button" class="tc-origin-close" id="tc-india-origin-close" aria-label="Close notice">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
+  function ensureFlagModal() {
+    if (document.getElementById('tc-india-flag-modal')) return;
+    document.body.insertAdjacentHTML('beforeend', `
+      <div id="tc-india-flag-modal" class="hidden fixed inset-0 z-[145] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" onclick="if(event.target===this) closeIndiaFlagModal()">
+        <div class="apple-card max-w-md w-full p-5 sm:p-6 shadow-2xl border relative my-auto" style="border-color: var(--border-color);">
+          <button type="button" onclick="closeIndiaFlagModal()" aria-label="Close" style="position:absolute;top:14px;right:14px;width:28px;height:28px;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-size:12px;background-color:var(--bg-sub);color:var(--text-sub);border:none;cursor:pointer;">
+            <i class="fa-solid fa-xmark"></i>
           </button>
+          <div id="tc-india-flag-modal-body"></div>
         </div>
-        <div class="tc-origin-body">
-          <p>
-            Proudly built and developed by an Indian developer, with deep respect for all nations, cultures, and international laws.
-          </p>
-          <p>
-            T&amp;C News Hub aggregates publicly available news and open-source feeds strictly for public awareness. In the interest of public safety and national or international security, we are committed to cooperating with lawful authorities and restricting or suspending specific feeds or services whenever legitimately required.
+      </div>
+    `);
+  }
+
+  window.openIndiaFlagModal = function () {
+    ensureFlagModal();
+    const body = document.getElementById('tc-india-flag-modal-body');
+    if (!body) return;
+
+    const todayKey = getTodayKey();
+    const todayEvents = GLOBAL_NATIONAL_DAYS[todayKey] || [];
+    const visitorCountry = detectVisitorCountry();
+    const visitorMatch = visitorCountry
+      ? todayEvents.find((ev) => ev.country.toLowerCase().includes(visitorCountry.toLowerCase()))
+      : null;
+
+    const dateLabel = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+
+    body.innerHTML = `
+      <div class="flex items-center gap-3 pb-3.5 mb-3.5 border-b" style="border-color: var(--border-color); padding-right: 28px;">
+        <div class="px-2.5 py-2 rounded-2xl border flex items-center gap-1.5 flex-shrink-0" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+          <span class="tc-flag-pole" style="height:22px;"></span>
+          ${getWavingFlagSvg(32, 21)}
+        </div>
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold" style="color: var(--text-main);">Built &amp; Developed in India</h3>
+          <p class="text-[11px]" style="color: var(--text-sub);">With Equal Respect for Every Nation</p>
+        </div>
+      </div>
+
+      ${visitorMatch ? `
+        <div class="p-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 mb-3 text-xs">
+          <div class="font-extrabold text-amber-600 dark:text-amber-400">Warm Wishes on ${esc(visitorMatch.country)}'s ${esc(visitorMatch.event)}!</div>
+          <div class="text-[11px] mt-0.5" style="color: var(--text-main);">T&amp;C News Hub wishes peace, safety, and prosperity to everyone celebrating today (${esc(dateLabel)}).</div>
+        </div>
+      ` : ''}
+
+      <div class="space-y-3 text-xs leading-relaxed" style="color: var(--text-main);">
+        <p>
+          <b>T&amp;C News Hub</b> is independently built and developed by an Indian developer with deep respect for all nations, cultures, and global communities.
+        </p>
+
+        <div class="p-3 rounded-2xl border space-y-1.5" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-blue-500 flex items-center gap-1.5">
+            <i class="fa-solid fa-shield-halved"></i> Security &amp; Sovereignty Commitment
+          </div>
+          <p class="text-[11.5px]" style="color: var(--text-sub);">
+            We prioritize public safety, cybersecurity, and lawful compliance. Upon verified official security advisories or lawful directives regarding national or international security from India or any respected country's authorities, we remain open to promptly restricting or suspending affected feeds or services.
           </p>
         </div>
-        <div class="tc-origin-foot">
-          <a href="mailto:muralimanohar.in@gmail.com?subject=T%26C%20News%20Hub%20Security%20%2F%20Compliance" class="tc-origin-contact">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-            </svg>
-            <span>Official Contact</span>
-          </a>
-          <button type="button" class="tc-origin-ok" id="tc-india-origin-ok">Understood</button>
+
+        <div class="p-3 rounded-2xl border space-y-1.5" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-600 flex items-center justify-between gap-2">
+            <span><i class="fa-solid fa-earth-asia mr-1"></i> Today Around the World</span>
+            <span class="font-bold opacity-80">${esc(dateLabel)}</span>
+          </div>
+          ${todayEvents.length > 0 ? `
+            <div class="space-y-1 text-[11.5px]">
+              ${todayEvents.map((ev) => `<div>• Respectful greetings to <b>${esc(ev.country)}</b> on <b>${esc(ev.event)}</b>.</div>`).join('')}
+            </div>
+          ` : `
+            <p class="text-[11.5px]" style="color: var(--text-sub);">
+              Every country's National &amp; Independence Day is automatically recognized and respected here on its calendar day${visitorCountry ? ` (Detected region: <b>${esc(visitorCountry)}</b>)` : ''}.
+            </p>
+          `}
+        </div>
+
+        <div class="pt-2 border-t flex items-center justify-between gap-2 flex-wrap text-[11px]" style="border-color: var(--border-color); color: var(--text-sub);">
+          <span>By <b>Murali Manohar</b> • New Modern Mission</span>
+          <a href="mailto:muralimanohar.in@gmail.com?subject=T%26C%20News%20Hub%20Security%20%2F%20Official%20Notice" class="font-bold text-blue-500 hover:underline">Official Contact ↗</a>
         </div>
       </div>
     `;
 
-    modal.addEventListener("click", (e) => {
-      if (e.target === modal) closeModal();
-    });
-    document.body.appendChild(modal);
+    document.getElementById('tc-india-flag-modal')?.classList.remove('hidden');
+  };
 
-    document.getElementById("tc-india-origin-close").addEventListener("click", closeModal);
-    document.getElementById("tc-india-origin-ok").addEventListener("click", closeModal);
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeModal();
-    });
-  }
+  window.closeIndiaFlagModal = function () {
+    document.getElementById('tc-india-flag-modal')?.classList.add('hidden');
+  };
 
-  function openModal() {
-    ensureModal();
-    const modal = document.getElementById(MODAL_ID);
-    if (modal) modal.classList.add("tc-open");
-  }
+  function placeFlagResponsive() {
+    const header = document.querySelector('header.apple-header');
+    if (!header) return;
+    const outer = header.firstElementChild;
+    if (!outer) return;
 
-  function closeModal() {
-    const modal = document.getElementById(MODAL_ID);
-    if (modal) modal.classList.remove("tc-open");
-  }
+    const rows = Array.from(outer.children).filter((el) => el.id !== 'tc-india-flag-pill');
+    const row1 = outer.querySelector('.tc-mh-row1') || rows[0];
+    const row2 = outer.querySelector('.tc-mh-row2') || rows[1];
+    if (!row1) return;
 
-  window.openIndiaOriginModal = openModal;
-  window.closeIndiaOriginModal = closeModal;
-
-  /* 4. Lock onto the T&C Brand Pill permanently (even when brand text rotates!) */
-  function findBrandPill() {
-    const header = document.querySelector("header") || document.body;
-
-    // 1) Return previously locked brand pill if still visible in DOM
-    const cached = header.querySelector('[data-tc-brand-pill="1"]');
-    if (cached && cached.getBoundingClientRect().width > 0) {
-      return cached;
+    let pill = document.getElementById('tc-india-flag-pill');
+    if (!pill) {
+      const todayHasEvent = (GLOBAL_NATIONAL_DAYS[getTodayKey()] || []).length > 0;
+      pill = document.createElement('button');
+      pill.type = 'button';
+      pill.id = 'tc-india-flag-pill';
+      if (todayHasEvent) pill.classList.add('tc-flag-festive');
+      pill.title = 'Built in India • Respecting All Nations (Tap for details)';
+      pill.innerHTML = `<span class="tc-flag-pole" aria-hidden="true"></span>${getWavingFlagSvg(24, 16)}`;
+      pill.addEventListener('click', window.openIndiaFlagModal);
     }
 
-    // 2) Locate via [data-i18n="newsHub"] OR the static "T&C" badge inside header
-    let seed = header.querySelector('[data-i18n="newsHub"]');
-    if (!seed) {
-      const nodes = header.querySelectorAll("span, div, b, strong");
-      for (const n of nodes) {
-        if ((n.textContent || "").trim() === "T&C" && n.getBoundingClientRect().width > 0) {
-          seed = n;
-          break;
-        }
+    if (window.innerWidth >= 768) {
+      // Desktop: sit cleanly between Date/Time (row1) and T&C Update (row2)
+      if (row2 && pill.parentElement !== outer) {
+        outer.insertBefore(pill, row2);
+      } else if (!row2 && pill.parentElement !== outer) {
+        outer.appendChild(pill);
       }
-    }
-
-    if (seed) {
-      let el = seed;
-      for (let i = 0; i < 5 && el && el !== header; i++) {
-        const r = el.getBoundingClientRect();
-        const txt = (el.textContent || "").trim();
-        if (txt.includes("T&C") && r.width >= 100 && r.width <= 320 && r.height >= 24 && r.height <= 64) {
-          el.setAttribute("data-tc-brand-pill", "1");
-          return el;
-        }
-        el = el.parentElement;
-      }
-    }
-
-    return null;
-  }
-
-  function findHeaderRow(brandPill) {
-    const header = document.querySelector("header");
-    if (!brandPill) return header;
-
-    let row = brandPill.parentElement;
-    while (row && row !== header && row !== document.body) {
-      const r = row.getBoundingClientRect();
-      // Pick the top bar row (not the full multi-row header!)
-      if (r.width >= window.innerWidth * 0.72 && r.height <= 90) {
-        return row;
-      }
-      row = row.parentElement;
-    }
-    return header || brandPill.parentElement;
-  }
-
-  function ensureFlagButton() {
-    let wrap = document.getElementById(WRAP_ID);
-    if (!wrap) {
-      wrap = document.createElement("div");
-      wrap.id = WRAP_ID;
-      wrap.innerHTML = `
-        <button
-          type="button"
-          id="${BTN_ID}"
-          aria-label="Built in India — Tap for Global Respect and Security Notice"
-          title="Built in India • Tap for info"
-        >
-          <span class="tc-flag-cloth">${getFlagSvgHtml()}</span>
-        </button>
-      `;
-      wrap.querySelector("#" + BTN_ID).addEventListener("click", (e) => {
-        e.stopPropagation();
-        openModal();
-      });
-    }
-    return wrap;
-  }
-
-  /* 5. Position Flag cleanly (no jumping!) */
-  function positionFlag() {
-    const brandPill = findBrandPill();
-    const row = findHeaderRow(brandPill);
-    if (!row || !brandPill) return;
-
-    const wrap = ensureFlagButton();
-    if (wrap.parentElement !== row) {
-      if (getComputedStyle(row).position === "static") {
-        row.style.position = "relative";
-      }
-      row.appendChild(wrap);
-    }
-
-    const rowRect = row.getBoundingClientRect();
-    const bRect = brandPill.getBoundingClientRect();
-    if (rowRect.width === 0 || bRect.width === 0) return;
-
-    const topY = (bRect.top - rowRect.top) + bRect.height / 2;
-    const isMobile = window.innerWidth < 768;
-
-    if (isMobile) {
-      const wrapW = wrap.offsetWidth || 32;
-      let leftPos = (bRect.right - rowRect.left) + 10;
-      const maxLeft = rowRect.width - wrapW - 8;
-      if (leftPos > maxLeft) leftPos = maxLeft;
-
-      wrap.style.left = Math.max(8, Math.round(leftPos)) + "px";
-      wrap.style.top = Math.round(topY) + "px";
-      wrap.style.transform = "translateY(-50%)";
-      return;
-    }
-
-    // Desktop: place inside the center open gap of the top row, locked vertically to T&C pill
-    const children = Array.from(row.children).filter(
-      (c) => c !== wrap && c.offsetParent !== null && c.getBoundingClientRect().width > 0
-    );
-
-    const midX = rowRect.left + rowRect.width / 2;
-    let leftGroupEnd = bRect.right;
-    let rightGroupStart = rowRect.right - 12;
-
-    for (const child of children) {
-      const cr = child.getBoundingClientRect();
-      // Ignore rows below the top bar if row happened to be <header>
-      if (cr.top > bRect.bottom + 8) continue;
-
-      const cCenter = cr.left + cr.width / 2;
-      if (cCenter < midX) {
-        if (cr.right > leftGroupEnd) leftGroupEnd = cr.right;
-      } else {
-        if (cr.left < rightGroupStart) rightGroupStart = cr.left;
-      }
-    }
-
-    const wrapW = wrap.offsetWidth || 32;
-    const gapWidth = rightGroupStart - leftGroupEnd;
-
-    let targetCenterX = midX;
-    if (gapWidth > wrapW + 16) {
-      const minCenter = leftGroupEnd + wrapW / 2 + 12;
-      const maxCenter = rightGroupStart - wrapW / 2 - 12;
-      targetCenterX = Math.max(minCenter, Math.min(midX, maxCenter));
     } else {
-      targetCenterX = bRect.right + wrapW / 2 + 10;
+      // Mobile: sit right beside T&C NEWS HUB brand pill without pushing it aside
+      const brand = row1.querySelector('[onclick*="switchMainTab"]') || row1.firstElementChild;
+      if (brand && brand.nextElementSibling !== pill) {
+        brand.insertAdjacentElement('afterend', pill);
+      }
     }
-
-    wrap.style.left = Math.round(targetCenterX - rowRect.left) + "px";
-    wrap.style.top = Math.round(topY) + "px";
-    wrap.style.transform = "translate(-50%, -50%)";
-  }
-
-  /* 6. Init & Keep Aligned */
-  let rafPending = false;
-  function schedulePosition() {
-    if (rafPending) return;
-    rafPending = true;
-    requestAnimationFrame(() => {
-      rafPending = false;
-      positionFlag();
-    });
   }
 
   function init() {
     injectStyles();
-    ensureModal();
-    positionFlag();
+    ensureFlagModal();
+    placeFlagResponsive();
 
-    setTimeout(schedulePosition, 150);
-    setTimeout(schedulePosition, 600);
-    setTimeout(schedulePosition, 1500);
-
-    window.addEventListener("resize", schedulePosition, { passive: true });
-    window.addEventListener("orientationchange", schedulePosition, { passive: true });
-
-    const header = document.querySelector("header");
-    if (header && typeof MutationObserver !== "undefined") {
-      const observer = new MutationObserver((mutations) => {
-        for (const m of mutations) {
-          const wrap = document.getElementById(WRAP_ID);
-          if (wrap && (m.target === wrap || wrap.contains(m.target))) continue;
-          // Ignore text-only flips inside the brand pill (no need to re-layout)
-          const brand = header.querySelector('[data-tc-brand-pill="1"]');
-          if (brand && brand.contains(m.target) && m.type === "characterData") continue;
-          schedulePosition();
-          break;
-        }
-      });
-      observer.observe(header, { childList: true, subtree: true });
-    }
+    [150, 500, 1000].forEach((ms) => setTimeout(placeFlagResponsive, ms));
+    window.addEventListener('resize', placeFlagResponsive);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') window.closeIndiaFlagModal();
+    });
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
   } else {
     init();
   }
