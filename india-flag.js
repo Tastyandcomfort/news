@@ -1,5 +1,5 @@
 /* ============================================================================
- * T&C News Hub — Offline-Ready Waving India Flag + Origin/Security Notice
+ * T&C News Hub — Offline-Ready Waving India Flag (No Pole, No Box, Stable Pos)
  * Drop in root folder as `india-flag.js` and link once before </body>.
  * ============================================================================ */
 (function () {
@@ -12,7 +12,7 @@
   const BTN_ID = "tc-india-flag-btn";
   const MODAL_ID = "tc-india-origin-modal";
 
-  /* 1. Inject 100% self-contained CSS (works offline even without Tailwind CDN) */
+  /* 1. Self-contained CSS (100% offline-ready) */
   function injectStyles() {
     if (document.getElementById(STYLE_ID)) return;
     const style = document.createElement("style");
@@ -20,14 +20,11 @@
     style.textContent = `
       #${WRAP_ID} {
         position: absolute;
-        top: 50%;
-        transform: translateY(-50%);
         z-index: 45;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         pointer-events: auto;
-        transition: opacity 0.2s ease;
       }
 
       #${BTN_ID} {
@@ -36,69 +33,42 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        padding: 4px 8px;
-        border-radius: 9999px;
-        background: var(--bg-sub, rgba(255, 255, 255, 0.85));
-        border: 1px solid var(--border-color, rgba(15, 23, 42, 0.1));
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        padding: 2px;
+        margin: 0;
+        background: transparent;
+        border: none;
+        box-shadow: none;
+        outline: none;
         cursor: pointer;
         line-height: 1;
-        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+        transition: transform 0.2s ease;
         -webkit-tap-highlight-color: transparent;
       }
 
-      html.dark #${BTN_ID} {
-        background: var(--bg-sub, rgba(30, 41, 59, 0.88));
-        border-color: var(--border-color, rgba(255, 255, 255, 0.12));
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
-      }
-
       #${BTN_ID}:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        transform: scale(1.08);
       }
 
       #${BTN_ID}:active {
         transform: scale(0.94);
       }
 
-      .tc-flag-rig {
-        display: inline-flex;
-        align-items: flex-start;
-        gap: 1.5px;
-      }
-
-      .tc-flag-pole {
-        width: 2px;
-        height: 21px;
-        border-radius: 2px;
-        background: linear-gradient(180deg, #cbd5e1 0%, #475569 100%);
-        position: relative;
-        flex-shrink: 0;
-      }
-
-      .tc-flag-pole::before {
-        content: "";
-        position: absolute;
-        top: -2px;
-        left: -1px;
-        width: 4px;
-        height: 4px;
-        border-radius: 50%;
-        background: #f59e0b;
-      }
-
       .tc-flag-cloth {
         position: relative;
-        width: 26px;
-        height: 17px;
+        width: 28px;
+        height: 19px;
         border-radius: 2px;
         overflow: hidden;
-        border: 0.5px solid rgba(15, 23, 42, 0.18);
+        border: 0.5px solid rgba(15, 23, 42, 0.16);
         transform-origin: left center;
         animation: tcFlagWave 2.6s ease-in-out infinite;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.14));
         flex-shrink: 0;
+      }
+
+      html.dark .tc-flag-cloth {
+        border-color: rgba(255, 255, 255, 0.18);
+        filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.45));
       }
 
       .tc-flag-cloth::after {
@@ -129,13 +99,13 @@
           transform: perspective(120px) rotateY(0deg) skewY(0deg) scaleX(1);
         }
         25% {
-          transform: perspective(120px) rotateY(-9deg) skewY(2.4deg) scaleX(0.97);
+          transform: perspective(120px) rotateY(-9deg) skewY(2.3deg) scaleX(0.97);
         }
         50% {
           transform: perspective(120px) rotateY(6deg) skewY(-1.8deg) scaleX(0.99);
         }
         75% {
-          transform: perspective(120px) rotateY(-5deg) skewY(1.6deg) scaleX(0.98);
+          transform: perspective(120px) rotateY(-5deg) skewY(1.5deg) scaleX(0.98);
         }
       }
 
@@ -319,7 +289,7 @@
     document.head.appendChild(style);
   }
 
-  /* 2. Inline SVG Tiranga markup (zero network requests) */
+  /* 2. Inline SVG Tiranga */
   function getFlagSvgHtml() {
     return `
       <svg viewBox="0 0 27 18" class="tc-flag-svg" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -344,7 +314,7 @@
     `;
   }
 
-  /* 3. Build Modal DOM once */
+  /* 3. Modal DOM */
   function ensureModal() {
     if (document.getElementById(MODAL_ID)) return;
     const modal = document.createElement("div");
@@ -415,33 +385,41 @@
   window.openIndiaOriginModal = openModal;
   window.closeIndiaOriginModal = closeModal;
 
-  /* 4. Locate Header Top Row & Brand Pill accurately on Desktop & Mobile */
+  /* 4. Lock onto the T&C Brand Pill permanently (even when brand text rotates!) */
   function findBrandPill() {
     const header = document.querySelector("header") || document.body;
-    const i18nNode = header.querySelector('[data-i18n="newsHub"]');
-    if (i18nNode) {
-      let el = i18nNode;
-      for (let i = 0; i < 4 && el && el !== header; i++) {
+
+    // 1) Return previously locked brand pill if still visible in DOM
+    const cached = header.querySelector('[data-tc-brand-pill="1"]');
+    if (cached && cached.getBoundingClientRect().width > 0) {
+      return cached;
+    }
+
+    // 2) Locate via [data-i18n="newsHub"] OR the static "T&C" badge inside header
+    let seed = header.querySelector('[data-i18n="newsHub"]');
+    if (!seed) {
+      const nodes = header.querySelectorAll("span, div, b, strong");
+      for (const n of nodes) {
+        if ((n.textContent || "").trim() === "T&C" && n.getBoundingClientRect().width > 0) {
+          seed = n;
+          break;
+        }
+      }
+    }
+
+    if (seed) {
+      let el = seed;
+      for (let i = 0; i < 5 && el && el !== header; i++) {
+        const r = el.getBoundingClientRect();
         const txt = (el.textContent || "").trim();
-        if (txt.includes("T&C") && el.getBoundingClientRect().width > 80) return el;
+        if (txt.includes("T&C") && r.width >= 100 && r.width <= 320 && r.height >= 24 && r.height <= 64) {
+          el.setAttribute("data-tc-brand-pill", "1");
+          return el;
+        }
         el = el.parentElement;
       }
     }
 
-    const candidates = header.querySelectorAll("div, a, span");
-    for (const node of candidates) {
-      const txt = (node.textContent || "").replace(/\s+/g, " ").trim();
-      if (
-        txt.startsWith("T&C") &&
-        (txt.includes("NEWS HUB") || txt.includes("CAFE")) &&
-        txt.length < 36
-      ) {
-        const r = node.getBoundingClientRect();
-        if (r.width >= 100 && r.width <= 320 && r.height >= 24 && r.height <= 64) {
-          return node;
-        }
-      }
-    }
     return null;
   }
 
@@ -452,7 +430,8 @@
     let row = brandPill.parentElement;
     while (row && row !== header && row !== document.body) {
       const r = row.getBoundingClientRect();
-      if (r.width >= window.innerWidth * 0.72) {
+      // Pick the top bar row (not the full multi-row header!)
+      if (r.width >= window.innerWidth * 0.72 && r.height <= 90) {
         return row;
       }
       row = row.parentElement;
@@ -472,10 +451,7 @@
           aria-label="Built in India — Tap for Global Respect and Security Notice"
           title="Built in India • Tap for info"
         >
-          <span class="tc-flag-rig">
-            <span class="tc-flag-pole"></span>
-            <span class="tc-flag-cloth">${getFlagSvgHtml()}</span>
-          </span>
+          <span class="tc-flag-cloth">${getFlagSvgHtml()}</span>
         </button>
       `;
       wrap.querySelector("#" + BTN_ID).addEventListener("click", (e) => {
@@ -486,11 +462,11 @@
     return wrap;
   }
 
-  /* 5. Position Flag: Center gap on Desktop, Right of Brand Pill on Mobile */
+  /* 5. Position Flag cleanly (no jumping!) */
   function positionFlag() {
     const brandPill = findBrandPill();
     const row = findHeaderRow(brandPill);
-    if (!row) return;
+    if (!row || !brandPill) return;
 
     const wrap = ensureFlagButton();
     if (wrap.parentElement !== row) {
@@ -501,37 +477,38 @@
     }
 
     const rowRect = row.getBoundingClientRect();
-    if (rowRect.width === 0 || rowRect.height === 0) return;
+    const bRect = brandPill.getBoundingClientRect();
+    if (rowRect.width === 0 || bRect.width === 0) return;
 
+    const topY = (bRect.top - rowRect.top) + bRect.height / 2;
     const isMobile = window.innerWidth < 768;
 
-    if (isMobile && brandPill) {
-      const bRect = brandPill.getBoundingClientRect();
-      const wrapWidth = wrap.offsetWidth || 46;
-      const centerTop = (bRect.top - rowRect.top) + bRect.height / 2;
+    if (isMobile) {
+      const wrapW = wrap.offsetWidth || 32;
       let leftPos = (bRect.right - rowRect.left) + 10;
-
-      // Clamp inside the right edge cleanly
-      const maxLeft = rowRect.width - wrapWidth - 8;
+      const maxLeft = rowRect.width - wrapW - 8;
       if (leftPos > maxLeft) leftPos = maxLeft;
 
       wrap.style.left = Math.max(8, Math.round(leftPos)) + "px";
-      wrap.style.top = Math.round(centerTop) + "px";
+      wrap.style.top = Math.round(topY) + "px";
       wrap.style.transform = "translateY(-50%)";
       return;
     }
 
-    // Desktop: place in center open gap of the top header row
+    // Desktop: place inside the center open gap of the top row, locked vertically to T&C pill
     const children = Array.from(row.children).filter(
       (c) => c !== wrap && c.offsetParent !== null && c.getBoundingClientRect().width > 0
     );
 
     const midX = rowRect.left + rowRect.width / 2;
-    let leftGroupEnd = rowRect.left + 12;
+    let leftGroupEnd = bRect.right;
     let rightGroupStart = rowRect.right - 12;
 
     for (const child of children) {
       const cr = child.getBoundingClientRect();
+      // Ignore rows below the top bar if row happened to be <header>
+      if (cr.top > bRect.bottom + 8) continue;
+
       const cCenter = cr.left + cr.width / 2;
       if (cCenter < midX) {
         if (cr.right > leftGroupEnd) leftGroupEnd = cr.right;
@@ -540,29 +517,24 @@
       }
     }
 
-    const wrapW = wrap.offsetWidth || 46;
+    const wrapW = wrap.offsetWidth || 32;
     const gapWidth = rightGroupStart - leftGroupEnd;
 
     let targetCenterX = midX;
     if (gapWidth > wrapW + 16) {
-      const minCenter = leftGroupEnd + wrapW / 2 + 10;
-      const maxCenter = rightGroupStart - wrapW / 2 - 10;
+      const minCenter = leftGroupEnd + wrapW / 2 + 12;
+      const maxCenter = rightGroupStart - wrapW / 2 - 12;
       targetCenterX = Math.max(minCenter, Math.min(midX, maxCenter));
-    } else if (brandPill) {
-      const bRect = brandPill.getBoundingClientRect();
+    } else {
       targetCenterX = bRect.right + wrapW / 2 + 10;
     }
-
-    const topY = brandPill
-      ? (brandPill.getBoundingClientRect().top - rowRect.top) + brandPill.getBoundingClientRect().height / 2
-      : rowRect.height / 2;
 
     wrap.style.left = Math.round(targetCenterX - rowRect.left) + "px";
     wrap.style.top = Math.round(topY) + "px";
     wrap.style.transform = "translate(-50%, -50%)";
   }
 
-  /* 6. Initialize & Keep Aligned across Dynamic Header Scripts */
+  /* 6. Init & Keep Aligned */
   let rafPending = false;
   function schedulePosition() {
     if (rafPending) return;
@@ -578,10 +550,9 @@
     ensureModal();
     positionFlag();
 
-    // Re-check after other scripts (mobile-header-test.js / brand-clock.js) finish updating
-    setTimeout(schedulePosition, 200);
-    setTimeout(schedulePosition, 800);
-    setTimeout(schedulePosition, 1800);
+    setTimeout(schedulePosition, 150);
+    setTimeout(schedulePosition, 600);
+    setTimeout(schedulePosition, 1500);
 
     window.addEventListener("resize", schedulePosition, { passive: true });
     window.addEventListener("orientationchange", schedulePosition, { passive: true });
@@ -592,6 +563,9 @@
         for (const m of mutations) {
           const wrap = document.getElementById(WRAP_ID);
           if (wrap && (m.target === wrap || wrap.contains(m.target))) continue;
+          // Ignore text-only flips inside the brand pill (no need to re-layout)
+          const brand = header.querySelector('[data-tc-brand-pill="1"]');
+          if (brand && brand.contains(m.target) && m.type === "characterData") continue;
           schedulePosition();
           break;
         }
