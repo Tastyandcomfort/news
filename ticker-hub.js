@@ -41,14 +41,13 @@
     {
       active: true,
       tone: 'blue',
-      date: '30 Dec 2026',
+      date: '29 Dec 2026',
       tag: 'Patch Update',
-      title: 'New Future & Faster App',
-      text: 'New future: Control ads from Setting-Display, Fixed offline loading for the website and installed app. Your news, weather, and live tickers now stay reliable on slow networks.',
+      title: 'Faster App & Offline Support Live',
+      text: 'Developer Murali: Fixed offline loading for the website and installed app. Your news, weather, and live tickers now stay reliable on slow or disconnected networks.',
       details: [
-        { label: 'Control Ads', value: 'User chooses ads ON/OFF' },
-        { label: 'APP/PWA Stability', value: 'Improved performance' },
-        { label: 'Reconnect Sync', value: ' Auto-refresh without interruption' }
+        { label: 'PWA Stability', value: 'Improved offline startup' },
+        { label: 'Reconnect Sync', value: 'Auto-refreshes when back online' }
       ],
       note: 'Release by Developer Murali Manohar',
       buttonText: 'Awesome'
@@ -410,7 +409,7 @@
           frames.push({
             type: 'alt',
             slideType: 'adspaused',
-            html: `<i class="fa-solid fa-pause-circle text-amber-500 text-[11px] flex-shrink-0"></i><span class="tc-pill-scroll-wrap"><span class="tc-pill-scroll-txt">Ads Paused for ${esc(rem)} — turn ON anytime</span></span>`
+            html: `<i class="fa-solid fa-pause-circle text-amber-500 text-[11px] flex-shrink-0"></i><span class="tc-pill-scroll-wrap"><span class="tc-pill-scroll-txt">Paused for ${esc(rem)} — turn ON anytime</span></span>`
           });
         }
       } else if (TC_AD_PROMO.enabled && TC_AD_PROMO.pillLabel) {
