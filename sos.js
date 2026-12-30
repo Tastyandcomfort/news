@@ -823,12 +823,18 @@
                 <span class="text-[11px] font-extrabold text-red-500 flex items-center gap-1.5">
                   <i class="fa-solid fa-heart-pulse"></i> Saved Contacts (<span id="tc-ice-count">0</span>/3) &amp; Medical Note
                 </span>
-                <div class="flex items-center gap-2.5 flex-wrap">
-                  <button type="button" onclick="openFullScreenIceCard()" class="text-[10.5px] font-bold text-emerald-600 hover:underline">View ICE Card</button>
-                  <button type="button" onclick="toggleMedicalForm()" class="text-[10.5px] font-bold text-rose-500 hover:underline">+ Add Blood / Note</button>
-                  <button type="button" onclick="toggleIceForm()" id="tc-ice-add-btn" class="text-[10.5px] font-bold text-blue-500 hover:underline">+ Add Contact</button>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <button type="button" onclick="openFullScreenIceCard()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10.5px] font-bold shadow-sm inline-flex items-center gap-1 active:scale-95 transition-transform">
+                    <i class="fa-solid fa-id-card text-[9.5px]"></i> View ICE Card
+                  </button>
+                  <button type="button" onclick="toggleMedicalForm()" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 border border-rose-500/35 text-[10.5px] font-bold inline-flex items-center gap-1 active:scale-95 transition-transform">
+                    + Add Blood / Note
+                  </button>
+                  <button type="button" onclick="toggleIceForm()" id="tc-ice-add-btn" class="px-2.5 py-1 rounded-lg bg-blue-600/15 hover:bg-blue-600/25 text-blue-600 dark:text-blue-400 border border-blue-500/35 text-[10.5px] font-bold inline-flex items-center gap-1 active:scale-95 transition-transform">
+                    + Add Contact
+                  </button>
                 </div>
-              </div>
+                </div>
 
               <div id="tc-ice-medical-display" class="mb-2"></div>
               <form id="tc-ice-medical-form" onsubmit="saveMedicalInfo(event)" class="hidden mb-2.5 p-2 rounded-xl border grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs" style="background-color: var(--bg-card); border-color: var(--border-color);">
@@ -1036,50 +1042,26 @@
           </div>
           <div id="tc-ride-err" class="hidden text-[11px] font-bold text-red-500"></div>
           <div id="tc-ride-save-hint" class="${savedRide ? 'hidden' : ''} text-[10.5px] font-semibold text-blue-500">
-            Click on save trip &amp; share via WhatsApp/SMS later anytime
+            Save / Update Trip to unlock WhatsApp, SMS &amp; Trip ICE Card
           </div>
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <span class="text-[10.5px]" style="color: var(--text-sub);">${iceCount > 0 ? 'All 3 fields required • ICE ready.' : 'All 3 fields required.'}</span>
             <div class="flex items-center gap-1.5 flex-wrap">
               <button type="button" id="tc-ride-save-btn" onclick="saveRideOnly(this)" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold flex items-center gap-1"><i class="fa-solid fa-bookmark"></i> ${savedRide ? 'Update Trip' : 'Save Trip'}</button>
-              <button type="button" onclick="sendRideCheckIn('whatsapp', this)" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
-              <button type="button" onclick="sendRideCheckIn('sms', this)" class="px-2.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-[11px] font-bold flex items-center gap-1"><i class="fa-solid fa-comment-sms"></i> SMS</button>
+              <span id="tc-ride-share-btns" class="${savedRide ? 'inline-flex' : 'hidden'} items-center gap-1.5">
+                <button type="button" onclick="sendRideCheckIn('whatsapp', this)" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
+                <button type="button" onclick="sendRideCheckIn('sms', this)" class="px-2.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-[11px] font-bold flex items-center gap-1"><i class="fa-solid fa-comment-sms"></i> SMS</button>
+              </span>
             </div>
           </div>
 
-          <div id="tc-ride-wp-prompt" class="${savedRide ? '' : 'hidden'} p-2.5 rounded-xl border border-blue-500/30 bg-blue-500/10 space-y-2">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <div class="text-[11px]" style="color: var(--text-main);">
-                <b>Trip ICE Card:</b> Includes Time, From, To, Cab &amp; ICE QR.
-              </div>
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <label class="px-2.5 py-1 rounded-lg border text-[10.5px] font-bold cursor-pointer inline-flex items-center gap-1" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);" title="Pick your own background photo">
-                  <i class="fa-solid fa-camera text-[10px]"></i> Pick a Photo<input type="file" accept="image/*" class="hidden" onchange="handleIceBgUpload(this)">
-                </label>
-                <button type="button" onclick="clearCustomIceBg()" id="tc-ice-bg-clear" class="${hasCustomBg ? '' : 'hidden'} px-2 py-1 rounded-lg bg-red-500/15 text-red-500 text-[10.5px] font-bold" title="Reset to default background">✕</button>
-                <button type="button" onclick="downloadTripWallpaper(this)" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10.5px] font-bold">Download</button>
-                <button type="button" onclick="openFullScreenIceCard()" class="px-2.5 py-1 rounded-lg border text-[10.5px] font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">View Card</button>
-              </div>
+          <div id="tc-ride-wp-prompt" class="${savedRide ? '' : 'hidden'} p-2.5 rounded-xl border border-blue-500/30 bg-blue-500/10 flex items-center justify-between gap-2 flex-wrap">
+            <div class="text-[11px]" style="color: var(--text-main);">
+              <b>Trip ICE Card Ready:</b> Includes Time, From, To &amp; Cab.
             </div>
-            <div class="flex items-center gap-2 flex-wrap text-[10.5px]">
-              <label class="flex items-center gap-1 font-bold" style="color: var(--text-sub);">
-                Position:
-                <select id="tc-wp-pos-select" onchange="setLiveWpPosition(this.value)" class="px-2 py-0.5 rounded-lg border font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
-                  <option value="low" ${(localStorage.getItem('tc_wp_pos_v1') || 'low') === 'low' ? 'selected' : ''}>Bottom (Show Photo)</option>
-                  <option value="mid" ${localStorage.getItem('tc_wp_pos_v1') === 'mid' ? 'selected' : ''}>Middle</option>
-                  <option value="high" ${localStorage.getItem('tc_wp_pos_v1') === 'high' ? 'selected' : ''}>Top (Below Clock)</option>
-                </select>
-              </label>
-              <label class="flex items-center gap-1 font-bold" style="color: var(--text-sub);">
-                Card Glass:
-                <select id="tc-wp-alpha-select" onchange="setLiveWpAlpha(this.value)" class="px-2 py-0.5 rounded-lg border font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
-                  <option value="0.20" ${localStorage.getItem('tc_wp_alpha_v1') === '0.20' ? 'selected' : ''}>20% (More Photo)</option>
-                  <option value="0.50" ${localStorage.getItem('tc_wp_alpha_v1') === '0.50' ? 'selected' : ''}>50% (More Photo)</option>
-                  <option value="0.74" ${(localStorage.getItem('tc_wp_alpha_v1') || '0.74') === '0.74' ? 'selected' : ''}>74% (Balanced)</option>
-                  <option value="0.92" ${localStorage.getItem('tc_wp_alpha_v1') === '0.92' ? 'selected' : ''}>92% (Max Sunlight)</option>
-                </select>
-              </label>
-            </div>
+            <button type="button" onclick="openFullScreenIceCard()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1 shadow-sm">
+              <i class="fa-solid fa-id-card text-[10px]"></i> View ICE Card
+            </button>
           </div>
 
           <div class="pt-2 border-t flex items-center gap-1.5 flex-wrap text-[10.5px]" style="border-color: var(--border-color);">
@@ -1091,7 +1073,7 @@
           </div>
         </div>
       `;
-
+      
       idbGetCustomBg().then((bg) => {
         document.getElementById('tc-ice-bg-clear')?.classList.toggle('hidden', !bg);
       });
@@ -1320,15 +1302,21 @@
   };
 
   window.onRideInputChange = function () {
-    document.getElementById('tc-ride-err')?.classList.add('hidden');
-    const saved = loadActiveRide();
-    const f = (document.getElementById('tc-ride-from')?.value || '').trim();
-    const d = (document.getElementById('tc-ride-dest')?.value || '').trim();
-    const v = (document.getElementById('tc-ride-vehicle')?.value || '').trim();
-    const dirty = !saved || saved.from !== f || saved.dest !== d || saved.vehicle !== v;
-    document.getElementById('tc-ride-save-hint')?.classList.toggle('hidden', !dirty);
-  };
-
+  document.getElementById('tc-ride-err')?.classList.add('hidden');
+  const saved = loadActiveRide();
+  const f = (document.getElementById('tc-ride-from')?.value || '').trim();
+  const d = (document.getElementById('tc-ride-dest')?.value || '').trim();
+  const v = (document.getElementById('tc-ride-vehicle')?.value || '').trim();
+  const dirty = !saved || saved.from !== f || saved.dest !== d || saved.vehicle !== v;
+  document.getElementById('tc-ride-save-hint')?.classList.toggle('hidden', !dirty);
+  const shareBtns = document.getElementById('tc-ride-share-btns');
+  if (shareBtns) {
+    shareBtns.classList.toggle('hidden', dirty);
+    shareBtns.classList.toggle('inline-flex', !dirty);
+  }
+  document.getElementById('tc-ride-wp-prompt')?.classList.toggle('hidden', dirty);
+};
+  
   window.endActiveRide = function () {
     localStorage.removeItem(RIDE_STORAGE_KEY);
     renderActiveRideBar();
@@ -1338,6 +1326,11 @@
       if (el) el.value = '';
     });
     document.getElementById('tc-ride-wp-prompt')?.classList.add('hidden');
+    const shareBtns = document.getElementById('tc-ride-share-btns');
+if (shareBtns) {
+  shareBtns.classList.add('hidden');
+  shareBtns.classList.remove('inline-flex');
+}
     const saveBtn = document.getElementById('tc-ride-save-btn');
     if (saveBtn) saveBtn.innerHTML = '<i class="fa-solid fa-bookmark"></i> Save Trip';
 
@@ -1398,6 +1391,11 @@
         wpPrompt.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
       document.getElementById('tc-ride-save-hint')?.classList.add('hidden');
+      const shareBtns = document.getElementById('tc-ride-share-btns');
+if (shareBtns) {
+  shareBtns.classList.remove('hidden');
+  shareBtns.classList.add('inline-flex');
+}
       const saveBtn = document.getElementById('tc-ride-save-btn');
       if (saveBtn) saveBtn.innerHTML = '<i class="fa-solid fa-bookmark"></i> Update Trip';
       if (typeof callback === 'function') callback(rideObj);
