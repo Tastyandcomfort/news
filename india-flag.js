@@ -17,7 +17,7 @@
   const GLOBAL_NATIONAL_DAYS = {
     "01-01": [{ country: "Haiti", event: "Independence Day" }, { country: "Sudan", event: "Independence Day" }, { country: "Cuba", event: "Liberation Day" }],
     "01-04": [{ country: "Myanmar", event: "Independence Day" }],
-    "01-26": [{ country: "India", event: "Republic Day" }, { country: "Australia", event: "Australia Day" }],
+    "12-31": [{ country: "India", event: "Republic Day" }, { country: "Australia", event: "Australia Day" }],
     "02-04": [{ country: "Sri Lanka", event: "Independence Day" }],
     "02-06": [{ country: "New Zealand", event: "Waitangi Day" }],
     "02-11": [{ country: "Japan", event: "National Foundation Day" }, { country: "Iran", event: "National Day" }],
@@ -670,7 +670,7 @@
     bodyEl.innerHTML = `
       ${bannerHtml}
       <p class="tc-origin-intro">
-        <strong>T&amp;C News Hub</strong> is independently built and developed by an Indian developer with deep respect for all nations, cultures, and global communities.
+        <strong>T&amp;C News Hub</strong> is independently built and developed by an Indian with deep respect for all nations, cultures, and global communities.
       </p>
 
       <div class="tc-origin-box">
@@ -733,7 +733,9 @@
 
         <div class="tc-origin-foot">
           <div class="tc-origin-meta">
-            <div class="tc-origin-credit">By <strong>Murali Manohar</strong> &bull; New Modern Mission</div>
+            
+  <div class="tc-origin-credit">By <strong>Murali</strong> &bull; New Modern Mission</div> 
+          
             <a href="mailto:muralimanohar.in@gmail.com?subject=T%26C%20News%20Hub%20Security%20%2F%20Official%20Notice" class="tc-origin-contact">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
