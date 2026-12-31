@@ -1,5 +1,5 @@
 
-/* sos.js — Clean 3-Tab Offline-Ready Emergency Hub (SOS Call | ICE & Ride | Tools) + Zero-Fail Storage (localStorage + IndexedDB + Memory) + Offline GPS + Mandatory Traveller Name / Optional Age */
+/* sos.js — Clean 3-Tab Offline-Ready Emergency Hub + Zero-Fail Storage + Bilingual ICE Card + 1-Tap Prepare for Offline Travel (Auto-Save ICE Card) */
 (function () {
   const ICE_STORAGE_KEY = 'tc_ice_contacts_v1';
   const RIDE_STORAGE_KEY = 'tc_active_ride_v1';
@@ -8,9 +8,11 @@
   const HIDE_NUMS_KEY = 'tc_ice_hide_nums_v1';
   const WP_POS_KEY = 'tc_wp_pos_v1';
   const WP_ALPHA_KEY = 'tc_wp_alpha_v1';
+  const OFFLINE_PREP_KEY = 'tc_offline_travel_prep_v1';
   const DEFAULT_WALLPAPER_URL = './ice-bg.jpg';
   const DEFAULT_WP_CACHE_KEY = 'tc_ice_default_bg_v1';
   const CUSTOM_WP_BG_KEY = 'tc_ice_custom_bg_v1';
+  const SAVED_CARD_CACHE_KEY = 'tc_ice_saved_card_v1';
   const WP_DB_NAME = 'tc_sos_media_db';
   const WP_STORE_NAME = 'wallpapers';
   const STATE_PREFIX = 'state:';
@@ -24,12 +26,13 @@
     LAST_LOC_STORAGE_KEY,
     HIDE_NUMS_KEY,
     WP_POS_KEY,
-    WP_ALPHA_KEY
+    WP_ALPHA_KEY,
+    OFFLINE_PREP_KEY
   ];
 
   const PROTECTED_PREFIXES = [
     'tc_ice_', 'tc_active_ride_', 'tc_trip_', 'tc_sos_', 'tc_wp_',
-    'tc_pref_', 'tc_ads_', 'tc_notif_', 'firebase:'
+    'tc_pref_', 'tc_ads_', 'tc_notif_', 'tc_offline_', 'firebase:'
   ];
 
   const PROTECTED_EXACT = new Set([
@@ -38,6 +41,16 @@
   ]);
 
   const sosMemoryStore = Object.create(null);
+
+  const ICE_LOCAL_LANGS = {
+    te: { label: 'తెలుగు (Telugu)', prompt: 'అత్యవసర పరిస్థితి — దయచేసి కుటుంబానికి కాల్ చేయండి', blood: 'రక్త వర్గం' },
+    hi: { label: 'हिन्दी (Hindi)', prompt: 'आपातकालीन स्थिति — कृपया परिवार को कॉल करें', blood: 'ब्लड ग्रुप' },
+    ta: { label: 'தமிழ் (Tamil)', prompt: 'அவசர நிலை — தயவுசெய்து குடும்பத்திற்கு அழைக்கவும்', blood: 'ரத்த வகை' },
+    kn: { label: 'ಕನ್ನಡ (Kannada)', prompt: 'ತುರ್ತು ಪರಿಸ್ಥಿತಿ — ದಯವಿಟ್ಟು ಕುಟುಂಬಕ್ಕೆ ಕರೆ ಮಾಡಿ', blood: 'ರಕ್ತದ ಗುಂಪು' },
+    ml: { label: 'മലയാളം (Malayalam)', prompt: 'അടിയന്തര സാഹചര്യം — ദയവായി കുടുംബത്തെ വിളിക്കുക', blood: 'രക്തഗ്രൂപ്പ്' },
+    mr: { label: 'मराठी (Marathi)', prompt: 'आणीबाणीची स्थिती — कृपया कुटुंबाला कॉल करा', blood: 'रक्तगट' },
+    bn: { label: 'বাংলা (Bengali)', prompt: 'জরুরি অবস্থা — অনুগ্রহ করে পরিবারে কল করুন', blood: 'রক্তের গ্রুপ' }
+  };
 
   const HELPLINES = [
     { cat: 'sos', num: '112', name: 'National Emergency (All-in-One)', desc: 'Police, Fire & Ambulance integrated emergency response across India.' },
@@ -93,6 +106,7 @@
   let cachedLocIsStale = false;
   let cachedCustomBg = null;
   let cachedDefaultBg = null;
+  let lastPrepReport = null;
   let isCleanPreviewMode = false;
   let iceClockTimer = null;
   let whistleCtx = null;
@@ -103,6 +117,18 @@
 
   function isHideNumbersEnabled() {
     return safeStorageGet(HIDE_NUMS_KEY) !== 'false';
+  }
+
+  function buildBilingualIceLine(ice) {
+    if (!ice) return '';
+    const lang = ICE_LOCAL_LANGS[ice.localLang];
+    const parts = [];
+    if (lang) {
+      parts.push(lang.prompt);
+      if (ice.bloodGroup) parts.push(`${lang.blood}: ${ice.bloodGroup}`);
+    }
+    if (ice.localNote) parts.push(ice.localNote);
+    return parts.join(' • ');
   }
 
   function updateIceLockClock() {
@@ -335,6 +361,8 @@
     if (ice.travellerAge) payload.a = String(ice.travellerAge).slice(0, 4);
     if (ice.bloodGroup) payload.b = ice.bloodGroup;
     if (ice.medicalNote) payload.m = String(ice.medicalNote).slice(0, 80);
+    if (ice.localLang && ICE_LOCAL_LANGS[ice.localLang]) payload.ll = ice.localLang;
+    if (ice.localNote) payload.ln = String(ice.localNote).slice(0, 50);
     if (ride && (ride.vehicle || ride.from || ride.dest)) {
       if (ride.vehicle) payload.v = String(ride.vehicle).slice(0, 24);
       if (ride.from) payload.f = String(ride.from).split(',')[0].slice(0, 32);
@@ -354,6 +382,7 @@
     const hasTraveller = Boolean(d.n || d.a);
     const hasTrip = Boolean(d.v || d.f || d.d);
     const hasMed = Boolean(d.b || d.m);
+    const bilingualStr = buildBilingualIceLine({ localLang: d.ll || '', localNote: d.ln || '', bloodGroup: d.b || '' });
     document.body.insertAdjacentHTML('beforeend', `
       <div id="tc-scanned-ice-modal" class="fixed inset-0 z-[200] flex items-center justify-center p-3 bg-slate-950/95 backdrop-blur-md overflow-y-auto">
         <div class="w-full max-w-md rounded-3xl bg-white text-slate-900 shadow-2xl border-2 border-red-600 overflow-hidden my-auto">
@@ -373,6 +402,9 @@
                 </div>
                 ${d.a ? `<span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-black">Age: ${esc(d.a)}</span>` : ''}
               </div>
+            ` : ''}
+            ${bilingualStr ? `
+              <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-300 text-xs font-extrabold text-amber-900 leading-snug">${esc(bilingualStr)}</div>
             ` : ''}
             ${hasTrip ? `
               <div class="p-3 rounded-2xl bg-red-50 border-2 border-red-300 space-y-1">
@@ -560,7 +592,6 @@
       return true;
     } catch {
       if (tryEvictExpendableCacheForKey(key, strVal)) return true;
-      /* Clear stale copy in localStorage so IDB remains authoritative on reload */
       try { localStorage.removeItem(key); } catch {}
       return true;
     }
@@ -599,6 +630,7 @@
         renderLocationBox();
         renderIceSection();
         renderSosRideSection();
+        renderOfflineTravelBox();
       }
     }
   }
@@ -769,6 +801,7 @@
     }
 
     if (!document.getElementById('tc-sos-modal')) {
+      const langOptions = Object.keys(ICE_LOCAL_LANGS).map(k => `<option value="${k}">${esc(ICE_LOCAL_LANGS[k].label)}</option>`).join('');
       document.body.insertAdjacentHTML('beforeend', `
         <div id="tc-sos-modal" class="hidden fixed inset-0 z-[134] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" onclick="if(event.target===this) closeSosModal()">
           <div class="apple-card max-w-lg w-full p-4 sm:p-5 shadow-2xl border border-red-500/30 my-auto overflow-hidden">
@@ -841,13 +874,20 @@
                         <input type="text" id="tc-ice-traveller-name" required maxlength="50" oninput="document.getElementById('tc-ice-med-err')?.classList.add('hidden')" placeholder="Traveller Name * (Mandatory)" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
                         <input type="number" id="tc-ice-traveller-age" min="1" max="120" placeholder="Age (Optional)" class="px-2.5 py-1.5 rounded-lg border focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
                       </div>
-                      <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <select id="tc-ice-blood" class="px-2 py-1.5 rounded-lg border focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
                           <option value="">Blood Group (Opt)</option>
                           <option value="A+">A+</option><option value="A-">A-</option><option value="B+">B+</option><option value="B-">B-</option>
                           <option value="O+">O+</option><option value="O-">O-</option><option value="AB+">AB+</option><option value="AB-">AB-</option>
                         </select>
-                        <input type="text" id="tc-ice-note" maxlength="90" placeholder="Medical note Blind/Dumb/Deaf/Heart (optional)" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
+                        <input type="text" id="tc-ice-note" maxlength="90" placeholder="Medical note Blind/Deaf/Heart (Opt)" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
+                      </div>
+                      <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                        <select id="tc-ice-local-lang" class="sm:col-span-2 px-2 py-1.5 rounded-lg border focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
+                          <option value="">Bilingual ICE Line (Optional)</option>
+                          ${langOptions}
+                        </select>
+                        <input type="text" id="tc-ice-local-note" maxlength="60" placeholder="Local note (తెలుగు/हिन्दी Opt)" class="px-2.5 py-1.5 rounded-lg border focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
                         <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold">Save Info</button>
                       </div>
                       <div id="tc-ice-med-err" class="hidden text-[11px] font-bold text-red-500"></div>
@@ -860,9 +900,15 @@
                       <button type="submit" class="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold">Save ICE</button>
                     </form>
 
-                    <button type="button" onclick="openFullScreenIceCard()" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-sm flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform">
-                      <i class="fa-solid fa-id-card"></i> View &amp; Download ICE Lock-Screen Card
-                    </button>
+                    <div class="space-y-2">
+                      <button type="button" onclick="openFullScreenIceCard()" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-sm flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform">
+                        <i class="fa-solid fa-id-card"></i> View &amp; Download ICE Lock-Screen Card
+                      </button>
+                      <button type="button" id="tc-offline-prep-btn" onclick="prepareOfflineTravel(this)" class="w-full py-2 rounded-xl bg-blue-600/15 hover:bg-blue-600/25 text-blue-600 dark:text-blue-400 border border-blue-500/35 text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform">
+                        <i class="fa-solid fa-shield-halved"></i> Prepare for Offline Travel &amp; Auto-Save ICE
+                      </button>
+                      <div id="tc-offline-travel-box" class="hidden p-2.5 rounded-xl border text-[11px] space-y-1.5" style="background-color: var(--bg-card); border-color: var(--border-color);"></div>
+                    </div>
                   </div>
 
                   <div id="tc-sos-ride-card" class="p-3 rounded-2xl border" style="background-color: var(--bg-sub); border-color: var(--border-color);"></div>
@@ -887,6 +933,132 @@
 
     setupSosSwipePager();
   }
+
+  /* ---------- 1-Tap Prepare for Offline Travel & Auto-Save ICE ---------- */
+  function renderOfflineTravelBox() {
+    const box = document.getElementById('tc-offline-travel-box');
+    const btn = document.getElementById('tc-offline-prep-btn');
+    if (!box) return;
+
+    const savedPrep = (() => {
+      try { return JSON.parse(safeStorageGet(OFFLINE_PREP_KEY) || 'null'); } catch { return null; }
+    })();
+
+    if (!lastPrepReport) {
+      if (savedPrep && savedPrep.ready && btn) {
+        btn.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-500"></i> Prepare for Offline Travel (Ready ${esc(formatTimeAgo(savedPrep.ts))})`;
+      }
+      box.classList.add('hidden');
+      return;
+    }
+
+    box.classList.remove('hidden');
+    const r = lastPrepReport;
+    const row = (ok, label, fixBtnHtml = '') => `
+      <div class="flex items-center justify-between gap-2">
+        <span class="${ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'} font-bold flex items-center gap-1.5">
+          <i class="fa-solid ${ok ? 'fa-circle-check' : 'fa-triangle-exclamation'}"></i>
+          <span>${label}</span>
+        </span>
+        ${!ok && fixBtnHtml ? fixBtnHtml : ''}
+      </div>
+    `;
+
+    box.innerHTML = `
+      <div class="flex items-center justify-between pb-1 border-b" style="border-color: var(--border-color);">
+        <span class="font-extrabold ${r.allReady ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}">
+          ${r.allReady ? 'Offline Travel Ready — ICE Card Saved' : 'Almost Ready — Complete Highlighted Item'}
+        </span>
+        <span class="text-[10px]" style="color: var(--text-sub);">${esc(formatTimeAgo(r.ts))}</span>
+      </div>
+      ${row(r.wpOk, r.wpOk ? 'Offline assets & wallpaper cached' : 'Offline wallpaper using fallback gradient')}
+      ${row(r.hasName, r.hasName ? 'Traveller Name & profile saved' : 'Traveller Name missing', `<button type="button" onclick="ensureMandatoryTravellerNameFromBtn()" class="px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-bold">Set Name</button>`)}
+      ${row(r.hasContacts, r.hasContacts ? `${r.contactCount} ICE Contact(s) saved` : 'No ICE Contact added', `<button type="button" onclick="document.getElementById('tc-ice-form')?.classList.remove('hidden'); document.getElementById('tc-ice-name')?.focus();" class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-bold">Add</button>`)}
+      ${row(r.hasGps, r.hasGps ? 'Last GPS snapshot saved offline' : 'GPS not locked yet (retry near sky)', `<button type="button" onclick="tcSwitchSosTab('call'); refreshSosLocation(document.getElementById('tc-sos-loc-btn'));" class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-bold">Get GPS</button>`)}
+      ${row(r.cardSaved, r.cardSaved ? 'ICE Card PNG auto-saved (tc-ice-lockscreen.png)' : 'Set Traveller Name to auto-save ICE Card PNG')}
+    `;
+    if (btn && r.allReady) {
+      btn.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-500"></i> Offline Travel Ready &bull; Re-Check &amp; Save`;
+    }
+    if (activeSosTab === 'ice') requestAnimationFrame(() => syncSosViewportHeight(true));
+  }
+
+  window.ensureMandatoryTravellerNameFromBtn = function () {
+    ensureMandatoryTravellerName(loadIceData());
+  };
+
+  window.prepareOfflineTravel = async function (btnEl) {
+    const oldHtml = btnEl ? btnEl.innerHTML : '';
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Checking &amp; Saving ICE Card...';
+    }
+
+    try {
+      /* 1. Cache default/custom wallpaper & check Service Worker */
+      if (navigator.onLine) await cacheDefaultWallpaperToIdb();
+      const wp = await resolveWallpaperImageAndUrl();
+      let swOk = true;
+      try {
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          swOk = Boolean(reg && (reg.active || reg.waiting || reg.installing));
+        }
+      } catch {}
+
+      /* 2. Check Traveller & ICE Contacts */
+      const ice = loadIceData();
+      const hasName = Boolean(ice.travellerName && ice.travellerName.trim());
+      const hasContacts = ice.contacts.length > 0;
+
+      /* 3. Grab fresh GPS snapshot if needed */
+      if (!cachedCoords || cachedLocIsStale) {
+        try {
+          const coords = await requestBestGpsPosition({ highTimeout: 4500, lowTimeout: 2500 });
+          cachedCoords = coords;
+          cachedLocIsStale = false;
+          saveLastLocation(coords, cachedAreaName);
+          resolveAreaName(coords.latitude, coords.longitude);
+        } catch {}
+      }
+      const hasGps = Boolean(cachedCoords);
+
+      /* 4. Auto-generate & save ICE Card PNG (if Traveller Name is set) */
+      let cardSaved = false;
+      if (hasName) {
+        const result = await renderAndExportIceCard({ autoDownload: true, allowShareSheet: false });
+        cardSaved = Boolean(result && result.ok);
+      }
+
+      const allReady = Boolean(wp.img && hasName && hasContacts && hasGps && cardSaved && swOk);
+      lastPrepReport = {
+        ts: Date.now(),
+        wpOk: Boolean(wp.img),
+        swOk,
+        hasName,
+        hasContacts,
+        contactCount: ice.contacts.length,
+        hasGps,
+        cardSaved,
+        allReady
+      };
+
+      safeStorageSet(OFFLINE_PREP_KEY, JSON.stringify({ ready: hasName && hasContacts && cardSaved, ts: lastPrepReport.ts }));
+      renderOfflineTravelBox();
+      if (cardSaved) {
+        showSosToast('Offline Travel Ready! ICE Card saved (tc-ice-lockscreen.png).');
+      } else {
+        showSosToast('Check complete — please enter Traveller Name to auto-save ICE Card.');
+      }
+    } catch {
+      showSosToast('Could not complete offline travel check.');
+    } finally {
+      if (btnEl) {
+        btnEl.disabled = false;
+        if (!lastPrepReport?.allReady) btnEl.innerHTML = oldHtml;
+      }
+    }
+  };
 
   /* ---------- 3-Tab Pager & Swipe ---------- */
   function syncSosViewportHeight(instant = false) {
@@ -919,7 +1091,7 @@
       track.style.transform = `translate3d(-${(idx * 100) / SOS_TABS.length}%, 0, 0)`;
       if (instant) { void track.offsetWidth; track.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)'; }
     }
-    if (activeSosTab === 'ice') { renderIceSection(); renderSosRideSection(); }
+    if (activeSosTab === 'ice') { renderIceSection(); renderSosRideSection(); renderOfflineTravelBox(); }
     if (activeSosTab === 'tools') renderSosToolsTab();
     requestAnimationFrame(() => syncSosViewportHeight(instant));
   };
@@ -1162,7 +1334,13 @@
       cardEl.style.background = `rgba(255, 255, 255, ${alphaNum})`;
       cardEl.querySelectorAll('[data-ice-inner]').forEach((el) => {
         const tone = el.getAttribute('data-ice-inner');
-        el.style.background = tone === 'trip' ? `rgba(254, 242, 242, ${innerAlpha})` : (tone === 'med' ? `rgba(255, 241, 242, ${innerAlpha})` : (tone === 'traveller' ? `rgba(241, 245, 249, ${innerAlpha})` : `rgba(248, 250, 252, ${innerAlpha})`));
+        el.style.background = tone === 'trip'
+          ? `rgba(254, 242, 242, ${innerAlpha})`
+          : (tone === 'med'
+            ? `rgba(255, 241, 242, ${innerAlpha})`
+            : (tone === 'bilingual'
+              ? `rgba(254, 249, 195, ${innerAlpha})`
+              : (tone === 'traveller' ? `rgba(241, 245, 249, ${innerAlpha})` : `rgba(248, 250, 252, ${innerAlpha})`)));
       });
     }
     document.querySelectorAll('[data-wp-pos]').forEach((btn) => btn.classList.toggle('active', btn.getAttribute('data-wp-pos') === wpPos));
@@ -1381,9 +1559,11 @@
       document.getElementById('tc-ice-traveller-age').value = ice?.travellerAge || '';
       document.getElementById('tc-ice-blood').value = ice?.bloodGroup || '';
       document.getElementById('tc-ice-note').value = ice?.medicalNote || '';
+      document.getElementById('tc-ice-local-lang').value = ice?.localLang || '';
+      document.getElementById('tc-ice-local-note').value = ice?.localNote || '';
     }
     if (errEl) {
-      errEl.textContent = 'Traveller Name is mandatory before opening your ICE Card.';
+      errEl.textContent = 'Traveller Name is mandatory before saving or opening your ICE Card.';
       errEl.classList.remove('hidden');
     }
     requestAnimationFrame(() => syncSosViewportHeight(true));
@@ -1430,7 +1610,8 @@
     const body = document.getElementById('tc-ice-fullscreen-body'), modal = document.getElementById('tc-ice-fullscreen-modal');
     if (!body || !modal) return;
     const ride = loadActiveRide(), startedStr = ride?.startedAt ? formatTripTimestamp(ride.startedAt) : '';
-    const hideNums = isHideNumbersEnabled(), hasQrData = Boolean(ice.travellerName || ice.contacts.length || ice.bloodGroup || ice.medicalNote || ride);
+    const bilingualText = buildBilingualIceLine(ice);
+    const hideNums = isHideNumbersEnabled(), hasQrData = Boolean(ice.travellerName || ice.contacts.length || ice.bloodGroup || ice.medicalNote || bilingualText || ride);
     const wpPos = safeStorageGet(WP_POS_KEY) || 'low';
     const cardAlpha = Math.min(0.96, Math.max(0.20, parseFloat(safeStorageGet(WP_ALPHA_KEY)) || 0.74));
     const innerAlpha = Math.min(0.94, Math.max(0.78, cardAlpha + 0.14));
@@ -1484,6 +1665,9 @@
               </div>
               ${ice.travellerAge ? `<span class="px-2 py-0.5 rounded-lg bg-slate-900 text-white text-[10.5px] font-black flex-shrink-0">Age: ${esc(ice.travellerAge)}</span>` : ''}
             </div>
+            ${bilingualText ? `
+              <div data-ice-inner="bilingual" class="px-2.5 py-1.5 rounded-2xl border border-amber-400/80 mb-2 text-[10.5px] font-extrabold text-amber-950 leading-snug" style="background: rgba(254, 249, 195, ${innerAlpha});">${esc(bilingualText)}</div>
+            ` : ''}
             ${ride ? `
               <div data-ice-inner="trip" class="p-2 rounded-2xl border-2 border-red-400/75 mb-2 space-y-0.5 text-slate-900" style="background: rgba(254, 242, 242, ${innerAlpha});">
                 <div class="text-[9.5px] font-black uppercase tracking-wider text-red-700">Trip Started: ${esc(startedStr)}</div>
@@ -1629,184 +1813,220 @@
     showSosToast('Wallpaper background reset to default.');
   };
 
-  function triggerBlobOrDataUrlDownload(blob, canvas, btnEl, oldBtnHtml) {
-    const finishUi = (ok) => {
-      if (btnEl) {
-        btnEl.disabled = false;
-        btnEl.innerHTML = ok ? 'Downloaded ✓' : oldBtnHtml;
-        if (ok) setTimeout(() => { btnEl.innerHTML = oldBtnHtml; }, 1800);
-      }
-    };
+  async function renderIceCardCanvas(ice) {
+    const ride = loadActiveRide();
+    const fromLoc = ride?.from || (document.getElementById('tc-ride-from')?.value || '').trim();
+    const dest = ride?.dest || (document.getElementById('tc-ride-dest')?.value || '').trim();
+    const vehicle = ride?.vehicle || (document.getElementById('tc-ride-vehicle')?.value || '').trim();
+    const startedStr = formatTripTimestamp(ride?.startedAt || Date.now());
+    const gpsLat = ride?.lat || (cachedCoords ? Number(cachedCoords.latitude.toFixed(6)) : null);
+    const gpsLng = ride?.lng || (cachedCoords ? Number(cachedCoords.longitude.toFixed(6)) : null);
+    const hideNums = isHideNumbersEnabled();
+    const exportRide = (ride || fromLoc || dest || vehicle) ? { from: fromLoc, dest, vehicle, startedAt: ride?.startedAt || Date.now(), lat: gpsLat, lng: gpsLng } : null;
+    const wpPos = safeStorageGet(WP_POS_KEY) || 'low';
+    const cardAlpha = Math.min(0.96, Math.max(0.20, parseFloat(safeStorageGet(WP_ALPHA_KEY)) || 0.74));
+    const innerAlpha = Math.min(0.94, Math.max(0.78, cardAlpha + 0.14));
+    const bilingualText = buildBilingualIceLine(ice);
 
-    if (blob) {
-      const url = URL.createObjectURL(blob), a = document.createElement('a');
-      a.href = url; a.download = 'tc-ice-lockscreen.png'; document.body.appendChild(a); a.click(); a.remove();
-      finishUi(true);
+    const wp = await resolveWallpaperImageAndUrl();
+    const bgImg = wp.img;
+
+    const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 2400;
+    const ctx = canvas.getContext('2d');
+    if (bgImg) {
+      drawImageCover(ctx, bgImg, 0, 0, 1080, 2400);
+      const topScrim = ctx.createLinearGradient(0, 0, 0, 560); topScrim.addColorStop(0, 'rgba(2, 6, 23, 0.48)'); topScrim.addColorStop(1, 'rgba(2, 6, 23, 0)');
+      ctx.fillStyle = topScrim; ctx.fillRect(0, 0, 1080, 560);
+    } else {
+      const topGrad = ctx.createLinearGradient(0, 0, 0, 740); topGrad.addColorStop(0, '#0f172a'); topGrad.addColorStop(1, '#1e293b');
+      ctx.fillStyle = topGrad; ctx.fillRect(0, 0, 1080, 740);
+      const dayGrad = ctx.createLinearGradient(0, 740, 0, 2400); dayGrad.addColorStop(0, '#e2e8f0'); dayGrad.addColorStop(1, '#cbd5e1');
+      ctx.fillStyle = dayGrad; ctx.fillRect(0, 740, 1080, 1660);
+    }
+
+    const hasTraveller = Boolean(ice.travellerName);
+    const hasBilingual = Boolean(bilingualText);
+    const hasTrip = Boolean(vehicle || fromLoc || dest), tripBoxH = hasTrip ? ((gpsLat && gpsLng) ? 316 : 272) : 0;
+    const hasMed = Boolean(ice.bloodGroup || ice.medicalNote), hasQr = Boolean(ice.travellerName || ice.contacts.length || hasMed || hasBilingual || exportRide);
+    const contactsBlockH = Math.max(hasQr ? 320 : 0, Math.max(1, Math.min(3, ice.contacts.length)) * 102);
+    const calcH = 148 + (hasTraveller ? 98 : 0) + (hasBilingual ? 102 : 0) + (hasTrip ? tripBoxH + 22 : 0) + (hasMed ? (76 + (ice.medicalNote ? 82 : 0)) : 0) + 44 + contactsBlockH + 114;
+    const cardX = 52, cardW = 976, cardH = Math.min(1820, calcH);
+    let cardY = wpPos === 'high' ? 560 : (wpPos === 'mid' ? Math.round((2240 - cardH) / 2) : 2230 - cardH);
+    cardY = Math.max(380, Math.min(2240 - cardH, cardY));
+
+    if (bgImg) {
+      ctx.save(); drawRoundRect(ctx, cardX, cardY, cardW, cardH, 40); ctx.clip();
+      if ('filter' in ctx) ctx.filter = 'blur(14px)';
+      drawImageCover(ctx, bgImg, 0, 0, 1080, 2400);
+      ctx.restore();
+    }
+    ctx.save(); ctx.shadowColor = 'rgba(0, 0, 0, 0.28)'; ctx.shadowBlur = 32; ctx.shadowOffsetY = 10; ctx.fillStyle = `rgba(255, 255, 255, ${cardAlpha})`; drawRoundRect(ctx, cardX, cardY, cardW, cardH, 40); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)'; ctx.lineWidth = 3; drawRoundRect(ctx, cardX, cardY, cardW, cardH, 40); ctx.stroke();
+
+    ctx.fillStyle = 'rgba(220, 38, 38, 0.90)'; drawRoundRect(ctx, cardX, cardY, cardW, 122, 40); ctx.fill(); ctx.fillRect(cardX, cardY + 72, cardW, 50);
+    ctx.fillStyle = '#ffffff'; ctx.font = '900 36px system-ui, -apple-system, "Nirmala UI", sans-serif'; ctx.fillText('IN CASE OF EMERGENCY (ICE)', cardX + 42, cardY + 56);
+    ctx.fillStyle = '#fee2e2'; ctx.font = '800 23px system-ui, -apple-system, "Nirmala UI", sans-serif'; ctx.fillText('T&C NEWS HUB  •  TRAVEL & MEDICAL SAFETY CARD', cardX + 42, cardY + 95);
+
+    let y = cardY + 148;
+    if (hasTraveller) {
+      ctx.fillStyle = `rgba(241, 245, 249, ${innerAlpha})`; ctx.strokeStyle = 'rgba(148, 163, 184, 0.7)'; ctx.lineWidth = 2;
+      drawRoundRect(ctx, cardX + 38, y, cardW - 76, 78, 18); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#475569'; ctx.font = '900 20px system-ui, -apple-system, sans-serif';
+      ctx.fillText('TRAVELLER / CARDHOLDER', cardX + 60, y + 29);
+      ctx.fillStyle = '#0f172a'; ctx.font = '900 31px system-ui, -apple-system, "Nirmala UI", sans-serif';
+      const maxNameW = ice.travellerAge ? (cardW - 300) : (cardW - 120);
+      drawWrappedLines(ctx, ice.travellerName, cardX + 60, y + 63, maxNameW, 34, 1);
+      if (ice.travellerAge) {
+        ctx.fillStyle = '#0f172a'; drawRoundRect(ctx, cardX + cardW - 210, y + 16, 148, 46, 12); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 24px system-ui, -apple-system, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(`AGE: ${ice.travellerAge}`, cardX + cardW - 136, y + 48); ctx.textAlign = 'left';
+      }
+      y += 98;
+    }
+
+    if (hasBilingual) {
+      ctx.fillStyle = `rgba(254, 249, 195, ${innerAlpha})`; ctx.strokeStyle = 'rgba(245, 158, 11, 0.8)'; ctx.lineWidth = 2;
+      drawRoundRect(ctx, cardX + 38, y, cardW - 76, 84, 16); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#78350f'; ctx.font = '800 24px system-ui, -apple-system, "Nirmala UI", "Noto Sans", sans-serif';
+      drawWrappedLines(ctx, bilingualText, cardX + 58, y + 36, cardW - 116, 32, 2);
+      y += 102;
+    }
+
+    if (hasTrip) {
+      ctx.fillStyle = `rgba(254, 242, 242, ${innerAlpha})`; ctx.strokeStyle = 'rgba(220, 38, 38, 0.75)'; ctx.lineWidth = 2.5;
+      drawRoundRect(ctx, cardX + 38, y, cardW - 76, tripBoxH, 22); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#dc2626'; drawRoundRect(ctx, cardX + 38, y, 14, tripBoxH, 7); ctx.fill();
+      let ty = y + 44;
+      ctx.fillStyle = '#b91c1c'; ctx.font = '900 24px system-ui, -apple-system, sans-serif'; ctx.fillText(`TRIP STARTED: ${startedStr}`, cardX + 72, ty); ty += 50;
+      ctx.fillStyle = '#0f172a'; ctx.font = '900 30px system-ui, -apple-system, "Nirmala UI", sans-serif';
+      drawWrappedLines(ctx, `FROM: ${fromLoc || 'N/A'}`, cardX + 72, ty, cardW - 134, 36, 1); ty += 46;
+      drawWrappedLines(ctx, `TO: ${dest || 'N/A'}`, cardX + 72, ty, cardW - 134, 36, 1); ty += 52;
+      ctx.fillStyle = '#991b1b'; ctx.font = '900 34px system-ui, -apple-system, sans-serif'; ctx.fillText(`CAB / AUTO: ${vehicle || 'N/A'}`, cardX + 72, ty); ty += 42;
+      if (gpsLat && gpsLng) { ctx.fillStyle = '#1e293b'; ctx.font = '800 24px system-ui, -apple-system, sans-serif'; ctx.fillText(`START GPS: ${gpsLat}, ${gpsLng}`, cardX + 72, ty); }
+      y += tripBoxH + 22;
+    }
+    if (hasMed) {
+      ctx.fillStyle = 'rgba(190, 18, 60, 0.92)'; drawRoundRect(ctx, cardX + 38, y, 300, 56, 14); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.font = '900 28px system-ui, -apple-system, sans-serif'; ctx.fillText(`BLOOD: ${ice.bloodGroup || 'N/A'}`, cardX + 60, y + 38); y += 78;
+      if (ice.medicalNote) { ctx.fillStyle = '#0f172a'; ctx.font = '800 27px system-ui, -apple-system, "Nirmala UI", sans-serif'; y += drawWrappedLines(ctx, `Note: ${ice.medicalNote}`, cardX + 42, y + 4, cardW - 84, 34, 2) * 34 + 18; }
+    }
+
+    ctx.fillStyle = '#1e293b'; ctx.font = '900 24px system-ui, -apple-system, sans-serif';
+    ctx.fillText(hideNums ? 'FAMILY CONTACTS (SCAN QR FOR ICE CARD)' : 'FAMILY EMERGENCY CONTACTS (CALL IMMEDIATELY)', cardX + 42, y + 10); y += 34;
+
+    const qrBoxSize = 276, contactBoxW = hasQr ? (cardW - 76 - qrBoxSize - 26) : (cardW - 76), contactStartY = y;
+    if (ice.contacts.length > 0) {
+      ice.contacts.slice(0, 3).forEach(c => {
+        ctx.fillStyle = `rgba(248, 250, 252, ${innerAlpha})`; ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)'; ctx.lineWidth = 2;
+        drawRoundRect(ctx, cardX + 38, y, contactBoxW, 88, 18); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#0f172a'; ctx.font = '900 30px system-ui, -apple-system, "Nirmala UI", sans-serif';
+        if (hideNums) drawWrappedLines(ctx, `${c.name}`, cardX + 62, y + 54, contactBoxW - 44, 34, 1);
+        else {
+          ctx.fillText(`${c.name}:`, cardX + 62, y + 54);
+          const nameW = ctx.measureText(`${c.name}: `).width;
+          ctx.fillStyle = '#b91c1c'; ctx.fillText(`${c.phone}`, cardX + 62 + Math.min(nameW, 240), y + 55);
+        }
+        y += 100;
+      });
+    } else {
+      ctx.fillStyle = '#0f172a'; ctx.font = '800 25px system-ui, -apple-system, sans-serif';
+      drawWrappedLines(ctx, 'Add Family ICE contacts inside T&C News Hub → SOS', cardX + 42, y + 40, contactBoxW, 32, 2);
+    }
+
+    if (hasQr) {
+      const qrX = cardX + cardW - 38 - qrBoxSize, qrY = contactStartY;
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)'; ctx.lineWidth = 2;
+      drawRoundRect(ctx, qrX, qrY, qrBoxSize, qrBoxSize + 44, 20); ctx.fill(); ctx.stroke();
+      drawQrToCtx(ctx, buildIceQrPayload(ice, exportRide), qrX + 14, qrY + 12, qrBoxSize - 28);
+      ctx.fillStyle = '#0f172a'; ctx.font = '900 18px system-ui, -apple-system, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('SCAN WITH LENS / CAMERA', qrX + qrBoxSize / 2, qrY + qrBoxSize + 24); ctx.textAlign = 'left';
+    }
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.90)'; drawRoundRect(ctx, cardX + 38, cardY + cardH - 86, cardW - 76, 60, 16); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.font = '900 24px system-ui, -apple-system, sans-serif'; ctx.fillText('EMERGENCY: 112   •   AMBULANCE: 108   •   WOMEN: 181', cardX + 114, cardY + cardH - 48);
+    if (hasTrip) safeStorageSet(TRIP_WP_FLAG_KEY, '1');
+
+    return canvas;
+  }
+
+  function renderAndExportIceCard({ autoDownload = true, allowShareSheet = true, btnEl = null, oldBtnHtml = '' } = {}) {
+    return new Promise(async (resolve) => {
       try {
-        const file = new File([blob], 'tc-ice-lockscreen.png', { type: 'image/png' });
-        if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [file] })) {
-          navigator.share({ files: [file], title: 'Emergency ICE Lock-Screen' }).catch(() => {});
+        const ice = loadIceData();
+        const canvas = await renderIceCardCanvas(ice);
+
+        try {
+          const cachedPngUrl = canvas.toDataURL('image/png');
+          await idbSetKey(SAVED_CARD_CACHE_KEY, cachedPngUrl);
+        } catch {}
+
+        const finishExport = (blob) => {
+          const setBtn = (ok) => {
+            if (!btnEl) return;
+            btnEl.disabled = false;
+            btnEl.innerHTML = ok ? 'Downloaded ✓' : oldBtnHtml;
+            if (ok) setTimeout(() => { btnEl.innerHTML = oldBtnHtml; }, 1800);
+          };
+
+          if (!autoDownload) {
+            setBtn(true);
+            resolve({ ok: true });
+            return;
+          }
+
+          if (blob) {
+            const url = URL.createObjectURL(blob), a = document.createElement('a');
+            a.href = url; a.download = 'tc-ice-lockscreen.png'; document.body.appendChild(a); a.click(); a.remove();
+            setBtn(true);
+            if (allowShareSheet) {
+              try {
+                const file = new File([blob], 'tc-ice-lockscreen.png', { type: 'image/png' });
+                if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [file] })) {
+                  navigator.share({ files: [file], title: 'Emergency ICE Lock-Screen' }).catch(() => {});
+                } else {
+                  showSosToast('Saved tc-ice-lockscreen.png — open it in Gallery/Photos to set as Lock Screen.');
+                }
+              } catch {
+                showSosToast('Saved tc-ice-lockscreen.png — open it in Gallery/Photos to set as Lock Screen.');
+              }
+            }
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+            resolve({ ok: true });
+            return;
+          }
+
+          try {
+            const dataUrl = canvas.toDataURL('image/png');
+            const a = document.createElement('a');
+            a.href = dataUrl; a.download = 'tc-ice-lockscreen.png'; document.body.appendChild(a); a.click(); a.remove();
+            setBtn(true);
+            if (allowShareSheet) showSosToast('Saved tc-ice-lockscreen.png — open it in Gallery/Photos to set as Lock Screen.');
+            resolve({ ok: true });
+          } catch {
+            setBtn(false);
+            resolve({ ok: false });
+          }
+        };
+
+        if (typeof canvas.toBlob === 'function') {
+          canvas.toBlob((blob) => finishExport(blob), 'image/png');
         } else {
-          showSosToast('Saved tc-ice-lockscreen.png — open it in Gallery/Photos to set as Lock Screen.');
+          finishExport(null);
         }
       } catch {
-        showSosToast('Saved tc-ice-lockscreen.png — open it in Gallery/Photos to set as Lock Screen.');
+        if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = oldBtnHtml; }
+        resolve({ ok: false });
       }
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
-      return;
-    }
-
-    try {
-      const dataUrl = canvas.toDataURL('image/png');
-      const a = document.createElement('a');
-      a.href = dataUrl; a.download = 'tc-ice-lockscreen.png'; document.body.appendChild(a); a.click(); a.remove();
-      finishUi(true);
-      showSosToast('Saved tc-ice-lockscreen.png — open it in Gallery/Photos to set as Lock Screen.');
-    } catch {
-      finishUi(false);
-      showSosToast('Could not export image. Please try resetting wallpaper to default.');
-    }
+    });
   }
 
   window.downloadTripWallpaper = async function (btnEl) {
     const ice = loadIceData();
     if (!ensureMandatoryTravellerName(ice)) return;
-
     const oldBtnHtml = btnEl ? btnEl.innerHTML : '';
     if (btnEl) { btnEl.disabled = true; btnEl.innerHTML = 'Generating...'; }
-
-    try {
-      const ride = loadActiveRide();
-      const fromLoc = ride?.from || (document.getElementById('tc-ride-from')?.value || '').trim();
-      const dest = ride?.dest || (document.getElementById('tc-ride-dest')?.value || '').trim();
-      const vehicle = ride?.vehicle || (document.getElementById('tc-ride-vehicle')?.value || '').trim();
-      const startedStr = formatTripTimestamp(ride?.startedAt || Date.now());
-      const gpsLat = ride?.lat || (cachedCoords ? Number(cachedCoords.latitude.toFixed(6)) : null);
-      const gpsLng = ride?.lng || (cachedCoords ? Number(cachedCoords.longitude.toFixed(6)) : null);
-      const hideNums = isHideNumbersEnabled();
-      const exportRide = (ride || fromLoc || dest || vehicle) ? { from: fromLoc, dest, vehicle, startedAt: ride?.startedAt || Date.now(), lat: gpsLat, lng: gpsLng } : null;
-      const wpPos = safeStorageGet(WP_POS_KEY) || 'low';
-      const cardAlpha = Math.min(0.96, Math.max(0.20, parseFloat(safeStorageGet(WP_ALPHA_KEY)) || 0.74));
-      const innerAlpha = Math.min(0.94, Math.max(0.78, cardAlpha + 0.14));
-
-      const wp = await resolveWallpaperImageAndUrl();
-      const bgImg = wp.img;
-
-      const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 2400;
-      const ctx = canvas.getContext('2d');
-      if (bgImg) {
-        drawImageCover(ctx, bgImg, 0, 0, 1080, 2400);
-        const topScrim = ctx.createLinearGradient(0, 0, 0, 560); topScrim.addColorStop(0, 'rgba(2, 6, 23, 0.48)'); topScrim.addColorStop(1, 'rgba(2, 6, 23, 0)');
-        ctx.fillStyle = topScrim; ctx.fillRect(0, 0, 1080, 560);
-      } else {
-        const topGrad = ctx.createLinearGradient(0, 0, 0, 740); topGrad.addColorStop(0, '#0f172a'); topGrad.addColorStop(1, '#1e293b');
-        ctx.fillStyle = topGrad; ctx.fillRect(0, 0, 1080, 740);
-        const dayGrad = ctx.createLinearGradient(0, 740, 0, 2400); dayGrad.addColorStop(0, '#e2e8f0'); dayGrad.addColorStop(1, '#cbd5e1');
-        ctx.fillStyle = dayGrad; ctx.fillRect(0, 740, 1080, 1660);
-      }
-
-      const hasTraveller = Boolean(ice.travellerName);
-      const hasTrip = Boolean(vehicle || fromLoc || dest), tripBoxH = hasTrip ? ((gpsLat && gpsLng) ? 316 : 272) : 0;
-      const hasMed = Boolean(ice.bloodGroup || ice.medicalNote), hasQr = Boolean(ice.travellerName || ice.contacts.length || hasMed || exportRide);
-      const contactsBlockH = Math.max(hasQr ? 320 : 0, Math.max(1, Math.min(3, ice.contacts.length)) * 102);
-      const calcH = 148 + (hasTraveller ? 98 : 0) + (hasTrip ? tripBoxH + 22 : 0) + (hasMed ? (76 + (ice.medicalNote ? 82 : 0)) : 0) + 44 + contactsBlockH + 114;
-      const cardX = 52, cardW = 976, cardH = Math.min(1760, calcH);
-      let cardY = wpPos === 'high' ? 620 : (wpPos === 'mid' ? Math.round((2240 - cardH) / 2) : 2230 - cardH);
-      cardY = Math.max(460, Math.min(2240 - cardH, cardY));
-
-      if (bgImg) {
-        ctx.save(); drawRoundRect(ctx, cardX, cardY, cardW, cardH, 40); ctx.clip();
-        if ('filter' in ctx) ctx.filter = 'blur(14px)';
-        drawImageCover(ctx, bgImg, 0, 0, 1080, 2400);
-        ctx.restore();
-      }
-      ctx.save(); ctx.shadowColor = 'rgba(0, 0, 0, 0.28)'; ctx.shadowBlur = 32; ctx.shadowOffsetY = 10; ctx.fillStyle = `rgba(255, 255, 255, ${cardAlpha})`; drawRoundRect(ctx, cardX, cardY, cardW, cardH, 40); ctx.fill(); ctx.restore();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)'; ctx.lineWidth = 3; drawRoundRect(ctx, cardX, cardY, cardW, cardH, 40); ctx.stroke();
-
-      ctx.fillStyle = 'rgba(220, 38, 38, 0.90)'; drawRoundRect(ctx, cardX, cardY, cardW, 122, 40); ctx.fill(); ctx.fillRect(cardX, cardY + 72, cardW, 50);
-      ctx.fillStyle = '#ffffff'; ctx.font = '900 36px system-ui, -apple-system, sans-serif'; ctx.fillText('IN CASE OF EMERGENCY (ICE)', cardX + 42, cardY + 56);
-      ctx.fillStyle = '#fee2e2'; ctx.font = '800 23px system-ui, -apple-system, sans-serif'; ctx.fillText('T&C NEWS HUB  •  TRAVEL & MEDICAL SAFETY CARD', cardX + 42, cardY + 95);
-
-      let y = cardY + 148;
-      if (hasTraveller) {
-        ctx.fillStyle = `rgba(241, 245, 249, ${innerAlpha})`; ctx.strokeStyle = 'rgba(148, 163, 184, 0.7)'; ctx.lineWidth = 2;
-        drawRoundRect(ctx, cardX + 38, y, cardW - 76, 78, 18); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#475569'; ctx.font = '900 20px system-ui, -apple-system, sans-serif';
-        ctx.fillText('TRAVELLER / CARDHOLDER', cardX + 60, y + 29);
-        ctx.fillStyle = '#0f172a'; ctx.font = '900 31px system-ui, -apple-system, sans-serif';
-        const maxNameW = ice.travellerAge ? (cardW - 300) : (cardW - 120);
-        drawWrappedLines(ctx, ice.travellerName, cardX + 60, y + 63, maxNameW, 34, 1);
-        if (ice.travellerAge) {
-          ctx.fillStyle = '#0f172a'; drawRoundRect(ctx, cardX + cardW - 210, y + 16, 148, 46, 12); ctx.fill();
-          ctx.fillStyle = '#ffffff'; ctx.font = '900 24px system-ui, -apple-system, sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText(`AGE: ${ice.travellerAge}`, cardX + cardW - 136, y + 48); ctx.textAlign = 'left';
-        }
-        y += 98;
-      }
-
-      if (hasTrip) {
-        ctx.fillStyle = `rgba(254, 242, 242, ${innerAlpha})`; ctx.strokeStyle = 'rgba(220, 38, 38, 0.75)'; ctx.lineWidth = 2.5;
-        drawRoundRect(ctx, cardX + 38, y, cardW - 76, tripBoxH, 22); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#dc2626'; drawRoundRect(ctx, cardX + 38, y, 14, tripBoxH, 7); ctx.fill();
-        let ty = y + 44;
-        ctx.fillStyle = '#b91c1c'; ctx.font = '900 24px system-ui, -apple-system, sans-serif'; ctx.fillText(`TRIP STARTED: ${startedStr}`, cardX + 72, ty); ty += 50;
-        ctx.fillStyle = '#0f172a'; ctx.font = '900 30px system-ui, -apple-system, sans-serif';
-        drawWrappedLines(ctx, `FROM: ${fromLoc || 'N/A'}`, cardX + 72, ty, cardW - 134, 36, 1); ty += 46;
-        drawWrappedLines(ctx, `TO: ${dest || 'N/A'}`, cardX + 72, ty, cardW - 134, 36, 1); ty += 52;
-        ctx.fillStyle = '#991b1b'; ctx.font = '900 34px system-ui, -apple-system, sans-serif'; ctx.fillText(`CAB / AUTO: ${vehicle || 'N/A'}`, cardX + 72, ty); ty += 42;
-        if (gpsLat && gpsLng) { ctx.fillStyle = '#1e293b'; ctx.font = '800 24px system-ui, -apple-system, sans-serif'; ctx.fillText(`START GPS: ${gpsLat}, ${gpsLng}`, cardX + 72, ty); }
-        y += tripBoxH + 22;
-      }
-      if (hasMed) {
-        ctx.fillStyle = 'rgba(190, 18, 60, 0.92)'; drawRoundRect(ctx, cardX + 38, y, 300, 56, 14); ctx.fill();
-        ctx.fillStyle = '#ffffff'; ctx.font = '900 28px system-ui, -apple-system, sans-serif'; ctx.fillText(`BLOOD: ${ice.bloodGroup || 'N/A'}`, cardX + 60, y + 38); y += 78;
-        if (ice.medicalNote) { ctx.fillStyle = '#0f172a'; ctx.font = '800 27px system-ui, -apple-system, sans-serif'; y += drawWrappedLines(ctx, `Note: ${ice.medicalNote}`, cardX + 42, y + 4, cardW - 84, 34, 2) * 34 + 18; }
-      }
-
-      ctx.fillStyle = '#1e293b'; ctx.font = '900 24px system-ui, -apple-system, sans-serif';
-      ctx.fillText(hideNums ? 'FAMILY CONTACTS (SCAN QR FOR ICE CARD)' : 'FAMILY EMERGENCY CONTACTS (CALL IMMEDIATELY)', cardX + 42, y + 10); y += 34;
-
-      const qrBoxSize = 276, contactBoxW = hasQr ? (cardW - 76 - qrBoxSize - 26) : (cardW - 76), contactStartY = y;
-      if (ice.contacts.length > 0) {
-        ice.contacts.slice(0, 3).forEach(c => {
-          ctx.fillStyle = `rgba(248, 250, 252, ${innerAlpha})`; ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)'; ctx.lineWidth = 2;
-          drawRoundRect(ctx, cardX + 38, y, contactBoxW, 88, 18); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#0f172a'; ctx.font = '900 30px system-ui, -apple-system, sans-serif';
-          if (hideNums) drawWrappedLines(ctx, `${c.name}`, cardX + 62, y + 54, contactBoxW - 44, 34, 1);
-          else {
-            ctx.fillText(`${c.name}:`, cardX + 62, y + 54);
-            const nameW = ctx.measureText(`${c.name}: `).width;
-            ctx.fillStyle = '#b91c1c'; ctx.fillText(`${c.phone}`, cardX + 62 + Math.min(nameW, 240), y + 55);
-          }
-          y += 100;
-        });
-      } else {
-        ctx.fillStyle = '#0f172a'; ctx.font = '800 25px system-ui, -apple-system, sans-serif';
-        drawWrappedLines(ctx, 'Add Family ICE contacts inside T&C News Hub → SOS', cardX + 42, y + 40, contactBoxW, 32, 2);
-      }
-
-      if (hasQr) {
-        const qrX = cardX + cardW - 38 - qrBoxSize, qrY = contactStartY;
-        ctx.fillStyle = '#ffffff'; ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)'; ctx.lineWidth = 2;
-        drawRoundRect(ctx, qrX, qrY, qrBoxSize, qrBoxSize + 44, 20); ctx.fill(); ctx.stroke();
-        drawQrToCtx(ctx, buildIceQrPayload(ice, exportRide), qrX + 14, qrY + 12, qrBoxSize - 28);
-        ctx.fillStyle = '#0f172a'; ctx.font = '900 18px system-ui, -apple-system, sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('SCAN WITH LENS / CAMERA', qrX + qrBoxSize / 2, qrY + qrBoxSize + 24); ctx.textAlign = 'left';
-      }
-
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.90)'; drawRoundRect(ctx, cardX + 38, cardY + cardH - 86, cardW - 76, 60, 16); ctx.fill();
-      ctx.fillStyle = '#ffffff'; ctx.font = '900 24px system-ui, -apple-system, sans-serif'; ctx.fillText('EMERGENCY: 112   •   AMBULANCE: 108   •   WOMEN: 181', cardX + 114, cardY + cardH - 48);
-      if (hasTrip) safeStorageSet(TRIP_WP_FLAG_KEY, '1');
-
-      if (typeof canvas.toBlob === 'function') {
-        canvas.toBlob((blob) => triggerBlobOrDataUrlDownload(blob, canvas, btnEl, oldBtnHtml), 'image/png');
-      } else {
-        triggerBlobOrDataUrlDownload(null, canvas, btnEl, oldBtnHtml);
-      }
-    } catch {
-      if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = oldBtnHtml; }
-      showSosToast('Could not generate ICE wallpaper.');
-    }
+    const res = await renderAndExportIceCard({ autoDownload: true, allowShareSheet: true, btnEl, oldBtnHtml });
+    if (!res.ok) showSosToast('Could not generate ICE wallpaper.');
   };
 
   /* ---------- Location, ICE Contacts & Helplines ---------- */
@@ -1883,18 +2103,20 @@
   function loadIceData() {
     try {
       const raw = JSON.parse(safeStorageGet(ICE_STORAGE_KEY) || 'null');
-      if (!raw) return { travellerName: '', travellerAge: '', bloodGroup: '', medicalNote: '', contacts: [] };
+      if (!raw) return { travellerName: '', travellerAge: '', bloodGroup: '', medicalNote: '', localLang: '', localNote: '', contacts: [] };
       if (raw.phone && !Array.isArray(raw.contacts)) {
-        return { travellerName: '', travellerAge: '', bloodGroup: '', medicalNote: '', contacts: [{ name: raw.name || 'Family', phone: raw.phone }] };
+        return { travellerName: '', travellerAge: '', bloodGroup: '', medicalNote: '', localLang: '', localNote: '', contacts: [{ name: raw.name || 'Family', phone: raw.phone }] };
       }
       return {
         travellerName: String(raw.travellerName || ''),
         travellerAge: String(raw.travellerAge || ''),
         bloodGroup: String(raw.bloodGroup || ''),
         medicalNote: String(raw.medicalNote || ''),
+        localLang: String(raw.localLang || ''),
+        localNote: String(raw.localNote || ''),
         contacts: Array.isArray(raw.contacts) ? raw.contacts.slice(0, MAX_ICE_CONTACTS) : []
       };
-    } catch { return { travellerName: '', travellerAge: '', bloodGroup: '', medicalNote: '', contacts: [] }; }
+    } catch { return { travellerName: '', travellerAge: '', bloodGroup: '', medicalNote: '', localLang: '', localNote: '', contacts: [] }; }
   }
   function saveIceData(data) {
     safeStorageSet(ICE_STORAGE_KEY, JSON.stringify({
@@ -1902,6 +2124,8 @@
       travellerAge: data.travellerAge || '',
       bloodGroup: data.bloodGroup || '',
       medicalNote: data.medicalNote || '',
+      localLang: data.localLang || '',
+      localNote: data.localNote || '',
       contacts: (data.contacts || []).slice(0, MAX_ICE_CONTACTS)
     }));
   }
@@ -1911,14 +2135,17 @@
     if (countEl) countEl.textContent = String(data.contacts.length);
     if (addBtn) addBtn.classList.toggle('hidden', data.contacts.length >= MAX_ICE_CONTACTS);
     if (medBtn) medBtn.textContent = data.travellerName ? '✎ Edit Traveller / Blood' : '+ Traveller / Blood';
+    const langMeta = ICE_LOCAL_LANGS[data.localLang];
     if (medBox) {
-      if (data.travellerName || data.travellerAge || data.bloodGroup || data.medicalNote) {
+      if (data.travellerName || data.travellerAge || data.bloodGroup || data.medicalNote || langMeta || data.localNote) {
         medBox.innerHTML = `
           <div class="flex items-center gap-1.5 flex-wrap text-[11px] p-2 rounded-xl border" style="background-color: var(--bg-card); border-color: var(--border-color);">
             ${data.travellerName ? `<span class="px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 font-black">Traveller: ${esc(data.travellerName)}</span>` : `<span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-600 border border-amber-500/30 font-bold">Traveller Name required</span>`}
             ${data.travellerAge ? `<span class="px-2 py-0.5 rounded-md bg-slate-500/15 border font-bold" style="color: var(--text-main); border-color: var(--border-color);">Age: ${esc(data.travellerAge)}</span>` : ''}
             ${data.bloodGroup ? `<span class="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-500 border border-rose-500/30 font-black">Blood: ${esc(data.bloodGroup)}</span>` : ''}
+            ${langMeta ? `<span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-bold">${esc(langMeta.label)}</span>` : ''}
             ${data.medicalNote ? `<span style="color: var(--text-main);"><b>Note:</b> ${esc(data.medicalNote)}</span>` : ''}
+            ${data.localNote ? `<span style="color: var(--text-sub);">${esc(data.localNote)}</span>` : ''}
           </div>`;
       } else {
         medBox.innerHTML = `<div class="text-[10.5px] font-bold text-amber-600 dark:text-amber-400">Set <b>Traveller Name</b> (mandatory) before opening ICE Card.</div>`;
@@ -1987,6 +2214,8 @@
       document.getElementById('tc-ice-traveller-age').value = data.travellerAge || '';
       document.getElementById('tc-ice-blood').value = data.bloodGroup || '';
       document.getElementById('tc-ice-note').value = data.medicalNote || '';
+      document.getElementById('tc-ice-local-lang').value = data.localLang || '';
+      document.getElementById('tc-ice-local-note').value = data.localNote || '';
     }
     requestAnimationFrame(() => syncSosViewportHeight(true));
   };
@@ -2008,18 +2237,26 @@
     data.travellerAge = tAge;
     data.bloodGroup = document.getElementById('tc-ice-blood').value;
     data.medicalNote = document.getElementById('tc-ice-note').value.trim();
+    data.localLang = document.getElementById('tc-ice-local-lang').value;
+    data.localNote = document.getElementById('tc-ice-local-note').value.trim();
     saveIceData(data);
     errEl?.classList.add('hidden');
     document.getElementById('tc-ice-medical-form').classList.add('hidden');
     renderIceSection();
+    renderAndExportIceCard({ autoDownload: false });
   };
   window.saveIceContact = function (e) {
     e.preventDefault(); const name = document.getElementById('tc-ice-name').value.trim(), phone = document.getElementById('tc-ice-phone').value.trim();
     if (!name || !phone) return; const data = loadIceData(); if (data.contacts.length >= MAX_ICE_CONTACTS) return;
     data.contacts.push({ name, phone }); saveIceData(data);
-    document.getElementById('tc-ice-name').value = ''; document.getElementById('tc-ice-phone').value = ''; document.getElementById('tc-ice-form').classList.add('hidden'); renderIceSection();
+    document.getElementById('tc-ice-name').value = ''; document.getElementById('tc-ice-phone').value = ''; document.getElementById('tc-ice-form').classList.add('hidden');
+    renderIceSection();
+    if (data.travellerName) renderAndExportIceCard({ autoDownload: false });
   };
-  window.deleteIceContact = function (idx) { const data = loadIceData(); data.contacts.splice(idx, 1); saveIceData(data); renderIceSection(); };
+  window.deleteIceContact = function (idx) {
+    const data = loadIceData(); data.contacts.splice(idx, 1); saveIceData(data); renderIceSection();
+    if (data.travellerName) renderAndExportIceCard({ autoDownload: false });
+  };
 
   window.setSosCategory = function (cat, btnEl) {
     activeCat = cat; document.querySelectorAll('#tc-sos-pills .choice-pill').forEach(b => b.classList.remove('selected-red', 'selected'));
@@ -2060,6 +2297,7 @@
     renderIceSection();
     renderSosRideSection();
     renderSosToolsTab();
+    renderOfflineTravelBox();
     window.renderSosList();
     document.getElementById('tc-sos-modal')?.classList.remove('hidden');
     window.tcSwitchSosTab(SOS_TABS.includes(tabOverride) ? tabOverride : 'call', true);
