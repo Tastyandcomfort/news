@@ -810,7 +810,7 @@
                 <div class="w-8 h-8 rounded-xl bg-red-500/15 text-red-500 flex items-center justify-center text-sm font-bold border border-red-500/25"><i class="fa-solid fa-phone-volume"></i></div>
                 <div>
                   <h3 class="text-sm font-extrabold text-red-500">Emergency &amp; Safety Hub</h3>
-                  <p class="text-[10.5px]" style="color: var(--text-sub);">• Available Offline &bull; 1-Tap Help</p>
+                  <p class="text-[10.5px]" style="color: var(--text-sub);">• Stay Safe</p>
                 </div>
               </div>
               <button type="button" onclick="closeSosModal()" aria-label="Close SOS" class="w-7 h-7 rounded-full flex items-center justify-center text-xs" style="background-color: var(--bg-sub); color: var(--text-sub);"><i class="fa-solid fa-xmark"></i></button>
@@ -828,7 +828,7 @@
                 <div id="tc-sos-panel-call" class="tc-sos-slide">
                   <div class="p-3 rounded-2xl border mb-2.5" style="background-color: var(--bg-sub); border-color: var(--border-color);">
                     <div class="flex items-center justify-between gap-2 flex-wrap">
-                      <span class="text-[11px] font-extrabold text-blue-500 flex items-center gap-1.5"><i class="fa-solid fa-location-crosshairs"></i> My Current Location (Inform 112 / 108)</span>
+                      <span class="text-[11px] font-extrabold text-blue-500 flex items-center gap-1.5"><i class="fa-solid fa-location-crosshairs"></i> My Current Location (Inform to 112 / 108)</span>
                       <button type="button" onclick="refreshSosLocation(this)" id="tc-sos-loc-btn" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10.5px] font-bold flex items-center gap-1"><i class="fa-solid fa-crosshairs text-[9px]"></i> Get GPS</button>
                     </div>
                     <div id="tc-sos-loc-box" class="mt-1.5 text-[11px]" style="color: var(--text-sub);">Tap "Get GPS" to read your exact coordinates &amp; nearby landmark.</div>
@@ -971,11 +971,11 @@
         </span>
         <span class="text-[10px]" style="color: var(--text-sub);">${esc(formatTimeAgo(r.ts))}</span>
       </div>
-      ${row(r.wpOk, r.wpOk ? 'Offline assets & wallpaper cached' : 'Offline wallpaper using fallback gradient')}
-      ${row(r.hasName, r.hasName ? 'Traveller Name & profile saved' : 'Traveller Name missing', `<button type="button" onclick="ensureMandatoryTravellerNameFromBtn()" class="px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-bold">Set Name</button>`)}
-      ${row(r.hasContacts, r.hasContacts ? `${r.contactCount} ICE Contact(s) saved` : 'No ICE Contact added', `<button type="button" onclick="document.getElementById('tc-ice-form')?.classList.remove('hidden'); document.getElementById('tc-ice-name')?.focus();" class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-bold">Add</button>`)}
-      ${row(r.hasGps, r.hasGps ? 'Last GPS snapshot saved offline' : 'GPS not locked yet (retry near sky)', `<button type="button" onclick="tcSwitchSosTab('call'); refreshSosLocation(document.getElementById('tc-sos-loc-btn'));" class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-bold">Get GPS</button>`)}
-      ${row(r.cardSaved, r.cardSaved ? 'ICE Card PNG auto-saved (tc-ice-lockscreen.png)' : 'Set Traveller Name to auto-save ICE Card PNG')}
+      ${row(r.wpOk, r.wpOk ? 'Wallpaper saved' : 'Offline wallpaper using fallback gradient')}
+      ${row(r.hasName, r.hasName ? 'Traveller name saved on card' : 'Traveller Name missing', `<button type="button" onclick="ensureMandatoryTravellerNameFromBtn()" class="px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-bold">Set Name</button>`)}
+      ${row(r.hasContacts, r.hasContacts ? `${r.contactCount} ICE Contact(s) saved on card` : 'No ICE Contact added', `<button type="button" onclick="document.getElementById('tc-ice-form')?.classList.remove('hidden'); document.getElementById('tc-ice-name')?.focus();" class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-bold">Add</button>`)}
+      ${row(r.hasGps, r.hasGps ? 'Last GPS saved on card' : 'GPS not locked yet (retry near sky)', `<button type="button" onclick="tcSwitchSosTab('call'); refreshSosLocation(document.getElementById('tc-sos-loc-btn'));" class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-bold">Get GPS</button>`)}
+      ${row(r.cardSaved, r.cardSaved ? 'Download ICE Card(tc-ice-lockscreen.png)& set it as Lock-screen wallpaper' : 'Set Traveller Name to auto-save ICE Card PNG')}
     `;
     if (btn && r.allReady) {
       btn.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-500"></i> Offline Travel Ready &bull; Re-Check &amp; Save`;
@@ -1228,7 +1228,7 @@
           <div class="flex items-center gap-2.5 min-w-0">
             <div class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center text-xs flex-shrink-0"><i class="fa-solid fa-kit-medical"></i></div>
             <div class="min-w-0">
-              <div class="text-xs font-extrabold truncate" style="color: var(--text-main);">Offline First-Aid Guide</div>
+              <div class="text-xs font-extrabold truncate" style="color: var(--text-main);">First-Aid Guide</div>
               <div class="text-[10.5px] truncate" style="color: var(--text-sub);">CPR, Snakebite, Bleeding &amp; Burns</div>
             </div>
           </div>
@@ -1257,7 +1257,7 @@
           <div class="flex items-center gap-2.5 min-w-0">
             <div class="w-8 h-8 rounded-xl bg-rose-500/15 text-rose-500 flex items-center justify-center text-xs flex-shrink-0"><i class="fa-solid fa-hospital"></i></div>
             <div class="min-w-0">
-              <div class="text-xs font-extrabold truncate" style="color: var(--text-main);">Nearby Hospitals &amp; Police (GPS)</div>
+              <div class="text-xs font-extrabold truncate" style="color: var(--text-main);">GPS-Nearby Hospitals &amp; Police</div>
               <div class="text-[10.5px] truncate" style="color: var(--text-sub);">Hospitals, Pharmacy, Blood Banks &amp; Police</div>
             </div>
           </div>
@@ -1282,7 +1282,7 @@
           <div class="flex items-center gap-2.5 min-w-0">
             <div class="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-500 flex items-center justify-center text-xs flex-shrink-0"><i class="fa-solid fa-mobile-screen-button"></i></div>
             <div class="min-w-0">
-              <div class="text-xs font-extrabold truncate" style="color: var(--text-main);">Lost Phone, SIM &amp; UPI Freeze</div>
+              <div class="text-xs font-extrabold truncate" style="color: var(--text-main);">Freeze-Lost Phone, SIM &amp; UPI</div>
               <div class="text-[10.5px] truncate" style="color: var(--text-sub);">IMEI Block (CEIR), 1930 Cyber &amp; Bank Fraud</div>
             </div>
           </div>
@@ -1706,7 +1706,7 @@
                 ${hasQrData ? `
                   <button type="button" onclick="openZoomedIceQr()" class="flex-shrink-0 flex flex-col items-center justify-center p-1.5 rounded-2xl bg-white border border-slate-300/90 shadow-sm cursor-pointer hover:brightness-95" style="width: 118px;" title="Tap to enlarge QR">
                     <canvas id="tc-ice-qr-canvas" class="w-[106px] h-[106px] rounded-md"></canvas>
-                    <span class="text-[8px] font-black text-slate-800 uppercase tracking-tight mt-1 text-center leading-tight">Scan w/ Lens<br>Tap to Zoom</span>
+                    <span class="text-[8px] font-black text-slate-800 uppercase tracking-tight mt-1 text-center leading-tight">Scan Google Lens<br>Tap to Zoom</span>
                   </button>
                 ` : ''}
               </div>
@@ -1939,7 +1939,8 @@
       drawRoundRect(ctx, qrX, qrY, qrBoxSize, qrBoxSize + 44, 20); ctx.fill(); ctx.stroke();
       drawQrToCtx(ctx, buildIceQrPayload(ice, exportRide), qrX + 14, qrY + 12, qrBoxSize - 28);
       ctx.fillStyle = '#0f172a'; ctx.font = '900 18px system-ui, -apple-system, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('SCAN WITH LENS / CAMERA', qrX + qrBoxSize / 2, qrY + qrBoxSize + 24); ctx.textAlign = 'left';
+      ctx.fillText('SCAN WITH GOOGLE LENS', qrX + qrBoxSize / 2, qrY + qrBoxSize + 24); ctx.textAlign = 'left';
+      ctx.fillText('ON Internet', qrX + qrBoxSize / 2, qrY + qrBoxSize + 24); ctx.textAlign = 'left';
     }
 
     ctx.fillStyle = 'rgba(15, 23, 42, 0.90)'; drawRoundRect(ctx, cardX + 38, cardY + cardH - 86, cardW - 76, 60, 16); ctx.fill();
