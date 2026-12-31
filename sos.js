@@ -1,15 +1,18 @@
 
-/* sos.js — Offline-Ready India & Telangana Emergency Hub + GPS + 3 ICE + Bold #ice= QR Card + Full-Screen ICE Wallpaper */
+/* sos.js — Clean 3-Tab Offline-Ready Emergency Hub (SOS Call | ICE & Ride | Tools) + Offline GPS + Mandatory Traveller Name / Optional Age + Offline ICE Wallpaper */
 (function () {
   const ICE_STORAGE_KEY = 'tc_ice_contacts_v1';
   const RIDE_STORAGE_KEY = 'tc_active_ride_v1';
   const TRIP_WP_FLAG_KEY = 'tc_trip_wp_used_v1';
+  const LAST_LOC_STORAGE_KEY = 'tc_sos_last_loc_v1';
   const DEFAULT_WALLPAPER_URL = './ice-bg.jpg';
+  const DEFAULT_WP_CACHE_KEY = 'tc_ice_default_bg_v1';
   const CUSTOM_WP_BG_KEY = 'tc_ice_custom_bg_v1';
   const HIDE_NUMS_KEY = 'tc_ice_hide_nums_v1';
   const WP_DB_NAME = 'tc_sos_media_db';
   const WP_STORE_NAME = 'wallpapers';
   const MAX_ICE_CONTACTS = 3;
+  const SOS_TABS = ['call', 'ice', 'tools'];
 
   const HELPLINES = [
     { cat: 'sos', num: '112', name: 'National Emergency (All-in-One)', desc: 'Police, Fire & Ambulance integrated emergency response across India.' },
@@ -55,12 +58,16 @@
     }
   };
 
+  let activeSosTab = 'call';
   let activeCat = 'all';
-  let activeQuickTool = '';
+  let activeToolCard = '';
   let activeFirstAidTab = 'cpr';
   let cachedCoords = null;
   let cachedAreaName = '';
+  let cachedLocSavedAt = 0;
+  let cachedLocIsStale = false;
   let cachedCustomBg = null;
+  let cachedDefaultBg = null;
   let isCleanPreviewMode = false;
   let iceClockTimer = null;
   let whistleCtx = null;
@@ -70,7 +77,7 @@
   let isStrobeOn = false;
 
   function isHideNumbersEnabled() {
-    return localStorage.getItem(HIDE_NUMS_KEY) !== 'false';
+    try { return localStorage.getItem(HIDE_NUMS_KEY) !== 'false'; } catch { return true; }
   }
 
   function updateIceLockClock() {
@@ -299,6 +306,8 @@
     const payload = {
       c: (ice.contacts || []).slice(0, 3).map(c => [String(c.name || 'ICE').slice(0, 24), String(c.phone || '').replace(/[^\d+]/g, '')])
     };
+    if (ice.travellerName) payload.n = String(ice.travellerName).slice(0, 40);
+    if (ice.travellerAge) payload.a = String(ice.travellerAge).slice(0, 4);
     if (ice.bloodGroup) payload.b = ice.bloodGroup;
     if (ice.medicalNote) payload.m = String(ice.medicalNote).slice(0, 80);
     if (ride && (ride.vehicle || ride.from || ride.dest)) {
@@ -317,6 +326,7 @@
     if (!d) return;
     document.getElementById('tc-scanned-ice-modal')?.remove();
     const contacts = Array.isArray(d.c) ? d.c : [];
+    const hasTraveller = Boolean(d.n || d.a);
     const hasTrip = Boolean(d.v || d.f || d.d);
     const hasMed = Boolean(d.b || d.m);
     document.body.insertAdjacentHTML('beforeend', `
@@ -330,6 +340,15 @@
             <button type="button" onclick="document.getElementById('tc-scanned-ice-modal').remove(); history.replaceState(null, '', location.pathname + location.search);" class="w-8 h-8 rounded-full bg-black/30 hover:bg-black/50 text-white flex items-center justify-center text-xs"><i class="fa-solid fa-xmark"></i></button>
           </div>
           <div class="p-4 space-y-3 text-xs">
+            ${hasTraveller ? `
+              <div class="p-3 rounded-2xl bg-slate-100 border border-slate-300 flex items-center justify-between gap-2 flex-wrap">
+                <div>
+                  <div class="text-[9.5px] font-black uppercase tracking-wider text-slate-500">Traveller / Cardholder</div>
+                  <div class="text-sm font-black text-slate-900">${esc(d.n || 'Not specified')}</div>
+                </div>
+                ${d.a ? `<span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-black">Age: ${esc(d.a)}</span>` : ''}
+              </div>
+            ` : ''}
             ${hasTrip ? `
               <div class="p-3 rounded-2xl bg-red-50 border-2 border-red-300 space-y-1">
                 ${d.t ? `<div class="text-[10px] font-black uppercase tracking-wider text-red-700">TRIP STARTED: ${esc(formatTripTimestamp(d.t))}</div>` : ''}
@@ -372,7 +391,7 @@
     `);
   }
 
-  /* ---------- IndexedDB & Safe Storage Helpers ---------- */
+  /* ---------- IndexedDB & Offline Wallpaper Cache Helpers ---------- */
   function openWpDb() {
     return new Promise((resolve, reject) => {
       if (typeof indexedDB === 'undefined') { reject(new Error('IndexedDB unavailable')); return; }
@@ -382,26 +401,38 @@
       req.onerror = () => reject(req.error);
     });
   }
-  async function idbGetCustomBg() {
-    if (cachedCustomBg) return cachedCustomBg;
+  async function idbGetKey(storeKey) {
     try {
       const db = await openWpDb();
       return await new Promise((resolve) => {
-        const tx = db.transaction(WP_STORE_NAME, 'readonly'), req = tx.objectStore(WP_STORE_NAME).get(CUSTOM_WP_BG_KEY);
-        req.onsuccess = () => { cachedCustomBg = req.result || null; resolve(cachedCustomBg); };
+        const tx = db.transaction(WP_STORE_NAME, 'readonly'), req = tx.objectStore(WP_STORE_NAME).get(storeKey);
+        req.onsuccess = () => resolve(req.result || null);
         req.onerror = () => resolve(null);
       });
     } catch { return null; }
   }
-  async function idbSetCustomBg(dataUrl) {
-    cachedCustomBg = dataUrl;
+  async function idbSetKey(storeKey, dataUrl) {
     const db = await openWpDb();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(WP_STORE_NAME, 'readwrite');
-      tx.objectStore(WP_STORE_NAME).put(dataUrl, CUSTOM_WP_BG_KEY);
+      tx.objectStore(WP_STORE_NAME).put(dataUrl, storeKey);
       tx.oncomplete = () => resolve(true);
       tx.onerror = () => reject(tx.error);
     });
+  }
+  async function idbGetCustomBg() {
+    if (cachedCustomBg) return cachedCustomBg;
+    cachedCustomBg = await idbGetKey(CUSTOM_WP_BG_KEY);
+    return cachedCustomBg;
+  }
+  async function idbSetCustomBg(dataUrl) {
+    cachedCustomBg = dataUrl;
+    return idbSetKey(CUSTOM_WP_BG_KEY, dataUrl);
+  }
+  async function idbGetDefaultBg() {
+    if (cachedDefaultBg) return cachedDefaultBg;
+    cachedDefaultBg = await idbGetKey(DEFAULT_WP_CACHE_KEY);
+    return cachedDefaultBg;
   }
   async function idbClearCustomBg() {
     cachedCustomBg = null;
@@ -415,13 +446,59 @@
       });
     } catch {}
   }
+
+  async function cacheDefaultWallpaperToIdb() {
+    try {
+      const existing = await idbGetDefaultBg();
+      if (existing) return existing;
+      if (!navigator.onLine) return null;
+      const img = await loadImageSafe(DEFAULT_WALLPAPER_URL, 3500);
+      if (!img) return null;
+      const off = document.createElement('canvas');
+      off.width = 1080; off.height = 2400;
+      drawImageCover(off.getContext('2d'), img, 0, 0, 1080, 2400);
+      const dataUrl = off.toDataURL('image/jpeg', 0.84);
+      cachedDefaultBg = dataUrl;
+      await idbSetKey(DEFAULT_WP_CACHE_KEY, dataUrl);
+      return dataUrl;
+    } catch { return null; }
+  }
+
   async function migrateLegacyCustomBg() {
     try {
       const legacy = localStorage.getItem(CUSTOM_WP_BG_KEY);
       if (legacy) { await idbSetCustomBg(legacy); localStorage.removeItem(CUSTOM_WP_BG_KEY); }
       else await idbGetCustomBg();
     } catch { try { localStorage.removeItem(CUSTOM_WP_BG_KEY); } catch {} }
+    await cacheDefaultWallpaperToIdb();
   }
+
+  async function resolveWallpaperImageAndUrl() {
+    let customSrc = await idbGetCustomBg();
+    if (!customSrc) {
+      try { customSrc = localStorage.getItem(CUSTOM_WP_BG_KEY); } catch {}
+    }
+    if (customSrc) {
+      const img = await loadImageSafe(customSrc, 4500);
+      if (img) return { url: customSrc, img, isCustom: true };
+    }
+
+    const defaultCached = await idbGetDefaultBg();
+    if (defaultCached) {
+      const img = await loadImageSafe(defaultCached, 4500);
+      if (img) return { url: defaultCached, img, isCustom: Boolean(customSrc) };
+    }
+
+    const netTimeout = navigator.onLine ? 2500 : 600;
+    const netDefaultImg = await loadImageSafe(DEFAULT_WALLPAPER_URL, netTimeout);
+    if (netDefaultImg) {
+      cacheDefaultWallpaperToIdb();
+      return { url: DEFAULT_WALLPAPER_URL, img: netDefaultImg, isCustom: false };
+    }
+
+    return { url: '', img: null, isCustom: Boolean(customSrc) };
+  }
+
   function safeStorageSet(key, value) {
     try { localStorage.setItem(key, value); return true; }
     catch {
@@ -430,7 +507,7 @@
         if (legacyBg) { idbSetCustomBg(legacyBg).catch(() => {}); localStorage.removeItem(CUSTOM_WP_BG_KEY); localStorage.setItem(key, value); return true; }
       } catch {}
       try {
-        const protectedKeys = new Set([ICE_STORAGE_KEY, RIDE_STORAGE_KEY, TRIP_WP_FLAG_KEY, HIDE_NUMS_KEY, key]);
+        const protectedKeys = new Set([ICE_STORAGE_KEY, RIDE_STORAGE_KEY, TRIP_WP_FLAG_KEY, HIDE_NUMS_KEY, LAST_LOC_STORAGE_KEY, key]);
         const bulky = Object.keys(localStorage).filter((k) => !protectedKeys.has(k)).map((k) => ({ k, len: (localStorage.getItem(k) || '').length })).filter((x) => x.len > 40000).sort((a, b) => b.len - a.len);
         for (const item of bulky) { localStorage.removeItem(item.k); try { localStorage.setItem(key, value); return true; } catch {} }
       } catch {}
@@ -445,6 +522,66 @@
     let hrs = d.getHours(); const ampm = hrs >= 12 ? 'PM' : 'AM'; hrs = hrs % 12 || 12;
     return `${String(d.getDate()).padStart(2, '0')} ${months[d.getMonth()]} ${d.getFullYear()} | ${String(hrs).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')} ${ampm}`;
   }
+  function formatTimeAgo(ms) {
+    if (!ms) return '';
+    const diffMin = Math.max(0, Math.floor((Date.now() - ms) / 60000));
+    if (diffMin < 1) return 'just now';
+    if (diffMin < 60) return `${diffMin}m ago`;
+    const hrs = Math.floor(diffMin / 60);
+    if (hrs < 24) return `${hrs}h ago`;
+    return `${Math.floor(hrs / 24)}d ago`;
+  }
+
+  /* ---------- Persistent Offline-Safe GPS Helpers ---------- */
+  function saveLastLocation(coords, areaName) {
+    if (!coords) return;
+    cachedLocSavedAt = Date.now();
+    cachedLocIsStale = false;
+    safeStorageSet(LAST_LOC_STORAGE_KEY, JSON.stringify({
+      latitude: Number(coords.latitude),
+      longitude: Number(coords.longitude),
+      accuracy: coords.accuracy ? Math.round(coords.accuracy) : null,
+      areaName: areaName || cachedAreaName || '',
+      savedAt: cachedLocSavedAt
+    }));
+  }
+
+  function restoreLastLocationIfEmpty() {
+    if (cachedCoords) return;
+    try {
+      const raw = JSON.parse(localStorage.getItem(LAST_LOC_STORAGE_KEY) || 'null');
+      if (raw && typeof raw.latitude === 'number' && typeof raw.longitude === 'number') {
+        cachedCoords = { latitude: raw.latitude, longitude: raw.longitude, accuracy: raw.accuracy || null };
+        cachedAreaName = raw.areaName || '';
+        cachedLocSavedAt = raw.savedAt || 0;
+        cachedLocIsStale = true;
+      }
+    } catch {}
+  }
+
+  function requestBestGpsPosition({ highTimeout = 12000, lowTimeout = 6000 } = {}) {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) {
+        reject({ code: 2, message: 'GPS not supported on this browser.' });
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => resolve(pos.coords),
+        (err) => {
+          if (err && err.code === 1) {
+            reject(err);
+            return;
+          }
+          navigator.geolocation.getCurrentPosition(
+            (pos2) => resolve(pos2.coords),
+            (err2) => reject(err2 || err),
+            { enableHighAccuracy: false, timeout: lowTimeout, maximumAge: 300000 }
+          );
+        },
+        { enableHighAccuracy: true, timeout: highTimeout, maximumAge: 60000 }
+      );
+    });
+  }
 
   function injectSosStyles() {
     if (document.getElementById('tc-sos-styles')) return;
@@ -457,9 +594,35 @@
       .tc-sos-pill--standalone { padding: 5px 12px; background: rgba(255, 59, 48, 0.14); border: 1px solid rgba(255, 59, 48, 0.42); }
       .tc-sos-dot { width: 7px; height: 7px; border-radius: 9999px; background: #ef4444; box-shadow: 0 0 6px rgba(239, 68, 68, 0.8); animation: tcSosPulse 1.6s infinite ease-in-out; flex-shrink: 0; }
       .tc-sos-divider { width: 1px; height: 14px; background: var(--border-color, rgba(148, 163, 184, 0.35)); margin: 0 4px; flex-shrink: 0; }
-      .tc-quick-pill { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 7px 10px; border-radius: 12px; font-size: 11px; font-weight: 800; border: 1px solid var(--border-color, rgba(148, 163, 184, 0.3)); background-color: var(--bg-sub, #f1f5f9); color: var(--text-main, #0f172a); cursor: pointer; transition: all 0.16s ease; }
-      .tc-quick-pill:hover { border-color: rgba(239, 68, 68, 0.45); }
-      .tc-quick-pill.active { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.55); color: #ef4444; }
+
+      /* Clean 3-Tab Segmented Pager */
+      .tc-sos-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: var(--bg-sub, #f1f5f9); border: 1px solid var(--border-color, rgba(148, 163, 184, 0.25)); margin-bottom: 10px; }
+      .tc-sos-seg-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 7.5px 6px; border-radius: 10px; font-size: 11.5px; font-weight: 800; color: var(--text-sub); background: transparent; border: none; cursor: pointer; white-space: nowrap; transition: background-color 0.18s ease, color 0.18s ease, transform 0.12s ease; }
+      .tc-sos-seg-btn:active { transform: scale(0.97); }
+      .tc-sos-seg-btn.active { background: #dc2626; color: #ffffff; box-shadow: 0 2px 8px rgba(220, 38, 38, 0.3); }
+      .tc-sos-tab-dot { width: 6px; height: 6px; border-radius: 9999px; background: #ef4444; box-shadow: 0 0 6px rgba(239, 68, 68, 0.85); animation: tcSosPulse 1.4s infinite ease-in-out; flex-shrink: 0; }
+      .tc-sos-seg-btn.active .tc-sos-tab-dot { background: #fde047; }
+
+      #tc-sos-viewport { width: 100%; overflow: hidden; touch-action: pan-y; transition: height 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+      #tc-sos-track { display: flex; align-items: flex-start; width: 300%; transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
+      .tc-sos-slide { width: 33.333333%; flex: 0 0 33.333333%; box-sizing: border-box; max-height: 62vh; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; padding: 1px 2px 4px; }
+      .tc-sos-slide::-webkit-scrollbar { width: 4px; }
+      .tc-sos-slide::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 999px; }
+
+      /* Quick Emergency Dial Grid */
+      .tc-sos-quick-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+      .tc-sos-quick-call { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 8px 4px; border-radius: 14px; border: 1px solid rgba(239, 68, 68, 0.28); background: rgba(239, 68, 68, 0.08); text-decoration: none; transition: transform 0.12s ease, background-color 0.15s ease; }
+      .tc-sos-quick-call:hover { background: rgba(239, 68, 68, 0.15); }
+      .tc-sos-quick-call:active { transform: scale(0.95); }
+      .tc-sos-quick-num { font-size: 14px; font-weight: 900; color: #ef4444; line-height: 1.1; }
+      .tc-sos-quick-lbl { font-size: 9.5px; font-weight: 700; color: var(--text-sub); line-height: 1.15; }
+
+      /* Tools Accordion Cards */
+      .tc-tool-card { border-radius: 16px; border: 1px solid var(--border-color, rgba(148, 163, 184, 0.25)); background-color: var(--bg-sub, #f1f5f9); overflow: hidden; transition: border-color 0.16s ease; }
+      .tc-tool-card.open { border-color: rgba(239, 68, 68, 0.45); }
+      .tc-tool-head { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px; background: transparent; border: none; cursor: pointer; text-align: left; }
+      .tc-tool-body { padding: 0 12px 12px; border-top: 1px solid var(--border-color, rgba(148, 163, 184, 0.2)); padding-top: 10px; }
+
       .tc-ride-bar { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 132; width: min(95vw, 600px); display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; border-radius: 16px; background: rgba(185, 28, 28, 0.96); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.25); box-shadow: 0 12px 30px rgba(185, 28, 28, 0.4); }
       .tc-wp-opt-pill { flex: 1 1 0%; text-align: center; padding: 5px 6px; border-radius: 9999px; font-size: 10.5px; font-weight: 800; border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.10); color: #e2e8f0; cursor: pointer; transition: all 0.15s ease; white-space: nowrap; }
       .tc-wp-opt-pill:hover { background: rgba(255, 255, 255, 0.22); }
@@ -484,76 +647,107 @@
     if (!document.getElementById('tc-sos-modal')) {
       document.body.insertAdjacentHTML('beforeend', `
         <div id="tc-sos-modal" class="hidden fixed inset-0 z-[134] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" onclick="if(event.target===this) closeSosModal()">
-          <div class="apple-card max-w-xl w-full p-4 sm:p-6 shadow-2xl border border-red-500/30 my-auto max-h-[92vh] overflow-y-auto">
+          <div class="apple-card max-w-lg w-full p-4 sm:p-5 shadow-2xl border border-red-500/30 my-auto overflow-hidden">
             <div class="flex items-center justify-between pb-3 border-b mb-3" style="border-color: var(--border-color);">
               <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-xl bg-red-500/15 text-red-500 flex items-center justify-center text-sm font-bold border border-red-500/25"><i class="fa-solid fa-phone-volume"></i></div>
-                <div><h3 class="text-sm font-extrabold text-red-500">Emergency &amp; Helplines</h3><p class="text-[10.5px]" style="color: var(--text-sub);">• Contacts Available Offline</p></div>
-              </div>
-              <button type="button" onclick="closeSosModal()" class="w-7 h-7 rounded-full flex items-center justify-center text-xs" style="background-color: var(--bg-sub); color: var(--text-sub);"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-
-            <div class="p-3 rounded-2xl border mb-3" style="background-color: var(--bg-sub); border-color: var(--border-color);">
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                <span class="text-[11px] font-extrabold text-blue-500 flex items-center gap-1.5"><i class="fa-solid fa-location-crosshairs"></i> My Current Location (Inform to 112 / 108)</span>
-                <button type="button" onclick="refreshSosLocation(this)" id="tc-sos-loc-btn" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10.5px] font-bold flex items-center gap-1"><i class="fa-solid fa-crosshairs text-[9px]"></i> Get GPS</button>
-              </div>
-              <div id="tc-sos-loc-box" class="mt-1.5 text-[11px]" style="color: var(--text-sub);">Tap "Get GPS" to read your exact coordinates &amp; nearby landmark.</div>
-            </div>
-
-            <div class="p-3 rounded-2xl border border-red-500/25 bg-red-500/5 mb-3">
-              <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
-                <span class="text-[11px] font-extrabold text-red-500 flex items-center gap-1.5"><i class="fa-solid fa-heart-pulse"></i> Saved Contacts (<span id="tc-ice-count">0</span>/3) &amp; Medical Note</span>
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <button type="button" onclick="openFullScreenIceCard()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10.5px] font-bold shadow-sm inline-flex items-center gap-1 active:scale-95 transition-transform"><i class="fa-solid fa-id-card text-[9.5px]"></i> View ICE Card</button>
-                  <button type="button" onclick="toggleMedicalForm()" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 border border-rose-500/35 text-[10.5px] font-bold inline-flex items-center gap-1 active:scale-95 transition-transform">+ Add Blood / Note</button>
-                  <button type="button" onclick="toggleIceForm()" id="tc-ice-add-btn" class="px-2.5 py-1 rounded-lg bg-blue-600/15 hover:bg-blue-600/25 text-blue-600 dark:text-blue-400 border border-blue-500/35 text-[10.5px] font-bold inline-flex items-center gap-1 active:scale-95 transition-transform">+ Add Contact</button>
+                <div>
+                  <h3 class="text-sm font-extrabold text-red-500">Emergency &amp; Safety Hub</h3>
+                  <p class="text-[10.5px]" style="color: var(--text-sub);">• Available Offline &bull; 1-Tap Help</p>
                 </div>
               </div>
-
-              <div id="tc-ice-medical-display" class="mb-2"></div>
-              <form id="tc-ice-medical-form" onsubmit="saveMedicalInfo(event)" class="hidden mb-2.5 p-2 rounded-xl border grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs" style="background-color: var(--bg-card); border-color: var(--border-color);">
-                <select id="tc-ice-blood" class="px-2 py-1.5 rounded-lg border focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
-                  <option value="">Blood Group</option>
-                  <option value="A+">A+</option><option value="A-">A-</option><option value="B+">B+</option><option value="B-">B-</option>
-                  <option value="O+">O+</option><option value="O-">O-</option><option value="AB+">AB+</option><option value="AB-">AB-</option>
-                </select>
-                <input type="text" id="tc-ice-note" maxlength="90" placeholder="Medical note Blind/Dumb/Deaf/Heart (optional)" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
-                <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold">Save Info</button>
-              </form>
-
-              <div id="tc-ice-display" class="space-y-2"></div>
-              <form id="tc-ice-form" onsubmit="saveIceContact(event)" class="hidden mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                <input type="text" id="tc-ice-name" required placeholder="Name (e.g. Mom)" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
-                <input type="tel" id="tc-ice-phone" required placeholder="+91 98XXXXXXXX" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
-                <button type="submit" class="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold">Save ICE</button>
-              </form>
+              <button type="button" onclick="closeSosModal()" aria-label="Close SOS" class="w-7 h-7 rounded-full flex items-center justify-center text-xs" style="background-color: var(--bg-sub); color: var(--text-sub);"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
-            <div class="mb-3">
-              <div class="text-[10px] font-extrabold uppercase tracking-wider mb-1.5 flex items-center gap-1.5" style="color: var(--text-sub);"><i class="fa-solid fa-bolt text-amber-500"></i> Emergency Tools</div>
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5" id="tc-sos-quick-strip">
-                <button type="button" data-tool="ride" onclick="toggleSosQuickTool('ride')" class="tc-quick-pill"><i class="fa-solid fa-car-side text-purple-500"></i><span>Share Ride</span></button>
-                <button type="button" data-tool="firstaid" onclick="toggleSosQuickTool('firstaid')" class="tc-quick-pill"><i class="fa-solid fa-kit-medical text-emerald-500"></i><span>First Aid / SOS</span></button>
-                <button type="button" data-tool="nearby" onclick="toggleSosQuickTool('nearby')" class="tc-quick-pill"><i class="fa-solid fa-hospital text-rose-500"></i><span>Nearby GPS</span></button>
-                <button type="button" data-tool="lost" onclick="toggleSosQuickTool('lost')" class="tc-quick-pill"><i class="fa-solid fa-mobile-screen-button text-blue-500"></i><span>Lost / UPI</span></button>
+            <div id="tc-sos-tabs" class="tc-sos-seg" role="tablist">
+              <button type="button" data-sostab="call" onclick="tcSwitchSosTab('call')" class="tc-sos-seg-btn active"><i class="fa-solid fa-phone"></i><span>SOS Call</span></button>
+              <button type="button" data-sostab="ice" onclick="tcSwitchSosTab('ice')" class="tc-sos-seg-btn"><i class="fa-solid fa-id-card"></i><span>ICE &amp; Ride</span><span id="tc-sos-ride-dot" class="tc-sos-tab-dot hidden"></span></button>
+              <button type="button" data-sostab="tools" onclick="tcSwitchSosTab('tools')" class="tc-sos-seg-btn"><i class="fa-solid fa-kit-medical"></i><span>Tools</span></button>
+            </div>
+
+            <div id="tc-sos-viewport">
+              <div id="tc-sos-track">
+                <!-- TAB 1: SOS CALL & GPS -->
+                <div id="tc-sos-panel-call" class="tc-sos-slide">
+                  <div class="p-3 rounded-2xl border mb-2.5" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                      <span class="text-[11px] font-extrabold text-blue-500 flex items-center gap-1.5"><i class="fa-solid fa-location-crosshairs"></i> My Current Location (Inform 112 / 108)</span>
+                      <button type="button" onclick="refreshSosLocation(this)" id="tc-sos-loc-btn" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10.5px] font-bold flex items-center gap-1"><i class="fa-solid fa-crosshairs text-[9px]"></i> Get GPS</button>
+                    </div>
+                    <div id="tc-sos-loc-box" class="mt-1.5 text-[11px]" style="color: var(--text-sub);">Tap "Get GPS" to read your exact coordinates &amp; nearby landmark.</div>
+                  </div>
+
+                  <div class="tc-sos-quick-grid">
+                    <a href="tel:112" class="tc-sos-quick-call"><span class="tc-sos-quick-num">112</span><span class="tc-sos-quick-lbl">All SOS</span></a>
+                    <a href="tel:108" class="tc-sos-quick-call"><span class="tc-sos-quick-num">108</span><span class="tc-sos-quick-lbl">Ambulance</span></a>
+                    <a href="tel:181" class="tc-sos-quick-call"><span class="tc-sos-quick-num">181</span><span class="tc-sos-quick-lbl">Women</span></a>
+                    <a href="tel:100" class="tc-sos-quick-call"><span class="tc-sos-quick-num">100</span><span class="tc-sos-quick-lbl">Police</span></a>
+                  </div>
+
+                  <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl mb-2.5" style="background-color: var(--bg-sub); border: 1px solid var(--border-color);">
+                    <i class="fa-solid fa-magnifying-glass text-xs" style="color: var(--text-sub);"></i>
+                    <input type="text" id="tc-sos-search" oninput="renderSosList()" placeholder="Search police, cyber, 1930, water, gas, power..." class="bg-transparent text-xs focus:outline-none w-full py-1" style="color: var(--text-main);">
+                  </div>
+
+                  <div id="tc-sos-pills" class="flex items-center gap-1.5 overflow-x-auto desktop-scrollbar pb-2 mb-2.5" style="-webkit-overflow-scrolling: touch;">
+                    <button type="button" onclick="setSosCategory('all', this)" class="choice-pill selected-red">All</button>
+                    <button type="button" onclick="setSosCategory('sos', this)" class="choice-pill">Immediate SOS</button>
+                    <button type="button" onclick="setSosCategory('safety', this)" class="choice-pill">Cyber &amp; Care</button>
+                    <button type="button" onclick="setSosCategory('civic', this)" class="choice-pill">Telangana / Hyd</button>
+                    <button type="button" onclick="setSosCategory('utility', this)" class="choice-pill">Gas, Rail &amp; Consumer</button>
+                  </div>
+
+                  <div id="tc-sos-list" class="space-y-2"></div>
+                </div>
+
+                <!-- TAB 2: ICE CARD & SHARE RIDE -->
+                <div id="tc-sos-panel-ice" class="tc-sos-slide space-y-3">
+                  <div class="p-3 rounded-2xl border border-red-500/25 bg-red-500/5">
+                    <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
+                      <span class="text-[11px] font-extrabold text-red-500 flex items-center gap-1.5"><i class="fa-solid fa-heart-pulse"></i> Traveller &amp; Contacts (<span id="tc-ice-count">0</span>/3)</span>
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <button type="button" onclick="toggleMedicalForm()" id="tc-ice-med-btn" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 border border-rose-500/35 text-[10.5px] font-bold inline-flex items-center gap-1 active:scale-95 transition-transform">+ Traveller / Blood</button>
+                        <button type="button" onclick="toggleIceForm()" id="tc-ice-add-btn" class="px-2.5 py-1 rounded-lg bg-blue-600/15 hover:bg-blue-600/25 text-blue-600 dark:text-blue-400 border border-blue-500/35 text-[10.5px] font-bold inline-flex items-center gap-1 active:scale-95 transition-transform">+ Add Contact</button>
+                      </div>
+                    </div>
+
+                    <div id="tc-ice-medical-display" class="mb-2"></div>
+                    <form id="tc-ice-medical-form" onsubmit="saveMedicalInfo(event)" class="hidden mb-2.5 p-2.5 rounded-xl border space-y-2 text-xs" style="background-color: var(--bg-card); border-color: var(--border-color);">
+                      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <input type="text" id="tc-ice-traveller-name" required maxlength="50" oninput="document.getElementById('tc-ice-med-err')?.classList.add('hidden')" placeholder="Traveller Name * (Mandatory)" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
+                        <input type="number" id="tc-ice-traveller-age" min="1" max="120" placeholder="Age (Optional)" class="px-2.5 py-1.5 rounded-lg border focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
+                      </div>
+                      <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                        <select id="tc-ice-blood" class="px-2 py-1.5 rounded-lg border focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
+                          <option value="">Blood Group (Opt)</option>
+                          <option value="A+">A+</option><option value="A-">A-</option><option value="B+">B+</option><option value="B-">B-</option>
+                          <option value="O+">O+</option><option value="O-">O-</option><option value="AB+">AB+</option><option value="AB-">AB-</option>
+                        </select>
+                        <input type="text" id="tc-ice-note" maxlength="90" placeholder="Medical note Blind/Dumb/Deaf/Heart (optional)" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border focus:outline-none" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">
+                        <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold">Save Info</button>
+                      </div>
+                      <div id="tc-ice-med-err" class="hidden text-[11px] font-bold text-red-500"></div>
+                    </form>
+
+                    <div id="tc-ice-display" class="space-y-2 mb-2.5"></div>
+                    <form id="tc-ice-form" onsubmit="saveIceContact(event)" class="hidden mb-2.5 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                      <input type="text" id="tc-ice-name" required placeholder="Name (e.g. Mom)" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
+                      <input type="tel" id="tc-ice-phone" required placeholder="+91 98XXXXXXXX" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
+                      <button type="submit" class="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold">Save ICE</button>
+                    </form>
+
+                    <button type="button" onclick="openFullScreenIceCard()" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-sm flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform">
+                      <i class="fa-solid fa-id-card"></i> View &amp; Download ICE Lock-Screen Card
+                    </button>
+                  </div>
+
+                  <div id="tc-sos-ride-card" class="p-3 rounded-2xl border" style="background-color: var(--bg-sub); border-color: var(--border-color);"></div>
+                </div>
+
+                <!-- TAB 3: TOOLS (FIRST AID, NEARBY GPS, LOST / UPI) -->
+                <div id="tc-sos-panel-tools" class="tc-sos-slide space-y-2.5"></div>
               </div>
-              <div id="tc-sos-tool-panel" class="hidden mt-2 p-3 rounded-2xl border" style="background-color: var(--bg-sub); border-color: var(--border-color);"></div>
             </div>
-
-            <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl mb-3" style="background-color: var(--bg-sub); border: 1px solid var(--border-color);">
-              <i class="fa-solid fa-magnifying-glass text-xs" style="color: var(--text-sub);"></i>
-              <input type="text" id="tc-sos-search" oninput="renderSosList()" placeholder="Search police, cyber, 1930, water, gas, power..." class="bg-transparent text-xs focus:outline-none w-full py-1" style="color: var(--text-main);">
-            </div>
-
-            <div id="tc-sos-pills" class="flex items-center gap-1.5 overflow-x-auto desktop-scrollbar pb-2 mb-3" style="-webkit-overflow-scrolling: touch;">
-              <button type="button" onclick="setSosCategory('all', this)" class="choice-pill selected-red">All</button>
-              <button type="button" onclick="setSosCategory('sos', this)" class="choice-pill">Immediate SOS</button>
-              <button type="button" onclick="setSosCategory('safety', this)" class="choice-pill">Cyber &amp; Care</button>
-              <button type="button" onclick="setSosCategory('civic', this)" class="choice-pill">Telangana / Hyd</button>
-              <button type="button" onclick="setSosCategory('utility', this)" class="choice-pill">Gas, Rail &amp; Consumer</button>
-            </div>
-            <div id="tc-sos-list" class="space-y-2.5 max-h-[34vh] overflow-y-auto pr-1"></div>
           </div>
         </div>
       `);
@@ -566,152 +760,269 @@
         </div>
       `);
     }
+
+    setupSosSwipePager();
   }
 
-  /* ---------- Quick Emergency Tools Panel ---------- */
-  window.toggleSosQuickTool = function (toolKey) {
-    activeQuickTool = (activeQuickTool === toolKey) ? '' : toolKey;
-    document.querySelectorAll('#tc-sos-quick-strip .tc-quick-pill').forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-tool') === activeQuickTool));
-    renderSosQuickToolPanel();
+  /* ---------- 3-Tab Pager & Swipe ---------- */
+  function syncSosViewportHeight(instant = false) {
+    const modal = document.getElementById('tc-sos-modal');
+    if (modal && modal.classList.contains('hidden')) return;
+    const vp = document.getElementById('tc-sos-viewport');
+    const slide = document.getElementById(`tc-sos-panel-${activeSosTab}`);
+    if (!vp || !slide) return;
+    const h = slide.offsetHeight;
+    if (!h) return;
+    if (instant) {
+      const old = vp.style.transition;
+      vp.style.transition = 'none';
+      vp.style.height = `${h}px`;
+      void vp.offsetHeight;
+      vp.style.transition = old;
+    } else {
+      vp.style.height = `${h}px`;
+    }
+  }
+
+  window.tcSwitchSosTab = function (tab, instant = false) {
+    if (!SOS_TABS.includes(tab)) tab = 'call';
+    activeSosTab = tab;
+    const idx = SOS_TABS.indexOf(tab);
+    document.querySelectorAll('#tc-sos-tabs .tc-sos-seg-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.sostab === activeSosTab));
+    const track = document.getElementById('tc-sos-track');
+    if (track) {
+      track.style.transition = instant ? 'none' : 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
+      track.style.transform = `translate3d(-${(idx * 100) / SOS_TABS.length}%, 0, 0)`;
+      if (instant) { void track.offsetWidth; track.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)'; }
+    }
+    if (activeSosTab === 'ice') { renderIceSection(); renderSosRideSection(); }
+    if (activeSosTab === 'tools') renderSosToolsTab();
+    requestAnimationFrame(() => syncSosViewportHeight(instant));
   };
 
-  function renderSosQuickToolPanel() {
-    const panel = document.getElementById('tc-sos-tool-panel');
-    if (!panel) return;
-    if (!activeQuickTool) { panel.classList.add('hidden'); panel.innerHTML = ''; return; }
-    panel.classList.remove('hidden');
+  function setupSosSwipePager() {
+    const vp = document.getElementById('tc-sos-viewport'), track = document.getElementById('tc-sos-track');
+    if (!vp || !track || vp.dataset.tcSwipeReady === '1') return;
+    vp.dataset.tcSwipeReady = '1';
+    let dragging = false, lockedAxis = '', startX = 0, startY = 0, startTime = 0, lastDx = 0, vpW = 1, startIdx = 0;
+    vp.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1 || e.target.closest('#tc-sos-pills, input, select, textarea')) { dragging = false; return; }
+      dragging = true; lockedAxis = ''; startX = e.touches[0].clientX; startY = e.touches[0].clientY;
+      startTime = Date.now(); lastDx = 0; vpW = Math.max(1, vp.clientWidth); startIdx = Math.max(0, SOS_TABS.indexOf(activeSosTab));
+    }, { passive: true });
+    vp.addEventListener('touchmove', (e) => {
+      if (!dragging || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - startX, dy = e.touches[0].clientY - startY;
+      if (!lockedAxis) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; lockedAxis = Math.abs(dx) > Math.abs(dy) * 1.4 ? 'x' : 'y'; }
+      if (lockedAxis === 'y') { dragging = false; return; }
+      e.preventDefault(); lastDx = dx;
+      let effectiveDx = dx;
+      if ((startIdx === 0 && dx > 0) || (startIdx === SOS_TABS.length - 1 && dx < 0)) effectiveDx = dx * 0.25;
+      track.style.transition = 'none';
+      track.style.transform = `translate3d(${-startIdx * vpW + effectiveDx}px, 0, 0)`;
+    }, { passive: false });
+    const finishSwipe = () => {
+      if (!dragging) return; dragging = false; if (lockedAxis !== 'x') return;
+      const velocity = Math.abs(lastDx) / Math.max(1, Date.now() - startTime);
+      let targetIdx = startIdx;
+      if (Math.abs(lastDx) > 42 || (Math.abs(lastDx) > 18 && velocity > 0.35)) {
+        if (lastDx < 0 && startIdx < SOS_TABS.length - 1) targetIdx = startIdx + 1;
+        else if (lastDx > 0 && startIdx > 0) targetIdx = startIdx - 1;
+      }
+      window.tcSwitchSosTab(SOS_TABS[targetIdx], false);
+    };
+    vp.addEventListener('touchend', finishSwipe, { passive: true });
+    vp.addEventListener('touchcancel', finishSwipe, { passive: true });
+  }
 
-    const closeHeader = (title, iconClass) => `
-      <div class="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b" style="border-color: var(--border-color);">
-        <span class="text-xs font-extrabold flex items-center gap-1.5" style="color: var(--text-main);"><i class="${iconClass}"></i> ${title}</span>
-        <button type="button" onclick="toggleSosQuickTool('${activeQuickTool}')" class="text-[10.5px] font-bold hover:underline" style="color: var(--text-sub);">Close ✕</button>
+  /* ---------- Tab 2: Ride Check-In Card ---------- */
+  function renderSosRideSection() {
+    const card = document.getElementById('tc-sos-ride-card');
+    if (!card) return;
+    const savedRide = loadActiveRide();
+    const iceCount = loadIceData().contacts.length;
+    const defaultFrom = savedRide?.from || cachedAreaName || '';
+    card.innerHTML = `
+      <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b" style="border-color: var(--border-color);">
+        <span class="text-xs font-extrabold flex items-center gap-1.5" style="color: var(--text-main);">
+          <i class="fa-solid fa-car-side text-purple-500"></i> Share Ride Check-In
+        </span>
+        ${savedRide ? `<span class="px-2 py-0.5 rounded-full bg-red-500/15 text-red-500 text-[9.5px] font-black">Trip Active</span>` : `<span class="text-[10px] font-semibold" style="color: var(--text-sub);">Travel Safety</span>`}
+      </div>
+      <div class="space-y-2 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input type="text" id="tc-ride-from" oninput="onRideInputChange()" required value="${esc(defaultFrom)}" placeholder="From * (e.g. Panjagutta)" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
+          <input type="text" id="tc-ride-dest" oninput="onRideInputChange()" required value="${esc(savedRide?.dest || '')}" placeholder="To * (e.g. LB Nagar)" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
+          <input type="text" id="tc-ride-vehicle" oninput="onRideInputChange()" required value="${esc(savedRide?.vehicle || '')}" placeholder="Cab / Auto No. *" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
+        </div>
+        <div id="tc-ride-err" class="hidden text-[11px] font-bold text-red-500"></div>
+        <div id="tc-ride-save-hint" class="${savedRide ? 'hidden' : ''} text-[10.5px] font-semibold text-blue-500">Save / Update Trip to unlock WhatsApp, SMS &amp; Trip ICE Card</div>
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="text-[10.5px]" style="color: var(--text-sub);">${iceCount > 0 ? 'All 3 fields required • ICE ready.' : 'All 3 fields required.'}</span>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button type="button" id="tc-ride-save-btn" onclick="saveRideOnly(this)" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold flex items-center gap-1"><i class="fa-solid fa-bookmark"></i> ${savedRide ? 'Update Trip' : 'Save Trip'}</button>
+            <span id="tc-ride-share-btns" class="${savedRide ? 'inline-flex' : 'hidden'} items-center gap-1.5">
+              <button type="button" onclick="sendRideCheckIn('whatsapp', this)" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
+              <button type="button" onclick="sendRideCheckIn('sms', this)" class="px-2.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-[11px] font-bold flex items-center gap-1"><i class="fa-solid fa-comment-sms"></i> SMS</button>
+            </span>
+          </div>
+        </div>
+        <div id="tc-ride-wp-prompt" class="${savedRide ? '' : 'hidden'} p-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 flex items-center justify-between gap-2 flex-wrap">
+          <div class="text-[10.5px]" style="color: var(--text-main);"><b>Trip saved on ICE Card</b> • Time, Route &amp; Cab included.</div>
+          <button type="button" onclick="endActiveRide()" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white text-[10.5px] font-bold">Reached ✓</button>
+        </div>
+        <div class="pt-2 border-t flex items-center gap-1.5 flex-wrap text-[10.5px]" style="border-color: var(--border-color);">
+          <a href="tel:181" class="px-2 py-1 rounded-lg bg-red-600 text-white font-bold">Women 181</a>
+          <a href="https://wa.me/919441669988" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-emerald-600/15 text-emerald-600 font-bold">TS SHE Teams WA ↗</a>
+          <a href="tel:9490616555" class="px-2 py-1 rounded-lg border font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">Hyd SHE: 9490616555</a>
+          <a href="tel:9490617444" class="px-2 py-1 rounded-lg border font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">Cyberabad SHE: 9490617444</a>
+        </div>
       </div>
     `;
+    requestAnimationFrame(() => syncSosViewportHeight(true));
+  }
 
-    if (activeQuickTool === 'nearby') {
-      const places = [
-        { q: 'hospital', label: 'Hospitals', icon: 'fa-hospital text-rose-500' },
-        { q: '24 hour pharmacy', label: '24×7 Pharmacy', icon: 'fa-prescription-bottle-medical text-emerald-500' },
-        { q: 'blood bank', label: 'Blood Banks', icon: 'fa-droplet text-red-500' },
-        { q: 'police station', label: 'Police Station', icon: 'fa-shield-halved text-blue-500' },
-        { q: 'fire station', label: 'Fire Station', icon: 'fa-fire-extinguisher text-orange-500' },
-        { q: 'Jan Aushadhi Kendra', label: 'Jan Aushadhi', icon: 'fa-pills text-teal-500' }
-      ];
-      panel.innerHTML = `
-        ${closeHeader('Nearby Emergency Finder (Google Maps GPS)', 'fa-solid fa-hospital text-rose-500')}
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-2.5">
-          ${places.map(p => `<button type="button" onclick="openNearbyMaps('${esc(p.q)}', this)" class="p-2 rounded-xl border text-left text-[11px] font-bold flex items-center gap-2 hover:border-blue-500/40" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);"><i class="fa-solid ${p.icon}"></i><span>${p.label}</span></button>`).join('')}
-        </div>
-        <div class="flex items-center justify-between gap-2 flex-wrap pt-2 border-t text-[10.5px]" style="border-color: var(--border-color); color: var(--text-sub);">
-          <span>Check live blood availability (Govt of India):</span>
-          <a href="https://eraktkosh.mohfw.gov.in/" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold">e-RaktKosh Portal ↗</a>
-        </div>
-      `;
+  /* ---------- Tab 3: Clean Tools Accordion ---------- */
+  window.toggleSosQuickTool = function (toolKey) {
+    if (toolKey === 'ride') {
+      window.tcSwitchSosTab('ice', false);
       return;
     }
+    window.tcSwitchSosTab('tools', false);
+    activeToolCard = (activeToolCard === toolKey) ? '' : toolKey;
+    renderSosToolsTab();
+  };
 
-    if (activeQuickTool === 'firstaid') {
-      const g = FIRST_AID_GUIDES[activeFirstAidTab] || FIRST_AID_GUIDES.cpr;
-      panel.innerHTML = `
-        ${closeHeader('Offline First-Aid, Whistle & Screen Strobe', 'fa-solid fa-kit-medical text-emerald-500')}
-        <div class="grid grid-cols-2 gap-2 mb-2.5">
-          <button type="button" id="tc-whistle-btn" onclick="toggleSosWhistle()" class="px-3 py-2 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1.5 ${isWhistleOn ? 'bg-red-600 text-white' : 'bg-amber-500/15 text-amber-600 border border-amber-500/35'}"><i class="fa-solid fa-volume-high"></i> ${isWhistleOn ? 'Stop SOS Whistle' : 'SOS Audio Whistle'}</button>
-          <button type="button" onclick="startSosStrobe()" class="px-3 py-2 rounded-xl bg-red-500/15 text-red-500 border border-red-500/35 text-[11px] font-extrabold flex items-center justify-center gap-1.5"><i class="fa-solid fa-lightbulb"></i> Screen Strobe Signal</button>
-        </div>
-        <div class="flex items-center gap-1.5 overflow-x-auto pb-2 mb-2">
-          <button type="button" onclick="setFirstAidTab('cpr')" class="choice-pill ${activeFirstAidTab === 'cpr' ? 'selected-red' : ''}">CPR</button>
-          <button type="button" onclick="setFirstAidTab('snake')" class="choice-pill ${activeFirstAidTab === 'snake' ? 'selected-red' : ''}">Snakebite</button>
-          <button type="button" onclick="setFirstAidTab('bleed')" class="choice-pill ${activeFirstAidTab === 'bleed' ? 'selected-red' : ''}">Bleeding / Choke</button>
-          <button type="button" onclick="setFirstAidTab('burns')" class="choice-pill ${activeFirstAidTab === 'burns' ? 'selected-red' : ''}">Burns / Shock</button>
-        </div>
-        <div class="p-2.5 rounded-xl border text-[11px] space-y-2" style="background-color: var(--bg-card); border-color: var(--border-color);">
-          <div class="font-extrabold" style="color: var(--text-main);">${esc(g.title)}</div>
-          <div class="space-y-1 text-emerald-600 dark:text-emerald-400">${g.dos.map(d => `<div><b>✓ DO:</b> <span style="color: var(--text-main);">${esc(d)}</span></div>`).join('')}</div>
-          <div class="space-y-1 text-red-500">${g.donts.map(d => `<div><b>✕ DON'T:</b> <span style="color: var(--text-sub);">${esc(d)}</span></div>`).join('')}</div>
-        </div>
-      `;
-      return;
-    }
+  window.toggleToolAccordion = function (toolKey) {
+    activeToolCard = (activeToolCard === toolKey) ? '' : toolKey;
+    renderSosToolsTab();
+    requestAnimationFrame(() => syncSosViewportHeight(true));
+  };
 
-    if (activeQuickTool === 'lost') {
-      const banks = [
-        { name: 'SBI Fraud', num: '1800111109', label: '1800-11-1109' },
-        { name: 'HDFC Block', num: '18002586161', label: '1800-258-6161' },
-        { name: 'ICICI Block', num: '18002662', label: '1800-2662' },
-        { name: 'Axis Care', num: '18004195577', label: '1800-419-5577' },
-        { name: 'Kotak Fraud', num: '18002090000', label: '1800-209-0000' }
-      ];
-      panel.innerHTML = `
-        ${closeHeader('Lost Phone, SIM & UPI Freeze Kit', 'fa-solid fa-mobile-screen-button text-blue-500')}
-        <div class="space-y-2 text-[11px]">
-          <div class="p-2 rounded-xl border flex items-center justify-between gap-2 flex-wrap" style="background-color: var(--bg-card); border-color: var(--border-color);">
-            <span class="font-bold" style="color: var(--text-main);">1. Lock / Erase Device</span>
-            <div class="flex items-center gap-1.5">
-              <a href="https://www.google.com/android/find/" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-blue-600/15 text-blue-500 font-bold">Android Find ↗</a>
-              <a href="https://www.icloud.com/find/" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-slate-500/15 font-bold" style="color: var(--text-main);">iPhone iCloud ↗</a>
+  function renderSosToolsTab() {
+    const panel = document.getElementById('tc-sos-panel-tools');
+    if (!panel) return;
+
+    const g = FIRST_AID_GUIDES[activeFirstAidTab] || FIRST_AID_GUIDES.cpr;
+    const places = [
+      { q: 'hospital', label: 'Hospitals', icon: 'fa-hospital text-rose-500' },
+      { q: '24 hour pharmacy', label: '24×7 Pharmacy', icon: 'fa-prescription-bottle-medical text-emerald-500' },
+      { q: 'blood bank', label: 'Blood Banks', icon: 'fa-droplet text-red-500' },
+      { q: 'police station', label: 'Police Station', icon: 'fa-shield-halved text-blue-500' },
+      { q: 'fire station', label: 'Fire Station', icon: 'fa-fire-extinguisher text-orange-500' },
+      { q: 'Jan Aushadhi Kendra', label: 'Jan Aushadhi', icon: 'fa-pills text-teal-500' }
+    ];
+    const banks = [
+      { name: 'SBI Fraud', num: '1800111109', label: '1800-11-1109' },
+      { name: 'HDFC Block', num: '18002586161', label: '1800-258-6161' },
+      { name: 'ICICI Block', num: '18002662', label: '1800-2662' },
+      { name: 'Axis Care', num: '18004195577', label: '1800-419-5577' },
+      { name: 'Kotak Fraud', num: '18002090000', label: '1800-209-0000' }
+    ];
+
+    panel.innerHTML = `
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" id="tc-whistle-btn" onclick="toggleSosWhistle()" class="px-3 py-2.5 rounded-2xl text-[11px] font-extrabold flex items-center justify-center gap-1.5 ${isWhistleOn ? 'bg-red-600 text-white shadow' : 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/35'}"><i class="fa-solid fa-volume-high"></i> ${isWhistleOn ? 'Stop SOS Whistle' : 'SOS Audio Whistle'}</button>
+        <button type="button" onclick="startSosStrobe()" class="px-3 py-2.5 rounded-2xl bg-red-500/15 text-red-500 border border-red-500/35 text-[11px] font-extrabold flex items-center justify-center gap-1.5"><i class="fa-solid fa-lightbulb"></i> Screen Strobe Signal</button>
+      </div>
+
+      <!-- 1. First Aid Guide -->
+      <div class="tc-tool-card ${activeToolCard === 'firstaid' ? 'open' : ''}">
+        <button type="button" onclick="toggleToolAccordion('firstaid')" class="tc-tool-head">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center text-xs flex-shrink-0"><i class="fa-solid fa-kit-medical"></i></div>
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold truncate" style="color: var(--text-main);">Offline First-Aid Guide</div>
+              <div class="text-[10.5px] truncate" style="color: var(--text-sub);">CPR, Snakebite, Bleeding &amp; Burns</div>
             </div>
           </div>
-          <div class="p-2 rounded-xl border flex items-center justify-between gap-2 flex-wrap" style="background-color: var(--bg-card); border-color: var(--border-color);">
-            <span class="font-bold" style="color: var(--text-main);">2. Block IMEI &amp; Check SIMs</span>
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <a href="https://www.ceir.gov.in/" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-red-600 text-white font-bold">CEIR Block ↗</a>
-              <a href="https://tafcop.sancharsaathi.gov.in/" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-blue-600/15 text-blue-500 font-bold">TAFCOP SIMs ↗</a>
-              <a href="https://sancharsaathi.gov.in/" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-600 font-bold">Chakshu Fraud ↗</a>
+          <i class="fa-solid fa-chevron-${activeToolCard === 'firstaid' ? 'up' : 'down'} text-[11px] flex-shrink-0" style="color: var(--text-sub);"></i>
+        </button>
+        ${activeToolCard === 'firstaid' ? `
+          <div class="tc-tool-body">
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-2 mb-2">
+              <button type="button" onclick="setFirstAidTab('cpr')" class="choice-pill ${activeFirstAidTab === 'cpr' ? 'selected-red' : ''}">CPR</button>
+              <button type="button" onclick="setFirstAidTab('snake')" class="choice-pill ${activeFirstAidTab === 'snake' ? 'selected-red' : ''}">Snakebite</button>
+              <button type="button" onclick="setFirstAidTab('bleed')" class="choice-pill ${activeFirstAidTab === 'bleed' ? 'selected-red' : ''}">Bleeding / Choke</button>
+              <button type="button" onclick="setFirstAidTab('burns')" class="choice-pill ${activeFirstAidTab === 'burns' ? 'selected-red' : ''}">Burns / Shock</button>
+            </div>
+            <div class="p-2.5 rounded-xl border text-[11px] space-y-2" style="background-color: var(--bg-card); border-color: var(--border-color);">
+              <div class="font-extrabold" style="color: var(--text-main);">${esc(g.title)}</div>
+              <div class="space-y-1 text-emerald-600 dark:text-emerald-400">${g.dos.map(d => `<div><b>✓ DO:</b> <span style="color: var(--text-main);">${esc(d)}</span></div>`).join('')}</div>
+              <div class="space-y-1 text-red-500">${g.donts.map(d => `<div><b>✕ DON'T:</b> <span style="color: var(--text-sub);">${esc(d)}</span></div>`).join('')}</div>
             </div>
           </div>
-          <div class="p-2 rounded-xl border space-y-1.5" style="background-color: var(--bg-card); border-color: var(--border-color);">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <span class="font-bold" style="color: var(--text-main);">3. Freeze UPI / Report Fraud</span>
+        ` : ''}
+      </div>
+
+      <!-- 2. Nearby Emergency GPS -->
+      <div class="tc-tool-card ${activeToolCard === 'nearby' ? 'open' : ''}">
+        <button type="button" onclick="toggleToolAccordion('nearby')" class="tc-tool-head">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-xl bg-rose-500/15 text-rose-500 flex items-center justify-center text-xs flex-shrink-0"><i class="fa-solid fa-hospital"></i></div>
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold truncate" style="color: var(--text-main);">Nearby Hospitals &amp; Police (GPS)</div>
+              <div class="text-[10.5px] truncate" style="color: var(--text-sub);">Hospitals, Pharmacy, Blood Banks &amp; Police</div>
+            </div>
+          </div>
+          <i class="fa-solid fa-chevron-${activeToolCard === 'nearby' ? 'up' : 'down'} text-[11px] flex-shrink-0" style="color: var(--text-sub);"></i>
+        </button>
+        ${activeToolCard === 'nearby' ? `
+          <div class="tc-tool-body">
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-2.5">
+              ${places.map(p => `<button type="button" onclick="openNearbyMaps('${esc(p.q)}', this)" class="p-2 rounded-xl border text-left text-[11px] font-bold flex items-center gap-2 hover:border-blue-500/40" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);"><i class="fa-solid ${p.icon}"></i><span>${p.label}</span></button>`).join('')}
+            </div>
+            <div class="flex items-center justify-between gap-2 flex-wrap pt-2 border-t text-[10.5px]" style="border-color: var(--border-color); color: var(--text-sub);">
+              <span>Live blood stock (Govt of India):</span>
+              <a href="https://eraktkosh.mohfw.gov.in/" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold">e-RaktKosh Portal ↗</a>
+            </div>
+          </div>
+        ` : ''}
+      </div>
+
+      <!-- 3. Lost Phone, SIM & UPI Freeze -->
+      <div class="tc-tool-card ${activeToolCard === 'lost' ? 'open' : ''}">
+        <button type="button" onclick="toggleToolAccordion('lost')" class="tc-tool-head">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-500 flex items-center justify-center text-xs flex-shrink-0"><i class="fa-solid fa-mobile-screen-button"></i></div>
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold truncate" style="color: var(--text-main);">Lost Phone, SIM &amp; UPI Freeze</div>
+              <div class="text-[10.5px] truncate" style="color: var(--text-sub);">IMEI Block (CEIR), 1930 Cyber &amp; Bank Fraud</div>
+            </div>
+          </div>
+          <i class="fa-solid fa-chevron-${activeToolCard === 'lost' ? 'up' : 'down'} text-[11px] flex-shrink-0" style="color: var(--text-sub);"></i>
+        </button>
+        ${activeToolCard === 'lost' ? `
+          <div class="tc-tool-body space-y-2 text-[11px]">
+            <div class="p-2 rounded-xl border flex items-center justify-between gap-2 flex-wrap" style="background-color: var(--bg-card); border-color: var(--border-color);">
+              <span class="font-bold" style="color: var(--text-main);">1. Lock / Erase Device</span>
               <div class="flex items-center gap-1.5">
-                <a href="tel:1930" class="px-2.5 py-1 rounded-lg bg-red-600 text-white font-bold"><i class="fa-solid fa-phone text-[9px] mr-1"></i>Call 1930</a>
-                <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-blue-600/15 text-blue-500 font-bold">CyberCrime ↗</a>
+                <a href="https://www.google.com/android/find/" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-blue-600/15 text-blue-500 font-bold">Android Find ↗</a>
+                <a href="https://www.icloud.com/find/" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-slate-500/15 font-bold" style="color: var(--text-main);">iPhone iCloud ↗</a>
               </div>
             </div>
-            <div class="flex items-center gap-1.5 flex-wrap pt-1">${banks.map(b => `<a href="tel:${b.num}" class="px-2 py-1 rounded-lg border text-[10px] font-bold" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">${esc(b.name)}: ${esc(b.label)}</a>`).join('')}</div>
-          </div>
-        </div>
-      `;
-      return;
-    }
-
-    if (activeQuickTool === 'ride') {
-      const savedRide = loadActiveRide();
-      const iceCount = loadIceData().contacts.length;
-      const defaultFrom = savedRide?.from || cachedAreaName || '';
-      panel.innerHTML = `
-        ${closeHeader('Travel & Women Safety Ride Check-In', 'fa-solid fa-car-side text-purple-500')}
-        <div class="space-y-2 text-xs">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <input type="text" id="tc-ride-from" oninput="onRideInputChange()" required value="${esc(defaultFrom)}" placeholder="From * (e.g. Panjagutta)" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
-            <input type="text" id="tc-ride-dest" oninput="onRideInputChange()" required value="${esc(savedRide?.dest || '')}" placeholder="To * (e.g. LB Nagar)" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
-            <input type="text" id="tc-ride-vehicle" oninput="onRideInputChange()" required value="${esc(savedRide?.vehicle || '')}" placeholder="Cab / Auto No. *" class="px-2.5 py-1.5 rounded-xl border focus:outline-none" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
-          </div>
-          <div id="tc-ride-err" class="hidden text-[11px] font-bold text-red-500"></div>
-          <div id="tc-ride-save-hint" class="${savedRide ? 'hidden' : ''} text-[10.5px] font-semibold text-blue-500">Save / Update Trip to unlock WhatsApp, SMS &amp; Trip ICE Card</div>
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <span class="text-[10.5px]" style="color: var(--text-sub);">${iceCount > 0 ? 'All 3 fields required • ICE ready.' : 'All 3 fields required.'}</span>
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <button type="button" id="tc-ride-save-btn" onclick="saveRideOnly(this)" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold flex items-center gap-1"><i class="fa-solid fa-bookmark"></i> ${savedRide ? 'Update Trip' : 'Save Trip'}</button>
-              <span id="tc-ride-share-btns" class="${savedRide ? 'inline-flex' : 'hidden'} items-center gap-1.5">
-                <button type="button" onclick="sendRideCheckIn('whatsapp', this)" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
-                <button type="button" onclick="sendRideCheckIn('sms', this)" class="px-2.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-[11px] font-bold flex items-center gap-1"><i class="fa-solid fa-comment-sms"></i> SMS</button>
-              </span>
+            <div class="p-2 rounded-xl border flex items-center justify-between gap-2 flex-wrap" style="background-color: var(--bg-card); border-color: var(--border-color);">
+              <span class="font-bold" style="color: var(--text-main);">2. Block IMEI &amp; Check SIMs</span>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <a href="https://www.ceir.gov.in/" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-red-600 text-white font-bold">CEIR Block ↗</a>
+                <a href="https://tafcop.sancharsaathi.gov.in/" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-blue-600/15 text-blue-500 font-bold">TAFCOP SIMs ↗</a>
+                <a href="https://sancharsaathi.gov.in/" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-600 font-bold">Chakshu Fraud ↗</a>
+              </div>
+            </div>
+            <div class="p-2 rounded-xl border space-y-1.5" style="background-color: var(--bg-card); border-color: var(--border-color);">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="font-bold" style="color: var(--text-main);">3. Freeze UPI / Report Fraud</span>
+                <div class="flex items-center gap-1.5">
+                  <a href="tel:1930" class="px-2.5 py-1 rounded-lg bg-red-600 text-white font-bold"><i class="fa-solid fa-phone text-[9px] mr-1"></i>Call 1930</a>
+                  <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-blue-600/15 text-blue-500 font-bold">CyberCrime ↗</a>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap pt-1">${banks.map(b => `<a href="tel:${b.num}" class="px-2 py-1 rounded-lg border text-[10px] font-bold" style="background-color: var(--bg-sub); color: var(--text-main); border-color: var(--border-color);">${esc(b.name)}: ${esc(b.label)}</a>`).join('')}</div>
             </div>
           </div>
-          <div id="tc-ride-wp-prompt" class="${savedRide ? '' : 'hidden'} p-2.5 rounded-xl border border-blue-500/30 bg-blue-500/10 flex items-center justify-between gap-2 flex-wrap">
-            <div class="text-[11px]" style="color: var(--text-main);"><b>Trip ICE Card Ready:</b> Includes Time, From, To &amp; Cab.</div>
-            <button type="button" onclick="openFullScreenIceCard()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1 shadow-sm"><i class="fa-solid fa-id-card text-[10px]"></i> View ICE Card</button>
-          </div>
-          <div class="pt-2 border-t flex items-center gap-1.5 flex-wrap text-[10.5px]" style="border-color: var(--border-color);">
-            <a href="tel:181" class="px-2 py-1 rounded-lg bg-red-600 text-white font-bold">Women 181</a>
-            <a href="tel:112" class="px-2 py-1 rounded-lg bg-red-600 text-white font-bold">Police 112</a>
-            <a href="https://wa.me/919441669988" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-emerald-600/15 text-emerald-600 font-bold">TS SHE Teams WA ↗</a>
-            <a href="tel:9490616555" class="px-2 py-1 rounded-lg border font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">Hyd SHE: 9490616555</a>
-            <a href="tel:9490617444" class="px-2 py-1 rounded-lg border font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">Cyberabad SHE: 9490617444</a>
-          </div>
-        </div>
-      `;
-    }
+        ` : ''}
+      </div>
+    `;
   }
 
   function applyLivePreviewLayout(wpPos, cardAlpha) {
@@ -727,7 +1038,7 @@
       cardEl.style.background = `rgba(255, 255, 255, ${alphaNum})`;
       cardEl.querySelectorAll('[data-ice-inner]').forEach((el) => {
         const tone = el.getAttribute('data-ice-inner');
-        el.style.background = tone === 'trip' ? `rgba(254, 242, 242, ${innerAlpha})` : (tone === 'med' ? `rgba(255, 241, 242, ${innerAlpha})` : `rgba(248, 250, 252, ${innerAlpha})`);
+        el.style.background = tone === 'trip' ? `rgba(254, 242, 242, ${innerAlpha})` : (tone === 'med' ? `rgba(255, 241, 242, ${innerAlpha})` : (tone === 'traveller' ? `rgba(241, 245, 249, ${innerAlpha})` : `rgba(248, 250, 252, ${innerAlpha})`));
       });
     }
     document.querySelectorAll('[data-wp-pos]').forEach((btn) => btn.classList.toggle('active', btn.getAttribute('data-wp-pos') === wpPos));
@@ -745,33 +1056,45 @@
     applyLivePreviewLayout(localStorage.getItem('tc_wp_pos_v1') || 'low', str);
   };
 
-  window.openNearbyMaps = function (query, btnEl) {
-    if (cachedCoords) { window.open(`https://www.google.com/maps/search/${encodeURIComponent(query)}/@${cachedCoords.latitude.toFixed(6)},${cachedCoords.longitude.toFixed(6)},15z`, '_blank', 'noopener'); return; }
-    if (!navigator.geolocation) { window.open(`https://www.google.com/maps/search/${encodeURIComponent(query + ' near me')}`, '_blank', 'noopener'); return; }
+  window.openNearbyMaps = async function (query, btnEl) {
+    if (cachedCoords && !cachedLocIsStale) {
+      window.open(`https://www.google.com/maps/search/${encodeURIComponent(query)}/@${cachedCoords.latitude.toFixed(6)},${cachedCoords.longitude.toFixed(6)},15z`, '_blank', 'noopener');
+      return;
+    }
+    if (!navigator.geolocation) {
+      window.open(`https://www.google.com/maps/search/${encodeURIComponent(query + ' near me')}`, '_blank', 'noopener');
+      return;
+    }
     const old = btnEl ? btnEl.innerHTML : '';
     if (btnEl) { btnEl.disabled = true; btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-blue-500"></i><span>GPS...</span>'; }
-    let done = false;
-    const go = (coords) => {
-      if (done) return; done = true;
-      if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = old; }
-      const url = coords ? `https://www.google.com/maps/search/${encodeURIComponent(query)}/@${coords.latitude.toFixed(6)},${coords.longitude.toFixed(6)},15z` : `https://www.google.com/maps/search/${encodeURIComponent(query + ' near me')}`;
+    try {
+      const coords = await requestBestGpsPosition({ highTimeout: 3500, lowTimeout: 2500 });
+      cachedCoords = coords;
+      saveLastLocation(coords, cachedAreaName);
+      renderLocationBox();
+      const url = `https://www.google.com/maps/search/${encodeURIComponent(query)}/@${coords.latitude.toFixed(6)},${coords.longitude.toFixed(6)},15z`;
       const win = window.open(url, '_blank', 'noopener'); if (!win) window.location.href = url;
-    };
-    const timer = setTimeout(() => go(null), 2000);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => { clearTimeout(timer); cachedCoords = pos.coords; renderLocationBox(); go(pos.coords); },
-      () => { clearTimeout(timer); go(null); },
-      { enableHighAccuracy: true, timeout: 1900, maximumAge: 60000 }
-    );
+    } catch {
+      const fallbackUrl = cachedCoords
+        ? `https://www.google.com/maps/search/${encodeURIComponent(query)}/@${cachedCoords.latitude.toFixed(6)},${cachedCoords.longitude.toFixed(6)},15z`
+        : `https://www.google.com/maps/search/${encodeURIComponent(query + ' near me')}`;
+      const win = window.open(fallbackUrl, '_blank', 'noopener'); if (!win) window.location.href = fallbackUrl;
+    } finally {
+      if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = old; }
+    }
   };
-  window.setFirstAidTab = function (tab) { activeFirstAidTab = tab; renderSosQuickToolPanel(); };
+  window.setFirstAidTab = function (tab) {
+    activeFirstAidTab = tab;
+    renderSosToolsTab();
+    requestAnimationFrame(() => syncSosViewportHeight(true));
+  };
 
   function stopSosWhistle() {
     isWhistleOn = false;
     if (whistleTimer) { clearTimeout(whistleTimer); whistleTimer = null; }
     if (whistleCtx) { try { whistleCtx.close(); } catch {} whistleCtx = null; }
     const btn = document.getElementById('tc-whistle-btn');
-    if (btn) { btn.className = 'px-3 py-2 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1.5 bg-amber-500/15 text-amber-600 border border-amber-500/35'; btn.innerHTML = '<i class="fa-solid fa-volume-high"></i> SOS Audio Whistle'; }
+    if (btn) { btn.className = 'px-3 py-2.5 rounded-2xl text-[11px] font-extrabold flex items-center justify-center gap-1.5 bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/35'; btn.innerHTML = '<i class="fa-solid fa-volume-high"></i> SOS Audio Whistle'; }
   }
   function playMorseCycle() {
     if (!isWhistleOn || !whistleCtx) return;
@@ -794,7 +1117,7 @@
     const AudioCtx = window.AudioContext || window.webkitAudioContext; if (!AudioCtx) return;
     whistleCtx = new AudioCtx(); isWhistleOn = true;
     const btn = document.getElementById('tc-whistle-btn');
-    if (btn) { btn.className = 'px-3 py-2 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1.5 bg-red-600 text-white'; btn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i> Stop SOS Whistle'; }
+    if (btn) { btn.className = 'px-3 py-2.5 rounded-2xl text-[11px] font-extrabold flex items-center justify-center gap-1.5 bg-red-600 text-white shadow'; btn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i> Stop SOS Whistle'; }
     playMorseCycle();
   };
   window.stopSosStrobe = function () {
@@ -824,6 +1147,8 @@
   }
   function renderActiveRideBar() {
     const existing = document.getElementById('tc-ride-active-bar'), ride = loadActiveRide();
+    const tabDot = document.getElementById('tc-sos-ride-dot');
+    if (tabDot) tabDot.classList.toggle('hidden', !ride);
     if (!ride) { if (existing) existing.remove(); return; }
     const label = `${ride.vehicle} • ${ride.from ? `${ride.from} → ${ride.dest}` : ride.dest}`;
     if (existing) { const txt = existing.querySelector('[data-ride-label]'); if (txt) txt.textContent = label; return; }
@@ -840,8 +1165,10 @@
     `);
   }
   window.openSosRideTool = function () {
-    activeQuickTool = 'ride'; window.openSosModal();
-    document.querySelectorAll('#tc-sos-quick-strip .tc-quick-pill').forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-tool') === 'ride'));
+    window.openSosModal('ice');
+    setTimeout(() => {
+      document.getElementById('tc-sos-ride-card')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 120);
   };
   window.onRideInputChange = function () {
     document.getElementById('tc-ride-err')?.classList.add('hidden');
@@ -856,19 +1183,16 @@
     document.getElementById('tc-ride-wp-prompt')?.classList.toggle('hidden', dirty);
   };
   window.endActiveRide = function () {
-    localStorage.removeItem(RIDE_STORAGE_KEY); renderActiveRideBar(); window.closeFullScreenIceCard();
-    ['tc-ride-vehicle', 'tc-ride-from', 'tc-ride-dest'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-    document.getElementById('tc-ride-wp-prompt')?.classList.add('hidden');
-    const shareBtns = document.getElementById('tc-ride-share-btns');
-    if (shareBtns) { shareBtns.classList.add('hidden'); shareBtns.classList.remove('inline-flex'); }
-    const saveBtn = document.getElementById('tc-ride-save-btn');
-    if (saveBtn) saveBtn.innerHTML = '<i class="fa-solid fa-bookmark"></i> Save Trip';
+    localStorage.removeItem(RIDE_STORAGE_KEY);
+    renderActiveRideBar();
+    renderSosRideSection();
+    window.closeFullScreenIceCard();
     if (localStorage.getItem(TRIP_WP_FLAG_KEY) === '1') {
       localStorage.removeItem(TRIP_WP_FLAG_KEY);
       showSosToast('Reached Safely! Remember to switch your Lock Screen back to your normal wallpaper.');
     } else showSosToast('Ride marked completed — stay safe!');
   };
-  function validateAndSaveRide(btnEl, callback) {
+  async function validateAndSaveRide(btnEl, callback) {
     const fEl = document.getElementById('tc-ride-from'), dEl = document.getElementById('tc-ride-dest'), vEl = document.getElementById('tc-ride-vehicle'), errEl = document.getElementById('tc-ride-err');
     const fromLoc = (fEl?.value || '').trim(), dest = (dEl?.value || '').trim(), vehicle = (vEl?.value || '').trim();
     if (!fromLoc || !dest || !vehicle) {
@@ -885,33 +1209,33 @@
         return;
       }
       renderActiveRideBar();
-      const wpPrompt = document.getElementById('tc-ride-wp-prompt');
-      if (wpPrompt) { wpPrompt.classList.remove('hidden'); wpPrompt.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
-      document.getElementById('tc-ride-save-hint')?.classList.add('hidden');
-      const shareBtns = document.getElementById('tc-ride-share-btns');
-      if (shareBtns) { shareBtns.classList.remove('hidden'); shareBtns.classList.add('inline-flex'); }
-      const saveBtn = document.getElementById('tc-ride-save-btn');
-      if (saveBtn) saveBtn.innerHTML = '<i class="fa-solid fa-bookmark"></i> Update Trip';
+      renderSosRideSection();
       if (typeof callback === 'function') callback(rideObj);
     };
-    if (cachedCoords || !navigator.geolocation || (isSameRide && existing.lat)) { commit(cachedCoords); return true; }
+    if ((cachedCoords && !cachedLocIsStale) || !navigator.geolocation || (isSameRide && existing.lat)) { commit(cachedCoords); return true; }
     const old = btnEl ? btnEl.innerHTML : '';
     if (btnEl) { btnEl.disabled = true; btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> GPS...'; }
-    let done = false;
-    const finish = (coords) => { if (done) return; done = true; if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = old; } commit(coords); };
-    const timer = setTimeout(() => finish(null), 2000);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => { clearTimeout(timer); cachedCoords = pos.coords; renderLocationBox(); finish(pos.coords); },
-      () => { clearTimeout(timer); finish(null); },
-      { enableHighAccuracy: true, timeout: 1900, maximumAge: 60000 }
-    );
+    try {
+      const coords = await requestBestGpsPosition({ highTimeout: 3500, lowTimeout: 2500 });
+      cachedCoords = coords;
+      saveLastLocation(coords, cachedAreaName);
+      renderLocationBox();
+      commit(coords);
+    } catch {
+      commit(cachedCoords);
+    } finally {
+      if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = old; }
+    }
     return true;
   }
   window.saveRideOnly = function (btnEl) { validateAndSaveRide(btnEl, () => showSosToast('Trip saved! Share via WhatsApp/SMS or view ICE Card.')); };
   window.sendRideCheckIn = function (mode, btnEl) {
     validateAndSaveRide(btnEl, (rideObj) => {
-      const firstIce = loadIceData().contacts[0], targetPhone = firstIce?.phone ? String(firstIce.phone).replace(/[^\d+]/g, '') : '';
-      let msg = `Ride Safety Check-in (T&C News Hub):\nTrip Started: ${formatTripTimestamp(rideObj.startedAt)}\nFrom: ${rideObj.from}\nTo: ${rideObj.dest}\nCab/Auto: ${rideObj.vehicle}`;
+      const ice = loadIceData();
+      const firstIce = ice.contacts[0], targetPhone = firstIce?.phone ? String(firstIce.phone).replace(/[^\d+]/g, '') : '';
+      let msg = `Ride Safety Check-in (T&C News Hub):`;
+      if (ice.travellerName) msg += `\nTraveller: ${ice.travellerName}${ice.travellerAge ? ` (Age: ${ice.travellerAge})` : ''}`;
+      msg += `\nTrip Started: ${formatTripTimestamp(rideObj.startedAt)}\nFrom: ${rideObj.from}\nTo: ${rideObj.dest}\nCab/Auto: ${rideObj.vehicle}`;
       if (rideObj.lat && rideObj.lng) msg += `\nLive location: https://maps.google.com/?q=${rideObj.lat},${rideObj.lng}`;
       const encoded = encodeURIComponent(msg);
       if (mode === 'whatsapp') {
@@ -924,6 +1248,33 @@
   };
 
   /* ---------- Full-Screen ICE Card Preview & PNG Wallpaper ---------- */
+  function ensureMandatoryTravellerName(ice) {
+    if (ice && ice.travellerName && ice.travellerName.trim()) return true;
+    window.tcSwitchSosTab('ice', true);
+    const form = document.getElementById('tc-ice-medical-form');
+    const nameInput = document.getElementById('tc-ice-traveller-name');
+    const errEl = document.getElementById('tc-ice-med-err');
+    if (form) {
+      form.classList.remove('hidden');
+      document.getElementById('tc-ice-traveller-name').value = ice?.travellerName || '';
+      document.getElementById('tc-ice-traveller-age').value = ice?.travellerAge || '';
+      document.getElementById('tc-ice-blood').value = ice?.bloodGroup || '';
+      document.getElementById('tc-ice-note').value = ice?.medicalNote || '';
+    }
+    if (errEl) {
+      errEl.textContent = 'Traveller Name is mandatory before opening your ICE Card.';
+      errEl.classList.remove('hidden');
+    }
+    requestAnimationFrame(() => syncSosViewportHeight(true));
+    if (nameInput) {
+      nameInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => nameInput.focus(), 140);
+    } else {
+      showSosToast('Please enter Traveller Name first (mandatory for ICE Card).');
+    }
+    return false;
+  }
+
   window.toggleIceHideNumbers = function () {
     safeStorageSet(HIDE_NUMS_KEY, isHideNumbersEnabled() ? 'false' : 'true');
     window.openFullScreenIceCard();
@@ -952,17 +1303,19 @@
   };
 
   window.openFullScreenIceCard = async function () {
+    const ice = loadIceData();
+    if (!ensureMandatoryTravellerName(ice)) return;
+
     const body = document.getElementById('tc-ice-fullscreen-body'), modal = document.getElementById('tc-ice-fullscreen-modal');
     if (!body || !modal) return;
-    const ice = loadIceData(), ride = loadActiveRide(), startedStr = ride?.startedAt ? formatTripTimestamp(ride.startedAt) : '';
-    const hideNums = isHideNumbersEnabled(), hasQrData = Boolean(ice.contacts.length || ice.bloodGroup || ice.medicalNote || ride);
+    const ride = loadActiveRide(), startedStr = ride?.startedAt ? formatTripTimestamp(ride.startedAt) : '';
+    const hideNums = isHideNumbersEnabled(), hasQrData = Boolean(ice.travellerName || ice.contacts.length || ice.bloodGroup || ice.medicalNote || ride);
     const wpPos = localStorage.getItem('tc_wp_pos_v1') || 'low';
     const cardAlpha = Math.min(0.96, Math.max(0.20, parseFloat(localStorage.getItem('tc_wp_alpha_v1')) || 0.74));
     const innerAlpha = Math.min(0.94, Math.max(0.78, cardAlpha + 0.14));
 
-    const customSrc = (await idbGetCustomBg()) || localStorage.getItem(CUSTOM_WP_BG_KEY);
-    let activeBgUrl = customSrc || '';
-    if (!activeBgUrl && (await loadImageSafe(DEFAULT_WALLPAPER_URL, 1500))) activeBgUrl = DEFAULT_WALLPAPER_URL;
+    const wp = await resolveWallpaperImageAndUrl();
+    const activeBgUrl = wp.url || '';
 
     body.style.background = activeBgUrl
       ? `linear-gradient(180deg, rgba(2,6,23,0.45) 0%, rgba(2,6,23,0.08) 45%, rgba(2,6,23,0.34) 100%), url("${activeBgUrl.replace(/"/g, '\\"')}") center / cover no-repeat`
@@ -986,7 +1339,7 @@
               <label class="px-2.5 py-1 rounded-full bg-black/65 hover:bg-black/85 text-white text-[10px] font-bold cursor-pointer inline-flex items-center gap-1 backdrop-blur-md border border-white/25">
                 <i class="fa-solid fa-camera text-[9px]"></i> Photo<input type="file" accept="image/*" class="hidden" onchange="handleIceBgUpload(this)">
               </label>
-              ${customSrc ? `<button type="button" onclick="clearCustomIceBg()" class="px-2 py-1 rounded-full bg-black/65 hover:bg-black/85 text-amber-300 text-[10px] font-bold backdrop-blur-md border border-white/25">Def</button>` : ''}
+              ${wp.isCustom ? `<button type="button" onclick="clearCustomIceBg()" class="px-2 py-1 rounded-full bg-black/65 hover:bg-black/85 text-amber-300 text-[10px] font-bold backdrop-blur-md border border-white/25">Def</button>` : ''}
             </div>
             <button type="button" onclick="closeFullScreenIceCard()" class="w-8 h-8 rounded-full bg-red-600/85 hover:bg-red-600 text-white flex items-center justify-center text-xs backdrop-blur-md border border-white/30 shadow ml-1" title="Close"><i class="fa-solid fa-xmark"></i></button>
           </div>
@@ -1002,6 +1355,13 @@
             <div class="rounded-2xl bg-red-600/95 text-white px-3 py-1.5 mb-2">
               <div class="text-[11.5px] font-black tracking-wide">IN CASE OF EMERGENCY (ICE)</div>
               <div class="text-[8.5px] text-red-100 font-extrabold">T&amp;C NEWS HUB • TRAVEL &amp; MEDICAL SAFETY</div>
+            </div>
+            <div data-ice-inner="traveller" class="px-2.5 py-1.5 rounded-2xl border border-slate-300/85 mb-2 flex items-center justify-between gap-2 flex-wrap" style="background: rgba(241, 245, 249, ${innerAlpha});">
+              <div class="min-w-0">
+                <div class="text-[8.5px] font-black uppercase tracking-wider text-slate-500">Traveller / Cardholder</div>
+                <div class="text-[12.5px] font-black text-slate-900 truncate">${esc(ice.travellerName)}</div>
+              </div>
+              ${ice.travellerAge ? `<span class="px-2 py-0.5 rounded-lg bg-slate-900 text-white text-[10.5px] font-black flex-shrink-0">Age: ${esc(ice.travellerAge)}</span>` : ''}
             </div>
             ${ride ? `
               <div data-ice-inner="trip" class="p-2 rounded-2xl border-2 border-red-400/75 mb-2 space-y-0.5 text-slate-900" style="background: rgba(254, 242, 242, ${innerAlpha});">
@@ -1036,7 +1396,7 @@
                         <span class="px-2.5 py-0.5 rounded-lg bg-red-600 text-white text-[10px] font-black flex-shrink-0"><i class="fa-solid fa-phone mr-0.5 text-[8.5px]"></i>Call</span>
                       </a>
                     `;
-                  }).join('') : `<div data-ice-inner="contact" class="text-[10.5px] font-bold text-slate-700 p-2 rounded-xl" style="background: rgba(248, 250, 252, ${innerAlpha});">Add contacts in SOS → Saved Contacts.</div>`}
+                  }).join('') : `<div data-ice-inner="contact" class="text-[10.5px] font-bold text-slate-700 p-2 rounded-xl" style="background: rgba(248, 250, 252, ${innerAlpha});">Add contacts in ICE &amp; Ride tab.</div>`}
                 </div>
                 ${hasQrData ? `
                   <button type="button" onclick="openZoomedIceQr()" class="flex-shrink-0 flex flex-col items-center justify-center p-1.5 rounded-2xl bg-white border border-slate-300/90 shadow-sm cursor-pointer hover:brightness-95" style="width: 118px;" title="Tap to enlarge QR">
@@ -1148,136 +1508,207 @@
     showSosToast('Wallpaper background reset to default.');
   };
 
-  window.downloadTripWallpaper = async function (btnEl) {
-    const oldBtnHtml = btnEl ? btnEl.innerHTML : '';
-    if (btnEl) { btnEl.disabled = true; btnEl.innerHTML = 'Generating...'; }
-    const ice = loadIceData(), ride = loadActiveRide();
-    const fromLoc = ride?.from || (document.getElementById('tc-ride-from')?.value || '').trim();
-    const dest = ride?.dest || (document.getElementById('tc-ride-dest')?.value || '').trim();
-    const vehicle = ride?.vehicle || (document.getElementById('tc-ride-vehicle')?.value || '').trim();
-    const startedStr = formatTripTimestamp(ride?.startedAt || Date.now());
-    const gpsLat = ride?.lat || (cachedCoords ? Number(cachedCoords.latitude.toFixed(6)) : null);
-    const gpsLng = ride?.lng || (cachedCoords ? Number(cachedCoords.longitude.toFixed(6)) : null);
-    const hideNums = isHideNumbersEnabled();
-    const exportRide = (ride || fromLoc || dest || vehicle) ? { from: fromLoc, dest, vehicle, startedAt: ride?.startedAt || Date.now(), lat: gpsLat, lng: gpsLng } : null;
-    const wpPos = localStorage.getItem('tc_wp_pos_v1') || 'low';
-    const cardAlpha = Math.min(0.96, Math.max(0.20, parseFloat(localStorage.getItem('tc_wp_alpha_v1')) || 0.74));
-    const innerAlpha = Math.min(0.94, Math.max(0.78, cardAlpha + 0.14));
-    const customSrc = (await idbGetCustomBg()) || localStorage.getItem(CUSTOM_WP_BG_KEY);
-    const bgImg = (customSrc ? await loadImageSafe(customSrc, 1500) : null) || await loadImageSafe(DEFAULT_WALLPAPER_URL, 2500);
+  function triggerBlobOrDataUrlDownload(blob, canvas, btnEl, oldBtnHtml) {
+    const finishUi = (ok) => {
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.innerHTML = ok ? 'Downloaded ✓' : oldBtnHtml;
+        if (ok) setTimeout(() => { btnEl.innerHTML = oldBtnHtml; }, 1800);
+      }
+    };
 
-    const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 2400;
-    const ctx = canvas.getContext('2d');
-    if (bgImg) {
-      drawImageCover(ctx, bgImg, 0, 0, 1080, 2400);
-      const topScrim = ctx.createLinearGradient(0, 0, 0, 560); topScrim.addColorStop(0, 'rgba(2, 6, 23, 0.48)'); topScrim.addColorStop(1, 'rgba(2, 6, 23, 0)');
-      ctx.fillStyle = topScrim; ctx.fillRect(0, 0, 1080, 560);
-    } else {
-      const topGrad = ctx.createLinearGradient(0, 0, 0, 740); topGrad.addColorStop(0, '#0f172a'); topGrad.addColorStop(1, '#1e293b');
-      ctx.fillStyle = topGrad; ctx.fillRect(0, 0, 1080, 740);
-      const dayGrad = ctx.createLinearGradient(0, 740, 0, 2400); dayGrad.addColorStop(0, '#e2e8f0'); dayGrad.addColorStop(1, '#cbd5e1');
-      ctx.fillStyle = dayGrad; ctx.fillRect(0, 740, 1080, 1660);
-    }
-
-    const hasTrip = Boolean(vehicle || fromLoc || dest), tripBoxH = hasTrip ? ((gpsLat && gpsLng) ? 316 : 272) : 0;
-    const hasMed = Boolean(ice.bloodGroup || ice.medicalNote), hasQr = Boolean(ice.contacts.length || hasMed || exportRide);
-    const contactsBlockH = Math.max(hasQr ? 320 : 0, Math.max(1, Math.min(3, ice.contacts.length)) * 102);
-    let calcH = 150 + (hasTrip ? tripBoxH + 26 : 0) + (hasMed ? (76 + (ice.medicalNote ? 82 : 0)) : 0) + 44 + contactsBlockH + 114;
-    const cardX = 52, cardW = 976, cardH = Math.min(1680, calcH);
-    let cardY = wpPos === 'high' ? 640 : (wpPos === 'mid' ? Math.round((2240 - cardH) / 2) : 2230 - cardH);
-    cardY = Math.max(520, Math.min(2240 - cardH, cardY));
-
-    if (bgImg) { ctx.save(); drawRoundRect(ctx, cardX, cardY, cardW, cardH, 40); ctx.clip(); if ('filter' in ctx) ctx.filter = 'blur(14px)'; drawImageCover(ctx, bgImg, 0, 0, 1080, 2400); ctx.restore(); }
-    ctx.save(); ctx.shadowColor = 'rgba(0, 0, 0, 0.28)'; ctx.shadowBlur = 32; ctx.shadowOffsetY = 10; ctx.fillStyle = `rgba(255, 255, 255, ${cardAlpha})`; drawRoundRect(ctx, cardX, cardY, cardW, cardH, 40); ctx.fill(); ctx.restore();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)'; ctx.lineWidth = 3; drawRoundRect(ctx, cardX, cardY, cardW, cardH, 40); ctx.stroke();
-
-    ctx.fillStyle = 'rgba(220, 38, 38, 0.90)'; drawRoundRect(ctx, cardX, cardY, cardW, 122, 40); ctx.fill(); ctx.fillRect(cardX, cardY + 72, cardW, 50);
-    ctx.fillStyle = '#ffffff'; ctx.font = '900 36px system-ui, -apple-system, sans-serif'; ctx.fillText('IN CASE OF EMERGENCY (ICE)', cardX + 42, cardY + 56);
-    ctx.fillStyle = '#fee2e2'; ctx.font = '800 23px system-ui, -apple-system, sans-serif'; ctx.fillText('T&C NEWS HUB  •  TRAVEL & MEDICAL SAFETY CARD', cardX + 42, cardY + 95);
-
-    let y = cardY + 152;
-    if (hasTrip) {
-      ctx.fillStyle = `rgba(254, 242, 242, ${innerAlpha})`; ctx.strokeStyle = 'rgba(220, 38, 38, 0.75)'; ctx.lineWidth = 2.5;
-      drawRoundRect(ctx, cardX + 38, y, cardW - 76, tripBoxH, 22); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#dc2626'; drawRoundRect(ctx, cardX + 38, y, 14, tripBoxH, 7); ctx.fill();
-      let ty = y + 44;
-      ctx.fillStyle = '#b91c1c'; ctx.font = '900 24px system-ui, -apple-system, sans-serif'; ctx.fillText(`TRIP STARTED: ${startedStr}`, cardX + 72, ty); ty += 50;
-      ctx.fillStyle = '#0f172a'; ctx.font = '900 30px system-ui, -apple-system, sans-serif';
-      drawWrappedLines(ctx, `FROM: ${fromLoc || 'N/A'}`, cardX + 72, ty, cardW - 134, 36, 1); ty += 46;
-      drawWrappedLines(ctx, `TO: ${dest || 'N/A'}`, cardX + 72, ty, cardW - 134, 36, 1); ty += 52;
-      ctx.fillStyle = '#991b1b'; ctx.font = '900 34px system-ui, -apple-system, sans-serif'; ctx.fillText(`CAB / AUTO: ${vehicle || 'N/A'}`, cardX + 72, ty); ty += 42;
-      if (gpsLat && gpsLng) { ctx.fillStyle = '#1e293b'; ctx.font = '800 24px system-ui, -apple-system, sans-serif'; ctx.fillText(`START GPS: ${gpsLat}, ${gpsLng}`, cardX + 72, ty); }
-      y += tripBoxH + 26;
-    }
-    if (hasMed) {
-      ctx.fillStyle = 'rgba(190, 18, 60, 0.92)'; drawRoundRect(ctx, cardX + 38, y, 300, 56, 14); ctx.fill();
-      ctx.fillStyle = '#ffffff'; ctx.font = '900 28px system-ui, -apple-system, sans-serif'; ctx.fillText(`BLOOD: ${ice.bloodGroup || 'N/A'}`, cardX + 60, y + 38); y += 78;
-      if (ice.medicalNote) { ctx.fillStyle = '#0f172a'; ctx.font = '800 27px system-ui, -apple-system, sans-serif'; y += drawWrappedLines(ctx, `Note: ${ice.medicalNote}`, cardX + 42, y + 4, cardW - 84, 34, 2) * 34 + 18; }
-    }
-
-    ctx.fillStyle = '#1e293b'; ctx.font = '900 24px system-ui, -apple-system, sans-serif';
-    ctx.fillText(hideNums ? 'FAMILY CONTACTS (SCAN QR FOR ICE CARD)' : 'FAMILY EMERGENCY CONTACTS (CALL IMMEDIATELY)', cardX + 42, y + 10); y += 34;
-
-    const qrBoxSize = 276, contactBoxW = hasQr ? (cardW - 76 - qrBoxSize - 26) : (cardW - 76), contactStartY = y;
-    if (ice.contacts.length > 0) {
-      ice.contacts.slice(0, 3).forEach(c => {
-        ctx.fillStyle = `rgba(248, 250, 252, ${innerAlpha})`; ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)'; ctx.lineWidth = 2;
-        drawRoundRect(ctx, cardX + 38, y, contactBoxW, 88, 18); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#0f172a'; ctx.font = '900 30px system-ui, -apple-system, sans-serif';
-        if (hideNums) drawWrappedLines(ctx, `${c.name}`, cardX + 62, y + 54, contactBoxW - 44, 34, 1);
-        else {
-          ctx.fillText(`${c.name}:`, cardX + 62, y + 54);
-          const nameW = ctx.measureText(`${c.name}: `).width;
-          ctx.fillStyle = '#b91c1c'; ctx.fillText(`${c.phone}`, cardX + 62 + Math.min(nameW, 240), y + 55);
-        }
-        y += 100;
-      });
-    } else {
-      ctx.fillStyle = '#0f172a'; ctx.font = '800 25px system-ui, -apple-system, sans-serif';
-      drawWrappedLines(ctx, 'Add Family ICE contacts inside T&C News Hub → SOS', cardX + 42, y + 40, contactBoxW, 32, 2);
-    }
-
-    if (hasQr) {
-      const qrX = cardX + cardW - 38 - qrBoxSize, qrY = contactStartY;
-      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)'; ctx.lineWidth = 2;
-      drawRoundRect(ctx, qrX, qrY, qrBoxSize, qrBoxSize + 44, 20); ctx.fill(); ctx.stroke();
-      drawQrToCtx(ctx, buildIceQrPayload(ice, exportRide), qrX + 14, qrY + 12, qrBoxSize - 28);
-      ctx.fillStyle = '#0f172a'; ctx.font = '900 18px system-ui, -apple-system, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('SCAN WITH LENS / CAMERA', qrX + qrBoxSize / 2, qrY + qrBoxSize + 24); ctx.textAlign = 'left';
-    }
-
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.90)'; drawRoundRect(ctx, cardX + 38, cardY + cardH - 86, cardW - 76, 60, 16); ctx.fill();
-    ctx.fillStyle = '#ffffff'; ctx.font = '900 24px system-ui, -apple-system, sans-serif'; ctx.fillText('EMERGENCY: 112   •   AMBULANCE: 108   •   WOMEN: 181', cardX + 114, cardY + cardH - 48);
-    if (hasTrip) safeStorageSet(TRIP_WP_FLAG_KEY, '1');
-
-    canvas.toBlob(async (blob) => {
-      if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = blob ? 'Downloaded ✓' : oldBtnHtml; if (blob) setTimeout(() => { btnEl.innerHTML = oldBtnHtml; }, 1800); }
-      if (!blob) return;
+    if (blob) {
       const url = URL.createObjectURL(blob), a = document.createElement('a');
       a.href = url; a.download = 'tc-ice-lockscreen.png'; document.body.appendChild(a); a.click(); a.remove();
+      finishUi(true);
       try {
         const file = new File([blob], 'tc-ice-lockscreen.png', { type: 'image/png' });
-        if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: 'Emergency ICE Lock-Screen' });
-        else showSosToast('Saved tc-ice-lockscreen.png — open it in Gallery/Photos to set as Lock Screen.');
-      } catch {}
+        if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], title: 'Emergency ICE Lock-Screen' }).catch(() => {});
+        } else {
+          showSosToast('Saved tc-ice-lockscreen.png — open it in Gallery/Photos to set as Lock Screen.');
+        }
+      } catch {
+        showSosToast('Saved tc-ice-lockscreen.png — open it in Gallery/Photos to set as Lock Screen.');
+      }
       setTimeout(() => URL.revokeObjectURL(url), 10000);
-    }, 'image/png');
+      return;
+    }
+
+    try {
+      const dataUrl = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = dataUrl; a.download = 'tc-ice-lockscreen.png'; document.body.appendChild(a); a.click(); a.remove();
+      finishUi(true);
+      showSosToast('Saved tc-ice-lockscreen.png — open it in Gallery/Photos to set as Lock Screen.');
+    } catch {
+      finishUi(false);
+      showSosToast('Could not export image. Please try resetting wallpaper to default.');
+    }
+  }
+
+  window.downloadTripWallpaper = async function (btnEl) {
+    const ice = loadIceData();
+    if (!ensureMandatoryTravellerName(ice)) return;
+
+    const oldBtnHtml = btnEl ? btnEl.innerHTML : '';
+    if (btnEl) { btnEl.disabled = true; btnEl.innerHTML = 'Generating...'; }
+
+    try {
+      const ride = loadActiveRide();
+      const fromLoc = ride?.from || (document.getElementById('tc-ride-from')?.value || '').trim();
+      const dest = ride?.dest || (document.getElementById('tc-ride-dest')?.value || '').trim();
+      const vehicle = ride?.vehicle || (document.getElementById('tc-ride-vehicle')?.value || '').trim();
+      const startedStr = formatTripTimestamp(ride?.startedAt || Date.now());
+      const gpsLat = ride?.lat || (cachedCoords ? Number(cachedCoords.latitude.toFixed(6)) : null);
+      const gpsLng = ride?.lng || (cachedCoords ? Number(cachedCoords.longitude.toFixed(6)) : null);
+      const hideNums = isHideNumbersEnabled();
+      const exportRide = (ride || fromLoc || dest || vehicle) ? { from: fromLoc, dest, vehicle, startedAt: ride?.startedAt || Date.now(), lat: gpsLat, lng: gpsLng } : null;
+      const wpPos = localStorage.getItem('tc_wp_pos_v1') || 'low';
+      const cardAlpha = Math.min(0.96, Math.max(0.20, parseFloat(localStorage.getItem('tc_wp_alpha_v1')) || 0.74));
+      const innerAlpha = Math.min(0.94, Math.max(0.78, cardAlpha + 0.14));
+
+      const wp = await resolveWallpaperImageAndUrl();
+      const bgImg = wp.img;
+
+      const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 2400;
+      const ctx = canvas.getContext('2d');
+      if (bgImg) {
+        drawImageCover(ctx, bgImg, 0, 0, 1080, 2400);
+        const topScrim = ctx.createLinearGradient(0, 0, 0, 560); topScrim.addColorStop(0, 'rgba(2, 6, 23, 0.48)'); topScrim.addColorStop(1, 'rgba(2, 6, 23, 0)');
+        ctx.fillStyle = topScrim; ctx.fillRect(0, 0, 1080, 560);
+      } else {
+        const topGrad = ctx.createLinearGradient(0, 0, 0, 740); topGrad.addColorStop(0, '#0f172a'); topGrad.addColorStop(1, '#1e293b');
+        ctx.fillStyle = topGrad; ctx.fillRect(0, 0, 1080, 740);
+        const dayGrad = ctx.createLinearGradient(0, 740, 0, 2400); dayGrad.addColorStop(0, '#e2e8f0'); dayGrad.addColorStop(1, '#cbd5e1');
+        ctx.fillStyle = dayGrad; ctx.fillRect(0, 740, 1080, 1660);
+      }
+
+      const hasTraveller = Boolean(ice.travellerName);
+      const hasTrip = Boolean(vehicle || fromLoc || dest), tripBoxH = hasTrip ? ((gpsLat && gpsLng) ? 316 : 272) : 0;
+      const hasMed = Boolean(ice.bloodGroup || ice.medicalNote), hasQr = Boolean(ice.travellerName || ice.contacts.length || hasMed || exportRide);
+      const contactsBlockH = Math.max(hasQr ? 320 : 0, Math.max(1, Math.min(3, ice.contacts.length)) * 102);
+      const calcH = 148 + (hasTraveller ? 98 : 0) + (hasTrip ? tripBoxH + 22 : 0) + (hasMed ? (76 + (ice.medicalNote ? 82 : 0)) : 0) + 44 + contactsBlockH + 114;
+      const cardX = 52, cardW = 976, cardH = Math.min(1760, calcH);
+      let cardY = wpPos === 'high' ? 620 : (wpPos === 'mid' ? Math.round((2240 - cardH) / 2) : 2230 - cardH);
+      cardY = Math.max(460, Math.min(2240 - cardH, cardY));
+
+      if (bgImg) {
+        ctx.save(); drawRoundRect(ctx, cardX, cardY, cardW, cardH, 40); ctx.clip();
+        if ('filter' in ctx) ctx.filter = 'blur(14px)';
+        drawImageCover(ctx, bgImg, 0, 0, 1080, 2400);
+        ctx.restore();
+      }
+      ctx.save(); ctx.shadowColor = 'rgba(0, 0, 0, 0.28)'; ctx.shadowBlur = 32; ctx.shadowOffsetY = 10; ctx.fillStyle = `rgba(255, 255, 255, ${cardAlpha})`; drawRoundRect(ctx, cardX, cardY, cardW, cardH, 40); ctx.fill(); ctx.restore();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)'; ctx.lineWidth = 3; drawRoundRect(ctx, cardX, cardY, cardW, cardH, 40); ctx.stroke();
+
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.90)'; drawRoundRect(ctx, cardX, cardY, cardW, 122, 40); ctx.fill(); ctx.fillRect(cardX, cardY + 72, cardW, 50);
+      ctx.fillStyle = '#ffffff'; ctx.font = '900 36px system-ui, -apple-system, sans-serif'; ctx.fillText('IN CASE OF EMERGENCY (ICE)', cardX + 42, cardY + 56);
+      ctx.fillStyle = '#fee2e2'; ctx.font = '800 23px system-ui, -apple-system, sans-serif'; ctx.fillText('T&C NEWS HUB  •  TRAVEL & MEDICAL SAFETY CARD', cardX + 42, cardY + 95);
+
+      let y = cardY + 148;
+      if (hasTraveller) {
+        ctx.fillStyle = `rgba(241, 245, 249, ${innerAlpha})`; ctx.strokeStyle = 'rgba(148, 163, 184, 0.7)'; ctx.lineWidth = 2;
+        drawRoundRect(ctx, cardX + 38, y, cardW - 76, 78, 18); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#475569'; ctx.font = '900 20px system-ui, -apple-system, sans-serif';
+        ctx.fillText('TRAVELLER / CARDHOLDER', cardX + 60, y + 29);
+        ctx.fillStyle = '#0f172a'; ctx.font = '900 31px system-ui, -apple-system, sans-serif';
+        const maxNameW = ice.travellerAge ? (cardW - 300) : (cardW - 120);
+        drawWrappedLines(ctx, ice.travellerName, cardX + 60, y + 63, maxNameW, 34, 1);
+        if (ice.travellerAge) {
+          ctx.fillStyle = '#0f172a'; drawRoundRect(ctx, cardX + cardW - 210, y + 16, 148, 46, 12); ctx.fill();
+          ctx.fillStyle = '#ffffff'; ctx.font = '900 24px system-ui, -apple-system, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(`AGE: ${ice.travellerAge}`, cardX + cardW - 136, y + 48); ctx.textAlign = 'left';
+        }
+        y += 98;
+      }
+
+      if (hasTrip) {
+        ctx.fillStyle = `rgba(254, 242, 242, ${innerAlpha})`; ctx.strokeStyle = 'rgba(220, 38, 38, 0.75)'; ctx.lineWidth = 2.5;
+        drawRoundRect(ctx, cardX + 38, y, cardW - 76, tripBoxH, 22); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#dc2626'; drawRoundRect(ctx, cardX + 38, y, 14, tripBoxH, 7); ctx.fill();
+        let ty = y + 44;
+        ctx.fillStyle = '#b91c1c'; ctx.font = '900 24px system-ui, -apple-system, sans-serif'; ctx.fillText(`TRIP STARTED: ${startedStr}`, cardX + 72, ty); ty += 50;
+        ctx.fillStyle = '#0f172a'; ctx.font = '900 30px system-ui, -apple-system, sans-serif';
+        drawWrappedLines(ctx, `FROM: ${fromLoc || 'N/A'}`, cardX + 72, ty, cardW - 134, 36, 1); ty += 46;
+        drawWrappedLines(ctx, `TO: ${dest || 'N/A'}`, cardX + 72, ty, cardW - 134, 36, 1); ty += 52;
+        ctx.fillStyle = '#991b1b'; ctx.font = '900 34px system-ui, -apple-system, sans-serif'; ctx.fillText(`CAB / AUTO: ${vehicle || 'N/A'}`, cardX + 72, ty); ty += 42;
+        if (gpsLat && gpsLng) { ctx.fillStyle = '#1e293b'; ctx.font = '800 24px system-ui, -apple-system, sans-serif'; ctx.fillText(`START GPS: ${gpsLat}, ${gpsLng}`, cardX + 72, ty); }
+        y += tripBoxH + 22;
+      }
+      if (hasMed) {
+        ctx.fillStyle = 'rgba(190, 18, 60, 0.92)'; drawRoundRect(ctx, cardX + 38, y, 300, 56, 14); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 28px system-ui, -apple-system, sans-serif'; ctx.fillText(`BLOOD: ${ice.bloodGroup || 'N/A'}`, cardX + 60, y + 38); y += 78;
+        if (ice.medicalNote) { ctx.fillStyle = '#0f172a'; ctx.font = '800 27px system-ui, -apple-system, sans-serif'; y += drawWrappedLines(ctx, `Note: ${ice.medicalNote}`, cardX + 42, y + 4, cardW - 84, 34, 2) * 34 + 18; }
+      }
+
+      ctx.fillStyle = '#1e293b'; ctx.font = '900 24px system-ui, -apple-system, sans-serif';
+      ctx.fillText(hideNums ? 'FAMILY CONTACTS (SCAN QR FOR ICE CARD)' : 'FAMILY EMERGENCY CONTACTS (CALL IMMEDIATELY)', cardX + 42, y + 10); y += 34;
+
+      const qrBoxSize = 276, contactBoxW = hasQr ? (cardW - 76 - qrBoxSize - 26) : (cardW - 76), contactStartY = y;
+      if (ice.contacts.length > 0) {
+        ice.contacts.slice(0, 3).forEach(c => {
+          ctx.fillStyle = `rgba(248, 250, 252, ${innerAlpha})`; ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)'; ctx.lineWidth = 2;
+          drawRoundRect(ctx, cardX + 38, y, contactBoxW, 88, 18); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#0f172a'; ctx.font = '900 30px system-ui, -apple-system, sans-serif';
+          if (hideNums) drawWrappedLines(ctx, `${c.name}`, cardX + 62, y + 54, contactBoxW - 44, 34, 1);
+          else {
+            ctx.fillText(`${c.name}:`, cardX + 62, y + 54);
+            const nameW = ctx.measureText(`${c.name}: `).width;
+            ctx.fillStyle = '#b91c1c'; ctx.fillText(`${c.phone}`, cardX + 62 + Math.min(nameW, 240), y + 55);
+          }
+          y += 100;
+        });
+      } else {
+        ctx.fillStyle = '#0f172a'; ctx.font = '800 25px system-ui, -apple-system, sans-serif';
+        drawWrappedLines(ctx, 'Add Family ICE contacts inside T&C News Hub → SOS', cardX + 42, y + 40, contactBoxW, 32, 2);
+      }
+
+      if (hasQr) {
+        const qrX = cardX + cardW - 38 - qrBoxSize, qrY = contactStartY;
+        ctx.fillStyle = '#ffffff'; ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)'; ctx.lineWidth = 2;
+        drawRoundRect(ctx, qrX, qrY, qrBoxSize, qrBoxSize + 44, 20); ctx.fill(); ctx.stroke();
+        drawQrToCtx(ctx, buildIceQrPayload(ice, exportRide), qrX + 14, qrY + 12, qrBoxSize - 28);
+        ctx.fillStyle = '#0f172a'; ctx.font = '900 18px system-ui, -apple-system, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('SCAN WITH LENS / CAMERA', qrX + qrBoxSize / 2, qrY + qrBoxSize + 24); ctx.textAlign = 'left';
+      }
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.90)'; drawRoundRect(ctx, cardX + 38, cardY + cardH - 86, cardW - 76, 60, 16); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.font = '900 24px system-ui, -apple-system, sans-serif'; ctx.fillText('EMERGENCY: 112   •   AMBULANCE: 108   •   WOMEN: 181', cardX + 114, cardY + cardH - 48);
+      if (hasTrip) safeStorageSet(TRIP_WP_FLAG_KEY, '1');
+
+      if (typeof canvas.toBlob === 'function') {
+        canvas.toBlob((blob) => triggerBlobOrDataUrlDownload(blob, canvas, btnEl, oldBtnHtml), 'image/png');
+      } else {
+        triggerBlobOrDataUrlDownload(null, canvas, btnEl, oldBtnHtml);
+      }
+    } catch {
+      if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = oldBtnHtml; }
+      showSosToast('Could not generate ICE wallpaper.');
+    }
   };
 
   /* ---------- Location, ICE Contacts & Helplines ---------- */
   function renderLocationBox(errorMsg) {
     const box = document.getElementById('tc-sos-loc-box'), btn = document.getElementById('tc-sos-loc-btn');
     if (!box) return;
-    if (errorMsg) { box.innerHTML = `<span class="text-amber-500 font-semibold">${esc(errorMsg)}</span>`; return; }
-    if (!cachedCoords) { box.innerHTML = `Tap "Get GPS" to read your exact coordinates &amp; nearby landmark.`; return; }
+    restoreLastLocationIfEmpty();
+
+    const warnBanner = errorMsg ? `<div class="text-amber-500 font-semibold mb-1">${esc(errorMsg)}</div>` : '';
+    if (!cachedCoords) {
+      box.innerHTML = warnBanner || `Tap "Get GPS" to read your exact coordinates &amp; nearby landmark.`;
+      return;
+    }
     if (btn) btn.innerHTML = `<i class="fa-solid fa-rotate text-[9px]"></i> Refresh`;
     const lat = cachedCoords.latitude.toFixed(6), lng = cachedCoords.longitude.toFixed(6), acc = cachedCoords.accuracy ? `±${Math.round(cachedCoords.accuracy)}m` : '';
+    const staleTag = cachedLocIsStale && cachedLocSavedAt ? `<span class="text-[9.5px] font-bold text-amber-500 ml-1">(Last saved ${esc(formatTimeAgo(cachedLocSavedAt))})</span>` : '';
     const mapUrl = `https://maps.google.com/?q=${lat},${lng}`, copyPayload = `${lat}, ${lng}${cachedAreaName ? ' (' + cachedAreaName + ')' : ''} - ${mapUrl}`;
     box.innerHTML = `
+      ${warnBanner}
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <div class="min-w-0">
-          <div class="font-extrabold text-xs" style="color: var(--text-main);">${esc(lat)}, ${esc(lng)} ${acc ? `<span class="text-[10px] font-semibold" style="color: var(--text-sub);">(${esc(acc)})</span>` : ''}</div>
-          ${cachedAreaName ? `<div class="text-[10.5px] mt-0.5 leading-snug" style="color: var(--text-sub);"><i class="fa-solid fa-map-pin text-red-500 mr-1"></i>${esc(cachedAreaName)}</div>` : ''}
+          <div class="font-extrabold text-xs" style="color: var(--text-main);">${esc(lat)}, ${esc(lng)} ${acc ? `<span class="text-[10px] font-semibold" style="color: var(--text-sub);">(${esc(acc)})</span>` : ''}${staleTag}</div>
+          ${cachedAreaName ? `<div class="text-[10.5px] mt-0.5 leading-snug" style="color: var(--text-sub);"><i class="fa-solid fa-map-pin text-red-500 mr-1"></i>${esc(cachedAreaName)}</div>` : (!navigator.onLine ? `<div class="text-[10px] mt-0.5" style="color: var(--text-sub);">Offline — raw GPS coordinates ready to read/share.</div>` : '')}
         </div>
         <div class="flex items-center gap-1.5 flex-shrink-0">
           <button type="button" onclick="copySosLocation('${esc(copyPayload)}', this)" class="px-2 py-1 rounded-lg border text-[10.5px] font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">Copy</button>
@@ -1285,6 +1716,7 @@
         </div>
       </div>
     `;
+    if (activeSosTab === 'call') requestAnimationFrame(() => syncSosViewportHeight(true));
   }
   async function resolveAreaName(lat, lng) {
     if (!navigator.onLine) return;
@@ -1295,19 +1727,33 @@
       if (res.ok) {
         const data = await res.json(), a = data.address || {};
         cachedAreaName = [a.suburb || a.neighbourhood || a.road, a.city || a.town || a.village || a.state_district, a.state].filter(Boolean).join(', ') || (data.display_name ? data.display_name.split(',').slice(0, 3).join(',') : '');
+        saveLastLocation(cachedCoords, cachedAreaName);
         renderLocationBox();
         const fEl = document.getElementById('tc-ride-from'); if (fEl && !fEl.value.trim() && cachedAreaName) fEl.value = cachedAreaName;
       }
     } catch {}
   }
-  window.refreshSosLocation = function (btnEl) {
+  window.refreshSosLocation = async function (btnEl) {
     if (!navigator.geolocation) { renderLocationBox('GPS is not supported on this browser.'); return; }
     if (btnEl) { btnEl.disabled = true; btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[9px]"></i> Locating...'; }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => { cachedCoords = pos.coords; if (btnEl) btnEl.disabled = false; renderLocationBox(); resolveAreaName(pos.coords.latitude, pos.coords.longitude); },
-      () => { if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = '<i class="fa-solid fa-crosshairs text-[9px]"></i> Retry GPS'; } renderLocationBox('Location permission denied or GPS unavailable.'); },
-      { enableHighAccuracy: true, timeout: 6000, maximumAge: 15000 }
-    );
+    try {
+      const coords = await requestBestGpsPosition({ highTimeout: 12000, lowTimeout: 6000 });
+      cachedCoords = coords;
+      cachedLocIsStale = false;
+      saveLastLocation(coords, cachedAreaName);
+      if (btnEl) btnEl.disabled = false;
+      renderLocationBox();
+      resolveAreaName(coords.latitude, coords.longitude);
+    } catch (err) {
+      if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = '<i class="fa-solid fa-crosshairs text-[9px]"></i> Retry GPS'; }
+      if (err && err.code === 1) {
+        renderLocationBox('Location permission denied. Allow Location in browser settings.');
+      } else if (!navigator.onLine) {
+        renderLocationBox('Live GPS lock unavailable offline (laptop/indoors).');
+      } else {
+        renderLocationBox('GPS timed out or unavailable. Move near a window/open sky and retry.');
+      }
+    }
   };
   window.copySosLocation = async function (text, btnEl) {
     try { await navigator.clipboard.writeText(text); const old = btnEl.textContent; btnEl.textContent = 'Copied ✓'; setTimeout(() => { btnEl.textContent = old; }, 1400); } catch {}
@@ -1316,46 +1762,72 @@
   function loadIceData() {
     try {
       const raw = JSON.parse(localStorage.getItem(ICE_STORAGE_KEY) || 'null');
-      if (!raw) return { bloodGroup: '', medicalNote: '', contacts: [] };
-      if (raw.phone && !Array.isArray(raw.contacts)) return { bloodGroup: '', medicalNote: '', contacts: [{ name: raw.name || 'Family', phone: raw.phone }] };
-      return { bloodGroup: String(raw.bloodGroup || ''), medicalNote: String(raw.medicalNote || ''), contacts: Array.isArray(raw.contacts) ? raw.contacts.slice(0, MAX_ICE_CONTACTS) : [] };
-    } catch { return { bloodGroup: '', medicalNote: '', contacts: [] }; }
+      if (!raw) return { travellerName: '', travellerAge: '', bloodGroup: '', medicalNote: '', contacts: [] };
+      if (raw.phone && !Array.isArray(raw.contacts)) {
+        return { travellerName: '', travellerAge: '', bloodGroup: '', medicalNote: '', contacts: [{ name: raw.name || 'Family', phone: raw.phone }] };
+      }
+      return {
+        travellerName: String(raw.travellerName || ''),
+        travellerAge: String(raw.travellerAge || ''),
+        bloodGroup: String(raw.bloodGroup || ''),
+        medicalNote: String(raw.medicalNote || ''),
+        contacts: Array.isArray(raw.contacts) ? raw.contacts.slice(0, MAX_ICE_CONTACTS) : []
+      };
+    } catch { return { travellerName: '', travellerAge: '', bloodGroup: '', medicalNote: '', contacts: [] }; }
   }
   function saveIceData(data) {
-    safeStorageSet(ICE_STORAGE_KEY, JSON.stringify({ bloodGroup: data.bloodGroup || '', medicalNote: data.medicalNote || '', contacts: (data.contacts || []).slice(0, MAX_ICE_CONTACTS) }));
+    safeStorageSet(ICE_STORAGE_KEY, JSON.stringify({
+      travellerName: data.travellerName || '',
+      travellerAge: data.travellerAge || '',
+      bloodGroup: data.bloodGroup || '',
+      medicalNote: data.medicalNote || '',
+      contacts: (data.contacts || []).slice(0, MAX_ICE_CONTACTS)
+    }));
   }
   function renderIceSection() {
-    const data = loadIceData(), box = document.getElementById('tc-ice-display'), medBox = document.getElementById('tc-ice-medical-display'), countEl = document.getElementById('tc-ice-count'), addBtn = document.getElementById('tc-ice-add-btn');
+    const data = loadIceData(), box = document.getElementById('tc-ice-display'), medBox = document.getElementById('tc-ice-medical-display'), countEl = document.getElementById('tc-ice-count'), addBtn = document.getElementById('tc-ice-add-btn'), medBtn = document.getElementById('tc-ice-med-btn');
     if (!box) return;
     if (countEl) countEl.textContent = String(data.contacts.length);
     if (addBtn) addBtn.classList.toggle('hidden', data.contacts.length >= MAX_ICE_CONTACTS);
+    if (medBtn) medBtn.textContent = data.travellerName ? '✎ Edit Traveller / Blood' : '+ Traveller / Blood';
     if (medBox) {
-      medBox.innerHTML = (data.bloodGroup || data.medicalNote) ? `
-        <div class="flex items-center gap-2 flex-wrap text-[11px] p-2 rounded-xl border" style="background-color: var(--bg-card); border-color: var(--border-color);">
-          ${data.bloodGroup ? `<span class="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-500 border border-rose-500/30 font-black">Blood: ${esc(data.bloodGroup)}</span>` : ''}
-          ${data.medicalNote ? `<span style="color: var(--text-main);"><b>Note:</b> ${esc(data.medicalNote)}</span>` : ''}
-        </div>` : '';
+      if (data.travellerName || data.travellerAge || data.bloodGroup || data.medicalNote) {
+        medBox.innerHTML = `
+          <div class="flex items-center gap-1.5 flex-wrap text-[11px] p-2 rounded-xl border" style="background-color: var(--bg-card); border-color: var(--border-color);">
+            ${data.travellerName ? `<span class="px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 font-black">Traveller: ${esc(data.travellerName)}</span>` : `<span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-600 border border-amber-500/30 font-bold">Traveller Name required</span>`}
+            ${data.travellerAge ? `<span class="px-2 py-0.5 rounded-md bg-slate-500/15 border font-bold" style="color: var(--text-main); border-color: var(--border-color);">Age: ${esc(data.travellerAge)}</span>` : ''}
+            ${data.bloodGroup ? `<span class="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-500 border border-rose-500/30 font-black">Blood: ${esc(data.bloodGroup)}</span>` : ''}
+            ${data.medicalNote ? `<span style="color: var(--text-main);"><b>Note:</b> ${esc(data.medicalNote)}</span>` : ''}
+          </div>`;
+      } else {
+        medBox.innerHTML = `<div class="text-[10.5px] font-bold text-amber-600 dark:text-amber-400">Set <b>Traveller Name</b> (mandatory) before opening ICE Card.</div>`;
+      }
     }
-    if (data.contacts.length === 0) { box.innerHTML = `<p class="text-[11px]" style="color: var(--text-sub);">Save up to 3 personal emergency contacts locally on this device for 1-tap calling &amp; SOS messaging.</p>`; return; }
-    box.innerHTML = data.contacts.map((c, idx) => {
-      const tel = String(c.phone).replace(/[^\d+]/g, '');
-      return `
-        <div class="flex items-center justify-between gap-2 flex-wrap p-2 rounded-xl border" style="background-color: var(--bg-card); border-color: var(--border-color);">
-          <div class="text-xs font-bold min-w-0" style="color: var(--text-main);">${esc(c.name)} • <span class="text-red-500">${esc(c.phone)}</span></div>
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <a href="tel:${esc(tel)}" class="px-2 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white text-[10.5px] font-bold flex items-center gap-1"><i class="fa-solid fa-phone text-[9px]"></i> Call</a>
-            <button type="button" onclick="sendIceSos(${idx}, 'sms', this)" class="px-2 py-1 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-[10.5px] font-bold flex items-center gap-1"><i class="fa-solid fa-comment-sms text-[9px]"></i> SMS</button>
-            <button type="button" onclick="sendIceSos(${idx}, 'whatsapp', this)" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10.5px] font-bold flex items-center gap-1"><i class="fa-brands fa-whatsapp text-[10px]"></i> WA</button>
-            <button type="button" onclick="deleteIceContact(${idx})" class="w-6 h-6 rounded-lg border text-red-500 hover:bg-red-500/10 flex items-center justify-center text-[10px]" style="border-color: var(--border-color);"><i class="fa-solid fa-trash-can"></i></button>
+    if (data.contacts.length === 0) {
+      box.innerHTML = `<p class="text-[11px]" style="color: var(--text-sub);">Save up to 3 personal emergency contacts locally on this device for 1-tap calling &amp; SOS messaging.</p>`;
+    } else {
+      box.innerHTML = data.contacts.map((c, idx) => {
+        const tel = String(c.phone).replace(/[^\d+]/g, '');
+        return `
+          <div class="flex items-center justify-between gap-2 flex-wrap p-2 rounded-xl border" style="background-color: var(--bg-card); border-color: var(--border-color);">
+            <div class="text-xs font-bold min-w-0" style="color: var(--text-main);">${esc(c.name)} • <span class="text-red-500">${esc(c.phone)}</span></div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <a href="tel:${esc(tel)}" class="px-2 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white text-[10.5px] font-bold flex items-center gap-1"><i class="fa-solid fa-phone text-[9px]"></i> Call</a>
+              <button type="button" onclick="sendIceSos(${idx}, 'sms', this)" class="px-2 py-1 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-[10.5px] font-bold flex items-center gap-1"><i class="fa-solid fa-comment-sms text-[9px]"></i> SMS</button>
+              <button type="button" onclick="sendIceSos(${idx}, 'whatsapp', this)" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10.5px] font-bold flex items-center gap-1"><i class="fa-brands fa-whatsapp text-[10px]"></i> WA</button>
+              <button type="button" onclick="deleteIceContact(${idx})" class="w-6 h-6 rounded-lg border text-red-500 hover:bg-red-500/10 flex items-center justify-center text-[10px]" style="border-color: var(--border-color);"><i class="fa-solid fa-trash-can"></i></button>
+            </div>
           </div>
-        </div>
-      `;
-    }).join('');
+        `;
+      }).join('');
+    }
+    if (activeSosTab === 'ice') requestAnimationFrame(() => syncSosViewportHeight(true));
   }
-  function openSosLink(mode, rawPhone, coords, bloodGroup) {
+  function openSosLink(mode, rawPhone, coords, ice) {
     const tel = String(rawPhone).replace(/[^\d+]/g, '');
     let msg = 'SOS! Emergency — I need urgent help. Please contact me immediately.';
-    if (bloodGroup) msg += `\nBlood Group: ${bloodGroup}`;
+    if (ice?.travellerName) msg += `\nTraveller: ${ice.travellerName}${ice.travellerAge ? ` (Age: ${ice.travellerAge})` : ''}`;
+    if (ice?.bloodGroup) msg += `\nBlood Group: ${ice.bloodGroup}`;
     if (coords && typeof coords.latitude === 'number' && typeof coords.longitude === 'number') msg += `\nMy location: https://maps.google.com/?q=${coords.latitude.toFixed(6)},${coords.longitude.toFixed(6)}`;
     const encoded = encodeURIComponent(msg);
     if (mode === 'whatsapp') {
@@ -1364,29 +1836,61 @@
     }
     window.location.href = `sms:${tel}${/iPad|iPhone|iPod/.test(navigator.userAgent) ? '&' : '?'}body=${encoded}`;
   }
-  window.sendIceSos = function (idx, mode, btnEl) {
+  window.sendIceSos = async function (idx, mode, btnEl) {
     const data = loadIceData(), contact = data.contacts[idx]; if (!contact || !contact.phone) return;
-    if (cachedCoords || !navigator.geolocation) { openSosLink(mode, contact.phone, cachedCoords, data.bloodGroup); return; }
+    if ((cachedCoords && !cachedLocIsStale) || !navigator.geolocation) { openSosLink(mode, contact.phone, cachedCoords, data); return; }
     const oldHtml = btnEl ? btnEl.innerHTML : ''; if (btnEl) { btnEl.disabled = true; btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[9px]"></i>'; }
-    let done = false;
-    const finish = (coords) => { if (done) return; done = true; if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = oldHtml; } openSosLink(mode, contact.phone, coords, data.bloodGroup); };
-    const timer = setTimeout(() => finish(null), 2000);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => { clearTimeout(timer); cachedCoords = pos.coords; renderLocationBox(); finish(pos.coords); },
-      () => { clearTimeout(timer); finish(null); },
-      { enableHighAccuracy: true, timeout: 1900, maximumAge: 60000 }
-    );
+    try {
+      const coords = await requestBestGpsPosition({ highTimeout: 3500, lowTimeout: 2500 });
+      cachedCoords = coords;
+      saveLastLocation(coords, cachedAreaName);
+      renderLocationBox();
+      openSosLink(mode, contact.phone, coords, data);
+    } catch {
+      openSosLink(mode, contact.phone, cachedCoords, data);
+    } finally {
+      if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = oldHtml; }
+    }
   };
-  window.toggleIceForm = function () { document.getElementById('tc-ice-form')?.classList.toggle('hidden'); };
+  window.toggleIceForm = function () {
+    document.getElementById('tc-ice-form')?.classList.toggle('hidden');
+    requestAnimationFrame(() => syncSosViewportHeight(true));
+  };
   window.toggleMedicalForm = function () {
     const form = document.getElementById('tc-ice-medical-form'); if (!form) return;
     form.classList.toggle('hidden');
-    if (!form.classList.contains('hidden')) { const data = loadIceData(); document.getElementById('tc-ice-blood').value = data.bloodGroup || ''; document.getElementById('tc-ice-note').value = data.medicalNote || ''; }
+    document.getElementById('tc-ice-med-err')?.classList.add('hidden');
+    if (!form.classList.contains('hidden')) {
+      const data = loadIceData();
+      document.getElementById('tc-ice-traveller-name').value = data.travellerName || '';
+      document.getElementById('tc-ice-traveller-age').value = data.travellerAge || '';
+      document.getElementById('tc-ice-blood').value = data.bloodGroup || '';
+      document.getElementById('tc-ice-note').value = data.medicalNote || '';
+    }
+    requestAnimationFrame(() => syncSosViewportHeight(true));
   };
   window.saveMedicalInfo = function (e) {
-    e.preventDefault(); const data = loadIceData();
-    data.bloodGroup = document.getElementById('tc-ice-blood').value; data.medicalNote = document.getElementById('tc-ice-note').value.trim();
-    saveIceData(data); document.getElementById('tc-ice-medical-form').classList.add('hidden'); renderIceSection();
+    e.preventDefault();
+    const nameEl = document.getElementById('tc-ice-traveller-name');
+    const ageEl = document.getElementById('tc-ice-traveller-age');
+    const errEl = document.getElementById('tc-ice-med-err');
+    const tName = (nameEl?.value || '').trim();
+    if (!tName) {
+      if (errEl) { errEl.textContent = 'Traveller Name is mandatory.'; errEl.classList.remove('hidden'); }
+      nameEl?.focus();
+      return;
+    }
+    const rawAge = (ageEl?.value || '').trim();
+    const tAge = rawAge ? String(Math.max(1, Math.min(120, parseInt(rawAge, 10) || 0)) || '') : '';
+    const data = loadIceData();
+    data.travellerName = tName;
+    data.travellerAge = tAge;
+    data.bloodGroup = document.getElementById('tc-ice-blood').value;
+    data.medicalNote = document.getElementById('tc-ice-note').value.trim();
+    saveIceData(data);
+    errEl?.classList.add('hidden');
+    document.getElementById('tc-ice-medical-form').classList.add('hidden');
+    renderIceSection();
   };
   window.saveIceContact = function (e) {
     e.preventDefault(); const name = document.getElementById('tc-ice-name').value.trim(), phone = document.getElementById('tc-ice-phone').value.trim();
@@ -1407,36 +1911,54 @@
     const box = document.getElementById('tc-sos-list'); if (!box) return;
     const q = (document.getElementById('tc-sos-search')?.value || '').trim().toLowerCase();
     const filtered = HELPLINES.filter(h => (activeCat === 'all' || h.cat === activeCat) && (!q || `${h.num} ${h.name} ${h.desc}`.toLowerCase().includes(q)));
-    if (filtered.length === 0) { box.innerHTML = `<div class="p-4 text-center text-xs" style="color: var(--text-sub);">No matching helpline found.</div>`; return; }
-    box.innerHTML = filtered.map(h => {
-      const tel = h.num.replace(/[^\d+]/g, '');
-      return `
-        <div class="p-3 rounded-2xl border flex items-center justify-between gap-3" style="background-color: var(--bg-sub); border-color: var(--border-color);">
-          <div class="min-w-0 flex-grow">
-            <div class="flex items-center gap-2 flex-wrap"><span class="px-2 py-0.5 rounded-md bg-red-500/15 text-red-500 border border-red-500/30 text-xs font-black">${esc(h.num)}</span><h4 class="text-xs font-extrabold" style="color: var(--text-main);">${esc(h.name)}</h4></div>
-            <p class="text-[11px] mt-1 leading-snug" style="color: var(--text-sub);">${esc(h.desc)}</p>
-            ${h.url ? `<a href="${esc(h.url)}" target="_blank" rel="noopener" class="inline-block mt-1 text-[10.5px] font-bold text-blue-500 hover:underline">Official Portal ↗</a>` : ''}
+    if (filtered.length === 0) {
+      box.innerHTML = `<div class="p-4 text-center text-xs" style="color: var(--text-sub);">No matching helpline found.</div>`;
+    } else {
+      box.innerHTML = filtered.map(h => {
+        const tel = h.num.replace(/[^\d+]/g, '');
+        return `
+          <div class="p-2.5 rounded-2xl border flex items-center justify-between gap-3" style="background-color: var(--bg-sub); border-color: var(--border-color);">
+            <div class="min-w-0 flex-grow">
+              <div class="flex items-center gap-2 flex-wrap"><span class="px-2 py-0.5 rounded-md bg-red-500/15 text-red-500 border border-red-500/30 text-xs font-black">${esc(h.num)}</span><h4 class="text-xs font-extrabold" style="color: var(--text-main);">${esc(h.name)}</h4></div>
+              <p class="text-[11px] mt-1 leading-snug" style="color: var(--text-sub);">${esc(h.desc)}</p>
+              ${h.url ? `<a href="${esc(h.url)}" target="_blank" rel="noopener" class="inline-block mt-1 text-[10.5px] font-bold text-blue-500 hover:underline">Official Portal ↗</a>` : ''}
+            </div>
+            <div class="flex items-center gap-1.5 flex-shrink-0">
+              <button type="button" onclick="copySosNumber('${esc(h.num)}', this)" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);"><i class="fa-regular fa-copy text-[10px]"></i></button>
+              <a href="tel:${esc(tel)}" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-[11px] font-bold shadow-sm flex items-center gap-1"><i class="fa-solid fa-phone text-[9px]"></i> Call</a>
+            </div>
           </div>
-          <div class="flex items-center gap-1.5 flex-shrink-0">
-            <button type="button" onclick="copySosNumber('${esc(h.num)}', this)" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-bold" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);"><i class="fa-regular fa-copy text-[10px]"></i></button>
-            <a href="tel:${esc(tel)}" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-[11px] font-bold shadow-sm flex items-center gap-1"><i class="fa-solid fa-phone text-[9px]"></i> Call</a>
-          </div>
-        </div>
-      `;
-    }).join('');
+        `;
+      }).join('');
+    }
+    if (activeSosTab === 'call') requestAnimationFrame(() => syncSosViewportHeight(true));
   };
-  window.openSosModal = function () {
-    renderIceSection(); renderLocationBox(); renderSosQuickToolPanel(); window.renderSosList();
+  window.openSosModal = function (tabOverride) {
+    restoreLastLocationIfEmpty();
+    renderLocationBox();
+    renderIceSection();
+    renderSosRideSection();
+    renderSosToolsTab();
+    window.renderSosList();
     document.getElementById('tc-sos-modal')?.classList.remove('hidden');
+    window.tcSwitchSosTab(SOS_TABS.includes(tabOverride) ? tabOverride : 'call', true);
     if (navigator.permissions && navigator.geolocation) {
       navigator.permissions.query({ name: 'geolocation' }).then((res) => {
-        if (res.state === 'granted') navigator.geolocation.getCurrentPosition((pos) => { cachedCoords = pos.coords; renderLocationBox(); resolveAreaName(pos.coords.latitude, pos.coords.longitude); }, () => {}, { maximumAge: 60000, timeout: 3000 });
+        if (res.state === 'granted') {
+          requestBestGpsPosition({ highTimeout: 6000, lowTimeout: 3500 }).then((coords) => {
+            cachedCoords = coords;
+            cachedLocIsStale = false;
+            saveLastLocation(coords, cachedAreaName);
+            renderLocationBox();
+            resolveAreaName(coords.latitude, coords.longitude);
+          }).catch(() => {});
+        }
       }).catch(() => {});
     }
   };
   window.closeSosModal = function () {
     const fEl = document.getElementById('tc-ride-from'), dEl = document.getElementById('tc-ride-dest'), vEl = document.getElementById('tc-ride-vehicle');
-    if (activeQuickTool === 'ride' && (fEl || dEl || vEl)) {
+    if (activeSosTab === 'ice' && (fEl || dEl || vEl)) {
       const f = (fEl?.value || '').trim(), d = (dEl?.value || '').trim(), v = (vEl?.value || '').trim(), saved = loadActiveRide();
       const isUnsaved = Boolean(d || v || (f && f !== cachedAreaName)) && (!saved || saved.from !== f || saved.dest !== d || saved.vehicle !== v);
       if (isUnsaved && window.confirm('You entered trip details. Save this trip before closing?')) {
@@ -1450,10 +1972,16 @@
   function init() {
     injectSosStyles();
     injectSosButtonAndModal();
+    restoreLastLocationIfEmpty();
     migrateLegacyCustomBg();
     renderActiveRideBar();
     openScannedIceCardFromHash();
+    window.addEventListener('online', cacheDefaultWallpaperToIdb);
     window.addEventListener('hashchange', openScannedIceCardFromHash);
+    window.addEventListener('resize', () => {
+      const modal = document.getElementById('tc-sos-modal');
+      if (modal && !modal.classList.contains('hidden')) syncSosViewportHeight(true);
+    });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         if (isStrobeOn) { window.stopSosStrobe(); return; }
