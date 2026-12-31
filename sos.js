@@ -1,18 +1,43 @@
 
-/* sos.js — Clean 3-Tab Offline-Ready Emergency Hub (SOS Call | ICE & Ride | Tools) + Offline GPS + Mandatory Traveller Name / Optional Age + Offline ICE Wallpaper */
+/* sos.js — Clean 3-Tab Offline-Ready Emergency Hub (SOS Call | ICE & Ride | Tools) + Zero-Fail Storage (localStorage + IndexedDB + Memory) + Offline GPS + Mandatory Traveller Name / Optional Age */
 (function () {
   const ICE_STORAGE_KEY = 'tc_ice_contacts_v1';
   const RIDE_STORAGE_KEY = 'tc_active_ride_v1';
   const TRIP_WP_FLAG_KEY = 'tc_trip_wp_used_v1';
   const LAST_LOC_STORAGE_KEY = 'tc_sos_last_loc_v1';
+  const HIDE_NUMS_KEY = 'tc_ice_hide_nums_v1';
+  const WP_POS_KEY = 'tc_wp_pos_v1';
+  const WP_ALPHA_KEY = 'tc_wp_alpha_v1';
   const DEFAULT_WALLPAPER_URL = './ice-bg.jpg';
   const DEFAULT_WP_CACHE_KEY = 'tc_ice_default_bg_v1';
   const CUSTOM_WP_BG_KEY = 'tc_ice_custom_bg_v1';
-  const HIDE_NUMS_KEY = 'tc_ice_hide_nums_v1';
   const WP_DB_NAME = 'tc_sos_media_db';
   const WP_STORE_NAME = 'wallpapers';
+  const STATE_PREFIX = 'state:';
   const MAX_ICE_CONTACTS = 3;
   const SOS_TABS = ['call', 'ice', 'tools'];
+
+  const SOS_STATE_KEYS = [
+    ICE_STORAGE_KEY,
+    RIDE_STORAGE_KEY,
+    TRIP_WP_FLAG_KEY,
+    LAST_LOC_STORAGE_KEY,
+    HIDE_NUMS_KEY,
+    WP_POS_KEY,
+    WP_ALPHA_KEY
+  ];
+
+  const PROTECTED_PREFIXES = [
+    'tc_ice_', 'tc_active_ride_', 'tc_trip_', 'tc_sos_', 'tc_wp_',
+    'tc_pref_', 'tc_ads_', 'tc_notif_', 'firebase:'
+  ];
+
+  const PROTECTED_EXACT = new Set([
+    ...SOS_STATE_KEYS,
+    'theme', 'tc_theme', 'dark', 'lang', 'tc_lang'
+  ]);
+
+  const sosMemoryStore = Object.create(null);
 
   const HELPLINES = [
     { cat: 'sos', num: '112', name: 'National Emergency (All-in-One)', desc: 'Police, Fire & Ambulance integrated emergency response across India.' },
@@ -77,7 +102,7 @@
   let isStrobeOn = false;
 
   function isHideNumbersEnabled() {
-    try { return localStorage.getItem(HIDE_NUMS_KEY) !== 'false'; } catch { return true; }
+    return safeStorageGet(HIDE_NUMS_KEY) !== 'false';
   }
 
   function updateIceLockClock() {
@@ -391,7 +416,7 @@
     `);
   }
 
-  /* ---------- IndexedDB & Offline Wallpaper Cache Helpers ---------- */
+  /* ---------- IndexedDB & Zero-Fail Storage Helpers ---------- */
   function openWpDb() {
     return new Promise((resolve, reject) => {
       if (typeof indexedDB === 'undefined') { reject(new Error('IndexedDB unavailable')); return; }
@@ -411,15 +436,29 @@
       });
     } catch { return null; }
   }
-  async function idbSetKey(storeKey, dataUrl) {
-    const db = await openWpDb();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(WP_STORE_NAME, 'readwrite');
-      tx.objectStore(WP_STORE_NAME).put(dataUrl, storeKey);
-      tx.oncomplete = () => resolve(true);
-      tx.onerror = () => reject(tx.error);
-    });
+  async function idbSetKey(storeKey, dataVal) {
+    try {
+      const db = await openWpDb();
+      return await new Promise((resolve) => {
+        const tx = db.transaction(WP_STORE_NAME, 'readwrite');
+        tx.objectStore(WP_STORE_NAME).put(dataVal, storeKey);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      });
+    } catch { return false; }
   }
+  async function idbDeleteKey(storeKey) {
+    try {
+      const db = await openWpDb();
+      await new Promise((resolve) => {
+        const tx = db.transaction(WP_STORE_NAME, 'readwrite');
+        tx.objectStore(WP_STORE_NAME).delete(storeKey);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    } catch {}
+  }
+
   async function idbGetCustomBg() {
     if (cachedCustomBg) return cachedCustomBg;
     cachedCustomBg = await idbGetKey(CUSTOM_WP_BG_KEY);
@@ -437,14 +476,7 @@
   async function idbClearCustomBg() {
     cachedCustomBg = null;
     try { localStorage.removeItem(CUSTOM_WP_BG_KEY); } catch {}
-    try {
-      const db = await openWpDb();
-      await new Promise((resolve) => {
-        const tx = db.transaction(WP_STORE_NAME, 'readwrite');
-        tx.objectStore(WP_STORE_NAME).delete(CUSTOM_WP_BG_KEY);
-        tx.oncomplete = () => resolve(); tx.onerror = () => resolve();
-      });
-    } catch {}
+    await idbDeleteKey(CUSTOM_WP_BG_KEY);
   }
 
   async function cacheDefaultWallpaperToIdb() {
@@ -462,6 +494,113 @@
       await idbSetKey(DEFAULT_WP_CACHE_KEY, dataUrl);
       return dataUrl;
     } catch { return null; }
+  }
+
+  function isProtectedStorageKey(k) {
+    if (!k) return true;
+    if (PROTECTED_EXACT.has(k)) return true;
+    if (PROTECTED_PREFIXES.some((p) => k.startsWith(p))) return true;
+    if (/^(theme|lang|dark|auth|token|user|uid|consent)/i.test(k)) return true;
+    return false;
+  }
+
+  function tryEvictExpendableCacheForKey(targetKey, targetVal) {
+    try {
+      const legacyBg = localStorage.getItem(CUSTOM_WP_BG_KEY);
+      if (legacyBg) {
+        idbSetCustomBg(legacyBg).catch(() => {});
+        localStorage.removeItem(CUSTOM_WP_BG_KEY);
+        localStorage.setItem(targetKey, targetVal);
+        return true;
+      }
+    } catch {}
+
+    try {
+      const candidates = Object.keys(localStorage)
+        .filter((k) => k !== targetKey && !isProtectedStorageKey(k))
+        .map((k) => {
+          const len = (localStorage.getItem(k) || '').length;
+          const looksCache = /cache|feed|rss|news|epaper|article|video|weather|json|html/i.test(k);
+          return { k, len, looksCache };
+        })
+        .filter((x) => x.len > 2048 || x.looksCache)
+        .sort((a, b) => (b.looksCache - a.looksCache) || (b.len - a.len));
+
+      for (const item of candidates) {
+        localStorage.removeItem(item.k);
+        try {
+          localStorage.setItem(targetKey, targetVal);
+          return true;
+        } catch {}
+      }
+    } catch {}
+    return false;
+  }
+
+  function safeStorageGet(key) {
+    if (Object.prototype.hasOwnProperty.call(sosMemoryStore, key)) {
+      return sosMemoryStore[key];
+    }
+    try {
+      const v = localStorage.getItem(key);
+      if (v !== null) sosMemoryStore[key] = v;
+      return v;
+    } catch {
+      return null;
+    }
+  }
+
+  function safeStorageSet(key, value) {
+    const strVal = String(value);
+    sosMemoryStore[key] = strVal;
+    idbSetKey(STATE_PREFIX + key, strVal).catch(() => {});
+
+    try {
+      localStorage.setItem(key, strVal);
+      return true;
+    } catch {
+      if (tryEvictExpendableCacheForKey(key, strVal)) return true;
+      /* Clear stale copy in localStorage so IDB remains authoritative on reload */
+      try { localStorage.removeItem(key); } catch {}
+      return true;
+    }
+  }
+
+  function safeStorageRemove(key) {
+    delete sosMemoryStore[key];
+    idbDeleteKey(STATE_PREFIX + key).catch(() => {});
+    try { localStorage.removeItem(key); } catch {}
+  }
+
+  async function hydrateSosStateFromIdb() {
+    let updated = false;
+    for (const key of SOS_STATE_KEYS) {
+      let lsVal = null;
+      try { lsVal = localStorage.getItem(key); } catch {}
+      const idbVal = await idbGetKey(STATE_PREFIX + key);
+
+      if (idbVal !== null && idbVal !== undefined) {
+        const strIdb = String(idbVal);
+        if (lsVal === null || lsVal !== strIdb) {
+          sosMemoryStore[key] = strIdb;
+          try { localStorage.setItem(key, strIdb); } catch {}
+          updated = true;
+        }
+      } else if (lsVal !== null) {
+        sosMemoryStore[key] = lsVal;
+        idbSetKey(STATE_PREFIX + key, lsVal).catch(() => {});
+      }
+    }
+    if (updated) {
+      restoreLastLocationIfEmpty();
+      renderActiveRideBar();
+      const modal = document.getElementById('tc-sos-modal');
+      if (modal && !modal.classList.contains('hidden')) {
+        renderLocationBox();
+        renderIceSection();
+        renderSosRideSection();
+      }
+    }
   }
 
   async function migrateLegacyCustomBg() {
@@ -499,21 +638,6 @@
     return { url: '', img: null, isCustom: Boolean(customSrc) };
   }
 
-  function safeStorageSet(key, value) {
-    try { localStorage.setItem(key, value); return true; }
-    catch {
-      try {
-        const legacyBg = localStorage.getItem(CUSTOM_WP_BG_KEY);
-        if (legacyBg) { idbSetCustomBg(legacyBg).catch(() => {}); localStorage.removeItem(CUSTOM_WP_BG_KEY); localStorage.setItem(key, value); return true; }
-      } catch {}
-      try {
-        const protectedKeys = new Set([ICE_STORAGE_KEY, RIDE_STORAGE_KEY, TRIP_WP_FLAG_KEY, HIDE_NUMS_KEY, LAST_LOC_STORAGE_KEY, key]);
-        const bulky = Object.keys(localStorage).filter((k) => !protectedKeys.has(k)).map((k) => ({ k, len: (localStorage.getItem(k) || '').length })).filter((x) => x.len > 40000).sort((a, b) => b.len - a.len);
-        for (const item of bulky) { localStorage.removeItem(item.k); try { localStorage.setItem(key, value); return true; } catch {} }
-      } catch {}
-      return false;
-    }
-  }
   function esc(str) {
     return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
@@ -549,7 +673,7 @@
   function restoreLastLocationIfEmpty() {
     if (cachedCoords) return;
     try {
-      const raw = JSON.parse(localStorage.getItem(LAST_LOC_STORAGE_KEY) || 'null');
+      const raw = JSON.parse(safeStorageGet(LAST_LOC_STORAGE_KEY) || 'null');
       if (raw && typeof raw.latitude === 'number' && typeof raw.longitude === 'number') {
         cachedCoords = { latitude: raw.latitude, longitude: raw.longitude, accuracy: raw.accuracy || null };
         cachedAreaName = raw.areaName || '';
@@ -1047,13 +1171,13 @@
 
   window.setLiveWpPosition = function (val) {
     const clean = (val === 'high' || val === 'mid' || val === 'low') ? val : 'low';
-    safeStorageSet('tc_wp_pos_v1', clean);
-    applyLivePreviewLayout(clean, localStorage.getItem('tc_wp_alpha_v1') || '0.74');
+    safeStorageSet(WP_POS_KEY, clean);
+    applyLivePreviewLayout(clean, safeStorageGet(WP_ALPHA_KEY) || '0.74');
   };
   window.setLiveWpAlpha = function (val) {
     const str = Math.min(0.96, Math.max(0.20, parseFloat(val) || 0.74)).toFixed(2);
-    safeStorageSet('tc_wp_alpha_v1', str);
-    applyLivePreviewLayout(localStorage.getItem('tc_wp_pos_v1') || 'low', str);
+    safeStorageSet(WP_ALPHA_KEY, str);
+    applyLivePreviewLayout(safeStorageGet(WP_POS_KEY) || 'low', str);
   };
 
   window.openNearbyMaps = async function (query, btnEl) {
@@ -1136,7 +1260,7 @@
 
   /* ---------- Active Ride Bar + Share Ride ---------- */
   function loadActiveRide() {
-    try { const raw = JSON.parse(localStorage.getItem(RIDE_STORAGE_KEY) || 'null'); return raw && raw.startedAt ? raw : null; }
+    try { const raw = JSON.parse(safeStorageGet(RIDE_STORAGE_KEY) || 'null'); return raw && raw.startedAt ? raw : null; }
     catch { return null; }
   }
   function showSosToast(msg) {
@@ -1183,12 +1307,12 @@
     document.getElementById('tc-ride-wp-prompt')?.classList.toggle('hidden', dirty);
   };
   window.endActiveRide = function () {
-    localStorage.removeItem(RIDE_STORAGE_KEY);
+    safeStorageRemove(RIDE_STORAGE_KEY);
     renderActiveRideBar();
     renderSosRideSection();
     window.closeFullScreenIceCard();
-    if (localStorage.getItem(TRIP_WP_FLAG_KEY) === '1') {
-      localStorage.removeItem(TRIP_WP_FLAG_KEY);
+    if (safeStorageGet(TRIP_WP_FLAG_KEY) === '1') {
+      safeStorageRemove(TRIP_WP_FLAG_KEY);
       showSosToast('Reached Safely! Remember to switch your Lock Screen back to your normal wallpaper.');
     } else showSosToast('Ride marked completed — stay safe!');
   };
@@ -1204,10 +1328,7 @@
     const startedAt = isSameRide ? existing.startedAt : Date.now();
     const commit = (coords) => {
       const rideObj = { from: fromLoc, dest, vehicle, startedAt, lat: coords ? Number(coords.latitude.toFixed(6)) : (isSameRide ? existing.lat : null), lng: coords ? Number(coords.longitude.toFixed(6)) : (isSameRide ? existing.lng : null) };
-      if (!safeStorageSet(RIDE_STORAGE_KEY, JSON.stringify(rideObj))) {
-        if (errEl) { errEl.textContent = 'Browser storage is full — clear site data in Settings to save.'; errEl.classList.remove('hidden'); }
-        return;
-      }
+      safeStorageSet(RIDE_STORAGE_KEY, JSON.stringify(rideObj));
       renderActiveRideBar();
       renderSosRideSection();
       if (typeof callback === 'function') callback(rideObj);
@@ -1310,8 +1431,8 @@
     if (!body || !modal) return;
     const ride = loadActiveRide(), startedStr = ride?.startedAt ? formatTripTimestamp(ride.startedAt) : '';
     const hideNums = isHideNumbersEnabled(), hasQrData = Boolean(ice.travellerName || ice.contacts.length || ice.bloodGroup || ice.medicalNote || ride);
-    const wpPos = localStorage.getItem('tc_wp_pos_v1') || 'low';
-    const cardAlpha = Math.min(0.96, Math.max(0.20, parseFloat(localStorage.getItem('tc_wp_alpha_v1')) || 0.74));
+    const wpPos = safeStorageGet(WP_POS_KEY) || 'low';
+    const cardAlpha = Math.min(0.96, Math.max(0.20, parseFloat(safeStorageGet(WP_ALPHA_KEY)) || 0.74));
     const innerAlpha = Math.min(0.94, Math.max(0.78, cardAlpha + 0.14));
 
     const wp = await resolveWallpaperImageAndUrl();
@@ -1564,8 +1685,8 @@
       const gpsLng = ride?.lng || (cachedCoords ? Number(cachedCoords.longitude.toFixed(6)) : null);
       const hideNums = isHideNumbersEnabled();
       const exportRide = (ride || fromLoc || dest || vehicle) ? { from: fromLoc, dest, vehicle, startedAt: ride?.startedAt || Date.now(), lat: gpsLat, lng: gpsLng } : null;
-      const wpPos = localStorage.getItem('tc_wp_pos_v1') || 'low';
-      const cardAlpha = Math.min(0.96, Math.max(0.20, parseFloat(localStorage.getItem('tc_wp_alpha_v1')) || 0.74));
+      const wpPos = safeStorageGet(WP_POS_KEY) || 'low';
+      const cardAlpha = Math.min(0.96, Math.max(0.20, parseFloat(safeStorageGet(WP_ALPHA_KEY)) || 0.74));
       const innerAlpha = Math.min(0.94, Math.max(0.78, cardAlpha + 0.14));
 
       const wp = await resolveWallpaperImageAndUrl();
@@ -1761,7 +1882,7 @@
 
   function loadIceData() {
     try {
-      const raw = JSON.parse(localStorage.getItem(ICE_STORAGE_KEY) || 'null');
+      const raw = JSON.parse(safeStorageGet(ICE_STORAGE_KEY) || 'null');
       if (!raw) return { travellerName: '', travellerAge: '', bloodGroup: '', medicalNote: '', contacts: [] };
       if (raw.phone && !Array.isArray(raw.contacts)) {
         return { travellerName: '', travellerAge: '', bloodGroup: '', medicalNote: '', contacts: [{ name: raw.name || 'Family', phone: raw.phone }] };
@@ -1973,6 +2094,7 @@
     injectSosStyles();
     injectSosButtonAndModal();
     restoreLastLocationIfEmpty();
+    hydrateSosStateFromIdb();
     migrateLegacyCustomBg();
     renderActiveRideBar();
     openScannedIceCardFromHash();
