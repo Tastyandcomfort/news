@@ -1,6 +1,32 @@
 [
-
-    {
+  {
+    "id": "2026-12-31-YEAR-IN-REVIEW",
+    "dateBadge": "31 DEC 26",
+    "city": "TELANGANA & INDIA",
+    "category": "ANNUAL CITIZEN REFERENCE",
+    "title": "2026 YEAR-IN-REVIEW BULLETIN: TELANGANA & INDIA",
+    "dateText": "31 December 2026",
+    "paragraphs": [
+      "As 2026 closes, households across Telangana and India navigated a year defined by strong domestic growth alongside rising living costs, tighter interest rates, record digital-payment adoption paired with escalating cyber fraud, rapid advances in AI and semiconductor manufacturing, landmark Supreme Court rulings, and extreme weather on nearly 92% of days between January and September. This independent citizen reference compares verified 2025 baselines with 2026 developments and outlines grounded 2027 expectations across every major sphere of public life.",
+      "ECONOMY, INFLATION, BANKS & TELANGANA G.O.s: India posted 7.8% real GDP growth in Q1 FY27 and 7.9% in Q2 FY27 (full-year FY27 projected at 7.5%), while Telangana recorded 10.7% growth and a per capita income of ₹4.19 lakh. Headline CPI inflation hit 6.1% in October 2026, prompting the RBI to raise the repo rate to 6.00% in December 2026 (next MPC: 3–5 February 2027). Major Telangana milestones included the one-year extension announcement for 100% EV tax exemption under G.O. Ms. No. 41 through 31 December 2027 (₹2,577.55 crore waived across 2,33,675 EVs), the ₹15,000 crore HMRL takeover of Hyderabad Metro Phase-I on 15 December 2026, the ₹9.70 lakh crore Invest Telangana Global Summit (304 MoUs vs. 23 launched projects), and the Gig Workers Social Security Act (enacted 2 June 2026). UPI touched a monthly high of 25.47 billion transactions, and revised RBI rules take effect on 1 January 2027 (optional SMS alerts for ≤₹500, fraud compensation frameworks, and 8 AM–7 PM recovery agent hours).",
+      "DEMOGRAPHICS, CITIES, EDUCATION, IT & MANUFACTURING: According to UN World Population Prospects 2024, India reached 147.66 crore in 2026 (median age 29.2 years; 0–14 yrs: 23.8% / 35.12 cr; 15–64 working age: 68.6% / 101.31 cr; 65+: 7.6% / 11.24 cr; TFR 1.93). While global tech firms cut over 2.27 lakh jobs, India's IT sector added ~1.35 lakh net jobs (60 lakh workforce), with AI/ML, cloud, and cybersecurity driving ~65% of demand. Electronics production reached ₹13.11 lakh crore (exports ₹4.24 lakh crore; 25 lakh jobs) alongside the ₹1,27,500 crore Semicon 2.0 programme. In Telangana, 100 Telangana Public Schools, AI lessons in schools, and a ₹720 crore breakfast scheme advanced.",
+      "WARS, HEALTH, COURTS, FRAUD, ACCIDENTS, CLIMATE & AGRICULTURE: Five unresolved global conflicts—including Russia–Ukraine (+61% civilian casualties) and West Asia—drove crude oil volatility feeding domestic inflation. India hosted the India AI Impact Summit 2026 (>USD 200 billion commitments) and expanded BHASHINI and DigiLocker (78 crore users), while Telangana deployed an ICMR-NIV mobile BSL-3 lab near Hyderabad for Nipah containment. Landmark 2026 Supreme Court rulings covered school menstrual hygiene, adoptive mothers' 12-week maternity benefit, children's internet rights, end-of-life care, tax treaty GAAR enforcement, and labour law. RBI-reported payment frauds jumped 28.0% in value from ₹3,923.7 crore (2025) to ₹5,022.4 crore (2026), while volume rose 40.6% from 25.03 lakh to 35.2 lakh cases. MoRTH's 2025 report logged 5,03,945 road accidents and 1,84,769 fatalities (overspeeding linked to 70.4% of deaths). Extreme weather hit India on 251 of 273 days (Jan–Sep 2026; 3,220 deaths, 4.25 million ha crops damaged), while FY 2025–26 foodgrain production reached a record 378.54 million tonnes.",
+      "IMPORTANT: All 2025 and 2026 figures are drawn from official releases (RBI, PIB, MoSPI, MoRTH, NCS, Telangana Transport Department), UN WPP 2024, CSE/Down To Earth, and verified national reporting. Projections for 2027 reflect official institutional forecasts and policy timelines—not guaranteed outcomes."
+    ],
+    "checklistTitle": "CITIZEN READINESS CHECKLIST FOR 2027",
+    "checklist": [
+      "Prepare for 1 Jan 2027 Banking Rules & Rates: Turn on instant mobile app & email alerts for UPI/bank transfers of ₹500 or less (since SMS becomes optional), review floating-rate EMIs ahead of the 3–5 Feb 2027 RBI MPC meeting, and verify third-party insurance/MF disclosures carefully before signing.",
+      "Protect Against Cyber & Deepfake Fraud: Never share OTPs, UPI PINs, or screen-share access; verify urgent voice/video calls from 'officials' or relatives on a separate number, and dial 1930 immediately for unauthorised debits.",
+      "Prioritize Road & Health Safety: Wear certified helmets and seatbelts on every trip (overspeeding causes 70.4% of road deaths; two-wheelers represent 47.7% of fatalities), and rely strictly on official Telangana Health Department advisories rather than social-media rumors.",
+      "Track Official G.O.s Before Major Purchases: For 2027 EV purchases, confirm the published extension Government Order and itemized ₹0 road tax / registration fee on dealer quotes before final payment.",
+      "Upskill Around AI & High-Demand Sectors: Students and mid-career professionals should prioritize AI/ML, cloud, cybersecurity, electronics/semiconductor skills, or verified state recruitment drives (DEET/TASK) rather than relying solely on routine support/manual testing roles."
+    ],
+    "contacts": "OFFICIAL & EMERGENCY HELPLINES: Emergency Services: 112 • Cybercrime & Financial Fraud: 1930 (cybercrime.gov.in) • National Consumer Helpline: 1915 / 1800-11-4000 • Ambulance / Medical: 108 / 104 • Hyderabad Traffic Police: 9010203626 • Telangana Nipah Control Room: 8500434042",
+    "closingNote": "We do not encourage panic or partisan speculation. We encourage informed awareness. Tracking official figures, court rulings, G.O.s, and verified climate and safety data helps households across Telangana and India make smarter decisions entering 2027.",
+    "disclaimer": "This is an independent annual public-awareness publication by T&C News based on verified government releases, regulatory reports, judicial records, and reputable news reporting as of 31 December 2026. It is not an official government notification, legal ruling, or financial directive.",
+    "pdfUrl": "TC_News_2026_Year_in_Review_Telangana_and_India.pdf"
+  },
+  {
     "id": "2026-12-21-SEEKING FREE LEGAL AID",
     "dateBadge": "21 DEC 26",
     "city": "HYDERABAD",
@@ -10,8 +36,8 @@
     "paragraphs": [
       "On 21 December 2026, following an unresolved employment dispute and official Labour Department advice letter (No. A/778/2026, dated 21 November 2026) recommending legal redress, a citizen visited both the City Civil Court (Purani Haveli) and the Nampally Criminal Court complex in Hyderabad to request free legal aid under the Legal Services Authorities Act, 1987.",
       "What followed highlights the everyday friction citizens face when navigating public justice desks. After being directed from City Civil Court to Nampally, a private advocate quoted ₹3,000 per notice without citing applicable law.",
-      "At the Nampally Legal Services desks, staff initially expressed uncertainty about employment matters. On the 3rd floor, an advice advocate declined to inspect any documents and discouraged pursuing the case, while a separate referral on the 1st floor stated legal aid is free yet requested ₹300. Eventually, a signed written application packet (letter, photo, ID, and case summary) was submitted at the 2nd-floor desk with a verbal assurance of a callback within 5 days—but with no written receipt or diary number issued.",  
-      "IMPORTANT: Free legal aid under the Legal Services Authorities Act, 1987 is a statutory right for eligible citizens—including industrial workmen and applicants within prescribed income limits. Legal Services Authority desks do not charge fees to accept applications or assign panel lawyers. Avoid paying unreceipted demands, and always preserve your own dated record of every submission."  
+      "At the Nampally Legal Services desks, staff initially expressed uncertainty about employment matters. On the 3rd floor, an advice advocate declined to inspect any documents and discouraged pursuing the case, while a separate referral on the 1st floor stated legal aid is free yet requested ₹300. Eventually, a signed written application packet (letter, photo, ID, and case summary) was submitted at the 2nd-floor desk with a verbal assurance of a callback within 5 days—but with no written receipt or diary number issued.",
+      "IMPORTANT: Free legal aid under the Legal Services Authorities Act, 1987 is a statutory right for eligible citizens—including industrial workmen and applicants within prescribed income limits. Legal Services Authority desks do not charge fees to accept applications or assign panel lawyers. Avoid paying unreceipted demands, and always preserve your own dated record of every submission."
     ],
     "checklistTitle": "CITIZEN CHECKLIST FOR LEGAL-AID & COURT VISITS",
     "checklist": [
@@ -19,15 +45,14 @@
       "Insist on a Written Diary Number: Whenever you submit papers at any Legal Services Authority desk, politely request a stamped inward receipt or diary/reference number. Verbal promises to call back cannot be tracked without one.",
       "Follow Official Assembly Disclosures: Watch for written replies and any white paper tabled during the December 21 legislative session for verified conversion rates.",
       "Create a Timestamped Self-Log: If no receipt is issued, photograph your signed letter on the spot and write down the date, time, floor/cabin number, and documents handed over the same day.",
-      "Keep Official Channels Separate: Do not pay unreceipted cash to individuals at or near legal-aid desks for services that are free by law. Escalate unresolved procedural issues in writing to the State Legal Services Authority." 
+      "Keep Official Channels Separate: Do not pay unreceipted cash to individuals at or near legal-aid desks for services that are free by law. Escalate unresolved procedural issues in writing to the State Legal Services Authority."
     ],
     "contacts": "OFFICIAL LEGAL SERVICES CONTACTS: TSLSA Headquarters (Nyaya Seva Sadan, High Court): 040 23446723  |  City Civil Court LSA (Purani Haveli): 040-24568627  |  Metropolitan LSA (Nampally): 040-23442488",
     "closingNote": "   We do not encourage hopelessness. We encourage documentation. Clear paper trails, calm persistence, and public awareness protect citizens far better than silence.",
     "disclaimer": "This is an independent public-awareness bulletin by T&C News based on a citizen's documented visit on 21 December 2026. It is not an official court directive or government notification. Citizens should consult qualified legal practitioners and official Legal Services Authorities for guidance on their specific cases.",
     "pdfUrl": "T&C News — Free Legal Aid Ground Report.pdf"
   },
-
-    {
+  {
     "id": "2026-12-19-INVEST TELANGANA",
     "dateBadge": "19 DEC 26",
     "city": "TELANGANA",
@@ -43,16 +68,12 @@
       "Separate MoUs from Disbursed Capital: Look for land allotment orders, statutory approvals, and construction milestones rather than headline totals alone.",
       "Track Sector-Wise Job Ratios: Data centres and power projects involve high capital outlay with comparatively lower direct headcount than labour-intensive manufacturing.",
       "Follow Official Assembly Disclosures: Watch for written replies and any white paper tabled during the December 21 legislative session for verified conversion rates."
-      
     ],
-    
     "closingNote": "   We present figures neutrally so citizens can tell announced intent apart from active groundwork. Transparent project tracking benefits both public accountability and genuine investor confidence.",
     "disclaimer": "This is an independent public-awareness summary by T&C News based on reported summit disclosures and legislative statements. It is not an official government audit or policy directive.",
     "pdfUrl": "T&C News Bulletin - Invest Telangana Global Summit.pdf"
   },
-
-    
-{
+  {
     "id": "2026-12-19-HYDERABAD METRO",
     "dateBadge": "19 DEC 26",
     "city": "TELANGANA",
@@ -68,14 +89,11 @@
       "Plan Around Upcoming Capacity Upgrades: Keep an eye on the 13 January 2027 tender milestone for 60 new coaches aimed at easing peak-hour crowding.",
       "Follow Phase 2 Approvals: Note that corridor extensions under Phase 2 remain subject to formal Union Cabinet clearance before construction begins."
     ],
-    
     "closingNote": "   Clear facts help daily commuters separate operational continuity from long-term policy milestones. We will continue tracking official disclosures on financing terms, fare policy, and Phase 2 approvals.",
     "disclaimer": "This is an independent public-awareness publication by T&C News based on reported transition disclosures. It is not an official HMRL or Telangana government notification.",
     "pdfUrl": "T&C News Bulletin -  Hyderabad Metro Takeover.pdf"
   },
-
-
-    {
+  {
     "id": "2026-12-08-NIPAH VIRUS",
     "dateBadge": "08 DEC 26",
     "city": "TELANGANA",
@@ -99,10 +117,7 @@
     "disclaimer": "This is an independent public-awareness publication by T&C News. It is not an official medical directive or government notification. Citizens should follow guidance issued by the Telangana Health Department and qualified medical practitioners.",
     "pdfUrl": "T&C News Bulletin - Nipah Virus Advisory.pdf"
   },
-
-    
-
-    {
+  {
     "id": "2026-12-06-JOB MELA",
     "dateBadge": "06 DEC 26",
     "city": "HYDERABAD",
@@ -121,15 +136,11 @@
       "Prepare a Clear 60-Second Pitch: Be ready to state your highest qualification, practical skills or past work experience, and the specific role you are targeting.",
       "Verify Offer Letters & Terms: Confirm exact job location, shift timings, and take-home pay in writing, and refuse any request for security deposits or training fees."
     ],
-    
     "closingNote": "  We do not encourage panic. We encourage awareness. Walk-in recruitment drives connect job seekers directly with hiring teams—arriving prepared with clear documents and verifying employer terms keeps your job search safe.",
     "disclaimer": "This is an independent public-awareness publication by T&C News. It is not an official employment exchange, recruitment agency, or government notification. Candidates are advised to confirm venue timings and employer details independently before attending.",
     "pdfUrl": "T&C News Bulletin - Hyderabad Job Mela 08 Dec 2026.pdf"
   },
-
-    
-
-    {
+  {
     "id": "2026-12-06-NEW-CURRENCY",
     "dateBadge": "06 DEC 26",
     "city": "INDIA",
@@ -148,14 +159,11 @@
       "Ignore Unverified Note Images: Wait for official visual designs and release notifications directly from the Reserve Bank of India (rbi.org.in).",
       "Report Fraudulent Calls or Links: If anyone contacts you claiming mandatory currency replacement or asking for bank details, report immediately on 1930."
     ],
-    
     "closingNote": "  We do not encourage panic. We encourage awareness. Currency modernization takes place through structured central bank trials—relying on verified RBI announcements keeps households and small shops safe from rumors.",
     "disclaimer": "This is an independent public-awareness publication by T&C News. It is not an official Reserve Bank of India or government notification. Citizens are advised to refer to rbi.org.in for official releases and guidelines.",
     "pdfUrl": "T&C News Bulletin - RBI Polymer Currency Notes Plan.pdf"
   },
-
-    
-    {
+  {
     "id": "2026-12-01-PASSPORT MELA",
     "dateBadge": "01 DEC 26",
     "city": "HYDERABAD",
@@ -174,15 +182,11 @@
       "Carry Originals & Copies: Bring your printed appointment receipt/SMS, original identity/address/date-of-birth documents, and self-attested photocopies with matching details.",
       "Arrive Early & Avoid Unverified Links: Reach your allotted centre ahead of your reporting slot and ignore lookalike booking websites or payment requests."
     ],
-    
     "closingNote": " We do not encourage panic. We encourage awareness. Special passport drives help reduce waiting times when applicants book through official channels and arrive with complete, matching documentation.",
     "disclaimer": "This is an independent public-awareness publication by T&C News. It is not an official Ministry of External Affairs, RPO Hyderabad, or government notification. Applicants are advised to check exact slot timings and instructions on passportindia.gov.in.",
     "pdfUrl": "T&C News Bulletin - Hyderabad Passport Mela.pdf"
   },
-
-
-
-    {
+  {
     "id": "2026-11-26-constitutional-representation",
     "dateBadge": "26 NOV 26",
     "city": "INDIA",
@@ -201,14 +205,11 @@
       "Avoid Unverified Seat Charts: Treat circulating state or constituency seat lists as models or proposals rather than enacted law or final maps",
       "Verify Voter Details & Official Updates: Keep voter registration and constituency records accurate through official Election Commission channels and follow parliamentary proceedings after 30 November 2026."
     ],
-    
     "closingNote": "T&C NEWS:   We do not encourage panic. We encourage awareness. Constitutional formulas and seat models remain subject to legislative debate, while existing electoral boundaries and voter rules remain unchanged today.",
     "disclaimer": "This is an independent public-awareness publication by T&C News. It is not an official Election Commission, Parliament, or government notification. Citizens are advised to verify electoral details and official updates through authorized channels.",
     "pdfUrl": "T&C News Bulletin - Delimitation Debate Seat Arithmetic & Citizen Takeaway.pdf"
   },
-
-
-    {
+  {
     "id": "2026-11-26-food-cyber-narcotics",
     "dateBadge": "26 NOV 26",
     "city": "INDIA",
@@ -234,7 +235,6 @@
     "disclaimer": "This is an independent public-awareness publication by T&C News. It is not an official police, FSSAI, or government notification. Citizens are advised to verify updates and register complaints through official portals and helplines.",
     "pdfUrl": "T&C News Bulletin - Food Safety, Cybercrime & Narcotics Awareness.pdf"
   },
-
   {
     "id": "2026-11-26-hyd-ai-traffic",
     "dateBadge": "26 NOV 26",
@@ -261,8 +261,6 @@
     "disclaimer": "This is an independent public-awareness publication by T&C News. It is not an official police, GHMC, or government notification. Commuters are advised to follow official traffic advisories issued by local authorities.",
     "pdfUrl": "T&C News Bulletin - AI Traffic Signals Rollout.pdf"
   },
-  
-  
   {
     "id": "2026-11-26-hyd-sir-voter",
     "dateBadge": "26 NOV 26",
@@ -289,7 +287,6 @@
     "disclaimer": "This is an independent public-awareness publication by T&C News. It is not an official Election Commission of India or government notification. Citizens are advised to verify dates and forms on official ECI portals.",
     "pdfUrl": "T&C News Bulletin - SIR Voter List Awareness.pdf"
   },
-  
   {
     "id": "2026-11-25-hyd-security",
     "dateBadge": "25 NOV 26",
@@ -316,9 +313,7 @@
     "disclaimer": "This is an independent public-awareness publication by T&C News. It is not an official police or government notification. The circulating Special Branch document has not been independently authenticated by T&C News.",
     "pdfUrl": "T&C News Bulletin - Security a Shared Responsibility.pdf"
   },
-
-{
-
+  {
     "id": "2026-11-25-hyd-water-level",
     "dateBadge": "25 NOV 26",
     "city": "HYDERABAD",
@@ -336,20 +331,10 @@
       "Fix Leaks Promptly: Repair dripping taps, overflowing overhead tanks, and faulty plumbing fixtures without delay.",
       "Report Wastage & Leaks: Inform civic water authorities immediately about pipeline bursts, illegal tapping, or major public leaks.",
       "Avoid Rumours: Verify water supply schedules and official announcements before forwarding unverified messages."
-      
     ],
     "contacts": "HMWSSB/GHMC-Helpline: 21111111, Phone No. 040-23225397",
     "closingNote": "T&C NEWS: We do not encourage panic. We encourage awareness. Municipal water boards and civic agencies have established contingency plans to manage reservoir reserves and regulate equitable distribution. As citizens, our responsibility is to use water judiciously, cooperate with authorities.",
     "disclaimer": "This is an independent public-awareness publication by T&C News. It is not an official government or municipal water board bulletin. Citizens are advised to follow verified updates issued by local civic authorities.",
     "pdfUrl": "T&C News Bulletin - Hyderabad Water Scarcity.pdf"
-
-}
-
-  
-
-
+  }
 ]
-
-
-
-
