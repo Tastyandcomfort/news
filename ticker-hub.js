@@ -43,12 +43,12 @@
       tone: 'blue',
       date: '31 Dec 2026',
       tag: 'Patch Update',
-      title: 'Faster App & Offline Support Live',
+      title: 'New Feature & Faster App',
       text: 'Added new future, improved performance, reliability & Sync.',
       details: [
         { label: 'New Feature', value: 'Ad-Pause, User can turn ON/OFF ads' },
-        { label: 'Improved Performance', value: 'Faster load times and better overall responsiveness.' },
-        { label: 'Better Reliability', value: 'Enhanced stability and smoother performance on slow or unstable network connections.' },
+        { label: 'Improved Performance', value: 'Faster load times & better overall responsiveness.' },
+        { label: 'Better Reliability', value: 'Enhanced stability & smoother performance on slow/unstable networks.' },
         { label: 'Reconnect Sync', value: ' Auto-refresh without interruption' }
       ],
       note: 'Release by Developer Murali Manohar',
