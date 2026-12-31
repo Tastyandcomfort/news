@@ -471,7 +471,7 @@
           <div class="tc-set-left">
             <div class="tc-set-ico bg-slate-700"><i class="fa-solid fa-circle-info"></i></div>
             <div class="tc-set-txt">
-              <div class="tc-set-title">T&amp;C News Hub &bull; 2026 Edition</div>
+              <div class="tc-set-title">T&amp;C News Hub &bull; V1.9</div>
               <div class="tc-set-sub">Built by <strong>Murali Manohar</strong> &bull; New Modern Mission</div>
             </div>
           </div>
