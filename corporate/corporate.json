@@ -1,5 +1,104 @@
 [
   {
+    "id": "EXT-UK-aC0yMDI1",
+    "company_name": "Griff Agriculture Ltd (In Voluntary Liquidation)",
+    "case_date": "2026-12-31",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "A Gennard v Griff Agriculture Ltd (In Voluntary Liquidation): 6006407/2025",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/a-gennard-v-griff-agriculture-ltd-in-voluntary-liquidation-6006407-slash-2025"
+  },
+  {
+    "id": "EXT-UK-gtMjAyNA",
+    "company_name": "Top Tier Staff Ltd",
+    "case_date": "2026-12-31",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "F Beraki v Top Tier Staff Ltd: 6023262/2024",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/f-beraki-v-top-tier-staff-ltd-6023262-slash-2024"
+  },
+  {
+    "id": "EXT-UK-oLTIwMjU",
+    "company_name": "D McCains Racing Ltd",
+    "case_date": "2026-12-31",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "Mr T O Connor v D McCains Racing Ltd: 6016034/2025",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-t-o-connor-v-d-mccains-racing-ltd-6016034-slash-2025"
+  },
+  {
+    "id": "EXT-UK-oLTIwMjM",
+    "company_name": "Severn Trent plc and others",
+    "case_date": "2026-12-31",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "Mr F P W Mboungueng v Severn Trent plc and others: 1306955/2023",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-f-p-wandji-mboungueng-v-severn-trent-plc-and-others-1306955-slash-2023"
+  },
+  {
+    "id": "EXT-UK-oLTIwMjU",
+    "company_name": "Aspire People Ltd",
+    "case_date": "2026-12-31",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "Miss D Gamage v Aspire People Ltd: 6005253/2025",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/miss-d-gamage-v-aspire-people-ltd-6005253-slash-2025"
+  },
+  {
+    "id": "EXT-UK-gtMjAyMw",
+    "company_name": "Verisure Services (UK) Ltd",
+    "case_date": "2026-12-31",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "N Bouzid v Verisure Services (UK) Ltd: 1308699/2023",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/n-bouzid-v-verisure-services-uk-ltd-1308699-slash-2023"
+  },
+  {
+    "id": "EXT-UK-oLTIwMjU",
+    "company_name": "David Lloyd Leisure Ltd",
+    "case_date": "2026-12-31",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "H Franklin v David Lloyd Leisure Ltd: 6017352/2025",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/h-franklin-v-david-lloyd-leisure-ltd-6017352-slash-2025"
+  },
+  {
+    "id": "EXT-UK-gtMjAyNQ",
+    "company_name": "The Nightingale Group Ltd",
+    "case_date": "2026-12-31",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "Mrs N Khan v The Nightingale Group Ltd: 6011507/2025",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mrs-n-khan-v-the-nightingale-group-ltd-6011507-slash-2025"
+  },
+  {
+    "id": "EXT-UK-aC0yMDI0",
+    "company_name": "Options for Care Ltd",
+    "case_date": "2026-12-31",
+    "jurisdiction": "United Kingdom",
+    "status": "Published Tribunal Decision",
+    "title": "Mr H Ali v Options for Care Ltd: 6021885/2024",
+    "summary": "Employment Tribunal decision.",
+    "source_name": "GOV.UK Employment Tribunals",
+    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-h-ali-v-options-for-care-ltd-6021885-slash-2024"
+  },
+  {
     "id": "EXT-UK-oLTIwMjU",
     "company_name": "The Co-operative Group",
     "case_date": "2026-12-31",
@@ -119,105 +218,6 @@
     "summary": "Employment Tribunal decision.",
     "source_name": "GOV.UK Employment Tribunals",
     "source_url": "https://www.gov.uk/employment-tribunal-decisions/s-roy-v-bridging-sparks-solutions-ltd-6002064-slash-2026"
-  },
-  {
-    "id": "EXT-UK-oLTIwMjU",
-    "company_name": "Metroline West Ltd",
-    "case_date": "2026-12-31",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "L Rebello v Metroline West Ltd: 6036217/2025",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/l-rebello-v-metroline-west-ltd-6036217-slash-2025"
-  },
-  {
-    "id": "EXT-UK-oLTIwMjY",
-    "company_name": "Basildon Borough Council",
-    "case_date": "2026-12-31",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "Mrs K E England v Basildon Borough Council: 6018517/2026",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mrs-k-e-england-v-basildon-borough-council-6018517-slash-2026"
-  },
-  {
-    "id": "EXT-UK-oLTIwMjU",
-    "company_name": "Cobalt Ground Solutions Ltd",
-    "case_date": "2026-12-31",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "Mr S Mahmood v Cobalt Ground Solutions Ltd: 6014405/2025",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-s-mahmood-v-cobalt-ground-solutions-ltd-6014405-slash-2025"
-  },
-  {
-    "id": "EXT-UK-gtMjAyNQ",
-    "company_name": "Vital Healthcare Services Ltd",
-    "case_date": "2026-12-31",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "Mr V Ekwueme v Vital Healthcare Services Ltd: 6008963/2025",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-v-ekwueme-v-vital-healthcare-services-ltd-6008963-slash-2025"
-  },
-  {
-    "id": "EXT-UK-aC0yMDI0",
-    "company_name": "Southend on Sea City Council",
-    "case_date": "2026-12-31",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "Mr D Cobb v Southend on Sea City Council: 3201126/2024",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-d-cobb-v-southend-on-sea-city-council-3201126-slash-2024"
-  },
-  {
-    "id": "EXT-UK-oLTIwMjQ",
-    "company_name": "Hays Specialist Recruitment Ltd",
-    "case_date": "2026-12-31",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "D Tomlinson v Hays Specialist Recruitment Ltd: 1811393/2024",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/d-tomlinson-v-hays-specialist-recruitment-ltd-1811393-slash-2024"
-  },
-  {
-    "id": "EXT-UK-oLTIwMjQ",
-    "company_name": "Northumbria Healthcare NHS Foundation Trust",
-    "case_date": "2026-12-31",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "Ms V Edmondson v Northumbria Healthcare NHS Foundation Trust: 2501339/2024",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/ms-v-edmondson-v-northumbria-healthcare-nhs-foundation-trust-2501339-slash-2024"
-  },
-  {
-    "id": "EXT-UK-oLTIwMjU",
-    "company_name": "Warburtons Ltd",
-    "case_date": "2026-12-31",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "M Green v Warburtons Ltd: 6024845/2025",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/m-green-v-warburtons-ltd-6024845-slash-2025"
-  },
-  {
-    "id": "EXT-UK-oLTIwMjM",
-    "company_name": "Guildford Borough Council",
-    "case_date": "2026-12-31",
-    "jurisdiction": "United Kingdom",
-    "status": "Published Tribunal Decision",
-    "title": "Mr W Eberhardt v Guildford Borough Council: 3310890/2023",
-    "summary": "Employment Tribunal decision.",
-    "source_name": "GOV.UK Employment Tribunals",
-    "source_url": "https://www.gov.uk/employment-tribunal-decisions/mr-w-eberhardt-v-guildford-borough-council-3310890-slash-2023"
   },
   {
     "id": "EXT-US-5hdGlvbg",
