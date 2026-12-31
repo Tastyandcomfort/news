@@ -44,11 +44,12 @@
       date: '31 Dec 2026',
       tag: 'Patch Update',
       title: 'New Feature & Faster App',
-      text: 'Added new future, improved performance, reliability & Sync.',
+      text: 'Added new future, SOS Layout, improved performance, reliability & Sync.',
       details: [
         { label: 'New Feature', value: 'Ad-Pause, User can turn ON/OFF ads' },
+        { label: 'SOS', value: '3-Tab Layout updated' },
         { label: 'Improved Performance', value: 'Faster load times & better overall responsiveness.' },
-        { label: 'Better Reliability', value: 'Enhanced stability & smoother performance on slow/unstable networks.' },
+        { label: 'Better Reliability', value: 'Enhanced stability & smoother performance on slow networks.' },
         { label: 'Reconnect Sync', value: ' Auto-refresh without interruption' }
       ],
       note: 'Release by Developer Murali Manohar',
