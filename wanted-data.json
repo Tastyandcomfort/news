@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-31T05:23:22.586Z",
+  "updatedAt": "2026-12-31T19:36:51.053Z",
   "total": 80,
   "sources": [
     "NIA India",
@@ -942,6 +942,27 @@
       "sourceUrl": "https://nia.mha.gov.in/en/most-wanted?page=1"
     },
     {
+      "id": "fbi-203b05f61b0c411788cf419bdd114426",
+      "agency": "FBI",
+      "verifiedBy": "FBI Official",
+      "department": "FBI (Sanantonio)",
+      "location": "Sanantonio Field Office",
+      "name": "TEXAS ISLAMIC CENTER FIRES",
+      "aliases": [],
+      "photo": "https://www.fbi.gov/wanted/seeking-info/texas-islamic-center-fires/@@images/image/thumb",
+      "charges": "Seeking Information, Case of the Week",
+      "description": "Unknown Suspect(s)\r\nEdinburg and Weslaco, Texas\r\nDecember 1, 2026",
+      "caution": "",
+      "rewardText": "",
+      "rewardValue": 0,
+      "publishedAt": "2026-12-09T08:57:00",
+      "updatedAt": "2026-12-31T15:55:53+00:00",
+      "dob": "",
+      "nationality": "Not Specified",
+      "noticeType": "FBI WANTED",
+      "sourceUrl": "https://www.fbi.gov/wanted/seeking-info/texas-islamic-center-fires"
+    },
+    {
       "id": "fbi-269221eb64d64b1e83237d853155b974",
       "agency": "FBI",
       "verifiedBy": "FBI Official",
@@ -1131,27 +1152,6 @@
       "nationality": "Not Specified",
       "noticeType": "FBI WANTED",
       "sourceUrl": "https://www.fbi.gov/wanted/murders/jecri-rafael-zerpa-belmonte"
-    },
-    {
-      "id": "fbi-203b05f61b0c411788cf419bdd114426",
-      "agency": "FBI",
-      "verifiedBy": "FBI Official",
-      "department": "FBI (Sanantonio)",
-      "location": "Sanantonio Field Office",
-      "name": "TEXAS ISLAMIC CENTER FIRES",
-      "aliases": [],
-      "photo": "https://www.fbi.gov/wanted/seeking-info/texas-islamic-center-fires/@@images/image/thumb",
-      "charges": "Seeking Information, Case of the Week",
-      "description": "Unknown Suspect(s)\r\nEdinburg and Weslaco, Texas\r\nDecember 1, 2026",
-      "caution": "",
-      "rewardText": "",
-      "rewardValue": 0,
-      "publishedAt": "2026-12-09T08:57:00",
-      "updatedAt": "2026-12-15T20:20:28+00:00",
-      "dob": "",
-      "nationality": "Not Specified",
-      "noticeType": "FBI WANTED",
-      "sourceUrl": "https://www.fbi.gov/wanted/seeking-info/texas-islamic-center-fires"
     },
     {
       "id": "fbi-72675fec4a6b4d3f996110cf4a62eb11",
