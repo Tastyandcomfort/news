@@ -670,9 +670,16 @@
     }
   }
 
+  /* Set time for ad pause
+  12 hours: 12 * 60 * 60 * 1000
+  6 hours: 6 * 60 * 60 * 1000
+  48 hours (2 days): 48 * 60 * 60 * 1000
+  30 minutes: 30 * 60 * 1000 */
+  
   window.tcToggleSupportAds = function (enabled) {
     const allow = Boolean(enabled);
     if (allow) {
+      
       memoryAdsPauseUntil = 0;
       try { localStorage.removeItem(ADS_PAUSED_UNTIL_KEY); } catch {}
     } else {
@@ -682,6 +689,9 @@
 
     refreshAdsConsentUI();
 
+
+
+    
     /* Defer toast + external ad scripts slightly so the switch knob glides at 60FPS */
     clearTimeout(adsDispatchTimer);
     adsDispatchTimer = setTimeout(() => {
@@ -696,7 +706,7 @@
           } else {
             window.tcDynamicPillNotify({
               iconClass: 'fa-solid fa-pause-circle text-amber-500',
-              text: 'Paused for 24h 00m — turn ON anytime',
+              text: `Paused for ${window.tcFormatAdsPauseRemaining()} — turn ON anytime`,
               durationMs: 14000,
               onTap: () => window.tcOpenAdsSetting()
             });
