@@ -107,6 +107,7 @@
   let cachedCustomBg = null;
   let cachedDefaultBg = null;
   let lastPrepReport = null;
+  let offlineBoxHideTimer = null;
   let isCleanPreviewMode = false;
   let iceClockTimer = null;
   let whistleCtx = null;
@@ -946,9 +947,10 @@
 
     if (!lastPrepReport) {
       if (savedPrep && savedPrep.ready && btn) {
-        btn.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-500"></i> Prepare for Offline Travel (Ready ${esc(formatTimeAgo(savedPrep.ts))})`;
+        btn.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-500"></i> Offline Travel (${esc(formatTimeAgo(savedPrep.ts))}) &bull; Re-Check`;
       }
       box.classList.add('hidden');
+      if (activeSosTab === 'ice') requestAnimationFrame(() => syncSosViewportHeight(true));
       return;
     }
 
@@ -966,8 +968,8 @@
 
     box.innerHTML = `
       <div class="flex items-center justify-between pb-1 border-b" style="border-color: var(--border-color);">
-        <span class="font-extrabold ${r.allReady ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}">
-          ${r.allReady ? 'Offline Travel Ready — ICE Card Saved' : 'Almost Ready — Complete Highlighted Item'}
+        <span class="font-extrabold ${r.cardSaved ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}">
+          ${r.cardSaved ? 'Offline Travel — ICE Card Saved' : 'Almost Ready — Complete Highlighted Item'}
         </span>
         <span class="text-[10px]" style="color: var(--text-sub);">${esc(formatTimeAgo(r.ts))}</span>
       </div>
@@ -975,10 +977,10 @@
       ${row(r.hasName, r.hasName ? 'Traveller name saved on card' : 'Traveller Name missing', `<button type="button" onclick="ensureMandatoryTravellerNameFromBtn()" class="px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-bold">Set Name</button>`)}
       ${row(r.hasContacts, r.hasContacts ? `${r.contactCount} ICE Contact(s) saved on card` : 'No ICE Contact added', `<button type="button" onclick="document.getElementById('tc-ice-form')?.classList.remove('hidden'); document.getElementById('tc-ice-name')?.focus();" class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-bold">Add</button>`)}
       ${row(r.hasGps, r.hasGps ? 'Last GPS saved on card' : 'GPS not locked yet (retry near sky)', `<button type="button" onclick="tcSwitchSosTab('call'); refreshSosLocation(document.getElementById('tc-sos-loc-btn'));" class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-bold">Get GPS</button>`)}
-      ${row(r.cardSaved, r.cardSaved ? 'Download ICE Card(tc-ice-lockscreen.png)& set it as Lock-screen wallpaper' : 'Set Traveller Name to auto-save ICE Card PNG')}
+      ${row(r.cardSaved, r.cardSaved ? 'Download ICE Card (tc-ice-lockscreen.png) &amp; set it as Lock-screen wallpaper' : 'Set Traveller Name to auto-save ICE Card PNG')}
     `;
-    if (btn && r.allReady) {
-      btn.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-500"></i> Offline Travel Ready &bull; Re-Check &amp; Save`;
+    if (btn && r.cardSaved) {
+      btn.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-500"></i> Offline Travel &bull; Re-Check &amp; Save`;
     }
     if (activeSosTab === 'ice') requestAnimationFrame(() => syncSosViewportHeight(true));
   }
@@ -989,6 +991,7 @@
 
   window.prepareOfflineTravel = async function (btnEl) {
     const oldHtml = btnEl ? btnEl.innerHTML : '';
+    clearTimeout(offlineBoxHideTimer);
     if (btnEl) {
       btnEl.disabled = true;
       btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Checking &amp; Saving ICE Card...';
@@ -1043,10 +1046,16 @@
         allReady
       };
 
-      safeStorageSet(OFFLINE_PREP_KEY, JSON.stringify({ ready: hasName && hasContacts && cardSaved, ts: lastPrepReport.ts }));
+      safeStorageSet(OFFLINE_PREP_KEY, JSON.stringify({ ready: hasName && cardSaved, ts: lastPrepReport.ts }));
       renderOfflineTravelBox();
+
       if (cardSaved) {
-        showSosToast('Offline Travel Ready! ICE Card saved (tc-ice-lockscreen.png).');
+        showSosToast('Offline Travel! ICE Card saved (tc-ice-lockscreen.png).');
+        /* Auto-hide the checklist box after 6.5 seconds once card is saved */
+        offlineBoxHideTimer = setTimeout(() => {
+          lastPrepReport = null;
+          renderOfflineTravelBox();
+        }, 6500);
       } else {
         showSosToast('Check complete — please enter Traveller Name to auto-save ICE Card.');
       }
@@ -1055,11 +1064,11 @@
     } finally {
       if (btnEl) {
         btnEl.disabled = false;
-        if (!lastPrepReport?.allReady) btnEl.innerHTML = oldHtml;
+        if (!lastPrepReport?.cardSaved) btnEl.innerHTML = oldHtml;
       }
     }
   };
-
+  
   /* ---------- 3-Tab Pager & Swipe ---------- */
   function syncSosViewportHeight(instant = false) {
     const modal = document.getElementById('tc-sos-modal');
@@ -1706,7 +1715,7 @@
                 ${hasQrData ? `
                   <button type="button" onclick="openZoomedIceQr()" class="flex-shrink-0 flex flex-col items-center justify-center p-1.5 rounded-2xl bg-white border border-slate-300/90 shadow-sm cursor-pointer hover:brightness-95" style="width: 118px;" title="Tap to enlarge QR">
                     <canvas id="tc-ice-qr-canvas" class="w-[106px] h-[106px] rounded-md"></canvas>
-                    <span class="text-[8px] font-black text-slate-800 uppercase tracking-tight mt-1 text-center leading-tight">Scan Google Lens<br>Tap to Zoom</span>
+                    <span class="text-[8px] font-black text-slate-800 uppercase tracking-tight mt-1 text-center leading-tight">Scan w/ Google Lens<br><span class="text-red-700">ON Internet</span></span>
                   </button>
                 ` : ''}
               </div>
@@ -1848,7 +1857,7 @@
     const hasBilingual = Boolean(bilingualText);
     const hasTrip = Boolean(vehicle || fromLoc || dest), tripBoxH = hasTrip ? ((gpsLat && gpsLng) ? 316 : 272) : 0;
     const hasMed = Boolean(ice.bloodGroup || ice.medicalNote), hasQr = Boolean(ice.travellerName || ice.contacts.length || hasMed || hasBilingual || exportRide);
-    const contactsBlockH = Math.max(hasQr ? 320 : 0, Math.max(1, Math.min(3, ice.contacts.length)) * 102);
+    const contactsBlockH = Math.max(hasQr ? 344 : 0, Math.max(1, Math.min(3, ice.contacts.length)) * 102);
     const calcH = 148 + (hasTraveller ? 98 : 0) + (hasBilingual ? 102 : 0) + (hasTrip ? tripBoxH + 22 : 0) + (hasMed ? (76 + (ice.medicalNote ? 82 : 0)) : 0) + 44 + contactsBlockH + 114;
     const cardX = 52, cardW = 976, cardH = Math.min(1820, calcH);
     let cardY = wpPos === 'high' ? 560 : (wpPos === 'mid' ? Math.round((2240 - cardH) / 2) : 2230 - cardH);
@@ -1934,15 +1943,16 @@
     }
 
     if (hasQr) {
-      const qrX = cardX + cardW - 38 - qrBoxSize, qrY = contactStartY;
-      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)'; ctx.lineWidth = 2;
-      drawRoundRect(ctx, qrX, qrY, qrBoxSize, qrBoxSize + 44, 20); ctx.fill(); ctx.stroke();
-      drawQrToCtx(ctx, buildIceQrPayload(ice, exportRide), qrX + 14, qrY + 12, qrBoxSize - 28);
-      ctx.fillStyle = '#0f172a'; ctx.font = '900 18px system-ui, -apple-system, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('SCAN WITH GOOGLE LENS', qrX + qrBoxSize / 2, qrY + qrBoxSize + 24); ctx.textAlign = 'left';
-      ctx.fillText('ON Internet', qrX + qrBoxSize / 2, qrY + qrBoxSize + 24); ctx.textAlign = 'left';
-    }
-
+  const qrX = cardX + cardW - 38 - qrBoxSize, qrY = contactStartY;
+  ctx.fillStyle = '#ffffff'; ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)'; ctx.lineWidth = 2;
+  drawRoundRect(ctx, qrX, qrY, qrBoxSize, qrBoxSize + 58, 20); ctx.fill(); ctx.stroke();
+  drawQrToCtx(ctx, buildIceQrPayload(ice, exportRide), qrX + 14, qrY + 12, qrBoxSize - 28);
+  ctx.fillStyle = '#0f172a'; ctx.font = '900 17px system-ui, -apple-system, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('SCAN WITH GOOGLE LENS', qrX + qrBoxSize / 2, qrY + qrBoxSize + 18);
+  ctx.fillStyle = '#b91c1c'; ctx.font = '900 16px system-ui, -apple-system, sans-serif';
+  ctx.fillText('ON Internet', qrX + qrBoxSize / 2, qrY + qrBoxSize + 42);
+  ctx.textAlign = 'left';
+}
     ctx.fillStyle = 'rgba(15, 23, 42, 0.90)'; drawRoundRect(ctx, cardX + 38, cardY + cardH - 86, cardW - 76, 60, 16); ctx.fill();
     ctx.fillStyle = '#ffffff'; ctx.font = '900 24px system-ui, -apple-system, sans-serif'; ctx.fillText('EMERGENCY: 112   •   AMBULANCE: 108   •   WOMEN: 181', cardX + 114, cardY + cardH - 48);
     if (hasTrip) safeStorageSet(TRIP_WP_FLAG_KEY, '1');
