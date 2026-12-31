@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T19:08:55.626Z",
+  "updatedAt": "2026-12-31T05:23:22.586Z",
   "total": 80,
   "sources": [
     "NIA India",
@@ -942,6 +942,27 @@
       "sourceUrl": "https://nia.mha.gov.in/en/most-wanted?page=1"
     },
     {
+      "id": "fbi-269221eb64d64b1e83237d853155b974",
+      "agency": "FBI",
+      "verifiedBy": "FBI Official",
+      "department": "FBI (Newyork)",
+      "location": "Newyork Field Office • Birthplace: New York, New York",
+      "name": "MILTON SIMON",
+      "aliases": [],
+      "photo": "https://www.fbi.gov/wanted/additional/milton-simon/@@images/image/thumb",
+      "charges": "Additional Violent Crimes",
+      "description": "Committing an Act Using a Dangerous Weapon on a Mass Transit Vehicle With the Intent to Cause Death or Serious Bodily Injury to Any Person",
+      "caution": "<p>Milton Simon is wanted for his alleged involvement in the attempted robbery and stabbing of a victim on board the New York City subway on the J line in Brooklyn, New York, at 12:40 a.m. on November 8, 2026.  Simon allegedly used a silver folding knife to stab the subway rider twice in the stomach during the failed robbery attempt.  Simon fled the scene on a stolen e-bike.  On December 30, 2026, a federal arrest warrant was issued for Simon in the United States District Court, Eastern District of New York, Brooklyn, New York, after he was charged with Committing an Act Using a Dangerous Weapon on a Mass Transit Vehicle With the Intent to Cause Death or Serious Bodily Injury to Any Person. </p>",
+      "rewardText": "The FBI is offering a reward of up to $20,000 for information leading to the arrest and conviction of Milton Simon.",
+      "rewardValue": 0,
+      "publishedAt": "2026-12-29T11:27:00",
+      "updatedAt": "2026-12-30T19:23:05+00:00",
+      "dob": "October 6, 1973",
+      "nationality": "Not Specified",
+      "noticeType": "FBI WANTED",
+      "sourceUrl": "https://www.fbi.gov/wanted/additional/milton-simon"
+    },
+    {
       "id": "fbi-712c3469993e4eb8ad706b65082b37ef",
       "agency": "FBI",
       "verifiedBy": "FBI Official",
@@ -1812,27 +1833,6 @@
       "nationality": "Not Specified",
       "noticeType": "FBI WANTED",
       "sourceUrl": "https://www.fbi.gov/wanted/cyber/dprk-it-workers"
-    },
-    {
-      "id": "fbi-4f420a569f064cc586926b90f6a01c61",
-      "agency": "FBI",
-      "verifiedBy": "FBI Official",
-      "department": "FBI (Federal HQ)",
-      "location": "Federal HQ Field Office",
-      "name": "DOROTHY MAE DAVISON - SPRINGFIELD, MISSOURI",
-      "aliases": [],
-      "photo": "https://www.fbi.gov/wanted/vicap/homicides-and-sexual-assaults/dorothy-mae-davison---springfield-missouri/@@images/image/thumb",
-      "charges": "ViCAP Homicides and Sexual Assaults",
-      "description": "March 24, 1979\r\nSpringfield, Missouri",
-      "caution": "",
-      "rewardText": "",
-      "rewardValue": 0,
-      "publishedAt": "2026-11-16T08:08:00",
-      "updatedAt": "2026-11-16T14:15:52+00:00",
-      "dob": "",
-      "nationality": "Not Specified",
-      "noticeType": "FBI WANTED",
-      "sourceUrl": "https://www.fbi.gov/wanted/vicap/homicides-and-sexual-assaults/dorothy-mae-davison---springfield-missouri"
     }
   ]
 }
