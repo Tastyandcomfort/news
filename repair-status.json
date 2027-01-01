@@ -1,5 +1,5 @@
 {
-  "lastRunIst": "2027-01-01 05:07:11 IST",
+  "lastRunIst": "2027-01-01 11:58:22 IST",
   "endpoints": {
     "GitHub Pages": {
       "ok": true,
@@ -24,17 +24,17 @@
     "Main Website (GitHub Pages)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 204
+      "latencyMs": 199
     },
     "News Server (Vercel)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2819
+      "latencyMs": 1885
     },
     "Backup News Server (tc-news)": {
       "ok": true,
       "status": 200,
-      "latencyMs": 2815
+      "latencyMs": 2931
     }
   },
   "history": {
@@ -533,6 +533,14 @@
         "target": "🛰️ T&C Space - ISS Flyover Alerts",
         "issue": "Job #1458 failed",
         "resolution": "Automatically restarted the failed job",
+        "result": "RESOLVED"
+      },
+      {
+        "timeIst": "11:58:26",
+        "type": "E-Paper Auto-Fix",
+        "target": "epaper/2027-01-01.json",
+        "issue": "Today E-Paper was missing",
+        "resolution": "Generated today E-Paper automatically",
         "result": "RESOLVED"
       }
     ]
@@ -1267,10 +1275,10 @@
       "samples": 28
     },
     "2027-01-01": {
-      "checks": 2,
-      "okChecks": 2,
-      "totalLatencyMs": 3934,
-      "samples": 2
+      "checks": 3,
+      "okChecks": 3,
+      "totalLatencyMs": 5606,
+      "samples": 3
     }
   }
 }
