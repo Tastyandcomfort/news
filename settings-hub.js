@@ -473,7 +473,7 @@
 
        <div class="tc-set-row tc-eco-system-row">
           <div class="tc-set-left">
-            <div class="tc-set-ico bg-slate-700"><i class="fa-solid fa-circle-globe"></i></div>
+            <div class="tc-set-ico bg-slate-700"><i class="fa-solid fa-globe"></i></div>
             <div class="tc-set-txt">
               <div class="tc-set-title">Our Ecosystem</div>
             </div>
