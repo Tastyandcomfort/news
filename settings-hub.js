@@ -479,7 +479,7 @@
             </div>
           </div>
           <div class="tc-mini-chips">
-            <a href="https://tastyandcomfort.github.io/T-C-Space-Hub/" class="tc-app-action-btn">Space</a>
+            <a href="https://tastyandcomfort.github.io/T-C-Space/" class="tc-app-action-btn">Space</a>
             <a href="https://tastyandcomfort.github.io/T-C/" class="tc-app-action-btn">Cafe</a>
             <a href="https://tastyandcomfort.github.io/Farmer/" class="tc-app-action-btn">Farmer</a>
             <a href="https://carehospitalsportal.github.io/Care-portal/" class="tc-app-action-btn">Life Line</a>
@@ -938,7 +938,7 @@
 
   function refreshAppStatusBadges() {
     const modeEl = document.getElementById('tc-set-mode-badge'), netEl = document.getElementById('tc-set-net-badge'), iceEl = document.getElementById('tc-set-ice-badge');
-    if (modeEl) modeEl.textContent = (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) ? 'PWA App' : 'Web';
+    if (modeEl) modeEl.textContent = (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) ? 'App' : 'Web';
     if (netEl) { const cls = document.body.className; netEl.textContent = !navigator.onLine || cls.includes('net-offline') ? 'Offline' : (cls.includes('net-slow') ? 'Slow' : (cls.includes('net-fast') ? 'Speed' : 'Norm')); }
     if (iceEl) {
       let count = 0;
