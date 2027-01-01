@@ -467,6 +467,26 @@
           </p>
         </div>
 
+
+
+       <div class="tc-set-row tc-about-credit-row">
+          <div class="tc-set-left">
+            <div class="tc-set-ico bg-slate-700"><i class="fa-solid fa-circle-info"></i></div>
+            <div class="tc-set-txt">
+              <div class="tc-set-title">T&amp;C &bull; Eco System</div>
+              <div class="tc-set-sub">Built by <strong>Murali Manohar</strong> &bull; New Modern Mission</div>
+            </div>
+          </div>
+          <div class="tc-mini-chips">
+            <a href="https://tastyandcomfort.github.io/T-C-Space-Hub/" class="tc-app-action-btn">Space</a>
+            <a href="https://tastyandcomfort.github.io/T-C/" class="tc-app-action-btn">Cafe</a>
+            <a href="https://tastyandcomfort.github.io/Farmer/" class="tc-app-action-btn">Farmer</a>
+            <a href="https://carehospitalsportal.github.io/Care-portal/" class="tc-app-action-btn">Life Line</a>
+          </div>
+
+
+        
+        
         <div class="tc-set-row tc-about-credit-row">
           <div class="tc-set-left">
             <div class="tc-set-ico bg-slate-700"><i class="fa-solid fa-circle-info"></i></div>
