@@ -353,6 +353,8 @@
       .tc-about-box-text { font-size: 10.5px; line-height: 1.45; color: var(--text-sub); margin: 0; }
       .tc-about-events { margin: 0; padding: 0; list-style: none; font-size: 10.5px; line-height: 1.45; color: var(--text-main); }
       .tc-about-events li + li { margin-top: 3px; }
+      .tc-eco-system-row { flex-wrap: wrap !important; }
+      .tc-eco-system-row .tc-set-sub { white-space: normal; overflow: visible; text-overflow: clip; }
       .tc-about-credit-row { flex-wrap: wrap !important; }
       .tc-about-credit-row .tc-set-sub { white-space: normal; overflow: visible; text-overflow: clip; }
 
@@ -469,12 +471,11 @@
 
 
 
-       <div class="tc-set-row tc-about-credit-row">
+       <div class="tc-set-row tc-eco-system-row">
           <div class="tc-set-left">
             <div class="tc-set-ico bg-slate-700"><i class="fa-solid fa-circle-info"></i></div>
             <div class="tc-set-txt">
               <div class="tc-set-title">T&amp;C &bull; Eco System</div>
-              <div class="tc-set-sub">Built by <strong>Murali Manohar</strong> &bull; New Modern Mission</div>
             </div>
           </div>
           <div class="tc-mini-chips">
