@@ -473,9 +473,9 @@
 
        <div class="tc-set-row tc-eco-system-row">
           <div class="tc-set-left">
-            <div class="tc-set-ico bg-slate-700"><i class="fa-solid fa-circle-info"></i></div>
+            <div class="tc-set-ico bg-slate-700"><i class="fa-solid fa-circle-globe"></i></div>
             <div class="tc-set-txt">
-              <div class="tc-set-title">T&amp;C &bull; Eco System</div>
+              <div class="tc-set-title">Our Ecosystem</div>
             </div>
           </div>
           <div class="tc-mini-chips">
